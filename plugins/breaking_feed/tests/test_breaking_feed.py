@@ -1,41 +1,49 @@
-"""Scénarios de l'imprévu vers un feed (https://github.com/dascritch/machincast/issues/473).
+"""Scénarios de l'imprévu vers un feed (https://github.com/dascritch/machincast/issues/473), et de ses règles
+(https://github.com/dascritch/machincast/issues/910).
 
-Les événements, les feeds et leurs streams sont en base de test ; la fenêtre s'ouvre seule, au rôle
-machincast_interface, à l'horloge du scénario. Machin player est imité par ce que le plugin lui demande, relire la
-grille, et la barre d'état par ce qu'il y écrit.
+Ceux des règles (breaking_rules.feature) se jouent sur des feeds et une grille en mémoire, sans PostgreSQL ; la fenêtre
+s'ouvre seule, à l'horloge du scénario. Pour les autres, ils sont en base de test, et le plugin s'enregistre comme dans
+MachinCast, au rôle du binaire. Machin player est imité par ce que le plugin lui demande, relire la grille, et la barre
+d'état par ce qu'il y écrit.
 """
 
 import io
-import json
 import math
 import re
 import struct
 import threading
 import wave
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from types import SimpleNamespace
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import machincast_breaking_feed
 import pytest
+from breaking_doubles import Base, InMemoryBreakings, Scene, Stored, Stream
+from machincast_breaking_feed.breaking import KEY, Feed
 from machincast_breaking_feed.cleanup import Cleanup
 from machincast_breaking_feed.window import BreakingWindow
-from PySide6.QtWidgets import QMenu
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication, QMenu
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-from tests.database_fixtures import configuration_test, sample_database_parameters
+from tests.database_fixtures import configuration_test
 
 from conftest import PLUGIN
+from machincast import plugins
 from machincast.clock import FixedClock
-from machincast.database import Role, open_connection
+from machincast.plugins.manifest import read
+from machincast.plugins.points import Points
 from machincast.shared import grid
 from machincast.shared.grid_postgres import current_grid
 
-scenarios(str(PLUGIN / "tests" / "features" / "breaking_feed.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "breaking_feed.feature"),
+	str(PLUGIN / "tests" / "features" / "breaking_rules.feature"),
+)
 
 Connection = Any
 PARIS = ZoneInfo("Europe/Paris")
@@ -49,15 +57,22 @@ def _moment(text: str) -> datetime:
 @dataclass
 class Context:
 	clock: FixedClock = field(default_factory=lambda: FixedClock(datetime(2026, 12, 2, 11, tzinfo=PARIS)))
-	points: list[str] = field(default_factory=list)
-	menu: QMenu | None = None
+	memory: InMemoryBreakings = field(default_factory=InMemoryBreakings)
+	base: Base | None = None
+	"""La base de test, pour les scénarios dans MachinCast ; sans elle, le scénario se joue en mémoire."""
+	feeds: dict[str, int] = field(default_factory=dict)
+	"""L'identifiant de chaque feed du scénario, par son nom."""
+	points: Points = field(default_factory=Points)
 	window: BreakingWindow | None = None
-	connection: Connection | None = None
 	rereads: list[None] = field(default_factory=list)
 	announcements: list[str] = field(default_factory=list)
 	previews: list[int] = field(default_factory=list)
 	cleanup: Cleanup | None = None
 	server: ThreadingHTTPServer | None = None
+
+	@property
+	def scene(self) -> Scene:
+		return (self.base) or (self.memory)
 
 
 @pytest.fixture
@@ -66,29 +81,14 @@ def context(qtbot: QtBot) -> Iterator[Context]:
 	yield found
 	if found.window is not None:
 		found.window.close()
-	if found.connection is not None:
-		found.connection.close()
+	found.points.close()
 	if found.server is not None:
 		found.server.shutdown()
 		found.server.server_close()
 
 
-def _connect() -> Connection:
-	socket, database = sample_database_parameters()
-	return open_connection(socket, database, Role.INTERFACE)
-
-
-def _data(context: Context, menu: QMenu) -> dict[str, Any]:
-	if context.connection is None:
-		context.connection = _connect()
-	return {
-		"menu": menu,
-		"connection": context.connection,
-		"parent": None,
-		"modified_grid": lambda: context.rereads.append(None),
-		"announce": context.announcements.append,
-		"preview": context.previews.append,
-	}
+def _requests(context: Context) -> Any:
+	return (lambda: context.rereads.append(None), context.announcements.append, context.previews.append)
 
 
 def _window(context: Context) -> BreakingWindow:
@@ -96,10 +96,26 @@ def _window(context: Context) -> BreakingWindow:
 	return context.window
 
 
-def _identifier(connection: Connection, table: str, column: str, name: str) -> int:
-	found = connection.execute(f"SELECT id FROM {table} WHERE {column} = %s", (name,)).fetchone()
-	assert found is not None, name
-	return int(found[0])
+def _event(context: Context, name: str) -> Stored:
+	(found,) = [event for event in context.scene.events() if event.name == name]
+	return found
+
+
+def _breaking(context: Context) -> Stored:
+	(found,) = [event for event in context.scene.events() if event.priority == "breaking"]
+	return found
+
+
+def _add_feed(context: Context, name: str, address: str) -> None:
+	context.feeds[name] = context.scene.add_feed(Feed(0, name, address, 5.0))
+
+
+def _registered(context: Context, executable: str) -> None:
+	"""Le plugin, enregistré comme dans ce binaire, sur la base de test à la place de celle de production."""
+	configuration = configuration_test()
+	database = replace(configuration.database, production=configuration.database.test)
+	binary = plugins.Context("0.9", executable, replace(configuration, database=database), {}, {}, plugins.Live())
+	machincast_breaking_feed.register(plugins.Plugin(read(PLUGIN), PLUGIN, binary, context.points))
 
 
 # ─── Étant donné ───────────────────────────────────────────
@@ -110,8 +126,19 @@ def clock(context: Context, moment: str) -> None:
 	context.clock = FixedClock(_moment(moment))
 
 
+@given("la base de test")
+def database(player_rights: Connection, context: Context) -> None:
+	context.base = Base(player_rights)
+
+
+@given("une base injoignable")
+@when("la base devient injoignable")
+def unreachable(context: Context) -> None:
+	context.memory.reachable = False
+
+
 @given("les événements :")
-def events(empty_database: Connection, datatable: list[list[str]]) -> None:
+def events(context: Context, datatable: list[list[str]]) -> None:
 	for name, priority, start, end in datatable[1:]:
 		starts = None
 		ends = None
@@ -119,39 +146,28 @@ def events(empty_database: Connection, datatable: list[list[str]]) -> None:
 			starts = _moment(start.strip())
 		if end.strip() != "":
 			ends = _moment(end.strip())
-		empty_database.execute(
-			"INSERT INTO events (internal_name, priority, starts_at, ends_at) VALUES (%s, %s, %s, %s)",
-			(name.strip(), priority.strip(), starts, ends),
-		)
-
-
-def _feed(connection: Connection, name: str, address: str) -> int:
-	found = connection.execute("INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id", (name, address)).fetchone()
-	return int(found[0])
+		context.scene.add_event(Stored(0, name.strip(), None, priority.strip(), starts, ends, (), {}))
 
 
 @given(parsers.parse("le feed « {feed} », suivi par le stream actif « {title} »"))
-def feed(empty_database: Connection, feed: str, title: str) -> None:
-	identifier = _feed(empty_database, feed, f"https://flux.exemple/{len(feed)}")
-	empty_database.execute(
-		"INSERT INTO sounds (type, title, feed_id, state) VALUES ('stream', %s, %s, 'active')", (title, identifier)
-	)
+def feed(context: Context, feed: str, title: str) -> None:
+	_add_feed(context, feed, f"https://flux.exemple/{len(feed)}")
+	context.scene.add_stream(Stream(0, title, context.feeds[feed]))
 
 
 @given(parsers.parse("le feed « {feed} », qu'aucun stream ne suit"))
-def lone_feed(empty_database: Connection, feed: str) -> None:
-	_feed(empty_database, feed, f"https://flux.exemple/{len(feed)}")
+def lone_feed(context: Context, feed: str) -> None:
+	_add_feed(context, feed, f"https://flux.exemple/{len(feed)}")
 
 
 @given(parsers.parse("le feed d'entrée audio « {feed} »"))
-def input_feed(empty_database: Connection, feed: str) -> None:
-	_feed(empty_database, feed, "input:micro-studio")
+def input_feed(context: Context, feed: str) -> None:
+	_add_feed(context, feed, "input:micro-studio")
 
 
 @given("aucun feed en base")
-def no_feed(empty_database: Connection) -> None:
-	empty_database.execute("DELETE FROM sounds WHERE feed_id IS NOT NULL")
-	empty_database.execute("DELETE FROM feeds")
+def no_feed(context: Context) -> None:
+	context.memory.clear_feeds()
 
 
 def _test_sound() -> bytes:
@@ -174,7 +190,7 @@ def _test_sound() -> bytes:
 		"le feed « {feed} » diffuse un son de test, sur un serveur local, avec une mémoire tampon de {seconds:d} secondes"
 	)
 )
-def local_stream(empty_database: Connection, context: Context, feed: str, seconds: int) -> None:
+def local_stream(context: Context, feed: str, seconds: int) -> None:
 	sound = _test_sound()
 
 	class Handler(BaseHTTPRequestHandler):
@@ -191,69 +207,62 @@ def local_stream(empty_database: Connection, context: Context, feed: str, second
 	context.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 	threading.Thread(target=context.server.serve_forever, daemon=True).start()
 	address = f"http://127.0.0.1:{context.server.server_address[1]}/direct.wav"
-	empty_database.execute(
-		"UPDATE feeds SET url = %s, buffer_duration = make_interval(secs => %s) WHERE name = %s",
-		(address, seconds, feed),
-	)
+	context.memory.change_feed(Feed(context.feeds[feed], feed, address, float(seconds)))
 
 
-def _breaking(connection: Connection, name: str, properties: str) -> None:
-	connection.execute(
-		"INSERT INTO events (internal_name, priority, starts_at, properties) VALUES (%s, 'breaking', %s, %s::jsonb)",
-		(name, datetime(2026, 12, 2, 11, tzinfo=PARIS), properties),
-	)
+def _add_breaking(context: Context, name: str, properties: dict[str, Any]) -> None:
+	context.scene.add_event(Stored(0, name, None, "breaking", context.clock.now(), None, (), properties))
 
 
 @given(parsers.parse("l'imprévu du plugin « {name} », sur le feed « {feed} »"))
-def plugin_breaking(player_rights: Connection, name: str, feed: str) -> None:
-	identifier = _identifier(player_rights, "feeds", "name", feed)
-	_breaking(player_rights, name, json.dumps({"breaking_feed": {"feed": identifier}}))
+def plugin_breaking(context: Context, name: str, feed: str) -> None:
+	_add_breaking(context, name, {KEY: {"feed": context.feeds[feed]}})
 
 
 @given(parsers.parse("l'imprévu « {name} », créé par une fiche"))
-def card_breaking(player_rights: Connection, name: str) -> None:
-	_breaking(player_rights, name, "{}")
+def card_breaking(context: Context, name: str) -> None:
+	_add_breaking(context, name, {})
 
 
 @given(parsers.parse("« {name} » supprimé"))
-def deleted(empty_database: Connection, name: str) -> None:
-	empty_database.execute("UPDATE events SET deleted_at = now() WHERE internal_name = %s", (name,))
+def deleted(context: Context, name: str) -> None:
+	context.memory.delete_event(name)
 
 
 # ─── Quand ─────────────────────────────────────────────────
 
 
-class _Plugin:
-	"""Un plugin chargé, qui note seulement ses abonnements."""
-
-	def __init__(self, executable: str, noted: list[str]) -> None:
-		self.context = SimpleNamespace(executable=executable, configuration=configuration_test())
-		self.noted = noted
-
-	def on(self, point: str, _function: Any) -> None:
-		self.noted.append(point)
-
-
 @when(parsers.parse("le plugin de l'imprévu vers un feed s'enregistre dans « {executable} »"))
 def register(context: Context, executable: str) -> None:
-	machincast_breaking_feed.register(_Plugin(executable, context.points))  # type: ignore[arg-type]
+	_registered(context, executable)
 
 
-@when("le plugin ajoute son entrée au sous-menu « Couper »")
-def add_entry(empty_database: Connection, context: Context, qtbot: QtBot) -> None:
-	context.menu = QMenu()
-	machincast_breaking_feed.cut_entry(_data(context, context.menu), context.clock, configuration_test().audio)
+@when(parsers.parse("je choisis « {entry} » dans le sous-menu « Couper », puis le feed « {feed} », et je valide"))
+def cut_from_menu(context: Context, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, entry: str, feed: str) -> None:
+	monkeypatch.setattr(machincast_breaking_feed, "SystemClock", lambda: context.clock)
+	_registered(context, "Machin_interface")
+	menu = QMenu()
+	qtbot.addWidget(menu)
+	modified_grid, announce, preview = _requests(context)
+	data = {"menu": menu, "parent": None, "modified_grid": modified_grid, "announce": announce, "preview": preview}
+	context.points.collect("interface.cut_menu", data)
+	(action,) = menu.actions()
+	assert action.text() == entry
+
+	def fill() -> None:
+		window = QApplication.activeModalWidget()
+		assert isinstance(window, BreakingWindow)
+		window.feed.setCurrentIndex(window.feed.findText(feed))
+		window.confirm.click()
+
+	QTimer.singleShot(0, fill)
+	action.trigger()
 
 
 @when("la fenêtre de l'imprévu vers un feed s'ouvre")
-def open_window(empty_database: Connection, context: Context, qtbot: QtBot) -> None:
-	menu = QMenu()
-	data = _data(context, menu)
+def open_window(context: Context, qtbot: QtBot) -> None:
 	context.window = BreakingWindow(
-		data["connection"],
-		context.clock,
-		configuration_test().audio,
-		(data["modified_grid"], data["announce"], data["preview"]),
+		context.memory.opened, context.clock, configuration_test().audio, _requests(context)
 	)
 	qtbot.addWidget(context.window)
 	context.window.show()
@@ -282,16 +291,10 @@ def click_preview(context: Context) -> None:
 	_window(context).preview_button.click()
 
 
-def _player_connect() -> Connection:
-	socket, database = sample_database_parameters()
-	return open_connection(socket, database, Role.PLAYBACK)
-
-
-def _told(connection: Connection, name: str) -> dict[str, Any]:
+def _told(context: Context, name: str) -> dict[str, Any]:
 	"""Ce que Machin player dit d'un événement, au début et à la fin de son passage à l'antenne."""
-	found = connection.execute("SELECT id, priority::text FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None, name
-	return {"event": int(found[0]), "name": name, "priority": found[1], "instant": "2026-12-02T12:00:00+01:00"}
+	event = _event(context, name)
+	return {"event": event.id, "name": name, "priority": event.priority, "instant": "2026-12-02T12:00:00+01:00"}
 
 
 @when(
@@ -300,15 +303,25 @@ def _told(connection: Connection, name: str) -> dict[str, Any]:
 		r"(?:le début de « (?P<started>[^»]+) »|l'arrêt de la diffusion)$"
 	)
 )
-def player_tells(player_rights: Connection, context: Context, ended: str | None, started: str | None) -> None:
+def player_tells(context: Context, ended: str | None, started: str | None) -> None:
 	if context.cleanup is None:
-		context.cleanup = Cleanup(_player_connect)
+		context.cleanup = Cleanup(context.memory.opened)
 	if ended is not None:
-		context.cleanup.event_stop(_told(player_rights, ended))
+		context.cleanup.event_stop(_told(context, ended))
 	if started is None:
 		context.cleanup.service_stop({"instant": "2026-12-02T12:00:00+01:00", "error": None})
 	else:
-		context.cleanup.event_start(_told(player_rights, started))
+		context.cleanup.event_start(_told(context, started))
+
+
+@when(
+	parsers.parse("le plugin, chargé dans Machin player, apprend la fin de « {ended} », puis le début de « {started} »")
+)
+def player_notifies(context: Context, ended: str, started: str) -> None:
+	_registered(context, "Machin_player")
+	context.points.notify("player.event_stop", _told(context, ended))
+	context.points.notify("player.event_start", _told(context, started))
+	context.points.close()
 
 
 @when("je choisis de tenir l'antenne jusqu'à la prochaine émission")
@@ -338,16 +351,11 @@ def validate(context: Context) -> None:
 
 @then(parsers.re(r"il s'abonne seulement à ?(?P<points>.*)$"))
 def subscribed(context: Context, points: str) -> None:
-	assert context.points == re.findall(r"« ([^»]*) »", points)
-
-
-@then(parsers.parse("le sous-menu a l'entrée « {text} »"))
-def entry(context: Context, text: str) -> None:
-	assert context.menu is not None
-	texts = []
-	for action in context.menu.actions():
-		texts.append(action.text())
-	assert texts == [text]
+	found = set()
+	for point in context.points.declared():
+		if context.points.subscribers(point) != []:
+			found.add(point)
+	assert found == set(re.findall(r"« ([^»]*) »", points))
 
 
 @then(parsers.re(r"elle propose les feeds (?P<names>«.+»)$"))
@@ -373,21 +381,14 @@ def no_name(context: Context) -> None:
 
 
 @then(parsers.parse("le stream « {title} » suit le feed « {feed} », actif"))
-def stream_created(empty_database: Connection, title: str, feed: str) -> None:
-	found = empty_database.execute(
-		"SELECT s.state::text FROM sounds s JOIN feeds f ON f.id = s.feed_id WHERE s.title = %s AND f.name = %s",
-		(title, feed),
-	).fetchall()
-	assert found == [("active",)]
+def stream_created(context: Context, title: str, feed: str) -> None:
+	(found,) = [stream for stream in context.scene.streams() if stream.title == title]
+	assert found == Stream(found.id, title, context.feeds[feed], "active")
 
 
-@then(parsers.re(r"les imprévus en base sont (?P<names>«.+»)$"))
-def breaking_names(empty_database: Connection, names: str) -> None:
-	found = []
-	for (name,) in empty_database.execute(
-		"SELECT internal_name FROM events WHERE priority = 'breaking' ORDER BY id"
-	).fetchall():
-		found.append(str(name))
+@then(parsers.re(r"les imprévus sont (?P<names>«.+»)$"))
+def breaking_names(context: Context, names: str) -> None:
+	found = [event.name for event in context.scene.events() if event.priority == "breaking"]
 	assert found == re.findall(r"« ([^»]*) »", names)
 
 
@@ -397,38 +398,40 @@ def breaking_names(empty_database: Connection, names: str) -> None:
 		r"(?: au « (?P<end>[^»]+) »|, sans fin), de liste « (?P<title>[^»]+) »$"
 	)
 )
-def created(empty_database: Connection, name: str, start: str, end: str | None, title: str) -> None:
-	found = empty_database.execute(
-		"SELECT e.priority::text, e.starts_at, e.ends_at, e.recurrence_days, s.title FROM events e"
-		" JOIN event_items i ON i.event_id = e.id JOIN sounds s ON s.id = i.sound_id WHERE e.internal_name = %s",
-		(name,),
-	).fetchall()
+def created(context: Context, name: str, start: str, end: str | None, title: str) -> None:
 	expected_end = None
 	if end is not None:
 		expected_end = _moment(end)
-	# Le type weekday[] n'est pas connu de psycopg : ses jours arrivent en texte.
-	assert found == [("breaking", _moment(start), expected_end, "{}", title)], found
+	found = _event(context, name)
+	assert (found.priority, found.start, found.end, found.titles) == (
+		"breaking",
+		_moment(start),
+		expected_end,
+		(title,),
+	)
 
 
 @then(parsers.parse("à « {moment} », l'événement à l'antenne est « {name} »"))
-def on_air(empty_database: Connection, moment: str, name: str) -> None:
-	occurrence = grid.active_event(current_grid(empty_database).grid(), _moment(moment))
+def on_air(context: Context, moment: str, name: str) -> None:
+	events = context.memory.grid()
+	if context.base is not None:
+		events = current_grid(context.base.connection).grid()
+	occurrence = grid.active_event(events, _moment(moment))
 	assert occurrence is not None
 	assert occurrence.event.name == name
 
 
 @then(parsers.parse("il coupe un sonore du fil musical commencé au « {moment} »"))
-def cuts(empty_database: Connection, moment: str) -> None:
+def cuts(context: Context, moment: str) -> None:
 	"""Machin player coupe net le sonore en cours pour l'événement qui a commencé après lui."""
-	found = empty_database.execute("SELECT starts_at FROM events WHERE priority = 'breaking'").fetchall()
-	assert len(found) == 1
-	assert found[0][0] > _moment(moment)
+	start = _breaking(context).start
+	assert start is not None
+	assert start > _moment(moment)
 
 
 @then(parsers.re(r"(?:son titre public est « (?P<title>[^»]+) »|il n'a pas de titre public)$"))
-def public_name(empty_database: Connection, title: str | None) -> None:
-	found = empty_database.execute("SELECT public_name FROM events WHERE priority = 'breaking'").fetchall()
-	assert found == [(title,)]
+def public_name(context: Context, title: str | None) -> None:
+	assert _breaking(context).public_name == title
 
 
 @then("son VU-mètre montre bientôt le son du feed")
@@ -453,8 +456,8 @@ def not_listening(context: Context) -> None:
 
 
 @then(parsers.re(r"la pré-écoute du stream « (?P<title>[^»]+) » est demandée(?P<twice> deux fois)?$"))
-def preview_asked(empty_database: Connection, context: Context, title: str, twice: str | None) -> None:
-	stream = _identifier(empty_database, "sounds", "title", title)
+def preview_asked(context: Context, title: str, twice: str | None) -> None:
+	(stream,) = [stream.id for stream in context.scene.streams() if stream.title == title]
 	expected = [stream]
 	if twice is not None:
 		expected = [stream, stream]
@@ -462,17 +465,29 @@ def preview_asked(empty_database: Connection, context: Context, title: str, twic
 	context.previews.clear()
 
 
+@then("aucune pré-écoute n'est demandée")
+def no_preview(context: Context) -> None:
+	assert context.previews == []
+
+
 @then(parsers.re(r"« (?P<name>[^»]+) » (?P<state>est|n'est pas) supprimé$"))
-def deleted_state(empty_database: Connection, name: str, state: str) -> None:
-	found = empty_database.execute("SELECT deleted_at FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None
-	assert (found[0] is not None) == (state == "est")
+def deleted_state(context: Context, name: str, state: str) -> None:
+	assert _event(context, name).deleted == (state == "est")
 
 
 @then(parsers.parse("il est marqué comme un imprévu du plugin, sur le feed « {feed} »"))
-def marked(empty_database: Connection, feed: str) -> None:
-	found = empty_database.execute("SELECT properties FROM events WHERE priority = 'breaking'").fetchall()
-	assert found == [({"breaking_feed": {"feed": _identifier(empty_database, "feeds", "name", feed)}},)]
+def marked(context: Context, feed: str) -> None:
+	assert _breaking(context).properties == {KEY: {"feed": context.feeds[feed]}}
+
+
+@then("la fenêtre de l'imprévu reste ouverte")
+def still_open(context: Context) -> None:
+	assert _window(context).isVisible()
+
+
+@then("rien n'est annoncé, ni la grille relue")
+def nothing_said(context: Context) -> None:
+	assert (context.announcements, context.rereads) == ([], [])
 
 
 @then("Machin player a été prié de relire la grille")

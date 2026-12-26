@@ -5,18 +5,17 @@ Elle fait choisir le titre public de l'émission, le feed, parmi tous ceux en ba
 le feed avant de couper, elle l'écoute sans le jouer (machincast_breaking_feed.probe) : son VU-mètre, et le remplissage
 de sa mémoire tampon ; « Pré-écoute » l'ouvre dans la pré-écoute de l'interface.
 
-« Couper vers le feed » crée l'imprévu (machincast_breaking_feed.queries.create), dans une transaction, au rôle
-machincast_interface : il commence à l'instant, à la seconde, et sa liste est le stream actif du feed, créé au besoin,
+« Couper vers le feed » crée l'imprévu, en une transaction du dépôt du plugin
+(machincast_breaking_feed.breakings_repository) : il commence à l'instant, à la seconde, et sa liste est le stream actif du feed, créé au besoin,
 titré du nom du feed ; la pré-écoute aussi le crée au besoin. Son nom interne n'est pas demandé : « Breaking feed »
 suivi de la date et de l'heure ISO de son début, numéroté s'il est déjà pris
 (https://github.com/dascritch/machincast/issues/725). Machin player relit aussitôt la grille, et la barre d'état
 l'annonce, sous le titre public, sinon le nom interne.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
 
-import psycopg
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
 	QButtonGroup,
@@ -39,18 +38,14 @@ from machincast.i18n import date_and_hour, decimal
 from machincast.interface import forms
 from machincast.interface.display import NUMBERS
 from machincast.interface.vu_meter import VuMeter
+from machincast.plugins.repository import Opener, Unreachable
 from machincast.shared import grid
-from machincast.shared.grid import Priority
-from machincast.shared.grid_postgres import current_grid
-from machincast_breaking_feed import queries
+from machincast_breaking_feed.breaking import Breaking, Feed, free_name, next_show
+from machincast_breaking_feed.breakings_repository import BreakingsRepository
 from machincast_breaking_feed.probe import Probe
 from machincast_breaking_feed.texts import t
 
-SHOWS = (Priority.SHOW, Priority.SPECIAL)
-"""Ce qu'est la prochaine émission : une émission ou un spécial."""
 DEFAULT_HOURS = 1.0
-NAME = "Breaking feed {start}"
-"""Le nom interne d'un imprévu : la date et l'heure ISO de son début, à la seconde."""
 
 Requests = tuple[Callable[[], None], Callable[[str], None], Callable[[int], None]]
 """Ce que la fenêtre demande à l'interface : relire la grille, annoncer dans la barre d'état, pré-écouter un sonore."""
@@ -65,7 +60,7 @@ class BreakingWindow(QDialog):
 
 	def __init__(
 		self,
-		connection: queries.Connection,
+		open_breakings: Opener[BreakingsRepository],
 		clock: Clock,
 		audio: Audio,
 		requests: Requests,
@@ -74,7 +69,7 @@ class BreakingWindow(QDialog):
 		super().__init__(parent)
 		self.setObjectName("breaking_feed")
 		self.setWindowTitle(t("Breaking event towards a feed"))
-		self.connection = connection
+		self.open_breakings = open_breakings
 		self.clock = clock
 		self.audio = audio
 		self.modified_grid, self.announce, self.ask_preview = requests
@@ -157,50 +152,43 @@ class BreakingWindow(QDialog):
 	def _read(self) -> None:
 		"""Les feeds, et la prochaine émission."""
 		try:
-			with self.connection.transaction():
-				found = queries.feeds(self.connection)
-				events = current_grid(self.connection).grid()
-		except psycopg.Error as error:
+			with self.open_breakings() as repository:
+				feeds, events = repository.feeds(), repository.grid()
+		except Unreachable as error:
 			self._refuse(t("Without database: {error}").format(error=error))
 			return
-		for identifier, name, address, buffer in found:
-			self.feed.addItem(str(name), (int(identifier), str(address), float(buffer)))
+		for feed in feeds:
+			self.feed.addItem(feed.name, feed)
 		self._offer_show(events)
-		if found == []:
+		if feeds == []:
 			self._refuse(t("No feed in the database."))
 			return
 		self._follow_feed()
 
-	def _offer_show(self, events: list[grid.Event]) -> None:
+	def _offer_show(self, events: Iterable[grid.Event]) -> None:
 		"""« Jusqu'à la prochaine émission », choisi par défaut, s'il y en a une dans les sept jours ; sinon,
 		pendant DEFAULT_HOURS."""
-		shows = []
-		for event in events:
-			if event.priority in SHOWS:
-				shows.append(event)
 		now = self.clock.now()
-		following = grid.following_event(shows, now)
-		if (following is None) or (following.start is None):
+		following = next_show(events, now)
+		if following is None:
 			self.until_show.setEnabled(False)
 			self.until_show.setToolTip(t("No show within seven days."))
 			self.during.setChecked(True)
 			return
+		name, start = following
 		# L'heure murale de la grille, rendue avec le fuseau du poste.
-		self.next_show = following.start.astimezone()
-		wall = grid.wall_hour(following.start)
+		self.next_show = start.astimezone()
+		wall = grid.wall_hour(start)
 		if wall.date() == grid.wall_hour(now).date():
-			text = t("Until the next show, “{name}”, at {hour}").format(name=following.event.name, hour=f"{wall:%H:%M}")
+			text = t("Until the next show, “{name}”, at {hour}").format(name=name, hour=f"{wall:%H:%M}")
 		else:
-			text = t("Until the next show, “{name}”, on {moment}").format(
-				name=following.event.name, moment=date_and_hour(wall)
-			)
+			text = t("Until the next show, “{name}”, on {moment}").format(name=name, moment=date_and_hour(wall))
 		self.until_show.setText(text)
 		self.until_show.setChecked(True)
 
-	def chosen(self) -> tuple[int, str, float] | None:
-		"""Le feed choisi : son identifiant, son adresse et sa mémoire tampon."""
+	def chosen(self) -> Feed | None:
 		data = self.feed.currentData()
-		if not isinstance(data, tuple):
+		if not isinstance(data, Feed):
 			return None
 		return data
 
@@ -209,8 +197,7 @@ class BreakingWindow(QDialog):
 		chosen = self.chosen()
 		if chosen is None:
 			return
-		_identifier, address, buffer = chosen
-		self.probe.listen(address, buffer, self.audio)
+		self.probe.listen(chosen.address, chosen.buffer, self.audio)
 
 	def _show_probe(self) -> None:
 		self.vu_meter.display(self.probe.levels, self.probe.peaks)
@@ -233,9 +220,9 @@ class BreakingWindow(QDialog):
 		if chosen is None:
 			return None
 		try:
-			with self.connection.transaction():
-				return queries.stream_of(self.connection, chosen[0], self.feed.currentText())
-		except psycopg.Error as error:
+			with self.open_breakings() as repository:
+				return repository.stream_of(chosen)
+		except Unreachable as error:
 			self._refuse(t("Without database: {error}").format(error=error))
 			return None
 
@@ -270,31 +257,20 @@ class BreakingWindow(QDialog):
 		# couperait pas (https://github.com/dascritch/machincast/issues/1039).
 		start = self.clock.now()
 		try:
-			with self.connection.transaction():
-				name = self._free_name(start)
-				stream = queries.stream_of(self.connection, chosen[0], self.feed.currentText())
-				queries.create(self.connection, (name, public_name), start, self._end(start), stream)
-		except psycopg.Error as error:
+			with self.open_breakings() as repository:
+				name = free_name(repository.name_taken, start)
+				repository.create(Breaking(name, public_name, start, self._end(start), chosen))
+		except Unreachable as error:
 			self._refuse(t("Without database: {error}").format(error=error))
 			return False
 		self.modified_grid()
 		self.announce(
 			t("The breaking event “{name}” takes the antenna, on the feed “{feed}”.").format(
-				name=(public_name) or (name), feed=self.feed.currentText()
+				name=(public_name) or (name), feed=chosen.name
 			)
 		)
 		self.accept()
 		return True
-
-	def _free_name(self, start: datetime) -> str:
-		"""« Breaking feed 2026-12-02T11:00:00 », en heure du poste ; numéroté, « … 2 », s'il est déjà pris."""
-		base = NAME.format(start=grid.wall_hour(start).isoformat(timespec="seconds"))
-		name = base
-		number = 1
-		while queries.name_taken(self.connection, name):
-			number += 1
-			name = f"{base} {number}"
-		return name
 
 	def done(self, result: int) -> None:
 		"""Fermée, la fenêtre n'écoute plus le feed."""

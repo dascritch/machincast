@@ -23,6 +23,7 @@ from machincast.configuration import Audio  # noqa: E402
 from machincast.devices import input_device  # noqa: E402
 from machincast.interface import states  # noqa: E402
 from machincast.interface.level_reading import reading  # noqa: E402
+from machincast.unavailable import Unavailable  # noqa: E402
 
 ONLY_AUDIO = 0x00000002
 BUFFERING = 0x00000100
@@ -103,7 +104,7 @@ class Probe(QObject):
 		"""L'entrée audio, captée comme dans les Paramètres du service, mesurée, sans rien jouer."""
 		try:
 			source = antenna_port.input_source(audio, device)
-		except antenna_port.Unavailable as error:
+		except Unavailable as error:
 			self.error = str(error)
 			self.changed.emit()
 			return
