@@ -32,7 +32,8 @@ niveaux : le VU-mètre ne reste pas figé sur les derniers. Il le dit, et le rou
 Un seul port attend à la fois (https://github.com/dascritch/machincast/issues/346) : un port arrêté a RELEASE secondes
 pour libérer son périphérique ; sinon, aucun autre ne s'ouvre, et le moniteur réessaie plus tard. Un serveur audio qui
 ne répondait plus retenait sinon un fil, un pipeline et leurs descripteurs à chaque essai, jusqu'à épuiser ceux du
-processus. Pendant la veille de la session (machincast.interface.screen_saver), le moniteur est en pause : port
+processus. Un port ralenti, lui, reste relevé pendant que son remplaçant s'ouvre : le VU-mètre ne s'éteint pas, ce qui se
+lirait comme un blanc (https://github.com/dascritch/machincast/issues/1054). Pendant la veille de la session (machincast.interface.screen_saver), le moniteur est en pause : port
 fermé, sans nouvel essai.
 """
 
@@ -46,6 +47,7 @@ from machincast import service
 from machincast.configuration import VIRTUAL_CARD, VIRTUAL_CARD_DESCRIPTION, Audio
 from machincast.i18n import _
 from machincast.interface.level_port import INTERVAL, LevelPort, Listening
+from machincast.interface.level_reading import Reading
 from machincast.unavailable import WITHOUT_ALSA, WITHOUT_ON_AIR, Unavailable
 
 log = logging.getLogger(__name__)
@@ -75,10 +77,8 @@ qui s'ouvre et se ferme sur sa carte fait perdre du son au port du moniteur, jus
 après une écoute, 37 % après deux, 28 % après trois (https://github.com/dascritch/machincast/issues/1054)."""
 SLOW_SILENCE = 0.5
 """Secondes sans relevé au-delà desquelles un port n'est plus ralenti, mais en train de se figer."""
-REOPENING = 600
-"""Millisecondes avant de rouvrir un port ralenti : le temps que le précédent libère la carte (RELEASE)."""
 SLOW_REOPENINGS = 3
-"""Réouvertures d'affilée d'un port ralenti, sans rythme retrouvé, au-delà desquelles il est laissé tel quel."""
+"""Remplacements d'affilée d'un port ralenti, sans rythme retrouvé, au-delà desquels il est laissé tel quel."""
 NOT_RELEASED = _("Unavailable: the previous monitoring port has not closed yet.")
 PAUSED = _("Paused: session locked or screen saver active.")
 
@@ -120,8 +120,10 @@ class Monitor(QObject):
 		self.clock = clock
 		self.listening: Listening | None = None
 		"""L'écoute ouverte."""
-		self._closing: Listening | None = None
-		"""L'écoute fermée en dernier, tant qu'elle n'a pas libéré son périphérique."""
+		self._replacement: Listening | None = None
+		"""L'écoute qui remplacera celle d'un port ralenti, dès qu'elle donnera du son."""
+		self._closing: list[Listening] = []
+		"""Les écoutes fermées, tant qu'elles n'ont pas libéré leur périphérique."""
 		self.paused = False
 		"""La session est en veille : le port reste fermé (https://github.com/dascritch/machincast/issues/346)."""
 		self.levels: list[float] = []
@@ -139,7 +141,7 @@ class Monitor(QObject):
 		"""Le début de la fenêtre où se comptent les relevés, au premier relevé du port ouvert."""
 		self._window_readings = 0
 		self._reopenings = 0
-		"""Réouvertures d'affilée d'un port ralenti."""
+		"""Remplacements d'affilée d'un port ralenti."""
 		"""Instant de l'ouverture du port, puis de son dernier relevé : pour constater un port gelé."""
 		self._reading = QTimer(self)
 		self._reading.setInterval(READING)
@@ -196,22 +198,26 @@ class Monitor(QObject):
 		self.paused = False
 		self.start()
 
-	def _previous_released(self) -> bool:
-		"""Le port arrêté en dernier a libéré son périphérique : sinon, un serveur audio qui ne répond plus retiendrait
+	def _previous_released(self, delay: float = RELEASE) -> bool:
+		"""Les ports arrêtés ont libéré leur périphérique : sinon, un serveur audio qui ne répond plus retiendrait
 		un fil, un pipeline et leurs descripteurs à chaque essai (https://github.com/dascritch/machincast/issues/346)."""
-		closing = self._closing
-		if (closing is not None) and (not closing.released(RELEASE)):
-			return False
-		self._closing = None
+		for closing in self._closing:
+			if not closing.released(delay):
+				return False
+		self._closing = []
 		return True
+
+	def _close(self, listening: Listening | None) -> None:
+		if listening is not None:
+			listening.close()
+			self._closing.append(listening)
 
 	def halt(self) -> None:
 		self._reading.stop()
 		self._retry.stop()
-		if self.listening is not None:
-			self.listening.close()
-			self._closing = self.listening
-		self.listening = None
+		self._close(self.listening)
+		self._close(self._replacement)
+		self.listening = self._replacement = None
 		self.levels, self.peaks = [], []
 		self.dead_air, self.clipping = False, False
 
@@ -227,7 +233,7 @@ class Monitor(QObject):
 		if self.listening is None:
 			return
 		try:
-			readings = self.listening.read()
+			readings = (self._replace()) or (self.listening.read())
 		except Unavailable as error:
 			self._unavailable(str(error))
 			return
@@ -239,8 +245,7 @@ class Monitor(QObject):
 			self._unavailable(FROZEN)
 			return
 		if self._slowed():
-			self._reopen()
-			return
+			self._open_replacement()
 		self.changed.emit()
 
 	def _count_reading(self) -> None:
@@ -262,17 +267,38 @@ class Monitor(QObject):
 			self._reopenings = 0
 		return slowed
 
-	def _reopen(self) -> None:
-		"""Un port ralenti se rouvre, sans être dit indisponible, au plus SLOW_REOPENINGS fois d'affilée
-		(https://github.com/dascritch/machincast/issues/627)."""
-		if self._reopenings >= SLOW_REOPENINGS:
-			self.changed.emit()
+	def _open_replacement(self) -> None:
+		"""Ouvre de nouveau un port ralenti, au plus SLOW_REOPENINGS fois d'affilée, sans fermer celui qui sert, ni
+		attendre (https://github.com/dascritch/machincast/issues/627). Un remplaçant qui n'a rien donné jusque-là est abandonné."""
+		self._close(self._replacement)
+		self._replacement = None
+		if (self.audio is None) or (self._reopenings >= SLOW_REOPENINGS) or (not self._previous_released(0)):
 			return
 		self._reopenings += 1
 		log.warning(_("monitoring port slowed down, reopened"))
-		self.halt()
-		self._retry.start(REOPENING)
-		self.changed.emit()
+		try:
+			self._replacement = self._listen(self.audio)
+		except Unavailable as error:
+			log.warning(str(error))
+
+	def _replace(self) -> list[Reading]:
+		"""Les premiers relevés du remplaçant, qui prend alors la place du port ralenti ; aucun tant qu'il se tait. Un
+		remplaçant qui se ferme laisse servir le port ralenti."""
+		replacement = self._replacement
+		if replacement is None:
+			return []
+		try:
+			readings = replacement.read()
+		except Unavailable as error:
+			log.warning(str(error))
+			self._close(replacement)
+			self._replacement = None
+			return []
+		if readings != []:
+			self._close(self.listening)
+			self.listening, self._replacement = replacement, None
+			self._window_start, self._window_readings = None, 0
+		return readings
 
 	def note(self, levels: list[float], peaks: list[float]) -> None:
 		"""Un relevé de level : le VU (RMS) et la crête de chaque canal, en décibels ; met à jour les voyants."""

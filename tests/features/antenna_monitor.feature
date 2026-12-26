@@ -25,31 +25,62 @@ Fonctionnalité: Règles du moniteur de l'antenne
 		Alors le moniteur est disponible, avec 2 canaux
 		Et 2 écoutes ont été ouvertes, une seule l'est encore
 
-	Plan du scénario: Un port ralenti est rouvert, sans être dit indisponible
+	Plan du scénario: Un port ralenti est remplacé, sans que le VU-mètre s'éteigne
 		https://github.com/dascritch/machincast/issues/627, https://github.com/dascritch/machincast/issues/1054 : moins de
-		80 % des relevés attendus en 2 secondes. Trois sur cinq, c'est ce qui reste après une pré-écoute de l'antenne.
+		80 % des relevés attendus en 2 secondes. Trois sur cinq, c'est ce qui reste après une pré-écoute de l'antenne. Un
+		VU-mètre éteint, même un instant, se lirait comme un blanc à l'antenne.
 
-		Quand le port donne <rythme> pendant 2,2 secondes
-		Alors le moniteur ne dit rien, et rouvrira le port
-		Quand le moniteur rouvre le port
+		Étant donné un prochain port qui tarde à donner du son
+		Quand le port donne <rythme> pendant 3 secondes
+		Alors 2 écoutes ont été ouvertes, 2 le sont encore
+		Quand le prochain port donne du son
 		Et le port donne tous ses relevés pendant 3 secondes
 		Alors le moniteur est disponible, avec 2 canaux
 		Et 2 écoutes ont été ouvertes, une seule l'est encore
+		Et le VU-mètre ne s'est jamais éteint
 
 		Exemples:
 			| rythme                 |
 			| un relevé sur quatre   |
 			| trois relevés sur cinq |
 
-	Scénario: Un port presque à son rythme n'est pas rouvert
+	Scénario: Un port ralenti dont le remplaçant se ferme continue de servir
+		Étant donné un prochain port qui se ferme en disant « Indisponible : périphérique occupé »
+		Quand le port donne trois relevés sur cinq pendant 20 secondes
+		Alors le moniteur est disponible, avec 2 canaux
+		Et 4 écoutes ont été ouvertes, une seule l'est encore
+		Et le VU-mètre ne s'est jamais éteint
+
+	Scénario: Un port ralenti dont le remplaçant ne donne jamais de son continue de servir
+		Étant donné un prochain port qui tarde à donner du son
+		Quand le port donne trois relevés sur cinq pendant 20 secondes
+		Alors le moniteur est disponible, avec 2 canaux
+		Et 4 écoutes ont été ouvertes, une seule l'est encore
+		Et le VU-mètre ne s'est jamais éteint
+
+	Scénario: Un port ralenti que le poste ne peut pas remplacer continue de servir
+		Étant donné un poste qui n'ouvre plus aucun port
+		Quand le port donne trois relevés sur cinq pendant 20 secondes
+		Alors le moniteur est disponible, avec 2 canaux
+		Et 1 écoute a été ouverte
+		Et le VU-mètre ne s'est jamais éteint
+
+	Scénario: La veille ferme aussi le remplaçant d'un port ralenti
+		Étant donné un prochain port qui tarde à donner du son
+		Quand le port donne trois relevés sur cinq pendant 3 secondes
+		Et la session se met en veille
+		Alors 2 écoutes ont été ouvertes, 0 le sont encore
+
+	Scénario: Un port presque à son rythme n'est pas remplacé
 		Quand le port donne neuf relevés sur dix pendant 10 secondes
 		Alors le moniteur est disponible, avec 2 canaux
 		Et 1 écoute a été ouverte
 
-	Scénario: Un port toujours ralenti n'est rouvert que 3 fois d'affilée
-		Quand le port, rouvert à chaque fois, donne un relevé sur quatre pendant 20 secondes
+	Scénario: Un port toujours ralenti n'est remplacé que 3 fois d'affilée
+		Quand le port donne un relevé sur quatre pendant 20 secondes
 		Alors le moniteur est disponible, avec 2 canaux
 		Et 4 écoutes ont été ouvertes, une seule l'est encore
+		Et le VU-mètre ne s'est jamais éteint
 
 	Scénario: Un port qui se ferme est dit indisponible, et sera rouvert
 		Quand le port se ferme en disant « Indisponible : périphérique débranché »
