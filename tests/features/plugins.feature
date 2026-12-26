@@ -46,6 +46,36 @@ Fonctionnalité: Le socle des plugins
 		Quand « Machin_indexer » charge ses plugins
 		Alors aucun plugin n'est chargé
 
+	Scénario: Ce qu'un plugin consigne va au journal de son binaire, une seule fois
+		https://github.com/dascritch/machincast/issues/1076 : un plugin consigne par logging.getLogger(__name__), hors du
+		journal « machincast » ; load l'y relie, sur les sorties du binaire et dans son fichier.
+
+		Étant donné le plugin « horloge » 1.2.0, pour « Machin_player », décrit « Speaks the time » et en français « Dit l'heure »
+		Et les plugins activés « horloge »
+		Et le journal de « Machin_player », en verbosité « normale »
+		Quand « Machin_player » charge ses plugins
+		Et le module « machincast_horloge.sonnerie » consigne « tic » en DEBUG, « midi » en INFO et « cloche introuvable » en WARNING
+		Alors la sortie standard du binaire dit « midi »
+		Et sa sortie d'erreur dit « cloche introuvable »
+		Et son fichier de log dit « INFO midi », « WARNING cloche introuvable »
+
+	Scénario: En verbosité DEBUG, le journal du binaire garde aussi les détails d'un plugin
+		Étant donné le plugin « horloge » 1.2.0, pour « Machin_player », décrit « Speaks the time » et en français « Dit l'heure »
+		Et les plugins activés « horloge »
+		Et le journal de « Machin_player », en verbosité « DEBUG »
+		Quand « Machin_player » charge ses plugins
+		Et le module « machincast_horloge.sonnerie » consigne « tic » en DEBUG, « midi » en INFO et « cloche introuvable » en WARNING
+		Alors son fichier de log dit « DEBUG tic », « INFO midi », « WARNING cloche introuvable »
+
+	Scénario: Un plugin chargé deux fois dans le même processus ne consigne pas en double
+		Étant donné le plugin « horloge » 1.2.0, pour « Machin_player », décrit « Speaks the time » et en français « Dit l'heure »
+		Et les plugins activés « horloge »
+		Et le journal de « Machin_player », en verbosité « normale »
+		Quand « Machin_player » charge ses plugins
+		Et « Machin_player » charge ses plugins
+		Et le module « machincast_horloge.sonnerie » consigne « tic » en DEBUG, « midi » en INFO et « cloche introuvable » en WARNING
+		Alors son fichier de log dit « INFO midi », « WARNING cloche introuvable »
+
 	Scénario: Un plugin qui n'est pas activé n'est pas chargé
 		Étant donné le plugin « horloge » 1.2.0, pour « Machin_player », décrit « Speaks the time » et en français « Dit l'heure »
 		Quand « Machin_player » charge ses plugins

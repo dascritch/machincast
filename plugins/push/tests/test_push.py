@@ -63,7 +63,7 @@ from machincast.configuration import Configuration, Metadata, Parameters, Player
 from machincast.interface import dialogs
 from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
-from machincast.plugins.repository import Opener, Unreachable
+from machincast.plugins.repository import Opener
 from machincast.shared import parameters
 from machincast.shared.colours import EVENT_COLOUR
 from machincast.shared.grid import DAYS, NEVER, SUBSTITUTIONS, Event, Priority, Replay, Substitution
@@ -510,10 +510,12 @@ def announced(context: Context) -> None:
 	pusher(context).push()
 
 
-@when("Machin player annonce un nouveau titre, en vain")
-def announced_in_vain(context: Context) -> None:
-	with pytest.raises(Unreachable):
-		pusher(context).push()
+@then(parsers.parse("le journal dit, en une ligne, « {text} »"))
+def one_line_error(caplog: pytest.LogCaptureFixture, text: str) -> None:
+	"""Une panne ordinaire se dit sans traceback (https://github.com/dascritch/machincast/issues/1076)."""
+	(record,) = [found for found in caplog.records if found.levelname == "ERROR"]
+	assert record.getMessage().startswith(text), record.getMessage()
+	assert record.exc_info is None
 
 
 @when(parsers.parse("le plugin « push » s'enregistre dans « {executable} »"))

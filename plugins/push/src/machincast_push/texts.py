@@ -48,6 +48,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"file not readable: {error}": "fichier illisible : {error}",
 		"push: the destination “{name}” failed": "push : la destination « {name} » a échoué",
 		"push: the antenna could not be read": "push : l'antenne n'a pu être lue",
+		"push: the antenna could not be read: {error}": "push : l'antenne n'a pu être lue : {error}",
 		# Fenêtre
 		"Publications": "Publications",
 		"Destinations": "Destinations",

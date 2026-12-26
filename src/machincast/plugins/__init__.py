@@ -35,6 +35,7 @@ from typing import Any
 import psycopg
 
 from machincast import __version__, database
+from machincast import log as journal
 from machincast.configuration import PROJECT_DIRECTORY, Configuration
 from machincast.i18n import _
 from machincast.plugins import incidents, queries
@@ -417,6 +418,7 @@ def _register(found: Found, manifest: Manifest, context: Context, points: Points
 	source = found.directory / "src"
 	if str(source) not in sys.path:
 		sys.path.insert(0, str(source))
+	journal.include(module_name(found.name))
 	module = importlib.import_module(module_name(found.name))
 	plugin = Plugin(manifest, found.directory, context, points, module)
 	register = getattr(module, "register", None)

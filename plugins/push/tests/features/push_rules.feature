@@ -1136,8 +1136,9 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| quoi  | rang | nom  | début | fin |
 			| title | 0    | Café |       |     |
 		Et une base injoignable
-		Quand Machin player annonce un nouveau titre, en vain
-		Et la base répond de nouveau
+		Quand Machin player annonce un nouveau titre
+		Alors le journal dit, en une ligne, « push : l'antenne n'a pu être lue : connexion refusée »
+		Quand la base répond de nouveau
 		Et Machin player annonce un nouveau titre
 		Alors le serveur a reçu « /site/titre.txt » : « Café »
 		Et le serveur a reçu 1 demandes
@@ -1170,6 +1171,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et la clé des secrets « une-autre-cle-de-chiffrement-de-32-car »
 		Quand Machin player annonce un nouveau titre
 		Alors le serveur a reçu 0 demandes
+		Et le journal dit, en une ligne, « push : l'antenne n'a pu être lue : la clé parameters.key de machincast.toml »
 
 	Scénario: Un envoi qui attend part à sa destination connue, si la base ne répond plus
 		https://github.com/dascritch/machincast/issues/788 : l'envoi ne dépend pas d'une relecture de la base.

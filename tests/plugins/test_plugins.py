@@ -13,10 +13,11 @@ from typing import Any
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast import __version__, plugins
+from machincast import __version__, log, plugins
 from machincast.configuration import Configuration, InvalidConfiguration, Plugins, load
 from machincast.plugins.points import Points, UnknownPoint
 from tests.database_fixtures import configuration_test, sample_configuration_path
+from tests.timestamp import without_timestamp
 
 scenarios("plugins.feature")
 
@@ -251,6 +252,69 @@ def journal_says_in_debug(caplog: pytest.LogCaptureFixture, message: str) -> Non
 	"""https://github.com/dascritch/machincast/issues/1000"""
 	levels = [record.levelname for record in caplog.records if record.getMessage() == message]
 	assert levels == ["DEBUG"]
+
+
+@pytest.fixture
+def binary_log() -> Iterator[logging.Logger]:
+	"""Le journal « machincast », rendu tel qu'il était : ses sorties d'un scénario ne servent pas au suivant."""
+	binary = logging.getLogger(log.LOG)
+	handlers, level = list(binary.handlers), binary.level
+	yield binary
+	for handler in set(binary.handlers) - set(handlers):
+		handler.close()
+	binary.handlers[:] = handlers
+	binary.setLevel(level)
+
+
+@given(parsers.parse("le journal de « {binary} », en verbosité « {verbosity} »"))
+def configured_log(
+	binary_log: logging.Logger,
+	log_directory: Path,
+	monkeypatch: pytest.MonkeyPatch,
+	capsys: pytest.CaptureFixture[str],
+	binary: str,
+	verbosity: str,
+) -> None:
+	monkeypatch.setenv(log.LEVEL_ENVIRONMENT, verbosity)
+	log_directory.mkdir()
+	capsys.readouterr()
+	log.configure(binary)
+
+
+@when(
+	parsers.parse(
+		"le module « {module} » consigne « {detail} » en DEBUG, « {information} » en INFO et « {warning} » en WARNING"
+	)
+)
+def plugin_logs(module: str, detail: str, information: str, warning: str) -> None:
+	logger = logging.getLogger(module)
+	logger.debug(detail)
+	logger.info(information)
+	logger.warning(warning)
+
+
+def _of_the_plugin(content: str) -> list[str]:
+	"""Les lignes du plugin, sans celle du cœur qui dit le plugin chargé."""
+	lines = without_timestamp(content).splitlines()
+	return [line.removeprefix("[horodatage] ") for line in lines if "chargé" not in line]
+
+
+@then(parsers.parse("la sortie standard du binaire dit « {text} »"), target_fixture="error_output")
+def binary_output(capsys: pytest.CaptureFixture[str], text: str) -> str:
+	captured = capsys.readouterr()
+	assert _of_the_plugin(captured.out) == [text]
+	return captured.err
+
+
+@then(parsers.parse("sa sortie d'erreur dit « {text} »"))
+def binary_error(error_output: str, text: str) -> None:
+	assert _of_the_plugin(error_output) == [text]
+
+
+@then(parsers.re(r"son fichier de log dit (?P<lines>«.+»)$"))
+def binary_file(log_directory: Path, lines: str) -> None:
+	(file,) = log_directory.iterdir()
+	assert _of_the_plugin(file.read_text(encoding="utf-8")) == re.findall(NAME, lines)
 
 
 def _plugin(loaded: plugins.Loaded, name: str) -> plugins.Plugin:

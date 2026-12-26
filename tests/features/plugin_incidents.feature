@@ -33,6 +33,15 @@ Fonctionnalité: log_incident, l'avertissement d'un incident grave
 			| Machin_interface |
 			| Machin_webserver  |
 
+	Scénario: Une erreur que consigne un plugin prévient une seule fois
+		https://github.com/dascritch/machincast/issues/1076
+
+		Étant donné un plugin « témoin » chargé dans « Machin_player », abonné à « log_incident »
+		Et le module « machincast_temoin » relié au journal du binaire
+		Quand le journal de « Machin_player » consigne l'erreur « cloche cassée » du module « machincast_temoin »
+		Alors le plugin « témoin » a été prévenu 1 fois
+		Et il a reçu de « Machin_player » l'incident de niveau « error », de nature « machincast_temoin », au message « cloche cassée »
+
 	Scénario: Un plugin qui échoue à prévenir ne crée pas d'incident à son tour
 		Étant donné un plugin « témoin » chargé dans « Machin_player », abonné à « log_incident »
 		Et un plugin « fautif », qui échoue à « log_incident »
