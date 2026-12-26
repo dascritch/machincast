@@ -39,7 +39,7 @@ from machincast.configuration import Audio
 from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast_streaming import icecast, states
-from machincast_streaming.destinations import FORMATS, Destination
+from machincast_streaming.destinations import CBR, FORMATS, Destination
 from machincast_streaming.encoding import Encoding, EncodingFailed
 from machincast_streaming.texts import t
 
@@ -53,6 +53,12 @@ WITHOUT_SOUND = 10.0
 """Secondes sans rien de capté qui font un échec ; un silence à l'antenne donne des données à chaque demi-seconde."""
 LOST = 1.0
 """Secondes sans rien de capté qui font une capture perdue, au retour de Machin player."""
+WINDOW = 10.0
+"""Secondes de capture sur lesquelles son débit se mesure."""
+ENOUGH = 0.8
+"""La part du débit attendu en deçà de laquelle une capture perd du son."""
+REOPENINGS = 3
+"""Réouvertures de suite d'une capture qui perd du son."""
 PULL = 0.2
 """Secondes d'attente d'un morceau encodé."""
 
@@ -77,6 +83,34 @@ def incident_message(name: str, reason: str) -> str:
 	return t("“{name}”: {reason}").format(name=name, reason=reason)
 
 
+class Flow:
+	"""Le débit de la capture (https://github.com/dascritch/machincast/issues/1123) : une capture qui perd du son donne
+	moins que le débit constant de sa destination, sans erreur. Un débit variable ne dit rien, et n'est pas mesuré."""
+
+	def __init__(self, destination: Destination) -> None:
+		self.expected = 0.0
+		"""Octets par seconde."""
+		if destination.mode == CBR:
+			self.expected = destination.bitrate * 1000 / 8
+		self.losses = 0
+		"""Les fenêtres de suite où la capture a perdu du son."""
+		self.start()
+
+	def start(self) -> None:
+		self.seconds, self.received = 0.0, 0
+
+	def lossy(self, received: int, seconds: float) -> bool:
+		"""Ce que la capture a donné, et le temps qu'elle a pris : vrai à la fin d'une fenêtre où elle a perdu du son."""
+		self.seconds += seconds
+		self.received += received
+		if self.seconds < WINDOW:
+			return False
+		lossy = self.received < ENOUGH * self.expected * self.seconds
+		self.losses = {True: self.losses + 1, False: 0}[lossy]
+		self.start()
+		return lossy
+
+
 class Streamer(threading.Thread):
 	"""Le fil d'une destination."""
 
@@ -86,7 +120,8 @@ class Streamer(threading.Thread):
 		self.shared = shared
 		self.stopping = threading.Event()
 		self.waking = threading.Event()
-		"""Écourte l'attente du prochain essai, ou relance la capture : l'arrêt, ou le retour de Machin player."""
+		"""Écourte l'attente du prochain essai, ou relance la capture : l'arrêt, le retour de Machin player, ou une
+		capture qui perd du son."""
 		self.lock = threading.Lock()
 		self.title = title
 		self.new_title = False
@@ -95,6 +130,7 @@ class Streamer(threading.Thread):
 		self.sending = False
 		"""Le flux est ouvert, et des données partent."""
 		self.encoding: Encoding | None = None
+		self.flow = Flow(destination)
 		self.heard = 0.0
 		"""L'instant monotone où la capture a donné du son pour la dernière fois."""
 		self.opened = 0.0
@@ -211,7 +247,21 @@ class Streamer(threading.Thread):
 			title = self.title
 		encoding.rechain(title)
 		self.heard = time.monotonic()
+		self.flow.start()
 		return encoding
+
+	def _pull(self, encoding: Encoding) -> bytes:
+		"""Ce que l'encodage donne ; une capture qui perd du son est rouverte, REOPENINGS fois de suite au plus, puis un
+		incident le dit."""
+		asked = time.monotonic()
+		data = encoding.pull(PULL)
+		if self.flow.lossy(len(data), time.monotonic() - asked):
+			if self.flow.losses <= REOPENINGS:
+				log.warning(incident_message(self.destination.name, t("the capture loses sound, opened again")))
+				self.waking.set()
+			elif not self.failing:
+				self._fail(t("the capture of the antenna loses sound, even opened again"))
+		return data
 
 	def _recover(self, error: EncodingFailed | icecast.Refused) -> None:
 		"""Attend l'essai suivant, ou, sans Machin player, son retour : son arrêt n'est pas une panne du stream."""
@@ -276,7 +326,7 @@ class Streamer(threading.Thread):
 				failure = encoding.failure()
 				if failure is not None:
 					raise EncodingFailed(failure)
-				data = encoding.pull(PULL)
+				data = self._pull(encoding)
 				if data != b"":
 					self.heard = time.monotonic()
 					try:

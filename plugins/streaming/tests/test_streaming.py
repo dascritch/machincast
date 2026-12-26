@@ -7,6 +7,7 @@ Icecast est imité sur 127.0.0.1 (tests/relay.py). La station joue sur la sortie
 le port de monitoring est un signal de test : aucun son ne part du poste.
 """
 
+import itertools
 import json
 import os
 import re
@@ -278,6 +279,43 @@ def stuck_capture(monkeypatch: pytest.MonkeyPatch) -> None:
 		return pull(encoding, timeout)
 
 	monkeypatch.setattr(Encoding, "pull", pull_or_nothing)
+
+
+@given("le débit de la capture se mesure sur une seconde")
+def quick_window(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(streamer, "WINDOW", 1.0)
+
+
+@when(parsers.re("(?P<which>la capture en cours|chaque capture) perd la moitié du son"), target_fixture="captures")
+def lossy_capture(monkeypatch: pytest.MonkeyPatch, which: str) -> list[Encoding]:
+	"""Les captures ouvertes, dans l'ordre ; un morceau sur deux de celles qui perdent du son n'arrive jamais."""
+	pull = Encoding.pull
+	captures: list[Encoding] = []
+	pulls = itertools.count()
+
+	def pull_half(encoding: Encoding, timeout: float) -> bytes:
+		if encoding not in captures:
+			captures.append(encoding)
+		data = pull(encoding, timeout)
+		lossy = (which == "chaque capture") or (encoding is captures[0])
+		if (lossy) and (next(pulls) % 2 == 0):
+			return b""
+		return data
+
+	monkeypatch.setattr(Encoding, "pull", pull_half)
+	return captures
+
+
+@then("une autre capture prend bientôt sa place, et une seule")
+def replaced_once(captures: list[Encoding]) -> None:
+	assert _soon(lambda: len(captures) == 2), captures
+	quiet(None, 2500, reason="la capture est rouverte encore")
+	assert len(captures) == 2
+
+
+@then(parsers.parse("la capture a été rouverte {times:d} fois"))
+def reopened(captures: list[Encoding], times: int) -> None:
+	assert len(captures) == times + 1
 
 
 @given("une relecture des destinations toutes les 0,2 seconde")

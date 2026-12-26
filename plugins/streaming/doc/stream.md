@@ -87,6 +87,7 @@ MachinCast réessaie, sans qu'il faille le relancer :
 - **Une panne**, toute autre erreur : relais injoignable ou qui ne répond pas, erreur 5xx, connexion coupée.
 	Un stream coupé en pleine diffusion se reconnecte aussitôt ; si cela échoue, ou s'il venait de s'ouvrir, MachinCast réessaie toutes les minutes, sans limite, et l'envoi reprend dès que le relais l'accepte.
 	Dix secondes sans aucun son capté sont une panne aussi, « « principal » : plus aucun son capté depuis 10 secondes » : la capture de l'antenne repart ; un silence à l'antenne n'en est pas une.
+	Une capture qui perd une partie du son, et ferait entendre un stream haché, repart d'elle-même, sans déconnecter les auditeurs ; si cela ne suffit pas après trois fois, un incident le dit.
 
 Quand la diffusion s'arrête, le stream ne se ferme pas aussitôt : il attend qu'elle redémarre, après un plantage par exemple.
 
