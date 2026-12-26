@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import block_label, scrolling
+from machincast.interface import block_label, scrolling, table_height
 from machincast.interface.calendar import COLOURS, FADE, name_colour
 from machincast.interface.default_screen import LIT_LIGHT, OFF_LIGHT, light_style
 from machincast.interface.display import NUMBERS
@@ -350,7 +350,7 @@ def scrolls(page: Page) -> None:
 @then(parsers.parse("son explication est entière, et son tableau a au moins {lines:d} lignes"))
 def whole(page: Page, lines: int) -> None:
 	assert page.explanation.height() >= page.explanation.heightForWidth(page.explanation.width())
-	assert page.table.height() >= lines * page.table.fontMetrics().lineSpacing()
+	assert page.table.viewport().height() >= lines * table_height.row_height(page.table)
 
 
 @then(parsers.re(r"ses encarts sont (?P<place>côte à côte|l'un sous l'autre)"))

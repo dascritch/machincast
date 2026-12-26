@@ -17,6 +17,7 @@ from itertools import pairwise
 from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QPainter, QScreen
 from PySide6.QtWidgets import (
+	QAbstractItemView,
 	QAbstractSpinBox,
 	QApplication,
 	QBoxLayout,
@@ -34,12 +35,10 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast.interface import forms, sections
+from machincast.interface import forms, sections, table_handle
 
 SCREEN_SHARE = 0.95
 """La part de l'écran, au plus, que prend une fenêtre à son ouverture : le bureau garde ses barres."""
-TABLE_LINES = 6
-"""Les lignes d'un tableau, au moins, titres compris."""
 SCREENS: dict[str, QScreen] = {}
 """Les écrans déjà demandés, par nom : screen_of dit pourquoi les garder."""
 DIRECT = Qt.FindChildOption.FindDirectChildrenOnly
@@ -174,18 +173,21 @@ def prepare(screen: QWidget) -> None:
 		field.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 		field.installEventFilter(GUARD)
 	for table in (*screen.findChildren(QListView), *screen.findChildren(QTableView), *screen.findChildren(QTreeView)):
-		_shrink(table)
+		# La liste d'un choix, une fois ouverte, a sa propre fenêtre.
+		if table.window() is screen.window():
+			_shrink(table)
 	forms.align(screen)
 
 
-def _shrink(table: QWidget) -> None:
-	"""Un tableau, qui défile lui-même, laisse la place aux textes, jusqu'à TABLE_LINES lignes, et prend celle qui
-	reste : l'écran ne défile pas pour lui tant qu'il le peut. Sa hauteur, dite dépendre de sa largeur, est pour Qt sa
+def _shrink(table: QAbstractItemView) -> None:
+	"""Un tableau, qui défile lui-même, laisse la place aux textes, jusqu'à table_height.LINES lignes, et prend celle qui
+	reste : l'écran ne défile pas pour lui tant qu'il le peut. Sa poignée l'agrandit
+	(https://github.com/dascritch/machincast/issues/1032). Sa hauteur, dite dépendre de sa largeur, est pour Qt sa
 	hauteur minimale, et non plus les 192 pixels qu'il demande sinon à toute largeur."""
 	policy = table.sizePolicy()
 	policy.setHeightForWidth(True)
 	table.setSizePolicy(policy)
-	table.setMinimumHeight(max(table.minimumHeight(), TABLE_LINES * table.fontMetrics().lineSpacing()))
+	table_handle.Handle(table)
 
 
 def wanted_size(window: QWidget, width: int = 0) -> QSize:

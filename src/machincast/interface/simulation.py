@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (
 from machincast import created_files
 from machincast.clock import Clock
 from machincast.i18n import _, counted
-from machincast.interface import dialogs, kinds
+from machincast.interface import dialogs, kinds, scrolling
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
 from machincast.interface.progress import ProgressFrame
@@ -207,6 +207,10 @@ class SimulationScreen(QWidget):
 		self.anomalies.setMaximumHeight(120)
 		self.anomalies.hide()
 		arrangement.addWidget(self.anomalies)
+		# Le résultat et ses anomalies se partagent l'onglet : chacun s'agrandit
+		# (https://github.com/dascritch/machincast/issues/1032).
+		scrolling.Scrolling(self)
+		scrolling.prepare(self)
 
 	def _editing(self, instant: datetime) -> QDateTimeEdit:
 		local = instant.astimezone()
