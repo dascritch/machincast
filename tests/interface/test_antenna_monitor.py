@@ -21,7 +21,8 @@ RHYTHMS: dict[str, Callable[[int], bool]] = {
 	"tous ses relevés": lambda _turn: True,
 	"aucun relevé": lambda _turn: False,
 	"un relevé sur quatre": lambda turn: turn % 4 == 0,
-	"deux relevés sur trois": lambda turn: turn % 3 != 0,
+	"trois relevés sur cinq": lambda turn: turn % 5 < 3,
+	"neuf relevés sur dix": lambda turn: turn % 10 != 0,
 }
 """Les relèves où le port donne un relevé."""
 
@@ -35,6 +36,8 @@ class Bench:
 		audio = Audio(output="dummy", device=None, preview="casque")
 		self.monitor = Monitor(audio, clock=lambda: self.instant, level_port=self.port)
 		self.monitor.start()
+		self.went_out = False
+		"""Le moniteur a été sans niveaux après une relève : le VU-mètre s'est éteint."""
 
 	def listening(self) -> InMemoryListening:
 		return self.port.opened[-1]
@@ -42,8 +45,11 @@ class Bench:
 	def turn(self, *, gives: bool) -> None:
 		"""Une relève, 50 ms après la précédente."""
 		self.instant += INTERVAL
-		self.listening().arriving = {True: [SOUND], False: []}[gives]
+		current = self.monitor.listening
+		if isinstance(current, InMemoryListening):
+			current.arriving = {True: [SOUND], False: []}[gives]
 		self.monitor.read_off()
+		self.went_out = (self.went_out) or (self.monitor.levels == [])
 
 	def reopen(self) -> None:
 		"""Le minuteur du réessai arrive à son terme."""
@@ -68,26 +74,39 @@ def stuck_server(bench: Bench) -> None:
 	bench.listening().releasing = False
 
 
+@given("un prochain port qui tarde à donner du son")
+def slow_replacement(bench: Bench) -> None:
+	bench.port.arriving = []
+
+
+@given(parsers.parse("un prochain port qui se ferme en disant « {problem} »"))
+def closing_replacement(bench: Bench, problem: str) -> None:
+	bench.port.problem = problem
+
+
+@given("un poste qui n'ouvre plus aucun port")
+def no_replacement(bench: Bench) -> None:
+	bench.port.refusal = "Indisponible : serveur audio saturé"
+
+
 # ─── Quand ─────────────────────────────────────────────────
+
+
+@when("le prochain port donne du son")
+def replacement_gives(bench: Bench) -> None:
+	bench.listening().arriving = [SOUND]
+	bench.monitor.read_off()
 
 
 @when(
 	parsers.re(
-		r"le port (?:ne )?donne (?P<rhythm>tous ses relevés|aucun relevé|un relevé sur quatre|deux relevés sur trois)"
+		r"le port (?:ne )?donne (?P<rhythm>tous ses relevés|aucun relevé|\w+ relevés? sur \w+)"
 		r" pendant (?P<seconds>[\d,]+) secondes?"
 	)
 )
 def give(bench: Bench, rhythm: str, seconds: str) -> None:
 	for turn in range(_turns(seconds)):
 		bench.turn(gives=RHYTHMS[rhythm](turn))
-
-
-@when(parsers.re(r"le port, rouvert à chaque fois, donne un relevé sur quatre pendant (?P<seconds>\d+) secondes"))
-def give_reopened(bench: Bench, seconds: str) -> None:
-	for turn in range(_turns(seconds)):
-		if not bench.monitor.active():
-			bench.reopen()
-		bench.turn(gives=turn % 4 == 0)
 
 
 def _turns(seconds: str) -> int:
@@ -148,10 +167,9 @@ def will_reopen(bench: Bench) -> None:
 	assert bench.monitor.planned_retry()
 
 
-@then("le moniteur ne dit rien, et rouvrira le port")
-def will_reopen_silently(bench: Bench) -> None:
-	assert bench.monitor.unavailable is None
-	assert bench.monitor.planned_retry()
+@then("le VU-mètre ne s'est jamais éteint")
+def never_out(bench: Bench) -> None:
+	assert not bench.went_out
 
 
 @then("le moniteur ne rouvrira pas le port")
@@ -159,8 +177,12 @@ def will_not_reopen(bench: Bench) -> None:
 	assert not bench.monitor.planned_retry()
 
 
-@then(parsers.re(r"(?P<count>\d+) écoutes? (?:a|ont) été ouvertes?(?P<single>, une seule l'est encore)?$"))
-def opened(bench: Bench, count: str, single: str | None) -> None:
+@then(parsers.re(r"(?P<count>\d+) écoutes? (?:a|ont) été ouvertes?$"))
+def opened(bench: Bench, count: str) -> None:
 	assert len(bench.port.opened) == int(count)
-	if single is not None:
-		assert [listening.closed for listening in bench.port.opened].count(False) == 1
+
+
+@then(parsers.re(r"(?P<count>\d+) écoutes ont été ouvertes, (?P<open_>une seule|\d+) (?:l'est|le sont) encore"))
+def still_open(bench: Bench, count: str, open_: str) -> None:
+	opened(bench, count)
+	assert [listening.closed for listening in bench.port.opened].count(False) == int(open_.replace("une seule", "1"))

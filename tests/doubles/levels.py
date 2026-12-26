@@ -43,6 +43,12 @@ class InMemoryLevels:
 		"""inputs : les entrées que le poste voit ; None, toutes."""
 		self.inputs = inputs
 		self.opened: list[InMemoryListening] = []
+		self.arriving = [SOUND]
+		"""Ce que donnera à chaque relève la prochaine écoute ouverte."""
+		self.problem: str | None = None
+		"""Pourquoi la prochaine écoute ouverte se fermera d'elle-même."""
+		self.refusal: str | None = None
+		"""Pourquoi aucune écoute ne s'ouvre plus."""
 		self.releasing = True
 		"""Une écoute fermée libère son périphérique ; faux, comme un serveur audio qui ne répond plus."""
 
@@ -56,6 +62,9 @@ class InMemoryLevels:
 		return self._open()
 
 	def _open(self) -> InMemoryListening:
+		if self.refusal is not None:
+			raise Unavailable(self.refusal)
 		listening = InMemoryListening(releasing=self.releasing)
+		listening.arriving, listening.problem = self.arriving, self.problem
 		self.opened.append(listening)
 		return listening
