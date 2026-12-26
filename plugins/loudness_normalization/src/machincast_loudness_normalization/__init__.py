@@ -15,9 +15,9 @@ La mesure, crête et sonie, est celle de l'audit complet du cœur (https://githu
 import logging
 from typing import Any
 
-from machincast.database import Role, open_connection
 from machincast.plugins import Plugin
-from machincast_loudness_normalization import gain, queries
+from machincast_loudness_normalization import gain
+from machincast_loudness_normalization.levels_postgres import PostgresLevels
 from machincast_loudness_normalization.rule import Current, read_settings
 from machincast_loudness_normalization.texts import t
 
@@ -32,32 +32,25 @@ def register(plugin: Plugin) -> None:
 		log.error(t("loudness_normalization: settings refused, no gain applied: {reason}").format(reason=found))
 	else:
 		current.settings = found
-	configuration = plugin.context.configuration
+	open_levels = plugin.repository(PostgresLevels)
 	executable = plugin.context.executable
 	if executable == "Machin_player":
 		plugin.on("player.sound_gain", gain.sound_gain(current))
 	if executable == "Machin_indexer":
-
-		def connect() -> queries.Connection:
-			settings = configuration.database
-			return open_connection(settings.socket, settings.production, Role.INDEXING)
-
-		plugin.on("indexer.sound_detailed", gain.detailed(current, connect))
+		plugin.on("indexer.sound_detailed", gain.detailed(current, open_levels))
 	if executable == "Machin_interface":
 		from machincast_loudness_normalization import bank_section, section, settings
 
+		path = plugin.context.configuration.path
+
 		def card_section(data: Any) -> object:
-			return section.LevelSection(data["connection"], current, data["parent"], data.get("card"))
+			return section.LevelSection(data["repository"], current, data["parent"], data.get("card"))
 
 		def bank_card_section(data: Any) -> object:
-			return bank_section.BankLevelSection(data["connection"], current, data["parent"])
-
-		def connect_interface() -> queries.Connection:
-			database = configuration.database
-			return open_connection(database.socket, database.production, Role.INTERFACE)
+			return bank_section.BankLevelSection(data["repository"], current, data["parent"])
 
 		def window(data: Any) -> object:
-			return settings.LevelSettings(configuration, current, connect_interface, data.get("parent"))
+			return settings.LevelSettings(path, current, open_levels, data.get("parent"))
 
 		plugin.on("interface.sound_card", card_section)
 		plugin.on("interface.bank_card", bank_card_section)

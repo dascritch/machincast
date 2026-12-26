@@ -14,19 +14,19 @@ from PySide6.QtWidgets import QCheckBox, QFormLayout, QGroupBox, QLabel, QVBoxLa
 from machincast.interface import expandable
 from machincast.interface.card import CardSection
 from machincast.interface.sound_card import EXPANDED_PANELS, SoundCard
-from machincast_loudness_normalization import gain, queries
+from machincast_loudness_normalization import gain
 from machincast_loudness_normalization.gain import signed
+from machincast_loudness_normalization.levels_repository import LevelsRepository
 from machincast_loudness_normalization.rule import (
 	MANUAL,
 	Current,
+	Level,
 	Measure,
+	Own,
 	Settings,
 	applied,
 	automatic,
-	bank_values,
 	half_below,
-	manual,
-	measure,
 	overridden,
 	strictest,
 )
@@ -40,14 +40,14 @@ GROUP = "loudness_normalization_group"
 class LevelSection(CardSection):
 	def __init__(
 		self,
-		connection: queries.Connection,
+		repository: LevelsRepository,
 		current: Current,
 		parent: QWidget | None = None,
 		card: SoundCard | None = None,
 	) -> None:
 		super().__init__(parent)
 		self.setObjectName("loudness_normalization")
-		self.connection = connection
+		self.repository = repository
 		self.current = current
 		self.measured = Measure()
 		self.banks: list[tuple[str, Settings]] = []
@@ -95,24 +95,23 @@ class LevelSection(CardSection):
 
 	def read(self, identifier: int | None) -> None:
 		self._loading = True
-		found = {}
+		level = Level()
 		self.banks = []
 		settings = self.current.settings
 		stream = False
 		if identifier is not None:
-			found = queries.properties(self.connection, identifier)
-			stream = queries.is_stream(self.connection, identifier)
-			for name, properties in queries.banks_of_sound(self.connection, identifier):
-				if (settings is not None) and (bank_values(properties) != (None, None)):
-					self.banks.append((name, overridden(settings, properties)))
+			level = self.repository.level(identifier)
+			stream = self.repository.is_stream(identifier)
+			for name, own in self.repository.banks_of(identifier):
+				if (settings is not None) and (own != Own()):
+					self.banks.append((name, overridden(settings, own)))
 		self.group.setVisible(not stream)
-		self.measured = measure(found)
+		self.measured = level.measured
 		self._show_measure()
 		self._bound()
-		adjustment = manual(found)
-		self.has_adjustment.setChecked(adjustment != 0)
-		self.adjustment.setEnabled(adjustment != 0)
-		self.adjustment.setValue(adjustment)
+		self.has_adjustment.setChecked(level.manual != 0)
+		self.adjustment.setEnabled(level.manual != 0)
+		self.adjustment.setValue(level.manual)
 		self._show_applied()
 		self._loading = False
 
@@ -158,8 +157,8 @@ class LevelSection(CardSection):
 		self.applied.setText("\n".join(lines))
 
 	def write(self, identifier: int) -> None:
-		queries.write_manual(self.connection, identifier, round(self.chosen(), 1))
-		gain.store(self.connection, self.current.settings, identifier)
+		self.repository.write_manual(identifier, self.chosen())
+		gain.store(self.repository, self.current.settings, identifier)
 
 
 def _below_file(card: SoundCard, group: QGroupBox) -> None:

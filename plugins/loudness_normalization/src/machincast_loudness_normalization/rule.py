@@ -20,7 +20,7 @@ borne.
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from machincast_loudness_normalization.texts import t
@@ -60,6 +60,22 @@ class Current:
 class Measure:
 	integrated: float | None = None
 	peak: float | None = None
+
+
+@dataclass(frozen=True)
+class Level:
+	"""Ce que la base sait du niveau d'un sonore : sa mesure, et son ajustement manuel, en dB, 0 sans ajustement."""
+
+	measured: Measure = Measure()
+	manual: float = 0.0
+
+
+@dataclass(frozen=True)
+class Own:
+	"""La cible et le plafond propres à une banque ; None pour celui qu'elle n'a pas."""
+
+	target: float | None = None
+	ceiling: float | None = None
 
 
 def _number(value: object) -> float | None:
@@ -142,28 +158,28 @@ def half_below(value: float) -> float:
 	return math.floor(value * 2 + 1e-9) / 2
 
 
-def bank_values(properties: dict[str, Any]) -> tuple[float | None, float | None]:
-	"""La cible et le plafond propres à une banque, dans ses properties ; None pour celui qu'elle n'a pas."""
+def bank_values(properties: dict[str, Any]) -> Own:
+	"""La cible et le plafond propres à une banque, dans ses properties ; une valeur hors des bornes est ignorée."""
 	found = properties.get(KEY)
 	if not isinstance(found, dict):
-		return None, None
+		return Own()
 	target = _number(found.get("target"))
 	if (target is not None) and ((target < LOWEST_TARGET) or (target > HIGHEST_TARGET)):
 		target = None
 	ceiling = _number(found.get("ceiling"))
 	if (ceiling is not None) and ((ceiling < LOWEST_CEILING) or (ceiling > HIGHEST_CEILING)):
 		ceiling = None
-	return target, ceiling
+	return Own(target, ceiling)
 
 
-def overridden(settings: Settings, properties: dict[str, Any]) -> Settings:
+def overridden(settings: Settings, own: Own) -> Settings:
 	"""Les réglages du plugin, avec la cible et le plafond propres à la banque, si elle en a."""
-	target, ceiling = bank_values(properties)
-	if target is None:
-		target = settings.target
-	if ceiling is None:
-		ceiling = settings.ceiling
-	return Settings(target, ceiling)
+	found = settings
+	if own.target is not None:
+		found = replace(found, target=own.target)
+	if own.ceiling is not None:
+		found = replace(found, ceiling=own.ceiling)
+	return found
 
 
 def strictest(variants: list[Settings], measured: Measure) -> tuple[Settings, float] | None:

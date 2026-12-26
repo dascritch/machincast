@@ -149,7 +149,7 @@ Deux plugins lisent la connexion d'un point du lecteur :
 
 | Point | Plugin | Ce qu'il lit par la connexion | Remplacement |
 | --- | --- | --- | --- |
-| `player.sound_gain`, `player.sound_effects` | `loudness_normalization` (`gain.py`) | `queries.bank_properties(bank)` | une clé `bank_properties`, lue par le cœur avec les propriétés du sonore dans `_sound_data` |
+| `player.sound_gain`, `player.sound_effects` | `loudness_normalization` (`gain.py`) | `PostgresLevels.own(bank)` | une clé `bank_properties`, lue par le cœur avec les propriétés du sonore dans `_sound_data` |
 | `player.before_choice` | `timely_station_id` (`station.py`) | `PostgresStation.regular(event)`, `PostgresStation.banks(noms)` | une clé `event_properties`, et une fonction `bank_identifiers(noms)`, sur le modèle de `last_play` |
 
 Étapes, dans une seule PR :
@@ -201,7 +201,7 @@ Taille en lignes Python de `src/`. « Connexion reçue » : les points dont le p
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | B01 | `spectrum_wave` | 65 | `interface.wave_tint` | aucune | non | A5, A6 | 1 |
 | B02 | `bank_as_an_emoji` | 362 | `interface.bank_card` | aucune | non | A5, A6 | 1 |
-| B03 | `loudness_normalization` | 1 029 | `player.sound_gain`, `indexer.sound_detailed`, `interface.sound_card`, `interface.bank_card`, `interface.plugin_window` | gain, deux fiches | oui | A4, A5, A6 | 1 |
+| B03 (fiches, fenêtre et indexation faites, [#914](https://github.com/dascritch/machincast/issues/914) ; le gain attend [#848](https://github.com/dascritch/machincast/issues/848)) | `loudness_normalization` | 1 029 | `player.sound_gain`, `indexer.sound_detailed`, `interface.sound_card`, `interface.bank_card`, `interface.plugin_window` | gain, deux fiches | oui | A4, A5, A6 | 1 |
 | B04 (fiche et fenêtre faites, [#921](https://github.com/dascritch/machincast/issues/921) ; le choix attend [#848](https://github.com/dascritch/machincast/issues/848)) | `timely_station_id` | 609 | `player.before_choice`, `interface.event_card`, `interface.plugin_window` | choix, fiche | oui | A4, A5, A6 | 1 |
 | B05 (fait, [#918](https://github.com/dascritch/machincast/issues/918)) | `rotation_audit` | 730 | `interface.bank_card`, `interface.plugin_window` | fiche | oui | A5, A6 | 1 |
 | B06 (fait, [#913](https://github.com/dascritch/machincast/issues/913)) | `color_the_shows` | 743 | `grid.event_colour`, `interface.event_card`, `interface.list_columns`, `interface.plugin_window` | fiche | oui, et migrations | A5, A6 | 1 |

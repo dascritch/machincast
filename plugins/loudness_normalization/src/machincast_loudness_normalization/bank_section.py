@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QCheckBox, QFormLayout, QGroupBox, QVBoxLayout, QW
 
 from machincast.interface import expandable
 from machincast.interface.card import CardSection
-from machincast_loudness_normalization import queries
+from machincast_loudness_normalization.levels_repository import LevelsRepository
 from machincast_loudness_normalization.rule import (
 	EBU_TARGET,
 	HIGHEST_CEILING,
@@ -20,8 +20,9 @@ from machincast_loudness_normalization.rule import (
 	LOWEST_CEILING,
 	LOWEST_TARGET,
 	Current,
+	Own,
 	Settings,
-	bank_values,
+	overridden,
 )
 from machincast_loudness_normalization.slider import LevelSlider
 from machincast_loudness_normalization.texts import t
@@ -32,10 +33,10 @@ COLLAPSED_PANELS = "fiche-banque/encarts-replies"
 
 
 class BankLevelSection(CardSection):
-	def __init__(self, connection: queries.Connection, current: Current, parent: QWidget | None = None) -> None:
+	def __init__(self, repository: LevelsRepository, current: Current, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setObjectName("loudness_normalization")
-		self.connection = connection
+		self.repository = repository
 		self.current = current
 		self._loading = False
 		group = QGroupBox(t("Level"), self)
@@ -71,22 +72,17 @@ class BankLevelSection(CardSection):
 	def read(self, identifier: int | None) -> None:
 		self._loading = True
 		general = (self.current.settings) or (Settings())
-		target, ceiling = None, None
+		own = Own()
 		if identifier is not None:
-			target, ceiling = bank_values(queries.bank_properties(self.connection, identifier))
-		self.has_target.setChecked(target is not None)
-		self.target.setEnabled(target is not None)
+			own = self.repository.own(identifier)
+		self.has_target.setChecked(own.target is not None)
+		self.target.setEnabled(own.target is not None)
 		# Au « maximum de dynamique », le plugin n'a pas de sonie visée : le curseur grisé montre celle de l'UER
 		# (https://github.com/dascritch/machincast/issues/677).
-		target_shown = (target) or (general.target) or (EBU_TARGET)
-		self.target.setValue(target_shown)
-		self.has_ceiling.setChecked(ceiling is not None)
-		self.ceiling.setEnabled(ceiling is not None)
-		if ceiling is None:
-			ceiling_shown = general.ceiling
-		else:
-			ceiling_shown = ceiling
-		self.ceiling.setValue(ceiling_shown)
+		self.target.setValue((own.target) or (general.target) or (EBU_TARGET))
+		self.has_ceiling.setChecked(own.ceiling is not None)
+		self.ceiling.setEnabled(own.ceiling is not None)
+		self.ceiling.setValue(overridden(general, own).ceiling)
 		self._loading = False
 
 	def write(self, identifier: int) -> None:
@@ -96,4 +92,4 @@ class BankLevelSection(CardSection):
 		ceiling = None
 		if self.has_ceiling.isChecked():
 			ceiling = self.ceiling.value()
-		queries.write_bank_values(self.connection, identifier, target, ceiling)
+		self.repository.write_own(identifier, Own(target, ceiling))
