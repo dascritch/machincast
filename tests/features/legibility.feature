@@ -39,7 +39,7 @@ Fonctionnalité: Textes et contrôles lisibles (https://github.com/dascritch/mac
 		Étant donné une page de réglages qui défile, avec un tableau et une longue explication
 		Quand sa fenêtre fait 500 × 150 pixels
 		Alors la page défile en hauteur
-		Et son explication est entière, et son tableau a au moins 6 lignes
+		Et son explication est entière, et son tableau a au moins 5 lignes
 
 	Plan du scénario: Deux encarts sont <place> dans une page large de <largeur> pixels
 		Étant donné une page de réglages qui défile, avec deux encarts de 300 pixels sur une ligne

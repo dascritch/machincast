@@ -8,6 +8,9 @@
 - Un écran se vérifie dans les deux styles, Fusion et celui de KDE : `MACHINCAST_SCREENSHOTS_STYLE=desktop` donne le second à `tests.screenshots` et à `tests.legibility` ([Poste de développement](../developpement/poste.md#captures-décran-du-guide-de-lantenne)).
 	Jamais une hauteur, une marge ou une couleur supposée d'un style : elles viennent de `QStyle`, de la palette ou de la police.
 - Un tableau qui se choisit par lignes teinte la ligne entière au survol : `Columns` y pose `machincast.interface.row_hover` ; un tableau sans `Columns` appelle `row_hover.install`, après `setSelectionBehavior` ; un délégué propre à un tableau hérite de `RowHover`.
+- Un tableau montre au moins `table_height.LINES` lignes ([#1032](https://github.com/dascritch/machincast/issues/1032)) : `scrolling.prepare` y veille dans un écran qui défile, où chaque tableau a un nom d'objet, sous lequel sa hauteur est gardée ; jamais une hauteur en pixels sur un tableau.
+	Un écran où plusieurs tableaux se partagent la place défile (`scrolling.Scrolling`, puis `scrolling.prepare`), pour que chacun ait sa poignée.
+	Le tour des écrans, `tests/legibility.py`, le vérifie partout.
 - Un écran à formulaires (`QFormLayout`) ou à blocs titrés (`QGroupBox`) appelle `machincast.interface.forms.align` une fois construit ; `scrolling.prepare` et `scrolling.Fitted` le font.
 - Deux colonnes côte à côte ont un trait vertical entre elles ([#996](https://github.com/dascritch/machincast/issues/996)) : `scrolling.separate(ligne)` dans un écran qui défile, où elles peuvent se cacher ou passer l'une sous l'autre ; `sections.vertical_line` là où elles restent côte à côte.
 - Des onglets sont un `machincast.interface.tab_widget.TabWidget`, promu dans un `.ui`, jamais un `QTabWidget`.

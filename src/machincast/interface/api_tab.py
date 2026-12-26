@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QMessageBox, QTreeWidge
 
 from machincast.configuration import SESSION
 from machincast.i18n import _, counted, ngettext, pgettext
-from machincast.interface import dialogs, display, forms
+from machincast.interface import dialogs, display, forms, scrolling
 from machincast.interface.columns import Columns
 from machincast.interface.queries import api_users as queries
 from machincast.interface.ui.api_tab import Ui_ApiScreen
@@ -223,6 +223,9 @@ class ApiScreen(QWidget):
 		self.ui.authenticator.clicked.connect(self.set_up_authenticator)
 		self.ui.remove_authenticator.clicked.connect(self.remove_authenticator)
 		self.ui.forget_browsers.clicked.connect(self.forget_browsers)
+		# Ses deux tableaux se partagent l'onglet : chacun s'agrandit (https://github.com/dascritch/machincast/issues/1032).
+		scrolling.Scrolling(self)
+		scrolling.prepare(self)
 		self.refresh()
 
 	def refresh(self) -> None:

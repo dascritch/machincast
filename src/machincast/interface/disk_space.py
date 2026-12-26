@@ -35,12 +35,14 @@ from PySide6.QtWidgets import (
 
 from machincast import access
 from machincast.i18n import _
-from machincast.interface import dialogs, display, preferences, waveform_cache
+from machincast.interface import dialogs, display, preferences, scrolling, waveform_cache
 from machincast.interface.columns import Columns
 from machincast.interface.queries import banks as banks_queries
 
 log = logging.getLogger(__name__)
 
+OPENING_WIDTH = 800
+"""Pixels de la fenêtre à son ouverture, au moins."""
 TITLE = _("Disk space")
 MOUNT_COLUMNS = (_("Mount point"), _("Free"), _("Size"))
 DIRECTORY_COLUMNS = (_("Directory"), _("Bank"), _("Used"), _("Free"))
@@ -195,7 +197,6 @@ class DiskSpaceWindow(QDialog):
 	) -> None:
 		super().__init__(parent)
 		self.setWindowTitle(TITLE)
-		self.resize(800, 520)
 		arrangement = QVBoxLayout(self)
 		directories = bank_directories(connection)
 		self.mounts = self._table(MOUNT_COLUMNS, "espace-disque-montages")
@@ -222,6 +223,8 @@ class DiskSpaceWindow(QDialog):
 		buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
 		buttons.rejected.connect(self.reject)
 		arrangement.addWidget(buttons)
+		# Ses deux tableaux se partagent la fenêtre : chacun s'agrandit (https://github.com/dascritch/machincast/issues/1032).
+		scrolling.Fitted(self, OPENING_WIDTH)
 		self.counter = Counter(self)
 		self.counter.measured.connect(self._show_used, Qt.ConnectionType.QueuedConnection)
 		unique: list[Path] = []
@@ -232,6 +235,7 @@ class DiskSpaceWindow(QDialog):
 
 	def _table(self, titles: tuple[str, ...], view: str) -> QTreeWidget:
 		table = QTreeWidget(self)
+		table.setObjectName(view)
 		table.setRootIsDecorated(False)
 		table.setAlternatingRowColors(True)
 		table.setHeaderLabels(list(titles))

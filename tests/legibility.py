@@ -51,9 +51,10 @@ from machincast.clock import FixedClock
 from machincast.configuration import Crossfades
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
-from machincast.interface import choice, expandable, scrolling, sections
+from machincast.interface import choice, expandable, scrolling, sections, table_height
 from machincast.interface.api_tab import ApiUserDialog
 from machincast.interface.calendar import Title
+from machincast.interface.default_screen import UPCOMING_LINES_AT_LEAST
 from machincast.interface.deleted_elements import DeletedElementsWindow
 from machincast.interface.disk_space import DiskSpaceWindow
 from machincast.interface.display import NUMBERS
@@ -94,8 +95,9 @@ FONTS = (1.0, 4 / 3)
 """La police du poste, puis agrandie d'un tiers, comme de 9 à 12 points."""
 MARKUP = re.compile(r"<(b|p|a|ul|li|br|i|span)\b")
 LABEL, FIELD = QFormLayout.ItemRole.LabelRole, QFormLayout.ItemRole.FieldRole
-MINIMAL_LINES = 3
-"""Hauteurs de texte d'un tableau, au moins : ses titres et deux lignes."""
+FEWER_LINES = {"sounds_table": UPCOMING_LINES_AT_LEAST - 1}
+"""Le tableau de l'onglet Antenne se tasse, et sa barre de défilement peut cacher une ligne : l'onglet Airplay les montre
+toutes (https://github.com/dascritch/machincast/issues/1032)."""
 Measure = Callable[[QWidget], Iterator[tuple[str, int, int]]]
 """Pour un élément, chaque texte, avec la place qu'il a et celle qu'il demande, en pixels."""
 
@@ -197,7 +199,9 @@ def _tabs(widget: QWidget) -> Iterator[tuple[str, int, int]]:
 
 
 def _table(widget: QWidget) -> Iterator[tuple[str, int, int]]:
-	yield "tableau", widget.height(), MINIMAL_LINES * widget.fontMetrics().height()
+	assert isinstance(widget, QAbstractItemView)
+	lines = FEWER_LINES.get(widget.objectName(), table_height.LINES)
+	yield "tableau", widget.viewport().height(), lines * table_height.row_height(widget)
 
 
 MEASURES: tuple[tuple[type[QWidget], Measure], ...] = (
