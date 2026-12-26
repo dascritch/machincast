@@ -33,13 +33,13 @@ event = 3        # l'événement estimé ; sans lui, le premier fil musical
 | Chemin | Rôle |
 | --- | --- |
 | `manifest.json` | S'accroche à `Machin_interface`. |
-| `src/machincast_rotation_audit/estimate.py` | L'estimation : le cycle de la liste, l'intervalle d'un titre, ses passages par semaine, l'état face à la rotation visée. |
-| `src/machincast_rotation_audit/targets.py` | Les rotations visées, l'événement estimé, et l'estimation d'un événement en base. |
+| `src/machincast_rotation_audit/estimate.py` | L'estimation : l'événement estimé, le cycle de la liste, l'intervalle d'un titre, ses passages par semaine, l'état face à la rotation visée. |
 | `src/machincast_rotation_audit/settings.py` | La fenêtre du plugin, menu « Plugins » : l'événement estimé, ses rotations, les rotations visées. |
 | `src/machincast_rotation_audit/section.py` | L'avertissement de la fiche d'une banque, par le point « interface.bank_card ». |
-| `src/machincast_rotation_audit/queries.py` | Ses requêtes, en lecture seule. |
+| `src/machincast_rotation_audit/rotations_repository.py` | Le port par lequel le plugin lit les événements et leurs listes, et règle les rotations visées. |
+| `src/machincast_rotation_audit/rotations_postgres.py` | Ses requêtes, et ses paramètres dans la table `parameters`. |
 | `src/machincast_rotation_audit/texts.py` | Ses textes, et leur traduction. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : ses règles en mémoire (`rotation_rules.feature`), le plugin dans MachinCast (`rotation_audit.feature`), et la suite de contrat de son port (`contrat/`). |
 
 ## Ses données
 

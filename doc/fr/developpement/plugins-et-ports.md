@@ -203,7 +203,7 @@ Taille en lignes Python de `src/`. « Connexion reçue » : les points dont le p
 | B02 | `bank_as_an_emoji` | 362 | `interface.bank_card` | aucune | non | A5, A6 | 1 |
 | B03 | `loudness_normalization` | 1 029 | `player.sound_gain`, `indexer.sound_detailed`, `interface.sound_card`, `interface.bank_card`, `interface.plugin_window` | gain, deux fiches | oui | A4, A5, A6 | 1 |
 | B04 | `timely_station_id` | 609 | `player.before_choice`, `interface.event_card`, `interface.plugin_window` | choix, fiche | oui | A4, A5, A6 | 1 |
-| B05 | `rotation_audit` | 730 | `interface.bank_card`, `interface.plugin_window` | fiche | oui | A5, A6 | 1 |
+| B05 (fait, [#918](https://github.com/dascritch/machincast/issues/918)) | `rotation_audit` | 730 | `interface.bank_card`, `interface.plugin_window` | fiche | oui | A5, A6 | 1 |
 | B06 (fait, [#913](https://github.com/dascritch/machincast/issues/913)) | `color_the_shows` | 743 | `grid.event_colour`, `interface.event_card`, `interface.list_columns`, `interface.plugin_window` | fiche | oui, et migrations | A5, A6 | 1 |
 | B07 (fait, [#915](https://github.com/dascritch/machincast/issues/915)) | `metadata` | 910 | `grid.event_metadata`, `interface.event_card`, `interface.plugin_window` | fiche | oui | A5, A6 | 1 |
 | B08 | `cartwall` | 769 | `intranet.extensions`, `interface.plugin_window` | aucune, connexion propre | oui, et migrations | A5, A6 | 1 |

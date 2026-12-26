@@ -5,13 +5,11 @@ En haut, l'événement estimé, le premier fil musical par défaut. Puis une lig
 jouables, ses appels par cycle, le temps estimé entre deux passages d'un même titre, et les passages d'un titre par
 semaine, pour la liste diffusée 24/24 et 7/7 ; si elle est surveillée, l'intervalle visé et sa marge, en heures, et
 l'état de sa rotation, qui suit les valeurs saisies. « Enregistrer » écrit l'événement choisi, que lisent les fiches
-des banques, et les rotations visées, dans une transaction, au rôle machincast_interface.
+des banques, et les rotations visées, dans une transaction.
 """
 
-from collections.abc import Callable
 from dataclasses import dataclass
 
-import psycopg
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
 	QAbstractItemView,
@@ -28,13 +26,11 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast.configuration import Configuration
-from machincast.database import Role, open_connection
 from machincast.interface.columns import Columns
 from machincast.interface.display import NUMBERS
-from machincast_rotation_audit import queries
-from machincast_rotation_audit.estimate import Rotation, Target, status
-from machincast_rotation_audit.targets import audit, chosen_event, events, read_targets, write_event, write_target
+from machincast.plugins.repository import Opener, Unreachable
+from machincast_rotation_audit.estimate import Rotation, Target, estimated, rotations, status
+from machincast_rotation_audit.rotations_repository import RotationsRepository
 from machincast_rotation_audit.texts import STATES, duration, per_week, t
 
 BANK_COLUMN = 0
@@ -51,18 +47,6 @@ VIEW = "rotation-audit"
 """Le nom sous lequel les colonnes du tableau sont gardées (machincast.interface.columns)."""
 DEFAULT = Target(4.0, 1.0)
 """La rotation visée d'une banque qui vient d'être surveillée : un titre toutes les 4 heures, à une heure près."""
-
-Connect = Callable[[], queries.Connection]
-
-
-def connector(configuration: Configuration) -> Connect:
-	"""La connexion à la base de production, au rôle de l'interface."""
-
-	def connect() -> queries.Connection:
-		settings = configuration.database
-		return open_connection(settings.socket, settings.production, Role.INTERFACE)
-
-	return connect
 
 
 @dataclass
@@ -89,15 +73,10 @@ def _number(text: str) -> QTableWidgetItem:
 class RotationSettings(QWidget):
 	"""Les rotations estimées d'un événement, et les rotations visées."""
 
-	def __init__(
-		self, configuration: Configuration | None, parent: QWidget | None = None, connect: Connect | None = None
-	) -> None:
+	def __init__(self, open_rotations: Opener[RotationsRepository], parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setObjectName("rotation_audit")
-		if connect is None:
-			assert configuration is not None
-			connect = connector(configuration)
-		self.open_base = connect
+		self.open_rotations = open_rotations
 		self.message = QLabel(
 			t(
 				"The estimated time between two plays of a same title of each bank of the list of the event, and the"
@@ -151,23 +130,21 @@ class RotationSettings(QWidget):
 	def _read(self) -> None:
 		"""Les événements, l'événement choisi, les rotations visées, puis l'estimation."""
 		try:
-			with self.open_base() as connection, connection.transaction():
-				found = events(connection)
-				chosen = chosen_event(connection)
-				read = read_targets(connection)
-		except psycopg.Error as error:
+			with self.open_rotations() as stored:
+				found = stored.events()
+				chosen = estimated(found, stored.chosen())
+				targets = stored.targets()
+		except Unreachable as error:
 			self.message.setText(t("Without database: {error}").format(error=error))
 			self.save_button.setEnabled(False)
 			return
-		self.targets = {}
-		for bank, target in read.items():
-			self.targets[bank] = target
+		self.targets = dict(targets)
 		self.event_choice.blockSignals(True)
 		self.event_choice.clear()
-		for identifier, name, _priority in found:
-			self.event_choice.addItem(name, identifier)
+		for event in found:
+			self.event_choice.addItem(event.name, event.identifier)
 		if chosen is not None:
-			self.event_choice.setCurrentIndex(self.event_choice.findData(chosen[0]))
+			self.event_choice.setCurrentIndex(self.event_choice.findData(chosen.identifier))
 		self.event_choice.blockSignals(False)
 		if found == []:
 			self.message.setText(t("No event has a play list."))
@@ -188,16 +165,16 @@ class RotationSettings(QWidget):
 		"""Les rotations de l'événement choisi ; les rotations visées saisies restent."""
 		self._keep()
 		event = self.chosen()
-		rotations: list[Rotation] = []
+		found: list[Rotation] = []
 		if event is not None:
 			try:
-				with self.open_base() as connection, connection.transaction():
-					rotations = audit(connection, event)
-			except psycopg.Error as error:
+				with self.open_rotations() as stored:
+					found = rotations(stored.play_list(event))
+			except Unreachable as error:
 				self.message.setText(t("Without database: {error}").format(error=error))
 		self.table.setRowCount(0)
 		self.rows = []
-		for rotation in rotations:
+		for rotation in found:
 			self._append(rotation)
 
 	def _keep(self) -> None:
@@ -261,14 +238,10 @@ class RotationSettings(QWidget):
 	def save(self) -> bool:
 		"""Écrit l'événement choisi et les rotations visées."""
 		self._keep()
-		event = self.chosen()
 		try:
-			with self.open_base() as connection, connection.transaction():
-				if event is not None:
-					write_event(connection, event)
-				for bank, target in self.targets.items():
-					write_target(connection, bank, target)
-		except psycopg.Error as error:
+			with self.open_rotations() as stored:
+				stored.save(self.chosen(), self.targets)
+		except Unreachable as error:
 			self.message.setText(t("Without database: {error}").format(error=error))
 			return False
 		self.save_button.setEnabled(False)
