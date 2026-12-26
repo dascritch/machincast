@@ -183,18 +183,24 @@ def test_une_demande_illisible_est_ignoree_et_la_suivante_se_lit(
 	assert len(caplog.records) == 1
 
 
+def closed(client: socket.socket) -> bool:
+	"""Plus rien à lire ; le système annonce une réinitialisation si Machin player ferme sans avoir tout lu."""
+	try:
+		return client.recv(4096) == b""
+	except ConnectionResetError:
+		return True
+
+
 def test_une_demande_trop_longue_ferme_la_connexion(
 	player: StateSocket, client: socket.socket, caplog: pytest.LogCaptureFixture
 ) -> None:
+	limit = time.monotonic() + WAITING
 	with caplog.at_level(logging.WARNING, logger="machincast"):
 		client.sendall(framed(contract.Request(user="x" * MAXIMAL_SIZE)))
-		limit = time.monotonic() + WAITING
-		last = b"state"
-		while (last != b"") and (time.monotonic() < limit):
+		while not closed(client):
+			assert time.monotonic() < limit, "la connexion est restée ouverte"
 			player.publish({"state": "dead_air"})
-			last = client.recv(4096)
 
-	assert last == b"", "la connexion est restée ouverte"
 	assert (player.requests(), len(caplog.records)) == ([], 1)
 
 
