@@ -70,7 +70,8 @@ taken from the .venv venv of the project, without it being activated, or else fr
                (service or test), radio (the name of the radio), event, or event --now
                (the current event), event --next (“start → end : private name”; for the
                music feed, when it took the air and when it will be interrupted; no line
-               and exit code 1 without an event) (https://github.com/dascritch/machincast/issues/518)
+               and exit code 1 without an event) (https://github.com/dascritch/machincast/issues/518),
+               antenna (all that Machin player last published, in JSON, for troubleshooting)
   webserver    serves the intranet and its API to the other computers of the radio, over
                HTTPS only; off by default (https://github.com/dascritch/machincast/issues/538)
   prepare      asks for the first settings of a new installation, in graphical windows

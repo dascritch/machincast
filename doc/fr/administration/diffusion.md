@@ -72,6 +72,17 @@ Machin player --simulation "2026-10-20 06:00" "2026-10-21 06:00" --seed 42 --nam
 - **Sain** : un fichier présent, lisible, à l'état `actif`, dont la dernière lecture s'est terminée sans incident. Un stream n'est pas testé : son état sain est inconnu.
 - **Demandes** : dans l'autre sens, l'interface y envoie ses demandes d'interruption ([Interrompre l'antenne](../utilisateur/antenne.md#interrompre-lantenne), [#104](https://github.com/dascritch/machincast/issues/104)).
 
+**Lire cet état en clair** ([#1093](https://github.com/dascritch/machincast/issues/1093)) : `Machin status antenna` écrit le dernier état publié, en JSON, avec les champs que décrit le [contrat des échanges avec Machin player](../developpement/contrat-player.md). Elle ne fait que lire : elle n'envoie aucune demande à Machin player.
+
+```bash
+Machin status antenna                    # tout l'état
+Machin status antenna | jq .current      # le sonore à l'antenne (paquet jq)
+```
+
+- Les instants y sont en temps universel, avec un `Z` : `09:30:00Z` est 10 h 30 en France en hiver. Les heures des événements (`wall_start`, `wall_end`) sont celles du poste.
+- Un champ absent est inconnu ou sans objet : un stream n'a pas de durée, un sonore qui va jusqu'à sa fin n'a pas de `cut_by`.
+- Sans réponse, avec le code 1 : Machin player ne diffuse pas, ou le compte n'est pas dans le groupe `machincast`.
+
 Une socket impossible à créer (dossier sans droit d'écriture, par exemple) est signalée dans le log par l'alerte `socket d'état indisponible` : la diffusion continue sans elle.
 
 La diffusion suit les règles ci-dessous.

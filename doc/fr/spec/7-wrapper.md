@@ -111,6 +111,8 @@ Machin -h | --help | --binaries
 	`Machin status server` dit « service » quand le service de diffusion est installé, « test » sinon.
 	`Machin status radio` donne le nom de la radio, `metadata.public_text`.
 	`Machin status event --now`, ou `Machin status event` seul, et `Machin status event --next` donnent l'événement actuel et le suivant, « {début} → {fin} : {nom privé} », aux heures du poste au format `HH:MM`.
+	`Machin status antenna` ([#1093](https://github.com/dascritch/machincast/issues/1093)) écrit en JSON le dernier état que publie Machin player ([§ 5.4](5-binaire-lecture.md#54-socket-détat)), pour le dépannage : code 1 si aucun ne se lit, et la raison au journal.
+	Elle n'envoie rien à Machin player.
 	Un fil musical permanent n'a ni début ni fin : l'heure de début est celle où il a pris l'antenne, quand l'événement d'avant s'est terminé, et l'heure de fin celle où il sera interrompu, par le début du suivant ([#518](https://github.com/dascritch/machincast/issues/518)).
 	Elles se cherchent dans la semaine d'avant et la semaine d'après ; « `--:--` » dit celle qui n'y est pas.
 	Les événements viennent de la grille de la base de production, lue avec le rôle `machincast_interface` : une session sautée est sautée, mais un événement avancé ou terminé à la main, que seul le service de lecture connaît, ne l'est pas.

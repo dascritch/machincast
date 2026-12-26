@@ -6,19 +6,24 @@ configuration du scénario. Son horloge est fixée, en heure de Paris, et la sor
 
 import dataclasses
 import time
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
+from google.protobuf import json_format
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import programs, service, status
 from machincast.cli import create_analyser
 from machincast.clock import FixedClock
 from machincast.configuration import Configuration
+from machincast.player.state import StateSocket
+from machincast.shared.protocol import player_pb2 as contract
 from tests.database_fixtures import configuration_test
+from tests.published import published
 
 scenarios("status.feature")
 
@@ -43,7 +48,8 @@ def configuration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, empty_databas
 	time.tzset()
 	fetched = configuration_test()
 	database = dataclasses.replace(fetched.database, production=fetched.database.test)
-	return dataclasses.replace(fetched, database=database, path=tmp_path / "machincast.toml")
+	player = dataclasses.replace(fetched.player, state_socket=tmp_path / "run" / "etat.sock")
+	return dataclasses.replace(fetched, database=database, player=player, path=tmp_path / "machincast.toml")
 
 
 @given("une configuration dont la base de production est injoignable", target_fixture="configuration")
@@ -152,3 +158,52 @@ def writes_lines(answer: Answer, datatable: list[list[str]]) -> None:
 		expected.append(f"{key}\t{value}")
 	assert answer.text.splitlines() == expected, answer.text
 	assert answer.code == 0
+
+
+# ─── Ce que publie Machin player (https://github.com/dascritch/machincast/issues/1093) ───
+
+
+@dataclasses.dataclass
+class Antenna:
+	socket: StateSocket
+	state: contract.State
+
+
+@given(parsers.parse("Machin player, qui publie « {title} » à l'antenne"), target_fixture="antenna")
+def publishing(configuration: Configuration, title: str) -> Iterator[Antenna]:
+	state = published(
+		{
+			"timestamp": "2026-11-20T10:30:00+01:00",
+			"state": "playing",
+			"current": {"sound_id": 12, "title": title, "position": 30.0},
+			"next": {"sound_id": 13, "title": "Jingle", "healthy": False},
+		}
+	)
+	opened = StateSocket(configuration.player.state_socket)
+	opened.open_()
+	opened.publish(state)
+	yield Antenna(opened, state)
+	opened.shut_down()
+
+
+@given("la socket d'état de la configuration n'existe pas")
+def no_socket(configuration: Configuration) -> None:
+	assert not configuration.player.state_socket.exists()
+
+
+@then("l'état donne en JSON tout ce que Machin player a publié, accents compris")
+def readable_state(answer: Answer, antenna: Antenna) -> None:
+	assert answer.code == 0
+	assert json_format.Parse(answer.text, contract.State()) == antenna.state
+	assert antenna.state.current.sound.title in answer.text
+
+
+@then("Machin player n'a reçu aucune demande")
+def nothing_asked(antenna: Antenna) -> None:
+	assert antenna.socket.requests() == []
+
+
+@then("le journal dit qu'aucun état ne se lit, et le chemin de la socket")
+def nothing_read(caplog: pytest.LogCaptureFixture, configuration: Configuration) -> None:
+	(said,) = [record.getMessage() for record in caplog.records]
+	assert str(configuration.player.state_socket) in said
