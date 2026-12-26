@@ -69,6 +69,7 @@ from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
 from machincast.interface.buffer_gauge import BufferGauge
 from machincast.interface.calendar import long_date
+from machincast.interface.card_level import CardLevel, service_card
 from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
 from machincast.interface.empty_screen import ANTENNA, EmptyScreen
@@ -133,8 +134,8 @@ LIT_LIGHT = (
 	"QLabel {{ background: {tint}; color: {text}; border-radius: 3px; font-weight: bold; font-size: {size}pt; }}"
 )
 OFF_LIGHT = "QLabel {{ font-size: {size}pt; }}"
-"""Les voyants « Blanc » et « Saturation » de l'antenne : allumés, pleins de leur teinte, leur texte en noir ou en blanc,
-le plus lisible sur elle ; éteints, sans fond, leur texte de la couleur de ceux de l'écran
+"""Les voyants « Blanc », « Saturation » et « Muet » de l'antenne : allumés, pleins de leur teinte, leur texte en noir
+ou en blanc, le plus lisible sur elle ; éteints, sans fond, leur texte de la couleur de ceux de l'écran
 (https://github.com/dascritch/machincast/issues/978)."""
 LIGHT_SCALE = 0.8
 """La taille du texte d'un voyant, par rapport à celle de l'écran."""
@@ -378,6 +379,8 @@ class DefaultScreen(QWidget):
 		self.client.received_state.connect(self.show_state)
 		self.client.open_connection()
 		self.vu_meter = VuMeter(ui.vu_meter_place, vertical=True)
+		ui.muted_light.setStyleSheet(light_style(LIT_LIGHT, "#d03030", self.font().pointSizeF()))
+		ui.muted_light.hide()
 		self._port_tooltip = _("Unknown monitoring port.")
 		"""L'infobulle du VU-mètre disponible : le port qu'il écoute."""
 		self._announced: str | None = None
@@ -388,6 +391,8 @@ class DefaultScreen(QWidget):
 		self.vu_meter.double_clicked.connect(self._listen)
 		self.monitor = Monitor(audio, self, level_port=sound_ports.levels)
 		self.monitor.changed.connect(self._display_on_air)
+		self.card_level = CardLevel(self._watched_card, self)
+		self.card_level.changed.connect(self._show_card_level)
 		self.change_on_air(audio)
 
 	def change_on_air(self, audio: Audio | None) -> None:
@@ -403,6 +408,30 @@ class DefaultScreen(QWidget):
 		self._port_tooltip = tooltip
 		self.vu_meter.setToolTip(tooltip)
 		self.monitor.start()
+		self.card_level.reread()
+
+	def _watched_card(self) -> str | None:
+		"""La carte dont le niveau se relit, tant que le VU-mètre écoute l'antenne."""
+		if not self.monitor.active():
+			return None
+		return service_card(self.monitor.audio)
+
+	def _show_card_level(self) -> None:
+		"""La sourdine de la carte, que le VU-mètre ne voit pas, a son voyant ; son niveau est dans l'infobulle
+		(https://github.com/dascritch/machincast/issues/1132)."""
+		level = self.card_level.level
+		self.ui.muted_light.setVisible((level is not None) and (level.muted))
+		self._grey_out(self.monitor.unavailable, action=self.monitor.action)
+
+	def _vu_tooltip(self) -> str:
+		"""Le port que le VU-mètre écoute, et le niveau de la carte s'il n'est pas entier."""
+		level = self.card_level.level
+		if (level is None) or (level.volume >= 1):
+			return self._port_tooltip
+		lowered = _("The on-air card is set to {percent} %: the VU meter does not take it into account.").format(
+			percent=round(level.volume * 100)
+		)
+		return f"{self._port_tooltip}\n{lowered}"
 
 	def show_clipping(self, *, poster: bool) -> None:
 		"""Le voyant « Saturation » de la colonne Antenne, affiché ou caché selon les préférences
@@ -437,7 +466,7 @@ class DefaultScreen(QWidget):
 		"""Indisponible, toute la zone du VU-mètre se grise, la raison en infobulle, sans texte qui bouscule la
 		fenêtre ; une raison qui demande une action s'annonce une fois (https://github.com/dascritch/machincast/issues/497)."""
 		column = self.ui.on_air_column
-		tooltip = (unavailable) or (self._port_tooltip)
+		tooltip = (unavailable) or (self._vu_tooltip())
 		column.setEnabled(unavailable is None)
 		if self.vu_meter.toolTip() != tooltip:
 			self.vu_meter.setToolTip(tooltip)

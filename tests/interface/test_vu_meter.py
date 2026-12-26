@@ -23,10 +23,20 @@ from PySide6.QtWidgets import QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast import antenna_port
+from machincast import antenna_port, service, service_mixer
 from machincast.antenna_port import monitor_source
 from machincast.configuration import Audio
-from machincast.interface import binding, icons, level_gstreamer, monitor, playback_gstreamer, screen_saver, states
+from machincast.interface import (
+	binding,
+	card_level,
+	default_screen,
+	icons,
+	level_gstreamer,
+	monitor,
+	playback_gstreamer,
+	screen_saver,
+	states,
+)
 from machincast.interface.level_gstreamer import GStreamerLevels, GStreamerListening
 from machincast.interface.level_reading import Reading, reading
 from machincast.interface.monitor import Monitor
@@ -111,7 +121,31 @@ def fictitious_vu_meter(qtbot: QtBot) -> tuple[Pendulum, VuMeter]:
 	return pendulum, vu_meter
 
 
+@given(
+	parsers.re(
+		r"la carte de l'antenne, au PipeWire du service, à (?P<percent>\d+) %, (?P<muted>en sourdine|sans sourdine)"
+	),
+	target_fixture="card",
+)
+def service_card_at(monkeypatch: pytest.MonkeyPatch, percent: str, muted: str) -> dict[str, bool]:
+	card = {"muted": muted == "en sourdine"}
+	monkeypatch.setattr(card_level, "REREAD", 100)
+	monkeypatch.setattr(default_screen, "service_card", lambda _audio: "carte-1")
+	monkeypatch.setattr(service_mixer, "level", lambda _name: service_mixer.Level(int(percent) / 100, card["muted"]))
+	return card
+
+
+@given(parsers.parse("le PipeWire du service {presence}"))
+def service_pipewire(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, presence: str) -> None:
+	monkeypatch.setattr(service, "pipewire_socket", lambda: {"présent": tmp_path, "absent": None}[presence])
+
+
 # ─── Quand ─────────────────────────────────────────────────
+
+
+@when("la sourdine de la carte est levée ailleurs")
+def unmuted(card: dict[str, bool]) -> None:
+	card["muted"] = False
 
 
 @when(parsers.parse("le signal de test « {signal} » remplace celui de l'antenne factice"))
@@ -884,3 +918,43 @@ def read_reading(read_off: list[Reading | None], levels: str | None, peaks: str 
 	if (levels is not None) and (peaks is not None):
 		expected = Reading(decibels(levels), decibels(peaks))
 	assert read_off == [expected]
+
+
+# ─── Niveau et sourdine de la carte ────────────────────────
+
+
+@then(parsers.re("le voyant « Muet » de l'antenne (?P<fate>s'affiche|disparaît) bientôt"))
+def muted_light(interface: Context, qtbot: QtBot, fate: str) -> None:
+	ui = home(interface).ui
+	wanted = fate == "s'affiche"
+	qtbot.waitUntil(lambda: ui.muted_light.isVisibleTo(ui.on_air_column) == wanted, timeout=DELAY)
+
+
+@then("le voyant « Muet » de l'antenne n'est pas affiché")
+def no_muted_light(interface: Context) -> None:
+	ui = home(interface).ui
+	assert not ui.muted_light.isVisibleTo(ui.on_air_column)
+
+
+@then(parsers.parse("l'infobulle du VU-mètre dit bientôt « {text} »"))
+def vu_tooltip(interface: Context, qtbot: QtBot, text: str) -> None:
+	qtbot.waitUntil(lambda: home(interface).vu_meter.toolTip().endswith(f"\n{text}"), timeout=DELAY)
+
+
+@then("aucune lecture du niveau de la carte n'a lieu")
+def no_reading(interface: Context, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
+	read_list: list[str] = []
+	monkeypatch.setattr(service_mixer, "level", read_list.append)
+	home(interface).card_level.reread()
+	quiet(qtbot, 300, reason="une lecture du niveau de la carte")
+	assert read_list == []
+
+
+@then(
+	parsers.re(
+		"sur la sortie « (?P<output>[a-z]+) », périphérique « (?P<device>[^»]+) », la carte lue est « (?P<card>[^»]*) »"
+	)
+)
+def read_card(output: str, device: str, card: str) -> None:
+	audio = Audio(output=output, device=device, preview="casque")  # type: ignore[arg-type]
+	assert card_level.service_card(audio) == ((card.strip()) or (None))

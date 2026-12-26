@@ -438,7 +438,7 @@
        <property name="title">
         <string>On air</string>
        </property>
-       <layout class="QVBoxLayout" name="on_air_layout" stretch="0,1,0">
+       <layout class="QVBoxLayout" name="on_air_layout" stretch="0,1,0,0">
         <item>
          <widget class="QLabel" name="clipping_light">
           <property name="font">
@@ -485,6 +485,24 @@
           </property>
           <property name="text">
            <string>Dead air</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="muted_light">
+          <property name="font">
+           <font>
+            <pointsize>7</pointsize>
+           </font>
+          </property>
+          <property name="toolTip">
+           <string>The on-air card is muted: nothing comes out of it, whatever the VU meter shows</string>
+          </property>
+          <property name="text">
+           <string>Muted</string>
           </property>
           <property name="alignment">
            <set>Qt::AlignmentFlag::AlignCenter</set>
