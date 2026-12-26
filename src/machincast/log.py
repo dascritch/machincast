@@ -1,6 +1,7 @@
 """Messages des exécutables, par la bibliothèque logging (revue de https://github.com/dascritch/machincast/pull/65).
 
-Le code n'appelle jamais print : il obtient un journal par logging.getLogger(__name__), sous « machincast ».
+Le code n'appelle jamais print : il obtient un journal par logging.getLogger(__name__), sous « machincast » ; celui d'un
+plugin, « machincast_<nom> », y est relié à son chargement (include).
 Les informations (INFO) vont sur la sortie standard ; les anomalies (WARNING) et les erreurs (ERROR) sur la
 sortie d'erreur. Les détails (DEBUG), qui ne servent qu'à chercher une panne, ne s'écrivent qu'à la demande, par la
 variable d'environnement LEVEL_ENVIRONMENT (https://github.com/dascritch/machincast/issues/1000).
@@ -138,6 +139,26 @@ class _Outputs(logging.Handler):
 			output.flush()
 		except Exception:
 			self.handleError(saving)
+
+
+class _Relay(logging.Handler):
+	"""Donne au journal « machincast » ce que consigne un journal voisin, qui n'en hérite pas."""
+
+	def handle(self, record: logging.LogRecord) -> bool:
+		logging.getLogger(LOG).handle(record)
+		return True
+
+
+_relay = _Relay()
+
+
+def include(package: str) -> None:
+	"""Le journal d'un paquet hors de « machincast », celui d'un plugin, suit celui du binaire : ses sorties, son
+	niveau, et une seule fois, même demandé deux fois (https://github.com/dascritch/machincast/issues/1076)."""
+	log = logging.getLogger(package)
+	log.addHandler(_relay)
+	log.setLevel(level())
+	log.propagate = False
 
 
 def configure(executable: str) -> logging.Logger:

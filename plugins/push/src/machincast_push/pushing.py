@@ -223,8 +223,8 @@ class Pusher:
 			with self.open_push() as repository:
 				destinations, publications = repository.destinations(self.key), repository.publications()
 				antenna = self._read(repository, trigger, publications)
-		except WrongSecretKey as error:
-			log.error(str(error))
+		except (Unreachable, WrongSecretKey) as error:
+			log.error(t("push: the antenna could not be read: {error}").format(error=error))
 			return
 		if antenna is None:
 			return

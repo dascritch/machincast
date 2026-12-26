@@ -131,6 +131,8 @@ def check(context):
 Un plugin écarté l'est au journal du binaire, avec ses raisons ; le binaire démarre quand même.
 Un plugin chargé, avec sa version, ne s'y dit qu'avec `MACHINCAST_LOG_LEVEL=DEBUG` ([#1000](https://github.com/dascritch/machincast/issues/1000)).
 
+Le plugin y écrit aussi, comme le cœur, par `logging.getLogger(__name__)` : une information, un avertissement ou une erreur va aux sorties du binaire et dans son fichier de log, un détail `DEBUG` seulement s'il est demandé ([#1076](https://github.com/dascritch/machincast/issues/1076)).
+
 ## L'activer
 
 Dans `machincast.toml`, ou depuis l'onglet « Plugins » des « Paramètres du service… » ([#587](https://github.com/dascritch/machincast/issues/587)) :

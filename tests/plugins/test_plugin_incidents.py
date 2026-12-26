@@ -13,7 +13,7 @@ import psycopg
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast import plugins
+from machincast import log, plugins
 from machincast.database import Role, open_connection
 from machincast.player.saving import record
 from machincast.plugins import incidents
@@ -64,6 +64,11 @@ def talkative(name: str) -> None:
 		logging.getLogger("machincast_bavard").error("la messagerie ne répond pas")
 
 	plugins.active().points.subscribe(name, incidents.POINT, complain)
+
+
+@given(parsers.parse("le module « {module} » relié au journal du binaire"))
+def included(module: str) -> None:
+	log.include(module)
 
 
 @given(parsers.parse("le sonore « {sound} » de l'événement « {event} »"))
