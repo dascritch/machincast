@@ -6,13 +6,17 @@ sur le relais (machincast_streaming.icecast), et lui envoie le flux. À chaque s
 (« player.sound_start »), son texte public, masquage appliqué, devient le titre du flux. À l'arrêt de la diffusion
 (« player.service_stop »), les fils s'arrêtent, et ferment leurs sources.
 
-Un échec, encodage impossible, relais injoignable ou qui refuse la source, coupure, est un incident au log, « stream
-failed », noté une fois tant que la destination échoue : le fil réessaie, sans relancer Machin player, après le délai
-de la destination (retry_delay, 10 secondes par défaut), au plus max_attempts fois de suite (3 par défaut), une perte du
-flux en cours comprise ; un envoi réussi le réarme. Les tentatives épuisées, un incident le dit
-(https://github.com/dascritch/machincast/issues/822), et le fil réessaie toutes les EXHAUSTED_DELAY secondes, sans autre
-incident, jusqu'à ce que le relais accepte la source. WITHOUT_SOUND secondes sans aucun son capté sont un échec aussi, et
-la capture repart (https://github.com/dascritch/machincast/issues/1115). Chaque changement de l'état du flux s'écrit, pour l'interface
+Un échec est un incident au log, « stream failed », noté une fois tant que la destination échoue, et le fil réessaie,
+sans relancer Machin player (https://github.com/dascritch/machincast/issues/822,
+https://github.com/dascritch/machincast/issues/1115) :
+
+- un refus du relais, erreur 4xx, toutes les retry_delay secondes de la destination, 30 par défaut, au plus max_attempts
+  fois de suite, 3 par défaut ; puis le fil renonce, un incident le dit, et la destination ne repart que changée dans la
+  fenêtre du plugin, ou à la prochaine diffusion ;
+- une panne, toute autre erreur, relais injoignable, erreur 5xx, coupure, encodage impossible ou WITHOUT_SOUND secondes
+  sans aucun son capté, toutes les outage_delay secondes, 60 par défaut, sans limite.
+
+Chaque changement de l'état du flux s'écrit, pour l'interface
 (machincast_streaming.states) ; un refus 403 ou 409 vérifie si le point de diffusion est déjà occupé, sur l'URL de sortie. Un titre refusé par l'administration du relais est consigné au journal, sans incident : le son
 passe. La station relit les destinations toutes les RELOAD secondes : une destination changée dans la fenêtre du
 plugin repart avec ses nouveaux réglages, une destination retirée ou désactivée s'arrête, une nouvelle démarre.
@@ -40,8 +44,6 @@ FAILED = "stream failed"
 """Le type de l'incident au log, en anglais, comme ceux du cœur."""
 RELOAD = 30.0
 """Secondes entre deux lectures des destinations."""
-EXHAUSTED_DELAY = 60.0
-"""Secondes entre deux essais, une fois les tentatives de la destination épuisées."""
 WITHOUT_SOUND = 10.0
 """Secondes sans rien de capté qui font un échec ; un silence à l'antenne donne des données à chaque demi-seconde."""
 PULL = 0.2
@@ -51,7 +53,7 @@ PULL = 0.2
 @dataclass
 class Shared:
 	"""Ce que les fils des destinations partagent : la sortie audio, le nom public par défaut, l'écriture des
-	incidents, l'horloge, le délai entre deux essais, et l'écriture de l'état de chaque flux."""
+	incidents, l'horloge, le délai après un refus, l'écriture de l'état de chaque flux, et le délai après une panne."""
 
 	audio: Callable[[], Audio]
 	public_text: str
@@ -59,6 +61,7 @@ class Shared:
 	now: Callable[[], datetime]
 	retry: Callable[[Destination], float] = lambda destination: float(destination.retry_delay)
 	publish: Callable[[states.State], None] = lambda _state: None
+	outage: Callable[[Destination], float] = lambda destination: float(destination.outage_delay)
 
 
 def incident_message(name: str, reason: str) -> str:
@@ -81,7 +84,9 @@ class Streamer(threading.Thread):
 		self.sending = False
 		"""Le flux est ouvert, et des données partent."""
 		self.attempt = 0
-		"""Les tentatives de suite depuis le dernier envoi réussi."""
+		"""Les tentatives depuis le dernier envoi réussi."""
+		self.refusals = 0
+		"""Les refus du relais, de suite."""
 		self.state = states.State(destination.name, states.CONNECTING, alert=destination.alert)
 		"""Le dernier état écrit."""
 
@@ -148,10 +153,9 @@ class Streamer(threading.Thread):
 	def run(self) -> None:
 		encoding: Encoding | None = None
 		while not self.stopping.is_set():
+			self.attempt += 1
 			self.sending = False
-			if self.attempt < self.destination.max_attempts:
-				self.attempt += 1
-				self.publish(states.CONNECTING)
+			self.publish(states.CONNECTING)
 			try:
 				if encoding is None:
 					encoding = Encoding(self.destination, self.shared.audio())
@@ -162,29 +166,30 @@ class Streamer(threading.Thread):
 				if (isinstance(error, EncodingFailed)) and (encoding is not None):
 					encoding.stop()
 					encoding = None
-				self.stopping.wait(self._delay(reason))
+				self._wait(reason, refused=(isinstance(error, icecast.Refused)) and (error.definitive()))
 		if encoding is not None:
 			encoding.stop()
 		self.publish(states.STOPPED)
 
-	def _delay(self, reason: str) -> float:
-		"""Les secondes avant l'essai suivant, que l'interface connaît tant qu'il reste des tentatives."""
-		if self.attempt < self.destination.max_attempts:
-			delay = self.shared.retry(self.destination)
-			self.publish(states.RETRY, reason, self.shared.now() + timedelta(seconds=delay))
-			return delay
-		if self.state.state != states.FAILED:
-			self._exhausted(reason)
-		return EXHAUSTED_DELAY
+	def _wait(self, reason: str, *, refused: bool) -> None:
+		"""Attend l'essai suivant, que l'interface annonce ; trop de refus de suite, le fil renonce."""
+		self.refusals = {True: self.refusals + 1, False: 0}[refused]
+		delay = {True: self.shared.retry, False: self.shared.outage}[refused](self.destination)
+		if self.refusals >= self.destination.max_attempts:
+			self._give_up(reason)
+			return
+		self.publish(states.RETRY, reason, self.shared.now() + timedelta(seconds=delay))
+		self.stopping.wait(delay)
 
-	def _exhausted(self, reason: str) -> None:
-		"""Les tentatives sont épuisées : un incident le dit, une fois."""
+	def _give_up(self, reason: str) -> None:
+		"""Un incident le dit, et le fil attend l'arrêt de la diffusion, ou un changement de sa destination."""
 		message = t("Unable to connect to the streaming server for {name}: {reason}").format(
 			name=self.destination.name, reason=reason
 		)
 		log.warning(message)
 		self._note(message)
 		self.publish(states.FAILED, reason)
+		self.stopping.wait()
 
 	def _stream_name(self) -> str:
 		return (self.destination.stream_name) or (self.shared.public_text)
@@ -218,6 +223,7 @@ class Streamer(threading.Thread):
 						self.sending = True
 						self.failing = False
 						self.attempt = 0
+						self.refusals = 0
 						self.publish(states.LIVE)
 		finally:
 			source.close()

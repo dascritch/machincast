@@ -42,6 +42,10 @@ def _credentials(headers: dict[str, str]) -> tuple[str, str]:
 	return (user, password)
 
 
+WITHOUT_ANSWER = "sans réponse"
+"""Le refus d'un relais en panne, qui coupe la connexion sans rien répondre."""
+
+
 class Relay:
 	def __init__(self) -> None:
 		self.sources: list[Source] = []
@@ -121,7 +125,8 @@ class Relay:
 		if refusal is not None:
 			with self.lock:
 				self.refused += 1
-			handler.wfile.write(f"HTTP/1.0 {refusal}\r\n\r\n".encode())
+			if refusal != WITHOUT_ANSWER:
+				handler.wfile.write(f"HTTP/1.0 {refusal}\r\n\r\n".encode())
 			return
 		source = Source(path, headers.get("content-type", ""), _credentials(headers))
 		with self.lock:

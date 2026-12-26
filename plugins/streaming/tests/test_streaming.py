@@ -77,7 +77,7 @@ class Context:
 	password: str = ""
 	station: Station | None = None
 	audio: Audio | None = None
-	retry: float = 5.0
+	retry: float | None = 5.0
 	reload: float = 30.0
 	parent: QWidget | None = None
 	window: StreamingWindow | None = None
@@ -240,10 +240,17 @@ def quick_retry(context: Context) -> None:
 	context.retry = 0.2
 
 
-@given("un nouvel essai de la destination toutes les 0,2 seconde, les tentatives épuisées comprises")
-def always_quick_retry(context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
-	context.retry = 0.2
-	monkeypatch.setattr(streamer, "EXHAUSTED_DELAY", 0.2)
+@given("les délais de la destination")
+def own_delays(context: Context) -> None:
+	context.retry = None
+
+
+@when(parsers.parse("le relais refuse désormais les sources, « {answer} »"))
+def refusing_otherwise(context: Context, answer: str) -> None:
+	relay = _relay(context)
+	with relay.lock:
+		relay.refusal = answer
+		relay.refused = 0
 
 
 @given("un flux sans aucun son est en échec après une demi-seconde")
@@ -330,9 +337,10 @@ def _build_station(context: Context) -> Station:
 		"Radio de test",
 		incident,
 		lambda: datetime.now().astimezone(),
-		lambda _destination: context.retry,
-		publish,
+		publish=publish,
 	)
+	if context.retry is not None:
+		shared.retry = shared.outage = lambda _destination: context.retry
 	context.station = Station(
 		lambda: machincast_streaming.read_usable(open_streams, KEY),
 		shared,
@@ -640,11 +648,6 @@ def no_incident(context: Context, kind: str) -> None:
 @then(parsers.parse("le log n'a qu'un incident « {kind} »"))
 def single_incident(context: Context, kind: str) -> None:
 	assert len(_incidents(context, kind)) == 1, _incidents(context, kind)
-
-
-@then(parsers.parse("le log n'a que {count:d} incidents « {kind} »"))
-def incident_count(context: Context, count: int, kind: str) -> None:
-	assert len(_incidents(context, kind)) == count, _incidents(context, kind)
 
 
 @then(parsers.parse("la destination « {name} » est enregistrée : {public}"))
@@ -1138,6 +1141,24 @@ def still_refusing(context: Context, count: int) -> None:
 	relay = _relay(context)
 	before = relay.refused
 	assert _soon(lambda: relay.refused >= before + count), relay.refused - before
+
+
+@then(parsers.parse("le relais refuse encore {count:d} sources, puis plus aucune"))
+def refused_then_none(context: Context, count: int) -> None:
+	refused_count(context, count)
+	no_more_refusal(context)
+
+
+@then(parsers.parse("le flux « {name} » attend bientôt {seconds:d} secondes avant l'essai suivant"))
+def waits(context: Context, name: str, seconds: int) -> None:
+	def waiting() -> bool:
+		found = context.streams.states().get(name)
+		return (found is not None) and (found.state == states.RETRY)
+
+	assert _soon(waiting), context.streams.states()
+	found = context.streams.states()[name]
+	assert (found.until is not None) and (found.at is not None)
+	assert round((found.until - found.at).total_seconds()) == seconds
 
 
 @then("le relais n'a pas refusé de source de plus après une demi-seconde")
