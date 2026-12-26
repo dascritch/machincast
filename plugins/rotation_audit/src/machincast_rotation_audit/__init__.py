@@ -10,21 +10,21 @@ Le plugin n'est qu'un indicateur : il ne force rien.
 from typing import Any
 
 from machincast.plugins import Plugin
+from machincast_rotation_audit.rotations_postgres import PostgresRotations
 
 
 def register(plugin: Plugin) -> None:
-	"""S'abonne aux points de Machin interface, seul binaire qui le charge."""
-	if plugin.context.executable != "Machin_interface":
-		return
+	"""S'abonne aux points de Machin interface, seul binaire qui le charge ; ses écrans, qui importent Qt, ne s'importent
+	qu'ici."""
 	from machincast_rotation_audit import section, settings
 
-	configuration = plugin.context.configuration
+	open_rotations = plugin.repository(PostgresRotations)
 
 	def card_section(data: Any) -> object:
-		return section.RotationSection(data["connection"], data["parent"])
+		return section.RotationSection(data["repository"], data["parent"])
 
 	def window(data: Any) -> object:
-		return settings.RotationSettings(configuration, data.get("parent"))
+		return settings.RotationSettings(open_rotations, data.get("parent"))
 
 	plugin.on("interface.bank_card", card_section)
 	plugin.on("interface.plugin_window", window)

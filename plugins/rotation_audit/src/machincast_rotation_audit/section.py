@@ -11,9 +11,8 @@ banque non surveillée, hors de la liste de l'événement, ou dont l'intervalle 
 from PySide6.QtWidgets import QWidget
 
 from machincast.interface.card import CardSection
-from machincast_rotation_audit.estimate import LONG, SHORT, Rotation, Target, status
-from machincast_rotation_audit.queries import Connection
-from machincast_rotation_audit.targets import audit, chosen_event, read_targets
+from machincast_rotation_audit.estimate import LONG, SHORT, Rotation, Target, estimated, rotations, status
+from machincast_rotation_audit.rotations_repository import RotationsRepository
 from machincast_rotation_audit.texts import duration, hours, t
 
 WARNINGS = {
@@ -44,10 +43,10 @@ def warning_of(rotation: Rotation, target: Target, event: str) -> str:
 
 
 class RotationSection(CardSection):
-	def __init__(self, connection: Connection, parent: QWidget | None = None) -> None:
+	def __init__(self, repository: RotationsRepository, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setObjectName("rotation_audit")
-		self.connection = connection
+		self.repository = repository
 		self.text = ""
 		self.hide()
 
@@ -58,13 +57,13 @@ class RotationSection(CardSection):
 		self.warned.emit()
 
 	def _warning(self, bank: int) -> str:
-		target = read_targets(self.connection).get(bank)
-		event = chosen_event(self.connection)
+		target = self.repository.targets().get(bank)
+		event = estimated(self.repository.events(), self.repository.chosen())
 		if (target is None) or (event is None):
 			return ""
-		for rotation in audit(self.connection, event[0]):
+		for rotation in rotations(self.repository.play_list(event.identifier)):
 			if rotation.bank == bank:
-				return warning_of(rotation, target, event[1])
+				return warning_of(rotation, target, event.name)
 		return ""
 
 	def write(self, identifier: int) -> None:

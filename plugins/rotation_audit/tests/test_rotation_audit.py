@@ -1,15 +1,15 @@
-"""Scénarios de l'audit des rotations (https://github.com/dascritch/machincast/issues/433).
+"""Scénarios de l'audit des rotations (https://github.com/dascritch/machincast/issues/433), et de ses règles
+(https://github.com/dascritch/machincast/issues/918).
 
-Les banques, les sonores, la séquence et les événements sont en base de test. La fenêtre du plugin et la fiche d'une
-banque s'ouvrent au rôle machincast_interface, sur la base de test, jamais sur celle de production : la section de la
-fiche répond au point « interface.bank_card » des plugins chargés (machincast.plugins.active), que tests/conftest.py
-remet à vide après chaque scénario.
+Ceux des règles (rotation_rules.feature) se jouent sur des listes en mémoire, sans PostgreSQL. Pour les autres, les
+banques, les sonores, la séquence et les événements sont en base de test ; le plugin chargé répond aux points des plugins
+du binaire (machincast.plugins.active), que tests/conftest.py remet à vide après chaque scénario, et ses connexions vont
+à la base de test, jamais à celle de production.
 """
 
-import json
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from types import SimpleNamespace
 from typing import Any
@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 import machincast_rotation_audit
 import pytest
+from machincast_rotation_audit.estimate import Slot, Target
 from machincast_rotation_audit.section import RotationSection
 from machincast_rotation_audit.settings import (
 	BANK_COLUMN,
@@ -28,20 +29,23 @@ from machincast_rotation_audit.settings import (
 	RotationSettings,
 	Row,
 )
-from machincast_rotation_audit.targets import SCOPE
 from machincast_rotation_audit.texts import hours
 from PySide6.QtWidgets import QTableWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
+from rotation_doubles import InMemoryRotations, unreachable
 from tests.database_fixtures import configuration_test, sample_database_parameters
 
 from conftest import PLUGIN
-from machincast import plugins
+from machincast import database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface.bank_card import BankCard
 
-scenarios(str(PLUGIN / "tests" / "features" / "rotation_audit.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "rotation_audit.feature"),
+	str(PLUGIN / "tests" / "features" / "rotation_rules.feature"),
+)
 
 Connection = Any
 PRIORITIES = {"émission": "show", "fil musical": "background_programming"}
@@ -49,12 +53,17 @@ FIVE_MINUTES = "300 seconds"
 
 
 def _connect() -> Connection:
-	socket, database = sample_database_parameters()
-	return open_connection(socket, database, Role.INTERFACE)
+	socket, name = sample_database_parameters()
+	return open_connection(socket, name, Role.INTERFACE)
 
 
 @dataclass
 class Context:
+	stored: InMemoryRotations = field(default_factory=InMemoryRotations)
+	banks: dict[str, int] = field(default_factory=dict)
+	"""L'identifiant de chaque banque en mémoire, par nom."""
+	warning: str = ""
+	"""Le dernier avertissement lu, sans la fiche."""
 	window: RotationSettings | None = None
 	card: BankCard | None = None
 	connection: Connection | None = None
@@ -74,14 +83,27 @@ def context(qtbot: QtBot) -> Iterator[Context]:
 
 
 class _Plugin:
-	"""Un plugin chargé, qui note seulement ses abonnements."""
+	"""Un plugin chargé, abonné aux points du binaire, ou qui note seulement ses abonnements."""
 
-	def __init__(self, executable: str, noted: list[str]) -> None:
+	def __init__(self, executable: str, noted: list[str] | None = None) -> None:
 		self.context = SimpleNamespace(executable=executable, configuration=configuration_test())
 		self.noted = noted
 
-	def on(self, point: str, _function: Any) -> None:
-		self.noted.append(point)
+	def on(self, point: str, function: Any) -> None:
+		if self.noted is not None:
+			self.noted.append(point)
+			return
+		plugins.active().points.subscribe("rotation_audit", point, function)
+
+	def repository(self, build: Any) -> Any:
+		plugins.active().points.repository("rotation_audit", build)
+		return plugins.opener(self.context, build)  # type: ignore[arg-type]
+
+
+@pytest.fixture
+def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Les connexions du plugin vont à la base de test, au rôle de Machin interface : jamais à la base de production."""
+	monkeypatch.setattr(database, "open_connection", lambda _socket, _database, _role: _connect())
 
 
 def _names(text: str) -> list[str]:
@@ -134,13 +156,6 @@ def _create_bank(connection: Connection, name: str, titles: int) -> None:
 		)
 
 
-def _target(connection: Connection, name: str, interval: float, margin: float) -> None:
-	connection.execute(
-		"INSERT INTO parameters (scope, name, public) VALUES (%s, %s, %s::jsonb)",
-		(SCOPE, f"bank-{_bank(connection, name)}", json.dumps({"interval": interval, "margin": margin})),
-	)
-
-
 # ─── Étant donné ───────────────────────────────────────────
 
 
@@ -148,11 +163,6 @@ def _target(connection: Connection, name: str, interval: float, margin: float) -
 def banks_given(empty_database: Connection, datatable: list[list[str]]) -> None:
 	for name, titles in datatable[1:]:
 		_create_bank(empty_database, name.strip(), int(titles))
-
-
-@given(parsers.parse("la banque « {name} » de {titles:d} titres de 5 minutes"))
-def bank_given(empty_database: Connection, name: str, titles: int) -> None:
-	_create_bank(empty_database, name, titles)
 
 
 @given(parsers.parse("le sonore « {title} » de 5 minutes"))
@@ -203,23 +213,48 @@ def event_given(empty_database: Connection, name: str, priority: str, elements: 
 		)
 
 
+@given("les banques en mémoire, de titres de 5 minutes :")
+def banks_in_memory(context: Context, datatable: list[list[str]]) -> None:
+	for name, titles in datatable[1:]:
+		duration = {True: 300.0, False: None}[int(titles) > 0]
+		context.banks[name.strip()] = context.stored.add_bank(name.strip(), int(titles), duration)
+
+
+@given(parsers.parse("en mémoire, l'événement « {name} », {priority}, avec la liste {elements}"))
+def event_in_memory(context: Context, name: str, priority: str, elements: str) -> None:
+	slots = []
+	for part in _names(elements):
+		slots.append({True: Slot(context.banks.get(part), None), False: Slot(None, 300.0)}[part in context.banks])
+	context.stored.add_event(name, slots, background=PRIORITIES[priority] == "background_programming")
+
+
+@given("aucun événement en mémoire")
+def no_event(context: Context) -> None:
+	context.stored.clear_events()
+
+
 @given("les rotations visées :")
-def targets_given(empty_database: Connection, datatable: list[list[str]]) -> None:
+def targets_given(context: Context, datatable: list[list[str]]) -> None:
+	targets: dict[int, Target | None] = {}
 	for name, interval, margin in datatable[1:]:
-		_target(empty_database, name.strip(), float(interval), float(margin))
+		targets[context.banks[name.strip()]] = Target(float(interval), float(margin))
+	context.stored.save(None, targets)
 
 
-@given(parsers.parse("la rotation visée de « {name} » : toutes les {interval:d} h, à {margin:d} h près"))
-def target_given(empty_database: Connection, name: str, interval: int, margin: int) -> None:
-	_target(empty_database, name, interval, margin)
+@given("un événement choisi qui n'a plus de liste")
+def chosen_without_list(context: Context) -> None:
+	context.stored.save(999, {})
 
 
 @given(parsers.parse("les durées des titres de « {name} » inconnues"))
-def unknown_durations(empty_database: Connection, name: str) -> None:
-	empty_database.execute(
-		"UPDATE sounds SET duration = NULL WHERE id IN (SELECT sound_id FROM bank_sounds WHERE bank_id = %s)",
-		(_bank(empty_database, name),),
-	)
+def unknown_durations(context: Context, name: str) -> None:
+	bank = context.banks[name]
+	context.stored.banks[bank] = replace(context.stored.banks[bank], duration=None)
+
+
+@given(parsers.parse("le plugin de l'audit des rotations, chargé dans « {executable} »"))
+def loaded(test_database: None, executable: str) -> None:
+	machincast_rotation_audit.register(_Plugin(executable))  # type: ignore[arg-type]
 
 
 # ─── Quand ─────────────────────────────────────────────────
@@ -230,11 +265,40 @@ def register(context: Context, executable: str) -> None:
 	machincast_rotation_audit.register(_Plugin(executable, context.points))  # type: ignore[arg-type]
 
 
-@when("la fenêtre de l'audit des rotations s'ouvre")
-def open_window(context: Context, qtbot: QtBot) -> None:
-	context.window = RotationSettings(None, None, _connect)
-	qtbot.addWidget(context.window)
-	context.window.show()
+@when(parsers.re(r"la fenêtre de l'audit des rotations s'ouvre(?P<how>, sans base)?$"))
+def open_window(context: Context, qtbot: QtBot, how: str | None) -> None:
+	opening = context.stored.opened
+	if how is not None:
+		opening = unreachable
+	_show(context, qtbot, RotationSettings(opening))
+
+
+@when("la fenêtre du plugin chargé s'ouvre")
+def open_loaded_window(context: Context, qtbot: QtBot) -> None:
+	answers = plugins.active().points.collect("interface.plugin_window", {"parent": None})
+	assert len(answers) == 1, answers
+	window = answers[0][1]
+	assert isinstance(window, RotationSettings), window
+	_show(context, qtbot, window)
+
+
+def _show(context: Context, qtbot: QtBot, window: RotationSettings) -> None:
+	context.window = window
+	qtbot.addWidget(window)
+	window.show()
+
+
+@when("la fenêtre perd la base")
+def window_loses_base(context: Context) -> None:
+	_window(context).open_rotations = unreachable
+
+
+@when(parsers.parse("l'avertissement de « {name} » se lit"))
+def read_warning(context: Context, qtbot: QtBot, name: str) -> None:
+	section = RotationSection(context.stored)
+	qtbot.addWidget(section)
+	section.read(context.banks[name])
+	context.warning = section.warning()
 
 
 @when(parsers.parse("je choisis l'événement « {name} »"))
@@ -270,13 +334,8 @@ def unwatch(context: Context, name: str) -> None:
 
 @when(parsers.parse("la fiche de la banque « {name} » s'ouvre"))
 def open_card(empty_database: Connection, context: Context, qtbot: QtBot, name: str) -> None:
-	def section(data: dict[str, Any]) -> RotationSection:
-		return RotationSection(data["connection"], data["parent"])
-
 	if context.card is not None:
 		context.card.close()
-	else:
-		plugins.active().points.subscribe("rotation_audit", "interface.bank_card", section)
 	if context.connection is None:
 		context.connection = _connect()
 	clock = FixedClock(datetime(2026, 11, 24, 10, tzinfo=ZoneInfo("Europe/Paris")))
@@ -346,21 +405,30 @@ def state_shown(context: Context, name: str, state: str) -> None:
 	assert _text(window.table, line, STATE_COLUMN) == state
 
 
-@then(parsers.parse("la rotation visée de « {name} » est en base : {expected}"))
-def target_saved(empty_database: Connection, name: str, expected: str) -> None:
-	found = empty_database.execute(
-		"SELECT public FROM parameters WHERE scope = %s AND name = %s", (SCOPE, f"bank-{_bank(empty_database, name)}")
-	).fetchone()
-	assert found is not None
-	assert found[0] == json.loads(expected)
+@then(parsers.parse("la rotation visée de « {name} » est de {interval}, à {margin} près"))
+def target_saved(context: Context, name: str, interval: str, margin: str) -> None:
+	target = context.stored.targets()[context.banks[name]]
+	assert (hours(target.interval), hours(target.margin)) == (interval, margin)
 
 
-@then(parsers.parse("« {name} » n'a plus de rotation visée en base"))
-def target_removed(empty_database: Connection, name: str) -> None:
-	found = empty_database.execute(
-		"SELECT 1 FROM parameters WHERE scope = %s AND name = %s", (SCOPE, f"bank-{_bank(empty_database, name)}")
-	).fetchone()
-	assert found is None
+@then(parsers.parse("« {name} » n'a pas de rotation visée"))
+def target_removed(context: Context, name: str) -> None:
+	assert context.banks[name] not in context.stored.targets()
+
+
+@then("la fenêtre ne peut pas s'enregistrer")
+def not_saved(context: Context) -> None:
+	assert not _window(context).save()
+
+
+@then(parsers.re(r"l'avertissement est « (?P<text>.*) »$"))
+def warned(context: Context, text: str) -> None:
+	assert context.warning == text
+
+
+@then("il n'y a pas d'avertissement")
+def not_warned(context: Context) -> None:
+	assert context.warning == ""
 
 
 @then(parsers.parse("la fenêtre annonce « {text} »"))

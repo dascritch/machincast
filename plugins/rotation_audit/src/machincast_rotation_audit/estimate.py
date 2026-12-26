@@ -20,6 +20,14 @@ UNKNOWN = "unknown"
 
 
 @dataclass(frozen=True)
+class Event:
+	"""Un événement qui a une liste, et son nom interne."""
+
+	identifier: int
+	name: str
+
+
+@dataclass(frozen=True)
 class Slot:
 	"""Un élément du cycle : une banque, ou un sonore (bank None)."""
 
@@ -36,6 +44,14 @@ class Bank:
 	name: str
 	titles: int
 	duration: float | None
+
+
+@dataclass(frozen=True)
+class PlayList:
+	"""La liste d'un événement, ses séquences dépliées : ses éléments dans leur ordre, et ses banques, par nom."""
+
+	slots: list[Slot]
+	banks: list[Bank]
 
 
 @dataclass(frozen=True)
@@ -65,6 +81,15 @@ class Target:
 	margin: float
 
 
+def estimated(events: list[Event], chosen: int | None) -> Event | None:
+	"""L'événement estimé : celui choisi, s'il a encore une liste, sinon le premier, un fil musical s'il y en a un ; None
+	sans événement qui ait une liste."""
+	for event in events:
+		if event.identifier == chosen:
+			return event
+	return next(iter(events), None)
+
+
 def cycle(slots: list[Slot]) -> float | None:
 	"""La durée d'un cycle, en secondes ; None si une durée est inconnue."""
 	total = 0.0
@@ -75,14 +100,14 @@ def cycle(slots: list[Slot]) -> float | None:
 	return total
 
 
-def rotations(slots: list[Slot], banks: list[Bank]) -> list[Rotation]:
+def rotations(play_list: PlayList) -> list[Rotation]:
 	"""La rotation de chaque banque de la liste qui a des titres, dans l'ordre des banques ; les éléments d'une
 	banque sans titre jouable ne comptent pas."""
 	titles = {}
-	for bank in banks:
+	for bank in play_list.banks:
 		titles[bank.identifier] = bank.titles
 	kept = []
-	for slot in slots:
+	for slot in play_list.slots:
 		if (slot.bank is None) or (titles.get(slot.bank, 0) > 0):
 			kept.append(slot)
 	duration = cycle(kept)
@@ -91,7 +116,7 @@ def rotations(slots: list[Slot], banks: list[Bank]) -> list[Rotation]:
 		if slot.bank is not None:
 			calls[slot.bank] = calls.get(slot.bank, 0) + 1
 	found = []
-	for bank in banks:
+	for bank in play_list.banks:
 		called = calls.get(bank.identifier, 0)
 		if called > 0:
 			found.append(Rotation(bank.identifier, bank.name, bank.titles, called, _interval(bank, duration, called)))
