@@ -88,10 +88,20 @@ class Streamer(threading.Thread):
 		self.stopping.set()
 
 	def _fail(self, reason: str) -> None:
-		log.warning(incident_message(self.destination.name, reason))
+		message = incident_message(self.destination.name, reason)
+		log.warning(message)
 		if not self.failing:
-			self.failing = True
-			self.shared.incident(incident_message(self.destination.name, reason), self.shared.now())
+			self.failing = self._note(message)
+
+	def _note(self, message: str) -> bool:
+		"""Note l'incident dans le log, si la base le permet : injoignable, elle n'arrête pas les tentatives
+		(https://github.com/dascritch/machincast/issues/1073)."""
+		try:
+			self.shared.incident(message, self.shared.now())
+		except Unreachable as error:
+			log.warning(t("streaming: incident unwritable: {error}").format(error=error))
+			return False
+		return True
 
 	def publish(self, state: str, reason: str = "", until: datetime | None = None) -> None:
 		"""Écrit l'état du flux, pour l'interface ; une base injoignable ne le gêne pas."""
@@ -164,7 +174,7 @@ class Streamer(threading.Thread):
 			name=self.destination.name, reason=reason
 		)
 		log.warning(message)
-		self.shared.incident(message, self.shared.now())
+		self._note(message)
 		self.publish(states.FAILED, reason)
 
 	def _stream_name(self) -> str:
