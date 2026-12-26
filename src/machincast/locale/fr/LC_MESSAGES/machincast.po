@@ -9178,8 +9178,8 @@ msgid "the user of a request is given only on the socket of the intranet"
 msgstr "le compte d'une demande ne se donne que sur la socket de l'intranet"
 
 #: machincast/player/state.py
-msgid "no command that this version of Machin player knows"
-msgstr "aucune commande que cette version de Machin player connaisse"
+msgid "the request does not say what to do"
+msgstr "la demande ne dit pas quoi faire"
 
 #: machincast/player/state.py
 #, python-brace-format

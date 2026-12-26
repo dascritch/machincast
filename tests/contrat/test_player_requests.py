@@ -153,13 +153,6 @@ def test_le_compte_et_l_identifiant_ne_viennent_que_de_l_intranet(sender: dict[s
 		read_request(request)
 
 
-def test_un_champ_ajoute_plus_tard_ne_gene_pas_la_lecture() -> None:
-	"""Une interface plus récente que Machin player : le champ 99, un entier, lui est inconnu."""
-	later = contract.Request.FromString(SKIP.SerializeToString() + b"\x98\x06\x01")
-
-	assert read_request(later) == Request("sound")
-
-
 # ─── Le cadrage ────────────────────────────────────────────
 
 

@@ -50,14 +50,4 @@ La suite [`tests/contrat/test_player_requests.py`](../../../tests/contrat/test_p
 
 La commande demande `grpcio-tools`, que `./install.sh --dev` installe. Installer MachinCast ne demande que `protobuf` : le code généré est dans le dépôt. La CI refuse une PR où il ne correspond plus au contrat.
 
-Pendant une mise à jour, une interface neuve peut parler à un `Machin player` pas encore redémarré. Un changement doit donc rester lisible des deux côtés :
-
-| Changement | Compatible |
-| --- | --- |
-| Ajouter un champ, avec un numéro jamais utilisé | Oui |
-| Ajouter une valeur à une énumération | Oui, si l'autre côté sait ignorer une valeur inconnue |
-| Retirer un champ | Oui, si son numéro et son nom sont réservés : `reserved 4; reserved "progress";` |
-| Changer le numéro ou le type d'un champ | Non |
-| Donner un autre sens à un champ | Non : ajouter un champ |
-
-Un changement incompatible demande un nouveau paquet, `machincast.player.v2`.
+Tous les programmes d'un poste sont de la même version de MachinCast : un changement n'a pas à rester lisible par une autre version. Un champ peut donc changer de nom, de type ou de numéro, ou disparaître, avec le code qui s'en sert, dans la même PR.

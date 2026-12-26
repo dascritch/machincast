@@ -196,7 +196,7 @@ def _command(message: contract.Request) -> Request:
 		case "regenerate":
 			return Request(command=REGENERATE)
 		case _:
-			raise ValueError(_("no command that this version of Machin player knows"))
+			raise ValueError(_("the request does not say what to do"))
 
 
 def _identifier(value: int) -> int:

@@ -355,7 +355,7 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
 		Et le serveur intranet envoie « {"user": "regie", "id": "c3"} »
-		Alors le serveur intranet reçoit la réponse « c3 », refusée parce que « aucune commande que cette version de Machin player connaisse »
+		Alors le serveur intranet reçoit la réponse « c3 », refusée parce que « la demande ne dit pas quoi faire »
 		Quand la diffusion s'arrête
 
 	Scénario: Une demande sans identifiant ne reçoit que les états, comme celles de l'interface
