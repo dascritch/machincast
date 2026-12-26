@@ -1,5 +1,5 @@
 """Adaptateur PostgreSQL du port de la diffusion en stream (https://github.com/dascritch/machincast/issues/920), au rôle de la
-lecture dans Machin player, de l'interface dans Machin interface. Les destinations et l'état des flux sont des paramètres
+lecture dans Machin cast, de l'interface dans Machin interface. Les destinations et l'état des flux sont des paramètres
 du cœur (machincast.shared.parameters), les mots de passe chiffrés par PostgreSQL."""
 
 from datetime import datetime

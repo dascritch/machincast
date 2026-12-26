@@ -13,7 +13,7 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 
 	# ─── L'envoi au relais ─────────────────────────────────
 
-	Plan du scénario: Machin player envoie l'antenne au relais, encodée dans le format de la destination
+	Plan du scénario: Machin cast envoie l'antenne au relais, encodée dans le format de la destination
 		Étant donné la destination « principal », <format>, en CBR à 128 kb/s, vers le point « /<point> » du relais
 		Quand la diffusion démarre
 		Alors le relais reçoit sur « /<point> » un flux « <type> », au compte « source », mot de passe « hackme »
@@ -27,12 +27,12 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 			| Ogg Vorbis | radio.ogg | application/ogg | un en-tête Ogg Vorbis        |
 			| AAC        | radio.aac | audio/aac       | une trame AAC ADTS           |
 
-	Scénario: Le flux garde le débit de l'antenne, même quand Machin player occupe Python
+	Scénario: Le flux garde le débit de l'antenne, même quand Machin cast occupe Python
 		Un morceau encodé recueilli par du Python dans le fil du son attendait le verrou global de Python : la capture
 		prenait du retard, et le flux sautait des morceaux, haché. L'appsink les garde, et le fil de la destination vient
 		les prendre.
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
-		Et 4 fils Python qui occupent le processeur, comme un Machin player chargé
+		Et 4 fils Python qui occupent le processeur, comme un autre envoi chargé
 		Quand la diffusion démarre
 		Et le relais reçoit un flux sur « /radio.mp3 », dont je compte les octets pendant 5 secondes
 		Alors il en a compté au moins 95 % de 5 secondes à 128 kb/s
@@ -127,7 +127,7 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Alors le log a bientôt l'incident « stream failed » : « « principal » : Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring. »
 		Et le relais ne reçoit rien sur « /radio.mp3 »
 
-	Scénario: Une destination changée dans la fenêtre du plugin est relue par Machin player, sans relancer la diffusion
+	Scénario: Une destination changée dans la fenêtre du plugin est relue par Machin cast, sans relancer la diffusion
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et une relecture des destinations toutes les 0,2 seconde
 		Quand la diffusion démarre
@@ -238,6 +238,69 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Et l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
 		Et le log n'a qu'un incident « stream failed »
 
+	Plan du scénario: Au retour de Machin player, un flux qui <échec> repart aussitôt, sans attendre son délai
+		https://github.com/dascritch/machincast/issues/1123 : la sortie virtuelle disparaît avec Machin player, et la capture avec elle.
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 1 fois
+		Et le relais refuse les sources, « <réponse> »
+		Et les délais de la destination
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « <état> », à la tentative 1 sur 1
+		Quand le relais accepte de nouveau les sources
+		Et Machin player revient
+		Alors le relais reçoit sur « /radio.mp3 » un flux « audio/mpeg », au compte « source », mot de passe « hackme »
+
+		Exemples:
+			| échec              | réponse                 | état   |
+			| attend son essai   | 503 Service Unavailable | retry  |
+			| a renoncé          | 401 Unauthorized        | failed |
+
+	Scénario: Au retour de Machin player, un flux coupé peu après son ouverture repart aussitôt
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et les délais de la destination
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand le relais coupe le flux « principal », en cours depuis 50 secondes
+		Alors l'état du flux « principal » est bientôt « retry », à la tentative 0 sur 3
+		Quand Machin player revient
+		Alors le relais reçoit bientôt une 2e source sur « /radio.mp3 »
+
+	Scénario: Au retour de Machin player, un flux sans son depuis son absence reprend, sur la même connexion
+		La sortie virtuelle disparaît avec Machin player : la capture doit repartir sur la nouvelle, sans que les
+		auditeurs soient déconnectés.
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et les délais de la destination
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand la capture du son se bloque, sans erreur
+		Et Machin player s'absente plus d'une seconde
+		Et Machin player revient
+		Alors le relais reçoit de nouveau du son, sur la même connexion
+		Et le log n'a aucun incident « stream failed »
+
+	Scénario: Sans Machin player, un flux sans son se ferme sans incident, et repart à son retour
+		L'arrêt de la diffusion, voulu, n'est pas une panne du stream.
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et les délais de la destination
+		Et un flux sans aucun son est en échec après une demi-seconde
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand Machin player s'absente
+		Et la capture du son se bloque, sans erreur
+		Alors l'état du flux « principal » est bientôt « stopped », à la tentative 0 sur 3
+		Et le relais n'a plus de source
+		Quand Machin player revient
+		Alors le relais reçoit bientôt une 2e source sur « /radio.mp3 »
+		Et le log n'a aucun incident « stream failed »
+
+	Scénario: Au retour de Machin player, un flux ouvert garde sa connexion
+		https://github.com/dascritch/machincast/issues/1123 : ses auditeurs ont entendu un silence, ils ne sont pas déconnectés.
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand Machin player revient
+		Alors le flux « principal » garde sa connexion au relais
+
 	Scénario: La diffusion arrêtée pendant un échec, le flux est à l'arrêt, et le bandeau ne dit plus rien
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et la destination « principal » se reconnecte jusqu'à 1 fois
@@ -279,7 +342,7 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 			| live       | 0         | alertant           | aucun                                                                                                        |
 			| retry      | 1         | sans alerter       | aucun                                                                                                        |
 
-	Scénario: Le bandeau de l'interface ne montre pas l'état d'un Machin player qui ne tourne plus
+	Scénario: Le bandeau de l'interface ne montre pas l'état d'un Machin cast qui ne tourne plus
 		Quand l'état du flux « principal » est « failed », tentative 3 sur 3, raison « 401 Unauthorized », reconnexion dans 0 secondes, alertant, écrit il y a 5 minutes
 		Alors le plugin répond au bandeau : aucun message
 
@@ -439,7 +502,7 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Exemples:
 			| réponse          | conseil                                                                                                       |
 			| 401 Unauthorized | Vérifiez le compte et le mot de passe de la source.                                                           |
-			| 403 Forbidden    | Le point de montage est peut-être déjà pris, par Machin player lui-même si la destination est active et à l'antenne. |
+			| 403 Forbidden    | Le point de montage est peut-être déjà pris, par MachinCast lui-même si la destination est active et à l'antenne. |
 
 	Scénario: Un relais injoignable : la fiche le dit
 		Quand la fenêtre de la diffusion en stream s'ouvre
@@ -479,7 +542,7 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Quand la fenêtre de la diffusion en stream s'ouvre
 		Et je retire la destination « principal », en confirmant
-		Alors la fenêtre a demandé « Retirer la destination « principal » ? Machin player cesse de l'envoyer en moins d'une minute. »
+		Alors la fenêtre a demandé « Retirer la destination « principal » ? MachinCast cesse de l'envoyer en moins d'une minute. »
 		Et la destination « principal » n'est pas enregistrée
 
 	# ─── Révéler le mot de passe ───────────────────────────

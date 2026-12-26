@@ -266,8 +266,9 @@ INPUT_MONITORING = Presentation("MachinCast interface", _("Audio input monitorin
 """Le VU-mètre et la pré-écoute d'une entrée audio (https://github.com/dascritch/machincast/issues/624)."""
 """Une entrée audio captée pour l'antenne (https://github.com/dascritch/machincast/issues/623)."""
 """L'écoute de l'antenne, pour le vumètre de l'interface (https://github.com/dascritch/machincast/issues/343)."""
-STREAMING = Presentation("MachinCast lecteur", _("Stream"))
-"""L'écoute de l'antenne que Machin player envoie en stream (https://github.com/dascritch/machincast/issues/386)."""
+STREAMING = Presentation("MachinCast envois", _("Stream"))
+"""L'écoute de l'antenne que Machin cast envoie en stream (https://github.com/dascritch/machincast/issues/386,
+https://github.com/dascritch/machincast/issues/1123)."""
 
 
 def client_configuration(binary: str) -> Path:

@@ -204,9 +204,9 @@ def test_un_mot_de_passe_est_chiffre_en_base(connection: psycopg.Connection) -> 
 	assert ("hackme" not in row[0]) and (b"hackme".hex() not in row[0])
 
 
-def test_machin_player_lit_les_destinations_et_ecrit_etats_et_incidents(connection: psycopg.Connection) -> None:
+def test_machin_cast_lit_les_destinations_et_ecrit_etats_et_incidents(connection: psycopg.Connection) -> None:
 	PostgresStreams(connection).save(MAIN, KEY)
-	connection.execute("SET ROLE machincast_player")
+	connection.execute("SET ROLE machincast_cast")
 	repository = PostgresStreams(connection)
 
 	assert repository.destinations(KEY) == [MAIN]

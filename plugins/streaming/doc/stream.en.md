@@ -24,7 +24,7 @@ Each destination is set in its card: **➕ Add a destination** opens a new one, 
 
 1. Fill in the card:
 	- its **Name**, letters without accents, digits, `-` and `_`: `principal`, `mobile`;
-	- **Active**, ticked for Machin player to send it;
+	- **Active**, ticked for MachinCast to send it;
 	- its **Address**: `http://` or `https://`, the relay, its port, 8000 without a port, then the mount point; the empty field shows the expected format, `https://relais.example:8000/radio.mp3`;
 	- the **Account** of the source on the relay, `source` most often, already proposed;
 	- its **Password** on the relay;
@@ -36,7 +36,7 @@ Each destination is set in its card: **➕ Add a destination** opens a new one, 
 	- **Alerts**: **Alert the failures in the interface**, ticked by default, for the banner described below;
 	- in MP3 and AAC, **Titles**: **In ISO-8859-1 (Latin-1)**, to tick if the listeners see `&#8211;` instead of a dash (see [The titles in MP3 and AAC](#the-titles-in-mp3-and-aac)).
 2. **Test the broadcast**, greyed out without a valid output URL: if the stream is already open for listening, the application of the environment opens it; otherwise, MachinCast connects to the relay, sends it a silence and the title « Test de diffusion », checks that they arrive on the output URL, then closes. The card says the result, or what is missing.
-3. **Test the connection**: MachinCast opens a source on the relay, without sending anything, then closes it; the card says whether the relay accepts it, otherwise the error and what it most often means: wrong account or password (401), mount point already taken (403), including by Machin player itself if the destination is active.
+3. **Test the connection**: MachinCast opens a source on the relay, without sending anything, then closes it; the card says whether the relay accepts it, otherwise the error and what it most often means: wrong account or password (401), mount point already taken (403), including by MachinCast itself if the destination is active.
 4. **Save**: a badly set destination is refused, and the card says why.
 	If the connection has not been tested since the last change, the card offers to test it first: **Test the connection**, or **Don't test**, which saves without testing.
 	**Discard the changes** closes the card without saving anything.
@@ -47,7 +47,7 @@ The broadcast service installed, a window first explains that the password of th
 Without the service installed, on a trial computer, the password is revealed without asking anything.
 It is saved encrypted; without the key of the secrets, which the installation of MachinCast creates, it is not saved.
 
-A changed destination is read again by Machin player in less than a minute, without restarting the broadcast: it goes again with its new settings.
+A changed destination is read again by MachinCast in less than a minute, without restarting the broadcast: it goes again with its new settings.
 **➖ Remove the destination**, once confirmed, removes it from the database, and stops it.
 
 A destination set outside the card, by the administrator, may have another bitrate, or a bounded variable bitrate (VBR) in Ogg Vorbis: the card keeps its bitrate, but saves it as a constant bitrate.
@@ -79,11 +79,11 @@ In Ogg Vorbis, the title is in the stream, in UTF-8: nothing to set.
 
 An unreachable relay, one that refuses the source (wrong password, mount point already taken), or that cuts the connection, is an incident, « stream failed », in the Incidents tab: « “principal”: the relay refused the source: 401 Unauthorized ».
 It is only recorded once as long as the destination fails.
-Machin player tries again, without having to be restarted, after the delay of the destination, 10 seconds by default, at most 3 times in a row by default; the loss of the stream during the broadcast follows the same rule.
+MachinCast tries again, without having to be restarted, after the delay of the destination, 10 seconds by default, at most 3 times in a row by default; the loss of the stream during the broadcast follows the same rule.
 The sending resumes as soon as the relay accepts it.
 When the attempts are exhausted, it gives up, and says so with a second incident, « Unable to connect to the streaming server for principal: … »: the destination only starts again once changed in its card, or at the next broadcast.
-When the relay refuses with a 403, Machin player checks on the output URL whether the mount is already taken by another source, and says so.
+When the relay refuses with a 403, MachinCast checks on the output URL whether the mount is already taken by another source, and says so.
 Meanwhile, the antenna goes on: the stream is never waited for.
 
 The orange banner of the interface, above the tabs, shows the failure of each destination that ticks **Alert the failures in the interface**: « Connection to the streaming server for principal refused: 401 Unauthorized. Reconnecting in 0:07 », « Trying to connect to the streaming server for principal », then « Unable to connect to the streaming server for principal: … ».
-It disappears when the connection comes back; with no news from Machin player for 90 seconds, it shows nothing.
+It disappears when the connection comes back; with no news from MachinCast for 90 seconds, it shows nothing.

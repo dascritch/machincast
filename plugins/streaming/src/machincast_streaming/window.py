@@ -7,7 +7,7 @@ https://github.com/dascritch/machincast/issues/822), puis son nom, si elle est a
 et son nom public. Le menu contextuel d'une ligne copie son URL de sortie, ou l'ouvre dans l'application de l'environnement. Chaque destination se règle dans sa fiche (machincast_streaming.card,
 https://github.com/dascritch/machincast/issues/797), que « Ajouter une destination », « Modifier la destination » ou un
 double-clic sur sa ligne ouvrent, et qui l'enregistre en base. « Retirer la destination », confirmé, la retire de la
-base. Machin player relit les destinations de lui-même (machincast_streaming.streamer.RELOAD).
+base. Machin cast relit les destinations de lui-même (machincast_streaming.streamer.RELOAD).
 """
 
 from collections.abc import Callable
@@ -77,14 +77,14 @@ class StreamingWindow(QWidget):
 		"""La fiche ouverte, le temps de son réglage."""
 		self.destinations: list[Destination] = []
 		self.states: dict[str, State] = {}
-		"""L'état de chaque flux, écrit par Machin player (machincast_streaming.states)."""
+		"""L'état de chaque flux, écrit par Machin cast (machincast_streaming.states)."""
 		self.open_url: Callable[[str], bool] = lambda url: QDesktopServices.openUrl(QUrl(url))
 		"""Ouvre l'URL dans l'application de l'environnement ; les scénarios le remplacent."""
 		self.copy_text: Callable[[str], None] = lambda text: QApplication.clipboard().setText(text)
 		self.explanation = t(
-			"The Icecast relays to which Machin player sends the on-air sound, captured on the monitoring port of the"
+			"The Icecast relays to which MachinCast sends the on-air sound, captured on the monitoring port of the"
 			" on-air sound card, with the public text of each sound as the title. The pre-listen is never streamed. A"
-			" destination changed here is read again by Machin player within a minute."
+			" destination changed here is read again by MachinCast within a minute."
 		)
 		self.message = QLabel(self.explanation, self)
 		self.message.setObjectName("message")
@@ -161,7 +161,7 @@ class StreamingWindow(QWidget):
 
 	def live(self, destination: Destination) -> str:
 		"""Le témoin du flux, celui du titre de la fenêtre de l'interface : le carré du service si le flux est en cours,
-		⚠ en incident, rien si la destination n'est pas active, ou sans nouvelle de Machin player."""
+		⚠ en incident, rien si la destination n'est pas active, ou sans nouvelle de Machin cast."""
 		state = self.states.get(destination.name)
 		if (not destination.active) or (state is None) or (not state.fresh(datetime.now().astimezone())):
 			return ""
@@ -285,7 +285,7 @@ class StreamingWindow(QWidget):
 		if not dialogs.confirm_deletion(
 			self,
 			t("Remove the destination"),
-			t("Remove the destination “{name}”? Machin player stops sending to it within a minute.").format(name=name),
+			t("Remove the destination “{name}”? MachinCast stops sending to it within a minute.").format(name=name),
 		):
 			return False
 		try:

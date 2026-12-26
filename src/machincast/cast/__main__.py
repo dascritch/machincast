@@ -9,7 +9,7 @@ import threading
 from collections.abc import Sequence
 from functools import partial
 
-from machincast import plugins
+from machincast import audio, plugins
 from machincast.cast import follow
 from machincast.cli import launch
 from machincast.configuration import Configuration
@@ -23,6 +23,7 @@ RECORDING = Recording(role=Role.CAST)
 
 
 def run(outdated: threading.Event, configuration: Configuration, _options: argparse.Namespace) -> int:
+	audio.identify(audio.STREAMING, EXECUTABLE)
 	stopping = threading.Event()
 	for number in (signal.SIGTERM, signal.SIGINT):
 		signal.signal(number, lambda *_received: stopping.set())

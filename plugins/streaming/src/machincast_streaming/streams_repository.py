@@ -1,6 +1,6 @@
 """Port de la diffusion en stream (https://github.com/dascritch/machincast/issues/920).
 
-La station de Machin player, la fenêtre du plugin, ses fiches et le bandeau de l'interface l'ouvrent le temps d'une
+La station de Machin cast, la fenêtre du plugin, ses fiches et le bandeau de l'interface l'ouvrent le temps d'une
 transaction (machincast.plugins.repository.Opener), sans connexion. PostgresStreams (machincast_streaming.streams_postgres) le
 réalise ; la suite de contrat (tests/contrat) vérifie aussi la doublure en mémoire, InMemoryStreams.
 """

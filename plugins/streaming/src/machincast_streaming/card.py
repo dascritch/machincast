@@ -129,7 +129,7 @@ def _explained(refused: icecast.Refused) -> str:
 		return (
 			message
 			+ "\n"
-			+ t("The mount may already be taken, by Machin player itself if the destination is active and on air.")
+			+ t("The mount may already be taken, by MachinCast itself if the destination is active and on air.")
 		)
 	if refused.status == 404:
 		return message + "\n" + t("Check the mount, after the relay in the address.")
@@ -167,7 +167,7 @@ class DestinationCard(QDialog):
 		self.name = QLineEdit(destination.name, self)
 		self.name.setObjectName("name")
 		self.name.setPlaceholderText(t("letters without accent, digits, - and _"))
-		self.active = QCheckBox(t("Machin player sends it"), self)
+		self.active = QCheckBox(t("MachinCast sends it"), self)
 		self.active.setObjectName("active")
 		self.active.setChecked(destination.active)
 		self.address = QLineEdit(destination.address, self)

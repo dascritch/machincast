@@ -33,9 +33,10 @@ ICON_KEYS = {
 	"pulsesrc": "application.icon_name",
 }
 SOURCES = frozenset({"pipewiresrc", "pulsesrc"})
-BINARIES = {"Machin_player": "ON_AIR", "Machin_interface": "PREVIEW"}
+BINARIES = {"Machin_player": "ON_AIR", "Machin_cast": "STREAMING", "Machin_interface": "PREVIEW"}
 MAINS = {
 	"Machin_player": "src/machincast/player/__main__.py",
+	"Machin_cast": "src/machincast/cast/__main__.py",
 	"Machin_interface": "src/machincast/interface/__main__.py",
 }
 
@@ -160,7 +161,7 @@ def no_glib_warning(warnings: list[str]) -> None:
 	assert warnings == []
 
 
-@then("la fonction run de Machin_player et de Machin_interface commence par se nommer")
+@then("la fonction run de Machin_player, de Machin_cast et de Machin_interface commence par se nommer")
 def named_at_launch() -> None:
 	for binary, file in MAINS.items():
 		module = ast.parse((PROJECT_DIRECTORY / file).read_text(encoding="utf-8"))
@@ -275,7 +276,7 @@ def real_sound(bench: PipeWireBench, watcher: subprocess.Popen[str], binary: str
 		stdout=subprocess.PIPE,
 		text=True,
 	)
-	program = {"Machin_player": audio.ON_AIR, "Machin_interface": audio.PREVIEW}[binary].program
+	program = getattr(audio, BINARIES[binary]).program
 	linked = bench._wait(lambda: bench.linked_to(program) == {"antenne"})
 	summary = bench.summary()
 	noted, _errors = watcher.communicate("ls Client\nquit\n", timeout=10)

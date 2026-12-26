@@ -24,7 +24,7 @@ Chaque destination se règle dans sa fiche : **➕ Ajouter une destination** en 
 
 1. Remplir la fiche :
 	- son **Nom**, des lettres sans accent, des chiffres, `-` et `_` : `principal`, `mobile` ;
-	- **Active**, cochée pour que Machin player l'envoie ;
+	- **Active**, cochée pour que MachinCast l'envoie ;
 	- son **Adresse** : `http://` ou `https://`, le relais, son port, 8000 sans port, puis le point de montage ; le champ vide montre le format attendu, `https://relais.example:8000/radio.mp3` ;
 	- le **Compte** de la source sur le relais, `source` le plus souvent, déjà proposé ;
 	- son **Mot de passe** sur le relais ;
@@ -37,7 +37,7 @@ Chaque destination se règle dans sa fiche : **➕ Ajouter une destination** en 
 	- **Alertes** : **Alerter les échecs dans l'interface**, cochée par défaut, pour le bandeau décrit plus bas ;
 	- en MP3 et en AAC, **Titres** : **En ISO-8859-1 (Latin-1)**, à cocher si les auditeurs voient `&#8211;` à la place d'un tiret (voir [Les titres en MP3 et en AAC](#les-titres-en-mp3-et-en-aac)).
 2. **Tester la diffusion**, grisé sans URL de sortie valable : si le flux est déjà ouvert à l'écoute, l'application de l'environnement l'ouvre ; sinon, MachinCast se connecte au relais, lui envoie un blanc et le titre « Test de diffusion », vérifie qu'ils arrivent sur l'URL de sortie, puis ferme. La fiche dit le résultat, ou ce qui manque.
-3. **Tester la connexion** : MachinCast ouvre une source sur le relais, sans rien envoyer, puis la ferme ; la fiche dit si le relais l'accepte, sinon l'erreur et ce qu'elle veut dire le plus souvent : compte ou mot de passe faux (401), point de montage déjà pris (403), y compris par Machin player lui-même si la destination est active.
+3. **Tester la connexion** : MachinCast ouvre une source sur le relais, sans rien envoyer, puis la ferme ; la fiche dit si le relais l'accepte, sinon l'erreur et ce qu'elle veut dire le plus souvent : compte ou mot de passe faux (401), point de montage déjà pris (403), y compris par MachinCast lui-même si la destination est active.
 4. **Enregistrer** : une destination mal réglée est refusée, et la fiche dit pourquoi.
 	Si la connexion n'a pas été testée depuis la dernière modification, la fiche propose de la tester d'abord : **Tester la connexion**, ou **Ne pas tester**, qui enregistre sans tester.
 	**Abandonner les modifications** ferme la fiche sans rien enregistrer.
@@ -48,7 +48,7 @@ Le service de diffusion installé, une fenêtre explique d'abord qu'il faut tape
 Sans le service installé, sur un poste d'essai, le mot de passe se révèle sans rien demander.
 Il est enregistré chiffré ; sans la clé des secrets, que l'installation de MachinCast crée, il ne s'enregistre pas.
 
-Une destination changée est relue par Machin player en moins d'une minute, sans relancer la diffusion : elle repart avec ses nouveaux réglages.
+Une destination changée est relue par MachinCast en moins d'une minute, sans relancer la diffusion : elle repart avec ses nouveaux réglages.
 **➖ Retirer la destination**, une fois confirmé, la retire de la base, et l'arrête.
 
 Une destination réglée hors de la fiche, par l'administrateur, peut avoir un autre débit, ou un débit variable borné (VBR) en Ogg Vorbis : la fiche garde son débit, mais l'enregistre en débit constant.
@@ -80,18 +80,26 @@ En Ogg Vorbis, le titre est dans le flux, en UTF-8 : rien à régler.
 
 Un relais injoignable, qui refuse la source (mauvais mot de passe, point de montage déjà pris), ou qui coupe la connexion, est un incident, « stream failed », dans l'onglet Incidents : « « principal » : le relais refuse la source : 401 Unauthorized ».
 Il n'est noté qu'une fois tant que la destination échoue.
-Machin player réessaie, sans qu'il faille le relancer :
+MachinCast réessaie, sans qu'il faille le relancer :
 
 - **Un refus** du relais, erreur 4xx, comme un mauvais mot de passe ou un point de montage déjà pris : 3 tentatives de suite, à 30 secondes d'intervalle.
-	Il renonce ensuite, et le dit par un second incident, « Impossible de se connecter au serveur de streaming pour principal : … » : la destination ne repart qu'une fois changée dans sa fiche, ou à la prochaine diffusion.
+	Il renonce ensuite, et le dit par un second incident, « Impossible de se connecter au serveur de streaming pour principal : … » : la destination ne repart qu'une fois changée dans sa fiche, ou quand la diffusion redémarre.
 - **Une panne**, toute autre erreur : relais injoignable ou qui ne répond pas, erreur 5xx, connexion coupée.
-	Un stream coupé en pleine diffusion se reconnecte aussitôt ; si cela échoue, ou s'il venait de s'ouvrir, Machin player réessaie toutes les minutes, sans limite, et l'envoi reprend dès que le relais l'accepte.
+	Un stream coupé en pleine diffusion se reconnecte aussitôt ; si cela échoue, ou s'il venait de s'ouvrir, MachinCast réessaie toutes les minutes, sans limite, et l'envoi reprend dès que le relais l'accepte.
 	Dix secondes sans aucun son capté sont une panne aussi, « « principal » : plus aucun son capté depuis 10 secondes » : la capture de l'antenne repart ; un silence à l'antenne n'en est pas une.
 
+Quand la diffusion s'arrête, le stream ne se ferme pas aussitôt : il attend qu'elle redémarre, après un plantage par exemple.
+
+- **Sur une carte son**, il envoie du silence pendant 30 secondes.
+- **Sur la sortie virtuelle**, qui disparaît avec la diffusion, il n'a rien à envoyer, et se ferme au bout de 10 secondes.
+
+Si elle redémarre avant, les auditeurs restent connectés ; si elle redémarre après, le stream se reconnecte aussitôt.
+Un arrêt de la diffusion n'est pas un incident du stream.
+
 Ces valeurs se règlent dans la fiche de la destination.
-Quand le relais refuse en 403, Machin player vérifie sur l'URL de sortie si le point est déjà occupé par une autre source, et le dit.
+Quand le relais refuse en 403, MachinCast vérifie sur l'URL de sortie si le point est déjà occupé par une autre source, et le dit.
 Si la base est injoignable à ce moment, les tentatives continuent de même, et l'incident est noté à la première tentative en échec après son retour.
 Pendant ce temps, l'antenne continue : le stream n'est jamais attendu.
 
 Le bandeau orange de l'interface, au-dessus des onglets, montre l'échec de chaque destination qui coche **Alerter les échecs dans l'interface** : « Connexion au serveur de streaming pour principal refusé : 401 Unauthorized. Reconnexion dans 0:07 », « Tentative de connexion au serveur de streaming pour principal », puis « Impossible de se connecter au serveur de streaming pour principal : … ».
-Il disparaît quand la connexion revient ; sans nouvelle de Machin player depuis 90 secondes, il ne montre rien.
+Il disparaît quand la connexion revient ; sans nouvelle de MachinCast depuis 90 secondes, il ne montre rien.

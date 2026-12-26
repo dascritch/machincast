@@ -1,10 +1,10 @@
-"""L'état de chaque flux, que Machin player écrit et que Machin interface lit
+"""L'état de chaque flux, que Machin cast écrit et que Machin interface lit
 (https://github.com/dascritch/machincast/issues/822).
 
 Un paramètre de la table parameters du cœur par destination, de portée SCOPE, de même nom : ses réglages en clair disent
 où en est le flux, LIVE, CONNECTING, RETRY (la connexion a échoué, une autre est prévue), FAILED (le nombre maximum de
-tentatives refusées est atteint) ou STOPPED. Machin player l'écrit à chaque changement, et le redonne toutes les HEARTBEAT
-secondes : un état plus ancien que STALE secondes est celui d'un Machin player qui ne tourne plus, et ne compte pas.
+tentatives refusées est atteint) ou STOPPED. Machin cast l'écrit à chaque changement, et le redonne toutes les HEARTBEAT
+secondes : un état plus ancien que STALE secondes est celui d'un Machin cast qui ne tourne plus, et ne compte pas.
 L'interface en tire la colonne « live » du tableau, avec le témoin du titre de sa fenêtre, et les messages de son bandeau.
 """
 
@@ -24,7 +24,7 @@ STOPPED = "stopped"
 HEARTBEAT = 30.0
 """Secondes entre deux écritures d'un état inchangé."""
 STALE = 90.0
-"""Secondes après lesquelles un état n'est plus celui d'un Machin player qui tourne."""
+"""Secondes après lesquelles un état n'est plus celui d'un Machin cast qui tourne."""
 WARNING = "⚠"
 """Le témoin d'un flux en incident."""
 
@@ -40,7 +40,7 @@ class State:
 	"""Pour RETRY, l'instant de la prochaine tentative."""
 	alert: bool = True
 	at: datetime | None = None
-	"""L'instant où Machin player a écrit cet état."""
+	"""L'instant où Machin cast a écrit cet état."""
 
 	def public(self) -> dict[str, Any]:
 		until = ""

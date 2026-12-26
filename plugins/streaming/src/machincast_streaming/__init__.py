@@ -1,8 +1,9 @@
 """La diffusion de l'antenne en stream, vers des relais Icecast (https://github.com/dascritch/machincast/issues/386).
 
-- Dans Machin player, « player.service_start » démarre un fil par destination active, qui capte le port de monitoring
-  de la carte de l'antenne, l'encode et l'envoie au relais ; « player.sound_start » donne à chaque flux le texte
-  public du sonore qui commence ; « player.service_stop » les arrête (machincast_streaming.streamer).
+- Dans Machin cast (https://github.com/dascritch/machincast/issues/1123), « cast.air_start » démarre un fil par destination
+  active, qui capte le port de monitoring de la carte de l'antenne, l'encode et l'envoie au relais ; « cast.sound_start »
+  donne à chaque flux le texte public du sonore qui commence ; « cast.air_back » relance aussitôt ceux qui ne partent
+  plus, au retour de Machin player ; « cast.air_stop » les arrête (machincast_streaming.streamer).
 - Dans Machin interface, la fenêtre du plugin, menu « Plugins », règle les destinations, chacune dans sa fiche
   (machincast_streaming.window, machincast_streaming.card),
   et le point « interface.on_air_outputs » montre les destinations actives sous la carte de l'antenne, dans les
@@ -19,6 +20,7 @@ from typing import Any
 
 from machincast.plugins import Plugin
 from machincast.plugins.repository import Opener, Unreachable
+from machincast.shared.protocol import player_pb2 as contract
 from machincast_streaming.destinations import Destination, summary, usable
 from machincast_streaming.states import message
 from machincast_streaming.streams_postgres import PostgresStreams
@@ -32,7 +34,7 @@ def read_usable(open_streams: Opener[StreamsRepository], key: str | None) -> lis
 
 
 def _station(plugin: Plugin, open_streams: Opener[StreamsRepository]) -> Any:
-	"""La station de Machin player, sur la base de production, au rôle de la lecture."""
+	"""La station de Machin cast, sur la base de production, au rôle de Machin cast."""
 	from machincast_streaming.streamer import FAILED, Shared, Station
 
 	configuration = plugin.context.configuration
@@ -49,12 +51,17 @@ def _station(plugin: Plugin, open_streams: Opener[StreamsRepository]) -> Any:
 		with open_streams() as repository:
 			repository.write_state(state)
 
+	def on_air() -> bool:
+		playing = plugin.context.playing
+		return (playing is not None) and (playing.status != contract.STATUS_STOPPED)
+
 	shared = Shared(
 		audio,
 		configuration.metadata.public_text,
 		incident,
 		lambda: datetime.now().astimezone(),
 		publish=publish,
+		on_air=on_air,
 	)
 	return Station(lambda: read_usable(open_streams, key), shared)
 
@@ -62,11 +69,12 @@ def _station(plugin: Plugin, open_streams: Opener[StreamsRepository]) -> Any:
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
 	open_streams = plugin.repository(PostgresStreams)
-	if plugin.context.executable == "Machin_player":
+	if plugin.context.executable == "Machin_cast":
 		station = _station(plugin, open_streams)
-		plugin.on("player.service_start", station.start)
-		plugin.on("player.service_stop", station.stop)
-		plugin.on("player.sound_start", station.sound_start)
+		plugin.on("cast.air_start", station.start)
+		plugin.on("cast.air_back", station.resume)
+		plugin.on("cast.air_stop", station.stop)
+		plugin.on("cast.sound_start", station.sound_start)
 		return
 	if plugin.context.executable == "Machin_interface":
 		from machincast.interface.plugin_banners import BANNERS
@@ -110,7 +118,7 @@ def register(plugin: Plugin) -> None:
 
 def stream_banners(open_streams: Opener[StreamsRepository]) -> list[str]:
 	"""Les messages du bandeau de l'interface : un par flux en échec ou en reconnexion, dont la destination alerte ;
-	rien sans base, ni pour l'état d'un Machin player qui ne tourne plus."""
+	rien sans base, ni pour l'état d'un Machin cast qui ne tourne plus."""
 	now = datetime.now().astimezone()
 	try:
 		with open_streams() as repository:

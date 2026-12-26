@@ -147,7 +147,7 @@ def listen(url: str, timeout: float = TIMEOUT) -> Listening:
 
 def occupied(destination: Destination) -> bool:
 	"""Le point de diffusion est déjà pris : son URL de sortie donne du son (https://github.com/dascritch/machincast/issues/822),
-	ce que Machin player vérifie après un refus 403 ou 409."""
+	ce que Machin cast vérifie après un refus 403 ou 409."""
 	if destination.output_url == "":
 		return False
 	return listen(destination.output_url).open

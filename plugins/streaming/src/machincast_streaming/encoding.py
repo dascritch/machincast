@@ -12,7 +12,7 @@ découpage en morceaux, faisait perdre jusqu'à 50 % du son à la capture elle-m
 musique sautait en avant. Relié par proxysink et proxysrc, l'encodage reçoit tout.
 
 Aucun Python ne touche au son : le fil de la destination lit d'un seul appel tout ce que le tube contient (pull).
-Recueilli morceau par morceau, chaque morceau attendait le verrou global de Python, que Machin player tient souvent.
+Recueilli morceau par morceau, chaque morceau attendait le verrou global de Python, qu'un autre fil tient souvent.
 Un relais lent ou injoignable ne bloque jamais la capture : la file de l'encodage jette le son le plus ancien.
 
 - MP3 : lamemp3enc, en débit constant ;

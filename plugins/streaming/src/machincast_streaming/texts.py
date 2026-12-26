@@ -67,12 +67,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Set in the window of the plugin “Streaming”, menu “Plugins”.": (
 			"Réglé dans la fenêtre du plugin « Diffusion en stream », menu « Plugins »."
 		),
-		"The Icecast relays to which Machin player sends the on-air sound, captured on the monitoring port of the on-air"
+		"The Icecast relays to which MachinCast sends the on-air sound, captured on the monitoring port of the on-air"
 		" sound card, with the public text of each sound as the title. The pre-listen is never streamed. A destination"
-		" changed here is read again by Machin player within a minute.": (
-			"Les relais Icecast auxquels Machin player envoie le son de l'antenne, capté sur le port de monitoring de la"
+		" changed here is read again by MachinCast within a minute.": (
+			"Les relais Icecast auxquels MachinCast envoie le son de l'antenne, capté sur le port de monitoring de la"
 			" carte de l'antenne, avec le texte public de chaque sonore pour titre. La pré-écoute ne part jamais en"
-			" stream. Une destination changée ici est relue par Machin player en moins d'une minute."
+			" stream. Une destination changée ici est relue par MachinCast en moins d'une minute."
 		),
 		"Destination “{name}”: a name has only letters without accent, digits, - and _.": (
 			"Destination « {name} » : un nom n'a que des lettres sans accent, des chiffres, - et _."
@@ -98,11 +98,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"{mode} {bitrate} kb/s": "{mode} {bitrate} kb/s",
 		"{bitrate} kb/s": "{bitrate} kb/s",
 		"Removed.": "Retirée.",
-		"Remove the destination “{name}”? Machin player stops sending to it within a minute.": "Retirer la destination « {name} » ? Machin player cesse de l'envoyer en moins d'une minute.",
+		"Remove the destination “{name}”? MachinCast stops sending to it within a minute.": "Retirer la destination « {name} » ? MachinCast cesse de l'envoyer en moins d'une minute.",
 		"New destination": "Nouvelle destination",
 		"Destination “{name}”": "Destination « {name} »",
 		"letters without accent, digits, - and _": "lettres sans accent, chiffres, - et _",
-		"Machin player sends it": "Machin player l'envoie",
+		"MachinCast sends it": "MachinCast l'envoie",
 		"http:// or https://, the relay, its port (8000 without a port), then the mount: {example}": "http:// ou https://, le relais, son port (8000 sans port), puis le point de montage : {example}",
 		"The account of the source on the relay, most often “{user}”.": "Le compte de la source sur le relais, « {user} » le plus souvent.",
 		"Reveal the password": "Révéler le mot de passe",
@@ -120,7 +120,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"The connection to the relay has not been tested since the last change. Test it before saving?": "La connexion au relais n'a pas été testée depuis la dernière modification. La tester avant d'enregistrer ?",
 		"Without the key parameters.key, a renamed destination needs its password typed again.": "Sans la clé parameters.key, une destination renommée demande de retaper son mot de passe.",
 		"Check the account and the password of the source.": "Vérifiez le compte et le mot de passe de la source.",
-		"The mount may already be taken, by Machin player itself if the destination is active and on air.": "Le point de montage est peut-être déjà pris, par Machin player lui-même si la destination est active et à l'antenne.",
+		"The mount may already be taken, by MachinCast itself if the destination is active and on air.": "Le point de montage est peut-être déjà pris, par MachinCast lui-même si la destination est active et à l'antenne.",
 		"Check the mount, after the relay in the address.": "Vérifiez le point de montage, après le relais dans l'adresse.",
 		"Two destinations are called “{name}”.": "Deux destinations s'appellent « {name} ».",
 		"“{name}”: {reason}": "« {name} » : {reason}",

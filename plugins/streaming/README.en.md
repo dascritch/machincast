@@ -12,7 +12,7 @@ The encoders come from the packages that `./install.sh` already installs: `lamem
 
 Tick it in the « Plugins » tab of the « Broadcast service settings… », then validate, and set its destinations in its window, « Plugins » menu, « Streaming ».
 It has no table nor column of its own: its destinations are parameters of the `parameters` table of the core, scope `streaming`, their passwords encrypted by the `parameters.key` key of `machincast.toml`.
-Then restart the broadcast and the interface, which load it at startup; a destination changed afterwards is read again by Machin player every 30 seconds, without restarting the broadcast.
+Then restart the broadcast and the interface, which load it at startup; a destination changed afterwards is read again by `Machin cast` every 30 seconds, without restarting the broadcast.
 
 A destination also has an output URL, a delay and a number of reconnection attempts, and an alert in the banner of the interface ([#822](https://github.com/dascritch/machincast/issues/822)).
 
@@ -46,11 +46,11 @@ password = "hackme"
 
 | Path | Role |
 | --- | --- |
-| `manifest.json` | Hooks into `Machin_player` and `Machin_interface`. |
+| `manifest.json` | Hooks into `Machin_cast` and `Machin_interface`. |
 | `src/machincast_streaming/destinations.py` | The destinations, their settings, their check and their summary. |
 | `src/machincast_streaming/encoding.py` | The GStreamer pipeline: the on-air monitoring port, encoded, and the chained Ogg streams. |
 | `src/machincast_streaming/icecast.py` | The Icecast source client (HTTP PUT) and the title through the administration of the relay. |
-| `src/machincast_streaming/streamer.py` | The threads of the destinations in Machin player, their retries and their incidents. |
+| `src/machincast_streaming/streamer.py` | The threads of the destinations in Machin cast, their retries and their incidents. |
 | `src/machincast_streaming/window.py` | The window of the plugin, « Plugins » menu: the list of destinations. |
 | `src/machincast_streaming/card.py` | The card of a destination, its connection test and the eye of its password ([#797](https://github.com/dascritch/machincast/issues/797)). |
 | `src/machincast_streaming/texts.py` | Its texts, and their translation. |
