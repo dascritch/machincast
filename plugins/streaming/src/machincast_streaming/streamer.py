@@ -6,12 +6,18 @@ sur le relais (machincast_streaming.icecast), et lui envoie le flux. À chaque s
 (« player.sound_start »), son texte public, masquage appliqué, devient le titre du flux. À l'arrêt de la diffusion
 (« player.service_stop »), les fils s'arrêtent, et ferment leurs sources.
 
-Un échec, encodage impossible, relais injoignable ou qui refuse la source, coupure, est un incident au log, « stream
-failed », noté une fois tant que la destination échoue : le fil réessaie, sans relancer Machin player, après le délai
-de la destination (retry_delay, 10 secondes par défaut), au plus max_attempts fois de suite (3 par défaut), une perte du
-flux en cours comprise ; un envoi réussi le réarme. Les tentatives épuisées, le fil renonce : l'incident le dit, et la
-destination ne repart que changée dans la fenêtre du plugin, ou à la prochaine diffusion
-(https://github.com/dascritch/machincast/issues/822). Chaque changement de l'état du flux s'écrit, pour l'interface
+Un échec est un incident au log, « stream failed », noté une fois tant que la destination échoue, et le fil réessaie,
+sans relancer Machin player (https://github.com/dascritch/machincast/issues/822,
+https://github.com/dascritch/machincast/issues/1115) :
+
+- un refus du relais, erreur 4xx, toutes les retry_delay secondes de la destination, 30 par défaut, au plus max_attempts
+  fois de suite, 3 par défaut ; puis le fil renonce, un incident le dit, et la destination ne repart que changée dans la
+  fenêtre du plugin, ou à la prochaine diffusion ;
+- une panne, toute autre erreur, relais injoignable, erreur 5xx, coupure, encodage impossible ou WITHOUT_SOUND secondes
+  sans aucun son capté, toutes les outage_delay secondes, 60 par défaut, sans limite ; aussitôt, la première fois, si
+  le flux était ouvert depuis au moins ce délai.
+
+Chaque changement de l'état du flux s'écrit, pour l'interface
 (machincast_streaming.states) ; un refus 403 ou 409 vérifie si le point de diffusion est déjà occupé, sur l'URL de sortie. Un titre refusé par l'administration du relais est consigné au journal, sans incident : le son
 passe. La station relit les destinations toutes les RELOAD secondes : une destination changée dans la fenêtre du
 plugin repart avec ses nouveaux réglages, une destination retirée ou désactivée s'arrête, une nouvelle démarre.
@@ -19,6 +25,7 @@ plugin repart avec ses nouveaux réglages, une destination retirée ou désactiv
 
 import logging
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
@@ -38,6 +45,8 @@ FAILED = "stream failed"
 """Le type de l'incident au log, en anglais, comme ceux du cœur."""
 RELOAD = 30.0
 """Secondes entre deux lectures des destinations."""
+WITHOUT_SOUND = 10.0
+"""Secondes sans rien de capté qui font un échec ; un silence à l'antenne donne des données à chaque demi-seconde."""
 PULL = 0.2
 """Secondes d'attente d'un morceau encodé."""
 
@@ -45,7 +54,7 @@ PULL = 0.2
 @dataclass
 class Shared:
 	"""Ce que les fils des destinations partagent : la sortie audio, le nom public par défaut, l'écriture des
-	incidents, l'horloge, le délai entre deux essais, et l'écriture de l'état de chaque flux."""
+	incidents, l'horloge, le délai après un refus, l'écriture de l'état de chaque flux, et le délai après une panne."""
 
 	audio: Callable[[], Audio]
 	public_text: str
@@ -53,6 +62,7 @@ class Shared:
 	now: Callable[[], datetime]
 	retry: Callable[[Destination], float] = lambda destination: float(destination.retry_delay)
 	publish: Callable[[states.State], None] = lambda _state: None
+	outage: Callable[[Destination], float] = lambda destination: float(destination.outage_delay)
 
 
 def incident_message(name: str, reason: str) -> str:
@@ -74,8 +84,12 @@ class Streamer(threading.Thread):
 		"""L'incident de l'échec en cours est noté : le prochain attend un envoi réussi."""
 		self.sending = False
 		"""Le flux est ouvert, et des données partent."""
+		self.opened = 0.0
+		"""L'instant monotone où le flux en cours s'est ouvert."""
 		self.attempt = 0
-		"""Les tentatives de suite depuis le dernier envoi réussi."""
+		"""Les tentatives depuis le dernier envoi réussi."""
+		self.refusals = 0
+		"""Les refus du relais, de suite."""
 		self.state = states.State(destination.name, states.CONNECTING, alert=destination.alert)
 		"""Le dernier état écrit."""
 
@@ -155,27 +169,33 @@ class Streamer(threading.Thread):
 				if (isinstance(error, EncodingFailed)) and (encoding is not None):
 					encoding.stop()
 					encoding = None
-				if self.stopping.is_set():
-					break
-				if self.attempt >= self.destination.max_attempts:
-					self._give_up(reason)
-					break
-				delay = self.shared.retry(self.destination)
-				self.publish(states.RETRY, reason, self.shared.now() + timedelta(seconds=delay))
-				self.stopping.wait(delay)
+				self._wait(reason, refused=(isinstance(error, icecast.Refused)) and (error.definitive()))
 		if encoding is not None:
 			encoding.stop()
-		if self.state.state != states.FAILED:
-			self.publish(states.STOPPED)
+		self.publish(states.STOPPED)
+
+	def _wait(self, reason: str, *, refused: bool) -> None:
+		"""Attend l'essai suivant, que l'interface annonce ; trop de refus de suite, le fil renonce."""
+		self.refusals = {True: self.refusals + 1, False: 0}[refused]
+		delay = {True: self.shared.retry, False: self.shared.outage}[refused](self.destination)
+		if (self.sending) and (time.monotonic() - self.opened >= delay):
+			# Coupé en pleine diffusion : aussitôt, sauf si le relais coupe à peine la source acceptée.
+			delay = 0.0
+		if self.refusals >= self.destination.max_attempts:
+			self._give_up(reason)
+			return
+		self.publish(states.RETRY, reason, self.shared.now() + timedelta(seconds=delay))
+		self.stopping.wait(delay)
 
 	def _give_up(self, reason: str) -> None:
-		"""Les tentatives sont épuisées : un incident le dit, et le flux ne repart pas de lui-même."""
+		"""Un incident le dit, et le fil attend l'arrêt de la diffusion, ou un changement de sa destination."""
 		message = t("Unable to connect to the streaming server for {name}: {reason}").format(
 			name=self.destination.name, reason=reason
 		)
 		log.warning(message)
 		self._note(message)
 		self.publish(states.FAILED, reason)
+		self.stopping.wait()
 
 	def _stream_name(self) -> str:
 		return (self.destination.stream_name) or (self.shared.public_text)
@@ -190,21 +210,27 @@ class Streamer(threading.Thread):
 				self.new_title = (title != "") and (not encoding.chained)
 			# Le relais attend les en-têtes d'un flux Ogg dès l'ouverture de la source.
 			encoding.rechain(title)
+			heard = time.monotonic()
 			while not self.stopping.is_set():
 				self._follow_title(encoding)
+				if time.monotonic() - heard > WITHOUT_SOUND:
+					raise EncodingFailed(t("no sound captured for {seconds:g} seconds").format(seconds=WITHOUT_SOUND))
 				failure = encoding.failure()
 				if failure is not None:
 					raise EncodingFailed(failure)
 				data = encoding.pull(PULL)
 				if data != b"":
+					heard = time.monotonic()
 					try:
 						source.send(data)
 					except OSError as error:
 						raise icecast.Refused(t("the relay cut the source: {error}").format(error=error)) from None
 					if not self.sending:
 						self.sending = True
+						self.opened = time.monotonic()
 						self.failing = False
 						self.attempt = 0
+						self.refusals = 0
 						self.publish(states.LIVE)
 		finally:
 			source.close()

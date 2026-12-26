@@ -53,10 +53,13 @@ BITRATES = (64, 80, 96, 112, 128, 160, 192, 224)
 (https://github.com/dascritch/machincast/issues/797)."""
 DEFAULT_USER = "source"
 """Le compte de la source sur un relais Icecast, le plus souvent."""
-RETRY_DELAY = 10
-"""Secondes entre deux tentatives de connexion, par défaut (https://github.com/dascritch/machincast/issues/822)."""
+RETRY_DELAY = 30
+"""Secondes entre deux tentatives de connexion que le relais refuse, erreur 4xx, par défaut
+(https://github.com/dascritch/machincast/issues/822, https://github.com/dascritch/machincast/issues/1115)."""
 MAX_ATTEMPTS = 3
-"""Tentatives de connexion de suite avant d'y renoncer, par défaut."""
+"""Tentatives de connexion refusées de suite avant d'y renoncer, par défaut."""
+OUTAGE_DELAY = 60
+"""Secondes entre deux essais pendant une panne, du relais ou du réseau, par défaut."""
 OUTPUT_URL = re.compile(r"https?://[^/:\s?#]+(?::\d{1,5})?(?:/\S*)?")
 """L'URL de sortie : http ou https, le serveur, son port, puis le chemin."""
 
@@ -82,11 +85,13 @@ class Destination:
 	"""Où les auditeurs écoutent le flux, facultative (https://github.com/dascritch/machincast/issues/822) : « Tester la diffusion » l'ouvre, et un point de
 	diffusion refusé (403) se vérifie sur elle."""
 	retry_delay: int = RETRY_DELAY
-	"""Secondes entre deux tentatives de connexion."""
+	"""Secondes entre deux tentatives de connexion que le relais refuse."""
 	max_attempts: int = MAX_ATTEMPTS
-	"""Tentatives de connexion de suite avant d'y renoncer, une perte du flux en cours comprise."""
+	"""Tentatives de connexion refusées de suite avant d'y renoncer."""
 	alert: bool = True
 	"""Les échecs et les reconnexions s'affichent dans un bandeau de l'interface."""
+	outage_delay: int = OUTAGE_DELAY
+	"""Secondes entre deux essais pendant une panne, du relais ou du réseau, sans limite de nombre."""
 
 	def parsed(self) -> re.Match[str]:
 		found = ADDRESS.fullmatch(self.address)
@@ -123,6 +128,7 @@ class Destination:
 			"retry_delay": self.retry_delay,
 			"max_attempts": self.max_attempts,
 			"alert": self.alert,
+			"outage_delay": self.outage_delay,
 		}
 
 
@@ -147,7 +153,7 @@ def refusal(destination: Destination) -> str | None:
 		return t("Destination “{name}”: the account of the source is missing.").format(name=name)
 	if (destination.output_url != "") and (OUTPUT_URL.fullmatch(destination.output_url) is None):
 		return t("Destination “{name}”: the output URL starts with http:// or https://.").format(name=name)
-	if (destination.retry_delay < 1) or (destination.retry_delay > 3600):
+	if not all(1 <= delay <= 3600 for delay in (destination.retry_delay, destination.outage_delay)):
 		return t("Destination “{name}”: the delay between two attempts goes from 1 to 3600 seconds.").format(name=name)
 	if (destination.max_attempts < 1) or (destination.max_attempts > 100):
 		return t("Destination “{name}”: the number of attempts goes from 1 to 100.").format(name=name)
@@ -205,6 +211,7 @@ def destination_from(parameter: parameters.Parameter) -> Destination:
 		delay,
 		attempts,
 		public.get("alert") is not False,
+		_integer(public.get("outage_delay"), OUTAGE_DELAY),
 	)
 
 

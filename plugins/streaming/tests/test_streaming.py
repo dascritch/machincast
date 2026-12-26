@@ -22,7 +22,7 @@ from typing import Any
 import machincast_streaming
 import psycopg
 import pytest
-from machincast_streaming import broadcast_test, icecast, states
+from machincast_streaming import broadcast_test, icecast, states, streamer
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import SCOPE, Destination
 from machincast_streaming.encoding import Encoding, Gst
@@ -77,7 +77,7 @@ class Context:
 	password: str = ""
 	station: Station | None = None
 	audio: Audio | None = None
-	retry: float = 5.0
+	retry: float | None = 5.0
 	reload: float = 30.0
 	parent: QWidget | None = None
 	window: StreamingWindow | None = None
@@ -240,6 +240,41 @@ def quick_retry(context: Context) -> None:
 	context.retry = 0.2
 
 
+@given("les délais de la destination")
+def own_delays(context: Context) -> None:
+	context.retry = None
+
+
+@when(parsers.parse("le relais refuse désormais les sources, « {answer} »"))
+def refusing_otherwise(context: Context, answer: str) -> None:
+	relay = _relay(context)
+	with relay.lock:
+		relay.refusal = answer
+		relay.refused = 0
+
+
+@given("un flux sans aucun son est en échec après une demi-seconde")
+def quick_silence(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(streamer, "WITHOUT_SOUND", 0.5)
+
+
+@when("la capture du son se bloque, sans erreur")
+def stuck_capture(monkeypatch: pytest.MonkeyPatch) -> None:
+	"""L'encodage en cours ne donne plus rien ; celui qui le remplace marche."""
+	pull = Encoding.pull
+	stuck: list[Encoding] = []
+
+	def pull_or_nothing(encoding: Encoding, timeout: float) -> bytes:
+		if stuck == []:
+			stuck.append(encoding)
+		if encoding is stuck[0]:
+			time.sleep(0.05)
+			return b""
+		return pull(encoding, timeout)
+
+	monkeypatch.setattr(Encoding, "pull", pull_or_nothing)
+
+
 @given("une relecture des destinations toutes les 0,2 seconde")
 def quick_reload(context: Context) -> None:
 	context.reload = 0.2
@@ -302,9 +337,10 @@ def _build_station(context: Context) -> Station:
 		"Radio de test",
 		incident,
 		lambda: datetime.now().astimezone(),
-		lambda _destination: context.retry,
-		publish,
+		publish=publish,
 	)
+	if context.retry is not None:
+		shared.retry = shared.outage = lambda _destination: context.retry
 	context.station = Station(
 		lambda: machincast_streaming.read_usable(open_streams, KEY),
 		shared,
@@ -1105,6 +1141,37 @@ def still_refusing(context: Context, count: int) -> None:
 	relay = _relay(context)
 	before = relay.refused
 	assert _soon(lambda: relay.refused >= before + count), relay.refused - before
+
+
+@then(parsers.parse("le relais refuse encore {count:d} sources, puis plus aucune"))
+def refused_then_none(context: Context, count: int) -> None:
+	refused_count(context, count)
+	no_more_refusal(context)
+
+
+@when(parsers.parse("le relais coupe le flux « {name} », en cours depuis {seconds:d} secondes"))
+def cut_stream(context: Context, name: str, seconds: int) -> None:
+	assert context.station is not None
+	context.station.streamers[name].opened = time.monotonic() - seconds
+	_relay(context).cut()
+
+
+@then(parsers.parse("le relais reçoit bientôt une {rank:d}e source sur « {mount} »"))
+def another_source(context: Context, rank: int, mount: str) -> None:
+	relay = _relay(context)
+	assert _soon(lambda: len([source for source in relay.sources if source.mount == mount]) == rank), relay.sources
+
+
+@then(parsers.parse("le flux « {name} » attend bientôt {seconds:d} secondes avant l'essai suivant"))
+def waits(context: Context, name: str, seconds: int) -> None:
+	def waiting() -> bool:
+		found = context.streams.states().get(name)
+		return (found is not None) and (found.state == states.RETRY)
+
+	assert _soon(waiting), context.streams.states()
+	found = context.streams.states()[name]
+	assert (found.until is not None) and (found.at is not None)
+	assert round((found.until - found.at).total_seconds()) == seconds
 
 
 @then("le relais n'a pas refusé de source de plus après une demi-seconde")

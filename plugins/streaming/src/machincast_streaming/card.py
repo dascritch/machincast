@@ -16,7 +16,8 @@ Une fiche par destination, plutôt qu'une ligne à éditer dans le tableau de la
 
 - son URL de sortie, facultative, où les auditeurs écoutent le flux : proposée d'après l'adresse d'envoi, selon les
   réglages par défaut d'Icecast, tant qu'on n'y a pas touché (https://github.com/dascritch/machincast/issues/822) ;
-- le délai entre deux tentatives de connexion et leur nombre maximum, 10 secondes et 3 par défaut ;
+- après un refus du relais, erreur 4xx, le nombre de tentatives et leur délai, 3 et 30 secondes par défaut ; après une
+  panne, le délai entre deux essais, 60 secondes par défaut (https://github.com/dascritch/machincast/issues/1115) ;
 - « Alerter les échecs dans l'interface », une case à cocher : le bandeau de l'interface montre les échecs et les
   reconnexions de ce flux.
 
@@ -228,13 +229,28 @@ class DestinationCard(QDialog):
 		self.retry_delay.setRange(1, 3600)
 		self.retry_delay.setSuffix(t(" s"))
 		self.retry_delay.setValue(destination.retry_delay)
-		self.retry_delay.setToolTip(t("Seconds between two attempts to connect to the relay."))
+		self.retry_delay.setToolTip(
+			t(
+				"If the relay refuses the source, error 4xx (password, mount already taken): seconds between two attempts."
+			)
+		)
 		self.max_attempts = QSpinBox(self)
 		self.max_attempts.setObjectName("max_attempts")
 		self.max_attempts.setRange(1, 100)
 		self.max_attempts.setValue(destination.max_attempts)
 		self.max_attempts.setToolTip(
-			t("Attempts to connect in a row, before giving up. A loss of the stream on air counts the same.")
+			t("If the relay refuses the source, error 4xx: refused attempts in a row, before giving up.")
+		)
+		self.outage_delay = QSpinBox(self)
+		self.outage_delay.setObjectName("outage_delay")
+		self.outage_delay.setRange(1, 3600)
+		self.outage_delay.setSuffix(t(" s"))
+		self.outage_delay.setValue(destination.outage_delay)
+		self.outage_delay.setToolTip(
+			t(
+				"If the relay breaks down, error 5xx, does not answer or cuts the stream: seconds between two attempts,"
+				" until it comes back."
+			)
 		)
 		self.alert = QCheckBox(t("Alert the failures in the interface"), self)
 		self.alert.setObjectName("alert")
@@ -284,8 +300,9 @@ class DestinationCard(QDialog):
 		form.addRow(t("Format"), self.format)
 		form.addRow(t("Bitrate"), self.bitrate)
 		form.addRow(t("Public name"), self.stream_name)
-		form.addRow(t("Delay between attempts"), self.retry_delay)
-		form.addRow(t("Attempts"), self.max_attempts)
+		form.addRow(t("Attempts after a refusal"), self.max_attempts)
+		form.addRow(t("Delay after a refusal"), self.retry_delay)
+		form.addRow(t("Delay after a breakdown"), self.outage_delay)
 		form.addRow(t("Alerts"), self.alert)
 		form.addRow(t("Titles"), self.latin1_titles)
 		self.form = form
@@ -314,6 +331,7 @@ class DestinationCard(QDialog):
 		self.output_url.textChanged.connect(self._enable_broadcast)
 		self.retry_delay.valueChanged.connect(self._changed)
 		self.max_attempts.valueChanged.connect(self._changed)
+		self.outage_delay.valueChanged.connect(self._changed)
 		self.alert.toggled.connect(self._changed)
 		self.save_button.clicked.connect(self.save)
 		self.cancel_button.clicked.connect(self.reject)
@@ -414,6 +432,7 @@ class DestinationCard(QDialog):
 			self.retry_delay.value(),
 			self.max_attempts.value(),
 			self.alert.isChecked(),
+			self.outage_delay.value(),
 		)
 
 	def _refusal(self, destination: Destination) -> str | None:

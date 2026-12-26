@@ -48,6 +48,7 @@ MAIN = Destination(
 	retry_delay=5,
 	max_attempts=7,
 	alert=False,
+	outage_delay=90,
 )
 OPEN = Destination("ouvert", "http://relais.example/radio.mp3")
 """Une destination sans mot de passe."""

@@ -32,7 +32,8 @@ Chaque destination se règle dans sa fiche : **➕ Ajouter une destination** en 
 	- l'**URL de sortie**, facultative : où les auditeurs écoutent le flux. Elle se remplit d'après l'adresse, comme Icecast la donne par défaut (le même relais, le même port, le même point de montage), tant qu'on n'y touche pas ;
 	- le **Débit**, de 64 à 224 kb/s, toujours constant (CBR) ;
 	- le **Nom public** du flux, que montre le relais ; vide, c'est le texte public de la radio, que le champ montre ;
-	- le **Délai entre tentatives** de connexion, 10 secondes par défaut, et le nombre de **Tentatives**, 3 par défaut ;
+	- quand le relais refuse la source, les **Tentatives après un refus**, 3 par défaut, et le **Délai après un refus**, 30 secondes par défaut ;
+	- quand le relais est en panne, le **Délai après une panne**, 60 secondes par défaut (voir [Quand le relais ne répond pas](#quand-le-relais-ne-répond-pas)) ;
 	- **Alertes** : **Alerter les échecs dans l'interface**, cochée par défaut, pour le bandeau décrit plus bas ;
 	- en MP3 et en AAC, **Titres** : **En ISO-8859-1 (Latin-1)**, à cocher si les auditeurs voient `&#8211;` à la place d'un tiret (voir [Les titres en MP3 et en AAC](#les-titres-en-mp3-et-en-aac)).
 2. **Tester la diffusion**, grisé sans URL de sortie valable : si le flux est déjà ouvert à l'écoute, l'application de l'environnement l'ouvre ; sinon, MachinCast se connecte au relais, lui envoie un blanc et le titre « Test de diffusion », vérifie qu'ils arrivent sur l'URL de sortie, puis ferme. La fiche dit le résultat, ou ce qui manque.
@@ -79,9 +80,15 @@ En Ogg Vorbis, le titre est dans le flux, en UTF-8 : rien à régler.
 
 Un relais injoignable, qui refuse la source (mauvais mot de passe, point de montage déjà pris), ou qui coupe la connexion, est un incident, « stream failed », dans l'onglet Incidents : « « principal » : le relais refuse la source : 401 Unauthorized ».
 Il n'est noté qu'une fois tant que la destination échoue.
-Machin player réessaie, sans qu'il faille le relancer, après le délai de la destination, 10 secondes par défaut, au plus 3 fois de suite par défaut ; la perte du flux pendant la diffusion suit la même règle.
-L'envoi reprend dès que le relais l'accepte.
-Les tentatives épuisées, il renonce, et le dit par un second incident, « Impossible de se connecter au serveur de streaming pour principal : … » : la destination ne repart qu'une fois changée dans sa fiche, ou à la prochaine diffusion.
+Machin player réessaie, sans qu'il faille le relancer :
+
+- **Un refus** du relais, erreur 4xx, comme un mauvais mot de passe ou un point de montage déjà pris : 3 tentatives de suite, à 30 secondes d'intervalle.
+	Il renonce ensuite, et le dit par un second incident, « Impossible de se connecter au serveur de streaming pour principal : … » : la destination ne repart qu'une fois changée dans sa fiche, ou à la prochaine diffusion.
+- **Une panne**, toute autre erreur : relais injoignable ou qui ne répond pas, erreur 5xx, connexion coupée.
+	Un stream coupé en pleine diffusion se reconnecte aussitôt ; si cela échoue, ou s'il venait de s'ouvrir, Machin player réessaie toutes les minutes, sans limite, et l'envoi reprend dès que le relais l'accepte.
+	Dix secondes sans aucun son capté sont une panne aussi, « « principal » : plus aucun son capté depuis 10 secondes » : la capture de l'antenne repart ; un silence à l'antenne n'en est pas une.
+
+Ces valeurs se règlent dans la fiche de la destination.
 Quand le relais refuse en 403, Machin player vérifie sur l'URL de sortie si le point est déjà occupé par une autre source, et le dit.
 Si la base est injoignable à ce moment, les tentatives continuent de même, et l'incident est noté à la première tentative en échec après son retour.
 Pendant ce temps, l'antenne continue : le stream n'est jamais attendu.

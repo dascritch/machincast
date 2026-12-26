@@ -160,6 +160,11 @@ class Refused(Exception):
 		super().__init__(message)
 		self.status = status
 
+	def definitive(self) -> bool:
+		"""Une erreur 4xx vient des réglages, mot de passe ou point de montage : réessayer n'y change rien. Une autre, ou
+		aucune réponse, est une panne du relais ou du réseau (https://github.com/dascritch/machincast/issues/1115)."""
+		return (self.status is not None) and (400 <= self.status < 500)
+
 
 def _credentials(destination: Destination) -> str:
 	pair = f"{destination.user}:{destination.password}".encode()

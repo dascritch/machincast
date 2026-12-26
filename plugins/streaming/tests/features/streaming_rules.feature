@@ -164,6 +164,90 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Et le log a bientôt l'incident « stream failed » : « Impossible de se connecter au serveur de streaming pour principal : le relais refuse la source : 401 Unauthorized »
 		Et le relais n'a pas refusé de source de plus après une demi-seconde
 
+	Plan du scénario: Un relais en panne, <panne>, est retenté sans limite, et l'envoi reprend de lui-même
+		https://github.com/dascritch/machincast/issues/1115 : le flux ne repartait qu'à la prochaine diffusion.
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 2 fois
+		Et le relais refuse les sources, « <réponse> »
+		Et un nouvel essai de la destination toutes les 0,2 seconde
+		Quand la diffusion démarre
+		Alors le relais refuse encore au moins 5 sources
+		Et le log n'a qu'un incident « stream failed »
+		Quand le relais accepte de nouveau les sources
+		Alors le relais reçoit sur « /radio.mp3 » un flux « audio/mpeg », au compte « source », mot de passe « hackme »
+		Et l'état du flux « principal » est bientôt « live », à la tentative 0 sur 2
+
+		Exemples:
+			| panne            | réponse                 |
+			| erreur 5xx       | 503 Service Unavailable |
+			| sans réponse     | sans réponse            |
+
+	Scénario: Après une panne, un relais qui refuse la source a droit à toutes ses tentatives
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 3 fois
+		Et le relais refuse les sources, « 503 Service Unavailable »
+		Et un nouvel essai de la destination toutes les 0,2 seconde
+		Quand la diffusion démarre
+		Alors le relais refuse encore au moins 3 sources
+		Quand le relais refuse désormais les sources, « 401 Unauthorized »
+		Alors le relais refuse encore 3 sources, puis plus aucune
+		Et le log a bientôt l'incident « stream failed » : « Impossible de se connecter au serveur de streaming pour principal : le relais refuse la source : 401 Unauthorized »
+
+	Plan du scénario: Par défaut, <échec> attend <délai> secondes avant l'essai suivant
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le relais refuse les sources, « <réponse> »
+		Et les délais de la destination
+		Quand la diffusion démarre
+		Alors le flux « principal » attend bientôt <délai> secondes avant l'essai suivant
+
+		Exemples:
+			| échec            | réponse                 | délai |
+			| un refus         | 403 Forbidden           | 30    |
+			| une erreur 5xx   | 500 Internal Server Error | 60  |
+			| une coupure      | sans réponse            | 60    |
+
+	Scénario: Un stream coupé en pleine diffusion se reconnecte aussitôt
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et les délais de la destination
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand le relais coupe le flux « principal », en cours depuis 60 secondes
+		Alors le relais reçoit bientôt une 2e source sur « /radio.mp3 »
+		Et l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Et le log n'a qu'un incident « stream failed »
+
+	Scénario: Un relais qui accepte puis coupe aussitôt n'est pas rappelé sans relâche
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et les délais de la destination
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand le relais coupe le flux « principal », en cours depuis 50 secondes
+		Alors le flux « principal » attend bientôt 60 secondes avant l'essai suivant
+
+	Scénario: Plus aucun son capté, sans erreur : un incident le dit, et la capture repart
+		https://github.com/dascritch/machincast/issues/1115 : le flux restait « en direct », sans rien envoyer.
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et un nouvel essai de la destination toutes les 0,2 seconde
+		Et un flux sans aucun son est en échec après une demi-seconde
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand la capture du son se bloque, sans erreur
+		Alors le log a bientôt l'incident « stream failed » : « « principal » : plus aucun son capté depuis 0.5 secondes »
+		Et l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Et le log n'a qu'un incident « stream failed »
+
+	Scénario: La diffusion arrêtée pendant un échec, le flux est à l'arrêt, et le bandeau ne dit plus rien
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 1 fois
+		Et le relais refuse les sources, « 401 Unauthorized »
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « failed », à la tentative 1 sur 1
+		Quand la diffusion s'arrête
+		Alors l'état du flux « principal » est bientôt « stopped », à la tentative 1 sur 1
+		Et le plugin répond au bandeau : aucun message
+
 	Scénario: Un flux qui s'ouvre est en cours, et ses tentatives repartent de zéro
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et le relais refuse les sources, « 401 Unauthorized »
@@ -297,7 +381,7 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Et je règle la fiche : « principal », vers « https://relais.example:8443/radio.mp3 », compte « source », mot de passe « hackme », Ogg Vorbis, 160 kb/s
 		Et j'enregistre la fiche, sans tester la connexion
 		Alors la fiche a proposé de tester la connexion
-		Et la destination « principal » est enregistrée : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "ogg", "mode": "cbr", "bitrate": 160, "active": true, "stream_name": "", "latin1_titles": false, "output_url": "https://relais.example:8443/radio.mp3", "retry_delay": 10, "max_attempts": 3, "alert": true}
+		Et la destination « principal » est enregistrée : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "ogg", "mode": "cbr", "bitrate": 160, "active": true, "stream_name": "", "latin1_titles": false, "output_url": "https://relais.example:8443/radio.mp3", "retry_delay": 30, "max_attempts": 3, "alert": true, "outage_delay": 60}
 		Et son mot de passe est gardé
 		Et la fenêtre montre la destination « principal », vers « https://relais.example:8443/radio.mp3 », en « Ogg Vorbis », « CBR 160 kb/s »
 		Quand j'ouvre la fiche de « principal »

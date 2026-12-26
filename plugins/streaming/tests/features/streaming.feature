@@ -71,7 +71,7 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Et je règle la fiche : « principal », vers « https://relais.example:8443/radio.mp3 », compte « source », mot de passe « hackme », Ogg Vorbis, 160 kb/s
 		Et j'enregistre la fiche, sans tester la connexion
 		Alors la fiche a proposé de tester la connexion
-		Et la destination « principal » est enregistrée : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "ogg", "mode": "cbr", "bitrate": 160, "active": true, "stream_name": "", "latin1_titles": false, "output_url": "https://relais.example:8443/radio.mp3", "retry_delay": 10, "max_attempts": 3, "alert": true}
+		Et la destination « principal » est enregistrée : {"address": "https://relais.example:8443/radio.mp3", "user": "source", "format": "ogg", "mode": "cbr", "bitrate": 160, "active": true, "stream_name": "", "latin1_titles": false, "output_url": "https://relais.example:8443/radio.mp3", "retry_delay": 30, "max_attempts": 3, "alert": true, "outage_delay": 60}
 		Et son mot de passe est chiffré en base
 		Et la fenêtre montre la destination « principal », vers « https://relais.example:8443/radio.mp3 », en « Ogg Vorbis », « CBR 160 kb/s »
 		Quand j'ouvre la fiche de « principal »
