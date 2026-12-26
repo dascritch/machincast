@@ -104,7 +104,12 @@ Fonctionnalité: Fiche d'une séquence
 		Et <action>
 		Et j'enregistre la fiche
 		Alors la fiche signale « <message> »
+		Et les champs signalés par ⚠️ sont « Nom interne »
+		Et la séquence « Passage pub » est en base : nom public « Vous écoutez Radio Thune », masquage « selon la banque ou le sonore »
 		Et les éléments de la séquence « Passage pub » sont, dans l'ordre, le sonore « Jingle début », la banque « Publicité », le sonore « Jingle fin »
+		Quand je saisis le nom interne « Pub du soir »
+		Et j'enregistre la fiche
+		Alors la séquence « Pub du soir » est en base : nom public « Autre », masquage « selon la banque ou le sonore »
 
 		Exemples:
 			| nom         | action                                                                       | message                                                    |
