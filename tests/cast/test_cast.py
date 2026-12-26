@@ -241,7 +241,8 @@ def halted(air: Air) -> None:
 
 @when("un second Machin cast est lancé sur la même antenne", target_fixture="second")
 def second(air: Air) -> int:
-	_wait(lambda: link.busy(air.socket_path))
+	name = link.address(air.socket_path).replace("\0", "@")
+	_wait(lambda: name in Path("/proc/net/unix").read_text(encoding="utf-8"))
 	return follow(air.configuration(), Points(), Live(), threading.Event(), threading.Event())
 
 

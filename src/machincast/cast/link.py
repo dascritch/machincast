@@ -24,7 +24,7 @@ PAUSE = 0.5
 log = logging.getLogger(__name__)
 
 
-def _name(path: Path) -> str:
+def address(path: Path) -> str:
 	"""L'octet nul en fait l'adresse d'une socket abstraite de Linux : aucun fichier, et le noyau la rend dès que le
 	programme s'arrête, même tué."""
 	return f"\0machincast-cast-{hashlib.sha256(str(path.resolve()).encode()).hexdigest()}"
@@ -34,20 +34,11 @@ def claim(path: Path) -> socket.socket | None:
 	"""La place de Machin cast sur cette antenne, à garder ouverte ; None si un autre l'a."""
 	place = socket.socket(socket.AF_UNIX)
 	try:
-		place.bind(_name(path))
+		place.bind(address(path))
 	except OSError:
 		place.close()
 		return None
 	return place
-
-
-def busy(path: Path) -> bool:
-	"""Un Machin cast suit-il cette antenne ?"""
-	place = claim(path)
-	if place is None:
-		return True
-	place.close()
-	return False
 
 
 def states(path: Path, stopping: threading.Event) -> Iterator[contract.State | None]:
