@@ -83,6 +83,7 @@ Machin player tries again, without having to be restarted, after the delay of th
 The sending resumes as soon as the relay accepts it.
 When the attempts are exhausted, it gives up, and says so with a second incident, « Unable to connect to the streaming server for principal: … »: the destination only starts again once changed in its card, or at the next broadcast.
 When the relay refuses with a 403, Machin player checks on the output URL whether the mount is already taken by another source, and says so.
+If the database is unreachable at that moment, the attempts go on all the same, and the incident is recorded at the first failed attempt after it comes back.
 Meanwhile, the antenna goes on: the stream is never waited for.
 
 The orange banner of the interface, above the tabs, shows the failure of each destination that ticks **Alert failures in the interface**: « Connection to the streaming server for principal refused: 401 Unauthorized. Reconnecting in 0:07 », « Trying to connect to the streaming server for principal », then « Unable to connect to the streaming server for principal: … » ([#822](https://github.com/dascritch/machincast/issues/822)).

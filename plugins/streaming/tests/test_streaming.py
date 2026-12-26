@@ -98,6 +98,15 @@ class Context:
 	copied: list[str] = field(default_factory=list)
 	opened: list[str] = field(default_factory=list)
 	state: states.State | None = None
+	reachable: bool = True
+	"""La base répond à Machin player ; sinon, sa connexion est refusée."""
+
+	def connect(self) -> Connection:
+		"""La connexion de Machin player à la base."""
+		if self.reachable:
+			return _connect_as(Role.PLAYBACK)
+		_socket, database = sample_database_parameters()
+		return open_connection(Path("/nulle-part"), database, Role.PLAYBACK)
 
 
 @pytest.fixture
@@ -253,17 +262,16 @@ def register(context: Context, executable: str) -> None:
 	machincast_streaming.register(_Plugin(executable, context.points, context.functions))  # type: ignore[arg-type]
 
 
-@when("la diffusion démarre")
-def broadcast_starts(empty_database: Connection, context: Context) -> None:
+def _build_station(context: Context) -> Station:
 	configuration = configuration_test()
 	audio = (context.audio) or (configuration.audio)
 
 	def incident(message: str, instant: datetime) -> None:
-		with _connect_as(Role.PLAYBACK) as connection:
+		with context.connect() as connection:
 			record(connection, "incident", "stream failed", message, instant)
 
 	def publish(state: states.State) -> None:
-		with _connect_as(Role.PLAYBACK) as connection:
+		with context.connect() as connection:
 			states.write_state(connection, state)
 
 	shared = Shared(
@@ -275,11 +283,36 @@ def broadcast_starts(empty_database: Connection, context: Context) -> None:
 		publish,
 	)
 	context.station = Station(
-		lambda: machincast_streaming.read_usable(lambda: _connect_as(Role.PLAYBACK), KEY),
+		lambda: machincast_streaming.read_usable(context.connect, KEY),
 		shared,
 		lambda: context.reload,
 	)
-	context.station.start({"instant": datetime.now().astimezone()})
+	return context.station
+
+
+@when("la diffusion démarre")
+def broadcast_starts(empty_database: Connection, context: Context) -> None:
+	_build_station(context).start({"instant": datetime.now().astimezone()})
+
+
+@when("la diffusion démarre, et la base devient injoignable dès les destinations lues")
+def broadcast_starts_then_loses_the_base(empty_database: Connection, context: Context) -> None:
+	station = _build_station(context)
+	read = station.read
+
+	def read_then_lose() -> list[Destination]:
+		station.read = read
+		found = read()
+		context.reachable = False
+		return found
+
+	station.read = read_then_lose
+	station.start({"instant": datetime.now().astimezone()})
+
+
+@when("la base répond de nouveau")
+def reachable(context: Context) -> None:
+	context.reachable = True
 
 
 @when("la diffusion s'arrête")
@@ -554,6 +587,11 @@ def _incidents(connection: Connection, kind: str) -> list[str]:
 def incident(empty_database: Connection, context: Context, kind: str, message: str) -> None:
 	message = _expand(context, message)
 	assert _soon(lambda: message in _incidents(empty_database, kind)), _incidents(empty_database, kind)
+
+
+@then(parsers.parse("le log n'a aucun incident « {kind} »"))
+def no_incident(empty_database: Connection, kind: str) -> None:
+	assert _incidents(empty_database, kind) == []
 
 
 @then(parsers.parse("le log n'a qu'un incident « {kind} »"))
@@ -1056,6 +1094,13 @@ def refused_count(context: Context, count: int) -> None:
 	relay = _relay(context)
 	assert _soon(lambda: relay.refused >= count), relay.refused
 	assert relay.refused == count
+
+
+@then(parsers.parse("le relais refuse encore au moins {count:d} sources"))
+def still_refusing(context: Context, count: int) -> None:
+	relay = _relay(context)
+	before = relay.refused
+	assert _soon(lambda: relay.refused >= before + count), relay.refused - before
 
 
 @then("le relais n'a pas refusé de source de plus après une demi-seconde")

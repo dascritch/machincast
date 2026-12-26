@@ -151,6 +151,42 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Alors le relais reçoit sur « /radio.mp3 » un flux « audio/mpeg », au compte « source », mot de passe « hackme »
 		Et le log n'a qu'un incident « stream failed »
 
+	Scénario: Le relais refuse pendant que la base est injoignable : les tentatives continuent, et l'envoi reprend
+		https://github.com/dascritch/machincast/issues/1073
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 100 fois
+		Et le relais refuse les sources, « 401 Unauthorized »
+		Et un nouvel essai de la destination toutes les 0,2 seconde
+		Quand la diffusion démarre, et la base devient injoignable dès les destinations lues
+		Alors le relais refuse encore au moins 3 sources
+		Et le log n'a aucun incident « stream failed »
+		Quand le relais accepte de nouveau les sources
+		Alors le relais reçoit sur « /radio.mp3 » un flux « audio/mpeg », au compte « source », mot de passe « hackme »
+
+	Scénario: Un échec resté sans incident, faute de base, est noté une fois à la tentative qui suit son retour
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 100 fois
+		Et le relais refuse les sources, « 401 Unauthorized »
+		Et un nouvel essai de la destination toutes les 0,2 seconde
+		Quand la diffusion démarre, et la base devient injoignable dès les destinations lues
+		Alors le relais refuse encore au moins 3 sources
+		Quand la base répond de nouveau
+		Alors le log a bientôt l'incident « stream failed » : « « principal » : le relais refuse la source : 401 Unauthorized »
+		Et le relais refuse encore au moins 3 sources
+		Et le log n'a qu'un incident « stream failed »
+
+	Scénario: Les tentatives épuisées sans base, la destination renonce, et son état s'écrit au retour de la base
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 2 fois
+		Et une relecture des destinations toutes les 0,2 seconde
+		Et le relais refuse les sources, « 401 Unauthorized »
+		Et un nouvel essai de la destination toutes les 0,2 seconde
+		Quand la diffusion démarre, et la base devient injoignable dès les destinations lues
+		Alors le relais a refusé 2 sources
+		Quand la base répond de nouveau
+		Alors l'état du flux « principal » est bientôt « failed », à la tentative 2 sur 2
+
 	Scénario: Une antenne sur une sortie ALSA, sans port de monitoring, ne part pas en stream, et le dit
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et l'antenne sur la sortie ALSA

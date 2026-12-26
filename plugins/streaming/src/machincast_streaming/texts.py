@@ -35,6 +35,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Trying to connect to the streaming server for {name}": "Tentative de connexion au serveur de streaming pour {name}",
 		"Unable to connect to the streaming server for {name}: {reason}": "Impossible de se connecter au serveur de streaming pour {name} : {reason}",
 		"streaming: state unwritable: {error}": "streaming : état impossible à écrire : {error}",
+		"streaming: incident unwritable: {error}": "streaming : incident impossible à noter : {error}",
 		"the mount is already taken by another source: it is on air at {url}": "le point de diffusion est déjà pris par une autre source : il est à l'antenne sur {url}",
 		"Copy the output URL": "Copier l'URL de sortie",
 		"Open the output URL": "Ouvrir l'URL de sortie",

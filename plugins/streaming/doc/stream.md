@@ -83,6 +83,7 @@ Machin player réessaie, sans qu'il faille le relancer, après le délai de la d
 L'envoi reprend dès que le relais l'accepte.
 Les tentatives épuisées, il renonce, et le dit par un second incident, « Impossible de se connecter au serveur de streaming pour principal : … » : la destination ne repart qu'une fois changée dans sa fiche, ou à la prochaine diffusion.
 Quand le relais refuse en 403, Machin player vérifie sur l'URL de sortie si le point est déjà occupé par une autre source, et le dit.
+Si la base est injoignable à ce moment, les tentatives continuent de même, et l'incident est noté à la première tentative en échec après son retour.
 Pendant ce temps, l'antenne continue : le stream n'est jamais attendu.
 
 Le bandeau orange de l'interface, au-dessus des onglets, montre l'échec de chaque destination qui coche **Alerter les échecs dans l'interface** : « Connexion au serveur de streaming pour principal refusé : 401 Unauthorized. Reconnexion dans 0:07 », « Tentative de connexion au serveur de streaming pour principal », puis « Impossible de se connecter au serveur de streaming pour principal : … » ([#822](https://github.com/dascritch/machincast/issues/822)).
