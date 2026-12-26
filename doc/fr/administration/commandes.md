@@ -202,7 +202,8 @@ Code 0 quand le service lit tout ; 1 sinon, ou sans compte `machincast` : le ser
 | `Machin status radio` | Le nom de la radio, `metadata.public_text` de la configuration. | 0 |
 | `Machin status event`, ou `Machin status event --now` | L'événement actuel, `09:00 → 11:00 : Matinale` : ses heures, à celles du poste, et son nom privé. | 0 ; 1 sans événement, sans rien écrire ; 3 si la base est injoignable |
 | `Machin status event --next` | L'événement suivant, dans le même format. | De même |
-| `Machin status summary` | Toutes ces réponses, une ligne `clé`, tabulation, `valeur` chacune : `server`, `radio`, `player` et, quand Machin player diffuse, `now` et `next`. C'est ce que lit [`Machin banner`](#bannière--machin-banner). Une base injoignable n'enlève que `now` et `next`. | 0 |
+| `Machin status antenna` | Tout le dernier état que publie Machin player, en JSON, [pour le dépannage](diffusion.md#état-de-la-diffusion-pour-linterface). | 0 ; 1 si aucun état ne se lit, avec la raison sur la sortie d'erreur |
+| `Machin status summary` | Toutes les réponses d'une ligne, une ligne `clé`, tabulation, `valeur` chacune : `server`, `radio`, `player` et, quand Machin player diffuse, `now` et `next`. C'est ce que lit [`Machin banner`](#bannière--machin-banner). Une base injoignable n'enlève que `now` et `next`. | 0 |
 
 Un fil musical permanent n'a ni début ni fin : `Machin status event` donne l'heure où il a pris l'antenne, à la fin de l'événement d'avant, et celle où il sera interrompu, au début du suivant, par exemple `10:00 → 12:00 : Fil musical`. Ces heures se cherchent dans la semaine d'avant et la semaine d'après ; `--:--` dit celle qui n'y est pas. Les événements sont ceux de la grille : une session sautée l'est aussi ici, mais un événement avancé ou terminé à la main depuis l'antenne, que seul Machin player connaît, ne l'est pas. Un appel incorrect, comme `Machin status event --soon`, rend le code 2.
 

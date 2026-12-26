@@ -9,7 +9,9 @@ Des réponses courtes, une par ligne sur la sortie standard, pour un script ou u
 - ``Machin status server`` : « service » quand le service de diffusion est installé, « test » sinon ;
 - ``Machin status radio`` : le nom de la radio, metadata.public_text ;
 - ``Machin status event --now``, ou ``Machin status event`` : l'événement actuel, « {début} → {fin} : {nom privé} » ;
-- ``Machin status event --next`` : l'événement suivant, dans le même format.
+- ``Machin status event --next`` : l'événement suivant, dans le même format ;
+- ``Machin status antenna`` : tout le dernier état que publie Machin player, en JSON, pour le dépannage
+  (https://github.com/dascritch/machincast/issues/1093) ; elle ne lui envoie rien.
 
 Les heures sont celles du poste, au format HH:MM. Un fil musical permanent n'a ni début ni fin : celles qu'il dit sont
 l'heure où il a pris l'antenne, quand l'événement d'avant s'est terminé, et l'heure où il sera interrompu, par le début
@@ -25,6 +27,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 import psycopg
+from google.protobuf import json_format
 
 from machincast import plugins, programs, service
 from machincast.cli import launch
@@ -34,6 +37,7 @@ from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.shared.grid import Event, Occurrence, active_event, following_event, plan, wall_hour
 from machincast.shared.grid_postgres import PostgresGrid
+from machincast.shared.protocol.reading import last_state
 
 EXECUTABLE = "Machin_status"
 DESCRIPTION = _("Tells the state of the station: server, radio name, current and next event.")
@@ -43,6 +47,8 @@ STOPPED_CODE = 1
 """Le code de sortie quand Machin player ne diffuse pas."""
 FEED_HORIZON = timedelta(days=7)
 """Jusqu'où chercher, avant et après maintenant, le début et la fin d'un fil musical."""
+STATE_TIMEOUT = 1.0
+"""Secondes pour lire le dernier état de Machin player."""
 FAILURE_CODE = 3
 """Le code de sortie quand la base est injoignable."""
 RUNNING = "running"
@@ -139,6 +145,20 @@ def summary(configuration: Configuration) -> list[tuple[str, str]]:
 	return answers
 
 
+def antenna(configuration: Configuration) -> str | None:
+	"""Le dernier état que publie Machin player, en JSON ; None s'il ne se lit pas."""
+	path = configuration.player.state_socket
+	state = last_state(path, STATE_TIMEOUT)
+	if state is None:
+		log.error(
+			_("no state to read on {path}: Machin player is not broadcasting, or this account cannot read it").format(
+				path=path
+			)
+		)
+		return None
+	return json_format.MessageToJson(state, preserving_proto_field_name=True, ensure_ascii=False)
+
+
 def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	"""Écrit la réponse demandée ; le code de sortie."""
 	if options.question == "summary":
@@ -157,11 +177,14 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	if options.question == "radio":
 		sys.stdout.write(f"{configuration.metadata.public_text}\n")
 		return 0
-	try:
-		answer = event(configuration, following=options.next)
-	except psycopg.Error as error:
-		log.error(_("database unreachable: {error}").format(error=error))
-		return FAILURE_CODE
+	if options.question == "antenna":
+		answer = antenna(configuration)
+	else:
+		try:
+			answer = event(configuration, following=options.next)
+		except psycopg.Error as error:
+			log.error(_("database unreachable: {error}").format(error=error))
+			return FAILURE_CODE
 	if answer is None:
 		return NONE_CODE
 	sys.stdout.write(f"{answer}\n")
@@ -174,6 +197,7 @@ def add_options(analyser: argparse.ArgumentParser) -> None:
 	questions.add_parser("summary", help=_("all the answers, one “key, tab, value” line each, for the banner"))
 	questions.add_parser("server", help=_("“service” if the broadcast service is installed, “test” otherwise"))
 	questions.add_parser("radio", help=_("the name of the radio (metadata.public_text)"))
+	questions.add_parser("antenna", help=_("all that Machin player last published, in JSON, for troubleshooting"))
 	events = questions.add_parser("event", help=_("the current or the next event, “start → end : private name”"))
 	which = events.add_mutually_exclusive_group()
 	which.add_argument("--now", action="store_true", help=_("the current event (default)"))

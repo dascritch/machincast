@@ -10232,6 +10232,11 @@ msgid "the name of the radio (metadata.public_text)"
 msgstr "le nom de la radio (metadata.public_text)"
 
 #: machincast/status.py
+msgid "all that Machin player last published, in JSON, for troubleshooting"
+msgstr ""
+"tout ce que Machin player a publié en dernier, en JSON, pour le dépannage"
+
+#: machincast/status.py
 msgid "the current or the next event, “start → end : private name”"
 msgstr "l'événement actuel ou le suivant, « début → fin : nom privé »"
 
@@ -10242,6 +10247,15 @@ msgstr "l'événement actuel (par défaut)"
 #: machincast/status.py
 msgid "the next event"
 msgstr "l'événement suivant"
+
+#: machincast/status.py
+#, python-brace-format
+msgid ""
+"no state to read on {path}: Machin player is not broadcasting, or this "
+"account cannot read it"
+msgstr ""
+"aucun état à lire sur {path} : Machin player ne diffuse pas, ou ce compte "
+"n'a pas accès à cette socket"
 
 #: machincast/status.py
 #, python-brace-format
@@ -12380,7 +12394,9 @@ msgid ""
 "               music feed, when it took the air and when it will be "
 "interrupted; no line\n"
 "               and exit code 1 without an event) "
-"(https://github.com/dascritch/machincast/issues/518)\n"
+"(https://github.com/dascritch/machincast/issues/518),\n"
+"               antenna (all that Machin player last published, in JSON, for "
+"troubleshooting)\n"
 "  webserver    serves the intranet and its API to the other computers of "
 "the radio, over\n"
 "               HTTPS only; off by default "
@@ -12546,7 +12562,9 @@ msgstr ""
 "               fil musical, l'heure où il a pris l'antenne et celle où il "
 "sera interrompu ;\n"
 "               aucune ligne et code de sortie 1 sans événement) "
-"(https://github.com/dascritch/machincast/issues/518)\n"
+"(https://github.com/dascritch/machincast/issues/518),\n"
+"               antenna (tout ce que Machin player a publié en dernier, en "
+"JSON, pour le dépannage)\n"
 "  webserver    sert l'intranet et son API aux autres postes de la radio, en "
 "HTTPS\n"
 "               seulement ; éteint par défaut "

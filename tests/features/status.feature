@@ -164,3 +164,17 @@ Fonctionnalité: État de la station pour le shell : Machin status
 	Scénario: Une option inconnue de l'événement est refusée
 		Quand je lance « Machin status event --soon »
 		Alors l'état est refusé avec le code 2
+
+	# ─── Ce que publie Machin player (https://github.com/dascritch/machincast/issues/1093) ───
+
+	Scénario: Le dernier état publié par Machin player se lit en clair
+		Étant donné Machin player, qui publie « Café à minuit » à l'antenne
+		Quand je lance « Machin status antenna »
+		Alors l'état donne en JSON tout ce que Machin player a publié, accents compris
+		Et Machin player n'a reçu aucune demande
+
+	Scénario: Sans Machin player, il n'y a pas d'état à lire, et le journal le dit
+		Étant donné que la socket d'état de la configuration n'existe pas
+		Quand je lance « Machin status antenna »
+		Alors l'état n'écrit rien et se termine avec le code 1
+		Et le journal dit qu'aucun état ne se lit, et le chemin de la socket
