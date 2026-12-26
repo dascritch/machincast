@@ -24,12 +24,16 @@ Fonctionnalité: Le dépôt d'un plugin, construit par le cœur
 		Alors « genres » reçoit le dépôt « genres sur fiche »
 		Et « niveaux » reçoit le dépôt « niveaux sur fiche »
 
-	Scénario: Un plugin qui ne déclare pas encore de dépôt reçoit la connexion
-		Le temps que les plugins de https://github.com/dascritch/machincast/issues/907 en déclarent un.
-
+	Scénario: Un plugin qui ne déclare pas de dépôt n'a rien de la base
 		Étant donné le plugin « ancien », abonné à la fiche d'un événement
 		Quand la fiche d'un événement s'ouvre sur la connexion « fiche »
-		Alors « ancien » reçoit la connexion « fiche »
+		Alors « ancien » ne reçoit ni dépôt ni connexion
+
+	Scénario: La colonne d'une liste se lit dans le dépôt du plugin, ou sans rien de la base s'il n'en déclare pas
+		Étant donné le plugin « genres », qui déclare son dépôt, abonné à la fiche d'un événement
+		Et le plugin « ancien », abonné à la fiche d'un événement
+		Alors sur la connexion « liste », la colonne de « genres » se lit dans « genres sur liste »
+		Et sur la connexion « liste », la colonne de « ancien » se lit sans la base
 
 	Scénario: Un point sans connexion ne donne pas de dépôt
 		Étant donné le plugin « genres », qui déclare son dépôt, abonné à la fiche d'un événement

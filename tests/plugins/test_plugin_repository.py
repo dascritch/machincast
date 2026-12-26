@@ -161,9 +161,14 @@ def receives_repository(bench: Bench, plugin: str, repository: str) -> None:
 	assert bench.received[plugin]["repository"] == repository
 
 
-@then(parsers.parse("« {plugin} » reçoit la connexion « {connection} »"))
-def receives_connection(bench: Bench, plugin: str, connection: str) -> None:
-	assert bench.received[plugin]["connection"] == connection
+@then(parsers.parse("sur la connexion « {connection} », la colonne de « {plugin} » se lit dans « {repository} »"))
+def column_repository(bench: Bench, connection: str, plugin: str, repository: str) -> None:
+	assert bench.points.access(plugin, connection) == repository
+
+
+@then(parsers.parse("sur la connexion « {connection} », la colonne de « {plugin} » se lit sans la base"))
+def column_alone(bench: Bench, connection: str, plugin: str) -> None:
+	assert bench.points.access(plugin, connection) is None
 
 
 @then(parsers.parse("« {plugin} » ne reçoit pas de connexion"))

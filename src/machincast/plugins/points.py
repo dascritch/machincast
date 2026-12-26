@@ -10,8 +10,9 @@ plugin qui l'a déclaré, l'appelle avec ses données, de deux façons :
   les pages qu'il ajoute à l'intranet.
 
 Un plugin n'a pas la connexion à la base : il dit une fois comment construire son dépôt (repository), et le cœur le lui
-donne, sous la clé « repository », construit sur la connexion du moment. Un plugin qui n'en déclare pas encore reçoit
-cette connexion, sous la clé « connection », le temps de https://github.com/dascritch/machincast/issues/925.
+donne, sous la clé « repository », construit sur la connexion du moment. Un plugin qui n'en déclare pas n'a rien de la
+base (https://github.com/dascritch/machincast/issues/925). Seuls les points de Machin player donnent encore une
+connexion, dans leurs propres données, jusqu'à https://github.com/dascritch/machincast/issues/848.
 
 L'exception d'un abonné est consignée, avec le plugin et le point ; elle n'arrête ni l'appelant ni les autres abonnés.
 """
@@ -287,18 +288,17 @@ class Points:
 		"""Dit comment construire le dépôt de ce plugin (https://github.com/dascritch/machincast/issues/925)."""
 		self._repositories[plugin] = factory
 
-	def access(self, plugin: str, connection: object) -> object:
-		"""Ce que ce plugin reçoit de la base : son dépôt, ou la connexion tant qu'il n'en déclare pas."""
-		if plugin in self._repositories:
-			return self._repositories[plugin](connection)
-		return connection
+	def access(self, plugin: str, connection: object) -> object | None:
+		"""Le dépôt de ce plugin, sur cette connexion ; None s'il n'en déclare pas."""
+		if plugin not in self._repositories:
+			return None
+		return self._repositories[plugin](connection)
 
 	def _given(self, plugin: str, data: Mapping[str, Any], connection: object | None) -> Mapping[str, Any]:
-		"""Les données du point, avec l'accès à la base de ce plugin si l'appel a une connexion."""
-		if connection is None:
+		"""Les données du point, avec le dépôt de ce plugin, s'il en déclare un et si l'appel a une connexion."""
+		if (connection is None) or (plugin not in self._repositories):
 			return data
-		key = {True: "repository", False: "connection"}[plugin in self._repositories]
-		return {**data, key: self.access(plugin, connection)}
+		return {**data, "repository": self.access(plugin, connection)}
 
 	def subscribers(self, point: str) -> list[str]:
 		"""Les plugins abonnés au point, dans l'ordre de leur chargement."""

@@ -35,7 +35,8 @@ Le recensement par `git grep` (motif approximatif) trouve des appels à l'API de
 
 ### 2. La connexion dans la charge utile
 
-Plusieurs points transmettent `connection` au plugin : `player.before_choice`, `player.sound_gain`, `player.sound_effects`, et la plupart des points `interface.*`.
+Plusieurs points transmettent `connection` au plugin : `player.before_choice`, `player.sound_gain`, `player.sound_effects`.
+Ceux de l'interface ne la donnent plus : le cœur construit le dépôt de chaque plugin ([#925](https://github.com/dascritch/machincast/issues/925)).
 
 - Pour préparer cette charge, `plugin_points.py` lit la base : `event_data` et `sequence_data` ouvrent une transaction, `_sound_data` lit `queries.sound_properties`.
 - `rundown.py` garde trois `assert connection is not None` (lignes 421, 432 et 518), et `_before_choice` exige une connexion pour lire `queries.playing_parameters`.
@@ -224,8 +225,8 @@ C1 et C2 sont décidés par [#925](https://github.com/dascritch/machincast/issue
 
 | Lot | Objet | Attend |
 | --- | --- | --- |
-| C1 | ADR : l'unité de travail des fiches. Une section de fiche enregistre dans la transaction de la fiche, d'où la connexion dans `interface.*_card`. L'ADR choisit entre une unité de travail passée à la section, ou un enregistrement par le port du plugin après celui de la fiche. | A3 |
-| C2 | Retrait de `connection` des charges de l'interface (`interface.*_card`, `interface.events_list`, `interface.grid_check`, `interface.cut_menu`, `interface.menu`), selon l'ADR. | C1, tous les lots B qui lisent ces charges |
+| C1 (tranché, [#925](https://github.com/dascritch/machincast/issues/925) : le dépôt du plugin, construit sur la connexion de la fiche) | ADR : l'unité de travail des fiches. Une section de fiche enregistre dans la transaction de la fiche, d'où la connexion dans `interface.*_card`. L'ADR choisit entre une unité de travail passée à la section, ou un enregistrement par le port du plugin après celui de la fiche. | A3 |
+| C2 (fait, [#925](https://github.com/dascritch/machincast/issues/925)) | Retrait de `connection` des charges de l'interface (`interface.*_card`, `interface.events_list`, `interface.grid_check`, `interface.cut_menu`, `interface.menu`), selon l'ADR. | C1, tous les lots B qui lisent ces charges |
 | C3 | Retrait de `connection` des charges du lecteur, dépréciée par A4. | A4, B03, B04 |
 | C4 | Mise à jour du [guide des plugins](plugins.md) : le port, le fake, le contrat et `tests/regles/` deviennent la façon d'écrire un plugin. L'avertissement de tête disparaît. | C2, C3 |
 
