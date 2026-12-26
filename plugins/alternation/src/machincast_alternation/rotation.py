@@ -163,6 +163,14 @@ def first_day(event: Event) -> date | None:
 	return wall_hour(event.start).date()
 
 
+def only_day(event: Event) -> int | None:
+	"""Le jour de la semaine de l'événement, s'il n'en a qu'un, pour nommer les rangs du mois."""
+	if len(event.days) == 1:
+		(day,) = tuple(event.days)
+		return day
+	return None
+
+
 def _identifier(value: object) -> int | None:
 	if (isinstance(value, int)) and (not isinstance(value, bool)):
 		return value
@@ -199,6 +207,13 @@ def read(properties: Mapping[str, object]) -> Alternation | None:
 	if found.get("mode") in MODES:
 		mode = str(found.get("mode"))
 	return Alternation(tuple(candidates), rotation, choices, mode)
+
+
+def stored_in(event: Event | None) -> Alternation | None:
+	"""L'alternance de cet événement ; None sans elle, ou sans événement."""
+	if event is None:
+		return None
+	return read(event.properties)
 
 
 def _day(text: str) -> date | None:

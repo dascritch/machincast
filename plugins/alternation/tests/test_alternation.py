@@ -1,8 +1,9 @@
-"""Scénarios des émissions en alternance (https://github.com/dascritch/machincast/issues/609).
+"""Scénarios des émissions en alternance (https://github.com/dascritch/machincast/issues/609), et de leurs règles
+(https://github.com/dascritch/machincast/issues/908).
 
-Les événements sont en base de test ; le plugin s'abonne au point « grid.substitutions » des plugins du binaire
-(machincast.plugins.active), que tests/conftest.py remet à vide après chaque scénario. La section de la fiche est
-ouverte seule, au rôle machincast_interface, à une heure fixe.
+Ceux des règles (alternation_rules.feature) se jouent sur une grille en mémoire, sans PostgreSQL. Pour les autres, les
+événements sont en base de test ; le plugin s'abonne aux points des plugins du binaire (machincast.plugins.active), que
+tests/conftest.py remet à vide après chaque scénario. Les mêmes étapes servent aux deux (alternation_scenes).
 """
 
 import html
@@ -16,23 +17,22 @@ from typing import Any
 import machincast_alternation
 import psycopg
 import pytest
+from alternation_scenes import BaseScene, Dates, MemoryScene, Scene, event, identifier, update
 from machincast_alternation import cleanup, rotation, sharing
 from machincast_alternation.section import AlternationSection
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QComboBox, QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-from tests.database_fixtures import sample_database_parameters
 from tests.english import english
 from tests.event_lines import event_lines
 from tests.interface_steps import Context as InterfaceContext
-from tests.interface_steps import date_or_none, opened_card
+from tests.interface_steps import date_or_none, opened_card, window
 from tests.modals import click_modal
 
 from conftest import PLUGIN
 from machincast import plugins
 from machincast.clock import FixedClock, SystemClock
-from machincast.database import Role, open_connection
 from machincast.interface import grid_check, next_broadcast
 from machincast.interface.calendar import Block, typical_blocks
 from machincast.interface.card import Refusal
@@ -40,7 +40,10 @@ from machincast.interface.event_card import EventCard
 from machincast.shared import grid
 from machincast.shared.grid_postgres import current_grid
 
-scenarios(str(PLUGIN / "tests" / "features" / "alternation.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "alternation.feature"),
+	str(PLUGIN / "tests" / "features" / "alternation_rules.feature"),
+)
 
 Connection = psycopg.Connection[tuple[object, ...]]
 EMPTY = "—"
@@ -48,9 +51,10 @@ EMPTY = "—"
 
 @dataclass
 class Context:
+	scene: Scene = field(default_factory=MemoryScene)
+	"""Les événements du scénario : en mémoire, ou dans la base de test."""
 	read: list[grid.Event] = field(default_factory=list)
 	section: AlternationSection | None = None
-	connection: Connection | None = None
 	changes: list[None] = field(default_factory=list)
 	replaced: list[bool] = field(default_factory=list)
 	grid_replaced: list[bool] = field(default_factory=list)
@@ -64,34 +68,41 @@ class Context:
 
 
 @pytest.fixture
-def context(qtbot: QtBot) -> Iterator[Context]:
+def context() -> Iterator[Context]:
 	found = Context()
 	yield found
-	if found.connection is not None:
-		found.connection.close()
+	if isinstance(found.scene, BaseScene):
+		found.scene.connection.close()
 
 
-def _identifier(connection: Connection, name: str) -> int:
-	found = connection.execute("SELECT id FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None, name
-	return int(str(found[0]))
+def _identifier(context: Context, name: str) -> int:
+	return identifier(context.scene, name)
 
 
 def _names(text: str) -> list[str]:
 	return re.findall(r"« ([^»]+) »", text)
 
 
+@given("les événements en mémoire :")
+def events_in_memory(context: Context, datatable: list[list[str]]) -> None:
+	_fill(context.scene, datatable)
+
+
 @given("les événements :")
-def events(empty_database: Connection, datatable: list[list[str]]) -> None:
+def events(empty_database: Connection, context: Context, datatable: list[list[str]]) -> None:
+	context.scene = BaseScene(empty_database)
+	_fill(context.scene, datatable)
+
+
+def _fill(scene: Scene, datatable: list[list[str]]) -> None:
 	for name, priority, start, end, days in datatable[1:]:
-		day_list = []
-		if days.strip():
-			day_list.append(days.strip())
-		empty_database.execute(
-			"INSERT INTO events (internal_name, priority, starts_at, ends_at, recurrence_days)"
-			" VALUES (%s, %s, %s, %s, %s::weekday[])",
-			(name.strip(), priority.strip(), date_or_none(start.strip()), date_or_none(end.strip()), day_list),
-		)
+		weekdays = frozenset(grid.DAYS.index(day) for day in days.split())
+		dates = Dates(date_or_none(start.strip()), date_or_none(end.strip()), weekdays)
+		scene.add(name.strip(), priority.strip(), dates)
+
+
+def _dates(day: str, start: str, end: str, *days: int) -> Dates:
+	return Dates(date_or_none(f"{day} {start}"), date_or_none(f"{day} {end}"), frozenset(days))
 
 
 @given("le plugin des émissions en alternance, chargé")
@@ -99,26 +110,19 @@ def loaded() -> None:
 	plugins.active().points.subscribe("alternation", "grid.substitutions", lambda _data: rotation.substitution())
 
 
-def _update(connection: Connection, name: str, path: list[str], value: object) -> None:
-	connection.execute(
-		"UPDATE events SET properties = jsonb_set(properties, %s, %s::jsonb, true) WHERE internal_name = %s",
-		(path, json.dumps(value), name),
-	)
-
-
 @given(parsers.re(r"l'alternance de « (?P<meta>[^»]+) » : (?P<ranks>(?:«|—).+)"))
-def alternation(empty_database: Connection, meta: str, ranks: str) -> None:
+def alternation(context: Context, meta: str, ranks: str) -> None:
 	ranked: dict[str, int | None] = {}
 	candidates: list[int] = []
 	for rank, cell in enumerate(ranks.split(", "), start=1):
 		chosen = None
 		if cell.strip() != EMPTY:
-			chosen = _identifier(empty_database, _names(cell)[0])
+			chosen = _identifier(context, _names(cell)[0])
 			if chosen not in candidates:
 				candidates.append(chosen)
 		ranked[str(rank)] = chosen
-	_update(
-		empty_database,
+	update(
+		context.scene,
 		meta,
 		["alternation"],
 		{"candidates": sorted(candidates), "rotation": ranked, "choices": {}},
@@ -126,10 +130,10 @@ def alternation(empty_database: Connection, meta: str, ranks: str) -> None:
 
 
 @given(parsers.re(r"l'alternance par quinzaine de « (?P<meta>[^»]+) » : « (?P<first>[^»]+) », « (?P<second>[^»]+) »"))
-def fortnightly(empty_database: Connection, meta: str, first: str, second: str) -> None:
-	ranked = {"1": _identifier(empty_database, first), "2": _identifier(empty_database, second)}
-	_update(
-		empty_database,
+def fortnightly(context: Context, meta: str, first: str, second: str) -> None:
+	ranked = {"1": _identifier(context, first), "2": _identifier(context, second)}
+	update(
+		context.scene,
 		meta,
 		["alternation"],
 		{"mode": "fortnightly", "candidates": sorted(ranked.values()), "rotation": ranked, "choices": {}},
@@ -137,18 +141,18 @@ def fortnightly(empty_database: Connection, meta: str, first: str, second: str) 
 
 
 @given(parsers.parse("le passage du « {day} » de « {meta} » choisi : « {name} »"))
-def choice(empty_database: Connection, day: str, meta: str, name: str) -> None:
-	_update(empty_database, meta, ["alternation", "choices", day], _identifier(empty_database, name))
+def choice(context: Context, day: str, meta: str, name: str) -> None:
+	update(context.scene, meta, ["alternation", "choices", day], _identifier(context, name))
 
 
 @given(parsers.parse("la propriété « {key} » de « {meta} » : « {value} »"))
-def other_property(empty_database: Connection, key: str, meta: str, value: str) -> None:
-	_update(empty_database, meta, [key], value)
+def other_property(context: Context, key: str, meta: str, value: str) -> None:
+	update(context.scene, meta, [key], value)
 
 
 @when("la grille est lue")
-def read(empty_database: Connection, context: Context) -> None:
-	context.read = current_grid(empty_database).grid()
+def read(context: Context) -> None:
+	context.read = context.scene.seen.grid()
 
 
 @when("la grille du calendrier est lue, événements supprimés compris")
@@ -158,17 +162,13 @@ def read_with_deleted(empty_database: Connection, context: Context) -> None:
 
 
 @given(parsers.parse("l'événement « {name} », le jeudi de {start} à {end}, depuis le {day}"))
-def thursday(empty_database: Connection, name: str, start: str, end: str, day: str) -> None:
-	empty_database.execute(
-		"INSERT INTO events (internal_name, priority, starts_at, ends_at, recurrence_days)"
-		" VALUES (%s, 'show', %s, %s, '{thursday}')",
-		(name, date_or_none(f"{day} {start}"), date_or_none(f"{day} {end}")),
-	)
+def thursday(context: Context, name: str, start: str, end: str, day: str) -> None:
+	context.scene.add(name, "show", _dates(day, start, end, 3))
 
 
 @given(parsers.parse("« {name} » supprimé le « {moment} »"))
-def deleted(empty_database: Connection, name: str, moment: str) -> None:
-	empty_database.execute("UPDATE events SET deleted_at = %s WHERE internal_name = %s", (date_or_none(moment), name))
+def deleted(context: Context, name: str, moment: str) -> None:
+	context.scene.delete(name, datetime.fromisoformat(moment).astimezone())
 
 
 @when(parsers.parse("la prochaine diffusion des événements est lue, le « {moment} »"), target_fixture="broadcasts")
@@ -179,13 +179,11 @@ def next_read(empty_database: Connection, moment: str) -> dict[int, next_broadca
 
 
 @then("la prochaine diffusion est :")
-def next_shown(
-	empty_database: Connection, broadcasts: dict[int, next_broadcast.Broadcast], datatable: list[list[str]]
-) -> None:
+def next_shown(context: Context, broadcasts: dict[int, next_broadcast.Broadcast], datatable: list[list[str]]) -> None:
 	found = []
 	for name, _expected in datatable[1:]:
 		shown = "aucune"
-		broadcast = broadcasts.get(_identifier(empty_database, name))
+		broadcast = broadcasts.get(_identifier(context, name))
 		if broadcast is not None:
 			shown = f"{broadcast.start:%Y-%m-%d %H:%M}"
 		found.append([name, shown])
@@ -214,8 +212,8 @@ def month(context: Context, month: str, shown: str) -> None:
 @then(parsers.re(r"la grille lue a (?P<names>«.+»)"))
 def read_names(context: Context, names: str) -> None:
 	found = []
-	for event in context.read:
-		found.append(event.name)
+	for played in context.read:
+		found.append(played.name)
 	assert found == _names(names)
 
 
@@ -232,30 +230,28 @@ def week(day: str, rank: int) -> None:
 # ─── La section de la fiche ────────────────────────────────
 
 
-def _open(context: Context, qtbot: QtBot, identifier: int | None, moment: str) -> None:
-	socket, database = sample_database_parameters()
-	context.connection = open_connection(socket, database, Role.INTERFACE)
+def _open(context: Context, qtbot: QtBot, event: int | None, moment: str) -> None:
 	clock = FixedClock(datetime.fromisoformat(moment).astimezone())
-	section = AlternationSection(context.connection, clock)
+	section = AlternationSection(context.scene.repository, clock)
 	qtbot.addWidget(section)
 	section.changed.connect(lambda: context.changes.append(None))
 	section.replaces_items.connect(context.replaced.append)
 	section.replaces_grid.connect(context.grid_replaced.append)
 	section.modified_grid.connect(context.announced.append)
-	with context.connection.transaction():
-		section.read(identifier)
+	with context.scene.writing():
+		section.read(event)
 	section.show()
 	context.section = section
 	context.changes.clear()
 
 
 @when(parsers.parse("j'ouvre la section des émissions en alternance de « {meta} », le « {moment} »"))
-def open_section(empty_database: Connection, context: Context, qtbot: QtBot, meta: str, moment: str) -> None:
-	_open(context, qtbot, _identifier(empty_database, meta), moment)
+def open_section(context: Context, qtbot: QtBot, meta: str, moment: str) -> None:
+	_open(context, qtbot, _identifier(context, meta), moment)
 
 
 @when(parsers.parse("j'ouvre la section des émissions en alternance d'un nouvel événement, le « {moment} »"))
-def open_new(empty_database: Connection, context: Context, qtbot: QtBot, moment: str) -> None:
+def open_new(context: Context, qtbot: QtBot, moment: str) -> None:
 	_open(context, qtbot, None, moment)
 
 
@@ -432,25 +428,25 @@ def choose_recurrence(context: Context, text: str) -> None:
 
 
 @when("la section s'enregistre")
-def save(empty_database: Connection, context: Context) -> None:
-	assert context.connection is not None
-	with context.connection.transaction():
-		_section(context).write(_identifier(empty_database, "Mercredi soir"))
+def save(context: Context) -> None:
+	with context.scene.writing():
+		_section(context).write(_identifier(context, "Mercredi soir"))
 
 
 @then(parsers.parse("la section refuse l'enregistrement : « {message} »"))
-def refused(empty_database: Connection, context: Context, message: str) -> None:
-	assert context.connection is not None
-	with pytest.raises(Refusal) as refusal, context.connection.transaction():
-		_section(context).write(_identifier(empty_database, "Mercredi soir"))
+def refused(context: Context, message: str) -> None:
+	with pytest.raises(Refusal) as refusal, context.scene.writing():
+		_section(context).write(_identifier(context, "Mercredi soir"))
 	assert str(refusal.value) == message
 
 
 @then(parsers.parse("« {name} » a pour propriétés :"))
-def stored(empty_database: Connection, name: str, docstring: str) -> None:
-	found = empty_database.execute("SELECT properties FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None
-	assert found[0] == json.loads(docstring)
+def stored(context: Context, name: str, docstring: str) -> None:
+	assert _properties(context, name) == json.loads(docstring)
+
+
+def _properties(context: Context, name: str) -> dict[str, Any]:
+	return dict(event(context.scene, name).properties)
 
 
 # ─── Le plugin ─────────────────────────────────────────────
@@ -472,8 +468,26 @@ class _Plugin:
 	context: _Context
 	registered: Registered
 
-	def on(self, point: str, function: Any) -> None:
+	def on(self, point: str, _function: Any) -> None:
 		self.registered.points.append(point)
+
+	def repository(self, _build: Any) -> None:
+		"""Aucun point n'est appelé."""
+
+
+class _Loaded:
+	"""Le plugin abonné aux points du binaire, sauf à ceux où il l'est déjà."""
+
+	def __init__(self, executable: str) -> None:
+		self.context = _Context(executable)
+		self.points = plugins.active().points
+
+	def on(self, point: str, function: Any) -> None:
+		if "alternation" not in self.points.subscribers(point):
+			self.points.subscribe("alternation", point, function)
+
+	def repository(self, build: Any) -> None:
+		self.points.repository("alternation", build)
 
 
 @pytest.fixture
@@ -522,8 +536,8 @@ def candidates_note(context: Context, text: str) -> None:
 
 
 @then(parsers.parse("l'événement « {name} » n'existe pas encore"))
-def missing(empty_database: Connection, name: str) -> None:
-	assert empty_database.execute("SELECT 1 FROM events WHERE internal_name = %s", (name,)).fetchone() is None
+def missing(context: Context, name: str) -> None:
+	assert context.scene.find(name) is None
 
 
 @when(parsers.parse("je choisis « {name} » pour le {rank:d}e rang de la rotation"))
@@ -533,22 +547,22 @@ def choose_rank(context: Context, name: str, rank: int) -> None:
 
 
 @then(parsers.parse("l'événement « {name} » est une émission, de « {start} » à « {end} », sans jour de récurrence"))
-def created(empty_database: Connection, name: str, start: str, end: str) -> None:
-	found = empty_database.execute(
-		"SELECT priority::text, starts_at, ends_at, recurrence_days::text[] FROM events WHERE internal_name = %s",
-		(name,),
-	).fetchone()
-	assert found == ("show", date_or_none(start), date_or_none(end), [])
+def created(context: Context, name: str, start: str, end: str) -> None:
+	assert event(context.scene, name).priority == grid.Priority.SHOW
+	once(context, name, start, end)
 
 
-@then(parsers.parse("l'alternance de « {meta} » a « {name} » parmi ses émissions, et au {rank:d}e rang de sa rotation"))
-def in_alternation(empty_database: Connection, meta: str, name: str, rank: int) -> None:
-	found = empty_database.execute("SELECT properties FROM events WHERE internal_name = %s", (meta,)).fetchone()
-	assert found is not None
-	stored = found[0]["alternation"]  # type: ignore[index]
-	identifier = _identifier(empty_database, name)
-	assert identifier in stored["candidates"]
-	assert stored["rotation"][str(rank)] == identifier
+@then(
+	parsers.re(
+		r"l'alternance de « (?P<meta>[^»]+) » a « (?P<name>[^»]+) » parmi ses émissions, et au (?P<rank>\d)(?:er|e) rang de"
+		r" sa rotation$"
+	)
+)
+def in_alternation(context: Context, meta: str, name: str, rank: str) -> None:
+	found = _properties(context, meta)["alternation"]
+	show = _identifier(context, name)
+	assert show in found["candidates"]
+	assert found["rotation"][rank] == show
 
 
 # ─── L'héritage de l'émission créée, et le créneau partagé ─
@@ -560,17 +574,17 @@ INHERITED = (
 
 
 @given(parsers.re(INHERITED))
-def inheritable(empty_database: Connection, name: str, end: str, stream: str) -> None:
+def inheritable(empty_database: Connection, context: Context, name: str, end: str, stream: str) -> None:
 	empty_database.execute(
 		"UPDATE events SET hide_metadata = true, end_of_list = 'fallback', properties = properties"
 		" || jsonb_build_object('end_fallback_event', %s::bigint, 'stream_fallback_event', %s::bigint)"
 		" WHERE internal_name = %s",
-		(_identifier(empty_database, end), _identifier(empty_database, stream), name),
+		(_identifier(context, end), _identifier(context, stream), name),
 	)
 
 
 @then(parsers.re(INHERITED))
-def inherited(empty_database: Connection, name: str, end: str, stream: str) -> None:
+def inherited(empty_database: Connection, context: Context, name: str, end: str, stream: str) -> None:
 	found = empty_database.execute(
 		"SELECT hide_metadata, end_of_list::text, properties FROM events WHERE internal_name = %s", (name,)
 	).fetchone()
@@ -578,8 +592,8 @@ def inherited(empty_database: Connection, name: str, end: str, stream: str) -> N
 		True,
 		"fallback",
 		{
-			"end_fallback_event": _identifier(empty_database, end),
-			"stream_fallback_event": _identifier(empty_database, stream),
+			"end_fallback_event": _identifier(context, end),
+			"stream_fallback_event": _identifier(context, stream),
 		},
 	)
 
@@ -593,12 +607,9 @@ def nothing_inherited(empty_database: Connection, name: str) -> None:
 
 
 @given(parsers.parse("« {name} » réglée à l'heure du créneau, le mercredi de {start} à {end}, depuis le {day}"))
-def at_slot_hour(empty_database: Connection, name: str, start: str, end: str, day: str) -> None:
+def at_slot_hour(context: Context, name: str, start: str, end: str, day: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/702."""
-	empty_database.execute(
-		"UPDATE events SET starts_at = %s, ends_at = %s, recurrence_days = '{wednesday}' WHERE internal_name = %s",
-		(date_or_none(f"{day} {start}"), date_or_none(f"{day} {end}"), name),
-	)
+	context.scene.move(name, _dates(day, start, end, 2))
 
 
 @then(parsers.parse("l'événement « {name} » a pour nom public « {public_name} »"))
@@ -608,35 +619,30 @@ def public_name(empty_database: Connection, name: str, public_name: str) -> None
 
 
 @given(parsers.parse("« {name} » revient le lundi et le mercredi, de {start} à {end}"))
-def twice_a_week(empty_database: Connection, name: str, start: str, end: str) -> None:
-	empty_database.execute(
-		"UPDATE events SET recurrence_days = '{monday,wednesday}', starts_at = %s, ends_at = %s WHERE internal_name = %s",
-		(date_or_none(f"2026-11-30 {start}"), date_or_none(f"2026-11-30 {end}"), name),
-	)
+def twice_a_week(context: Context, name: str, start: str, end: str) -> None:
+	context.scene.move(name, _dates("2026-11-30", start, end, 0, 2))
 
 
 @given("la section des émissions en alternance, dans la fiche d'un événement")
-def card_section() -> None:
-	def section(data: Any) -> AlternationSection:
-		return AlternationSection(data["connection"], data["card"].clock, data["parent"])
-
-	plugins.active().points.subscribe("alternation", "interface.event_card", section)
+@given("les notes du plugin, dans l'onglet Événements")
+def loaded_in_interface() -> None:
+	machincast_alternation.register(_Loaded("Machin_interface"))  # type: ignore[arg-type]
 
 
 MODES = {3: "three_weekly", 4: "four_weekly"}
 
 
 @given(parsers.re(r"l'alternance d'une semaine sur (?P<period>\d) de « (?P<meta>[^»]+) » : (?P<names>«.+»)"))
-def every_few_weeks(empty_database: Connection, period: str, meta: str, names: str) -> None:
+def every_few_weeks(context: Context, period: str, meta: str, names: str) -> None:
 	ranked: dict[str, int | None] = {}
 	candidates: list[int] = []
 	for rank, name in enumerate(_names(names), start=1):
-		chosen = _identifier(empty_database, name)
+		chosen = _identifier(context, name)
 		ranked[str(rank)] = chosen
 		if chosen not in candidates:
 			candidates.append(chosen)
-	_update(
-		empty_database,
+	update(
+		context.scene,
 		meta,
 		["alternation"],
 		{"mode": MODES[int(period)], "candidates": sorted(candidates), "rotation": ranked, "choices": {}},
@@ -644,15 +650,11 @@ def every_few_weeks(empty_database: Connection, period: str, meta: str, names: s
 
 
 @given(parsers.re(r"(?P<names>«.+») sont aussi parmi les émissions de « (?P<meta>[^»]+) »$"))
-def also_candidates(empty_database: Connection, names: str, meta: str) -> None:
-	found = empty_database.execute(
-		"SELECT properties -> 'alternation' -> 'candidates' FROM events WHERE internal_name = %s", (meta,)
-	).fetchone()
-	assert found is not None
-	candidates = list(found[0])  # type: ignore[call-overload]
+def also_candidates(context: Context, names: str, meta: str) -> None:
+	candidates = list(_properties(context, meta)["alternation"]["candidates"])
 	for name in _names(names):
-		candidates.append(_identifier(empty_database, name))
-	_update(empty_database, meta, ["alternation", "candidates"], sorted(candidates))
+		candidates.append(_identifier(context, name))
+	update(context.scene, meta, ["alternation", "candidates"], sorted(candidates))
 
 
 @then(parsers.parse("la récurrence ne se choisit pas, et dit « {tip} »"))
@@ -831,24 +833,20 @@ def plain(text: str) -> str:
 
 
 @given(parsers.parse("« {name} » au rythme « {mode} », semaine {week:d}"))
-def spaced(empty_database: Connection, name: str, mode: str, week: int) -> None:
-	_update(empty_database, name, ["alternation"], {"frequency": mode, "week": week})
+def spaced(context: Context, name: str, mode: str, week: int) -> None:
+	update(context.scene, name, ["alternation"], {"frequency": mode, "week": week})
 
 
 @given(parsers.parse("« {name} » revient le mardi, au rythme « {mode} », semaine {week:d}"))
-def spaced_tuesday(empty_database: Connection, name: str, mode: str, week: int) -> None:
-	empty_database.execute(
-		"UPDATE events SET recurrence_days = '{tuesday}'::weekday[] WHERE internal_name = %s", (name,)
-	)
-	spaced(empty_database, name, mode, week)
+def spaced_tuesday(context: Context, name: str, mode: str, week: int) -> None:
+	found = event(context.scene, name)
+	context.scene.move(name, Dates(found.start, found.end, frozenset({1})))
+	spaced(context, name, mode, week)
 
 
 @given(parsers.parse("la session du « {day} » de « {name} » sautée"))
-def skipped(empty_database: Connection, day: str, name: str) -> None:
-	empty_database.execute(
-		"INSERT INTO event_skips (event_id, day) VALUES (%s, %s)",
-		(_identifier(empty_database, name), date.fromisoformat(day)),
-	)
+def skipped(context: Context, day: str, name: str) -> None:
+	context.scene.skip(name, date.fromisoformat(day))
 
 
 @when(parsers.parse("le jour du début de la fiche est le « {day} »"))
@@ -938,20 +936,14 @@ def week_state(context: Context, when: str, state: str) -> None:
 
 
 @then(parsers.parse("l'événement « {name} » joue une fois, de « {start} » à « {end} »"))
-def once(empty_database: Connection, name: str, start: str, end: str) -> None:
-	found = empty_database.execute(
-		"SELECT starts_at, ends_at, cardinality(recurrence_days) FROM events WHERE internal_name = %s", (name,)
-	).fetchone()
-	assert found == (date_or_none(start), date_or_none(end), 0)
+def once(context: Context, name: str, start: str, end: str) -> None:
+	found = event(context.scene, name)
+	assert (found.start, found.end, found.days) == (date_or_none(start), date_or_none(end), frozenset())
 
 
-@given("les notes du plugin, dans l'onglet Événements")
-def events_notes() -> None:
-	from machincast_alternation import notes
-
-	plugins.active().points.subscribe(
-		"alternation", "interface.events_list", lambda data: notes.notes(data["connection"])
-	)
+@then(parsers.re(r"la section dit, sous les semaines, « (?P<text>.+) »$"))
+def weeks_note(context: Context, text: str) -> None:
+	assert _section(context).weeks_note.text() == text
 
 
 @when("l'onglet Événements est lu")
@@ -1009,33 +1001,54 @@ def not_empty_warning(interface: InterfaceContext) -> None:
 # ─── Vérifier la grille (https://github.com/dascritch/machincast/issues/703) ───
 
 
-@given("le plugin, qui répond à « Vérifier la grille »")
-def answers_check() -> None:
-	plugins.active().points.subscribe(
-		"alternation", grid_check.POINT, lambda data: cleanup.remnants(data["connection"], data["now"])
-	)
-
-
 @when(parsers.parse("la grille est vérifiée, le « {moment} »"), target_fixture="remnants")
-def checked(empty_database: Connection, moment: str) -> list[grid_check.Remnant]:
-	return grid_check.plugin_remnants(empty_database, datetime.fromisoformat(moment))
+def checked(context: Context, moment: str) -> list[grid_check.Remnant]:
+	return cleanup.remnants(context.scene.repository, datetime.fromisoformat(moment))
+
+
+@when(parsers.parse("l'alternance de « {name} » est retirée"))
+def taken_away(context: Context, name: str) -> None:
+	context.scene.store(name, {})
 
 
 @then("les restes périmés signalés sont :")
 def remnants_are(remnants: list[grid_check.Remnant], datatable: list[list[str]]) -> None:
-	expected = []
-	for row in datatable[1:]:
-		expected.append(row[0].strip())
-	labels = []
-	for remnant in remnants:
-		labels.append(remnant.label)
-	assert labels == expected
+	assert [remnant.label for remnant in remnants] == [row[0].strip() for row in datatable[1:]]
 
 
 @when("les restes périmés signalés sont retirés")
-def removed(empty_database: Connection, remnants: list[grid_check.Remnant]) -> None:
+def removed(remnants: list[grid_check.Remnant]) -> None:
 	for remnant in remnants:
-		remnant.remove(empty_database)
+		remnant.remove()
+
+
+def _shown_remnants(interface: InterfaceContext) -> list[str]:
+	shown = window(interface).grid_check_window
+	assert shown is not None
+	found = []
+	for index in range(shown.remnant_list.topLevelItemCount()):
+		item = shown.remnant_list.topLevelItem(index)
+		assert item is not None
+		found.append(item.text(0))
+	return found
+
+
+@then(parsers.re(r"la fenêtre « Vérifier la grille » montre « (?P<text>.+) »$"))
+def remnant_shown(interface: InterfaceContext, text: str) -> None:
+	assert _shown_remnants(interface) == [text]
+
+
+@when("je retire les restes périmés de la fenêtre « Vérifier la grille »")
+def remove_shown(interface: InterfaceContext) -> None:
+	"""Le bouton, la question confirmée par le fixture interface."""
+	shown = window(interface).grid_check_window
+	assert shown is not None
+	shown.remove_button.click()
+
+
+@then("la fenêtre « Vérifier la grille » ne montre plus rien")
+def no_remnant_shown(interface: InterfaceContext) -> None:
+	assert _shown_remnants(interface) == []
 
 
 # ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ───

@@ -14,29 +14,15 @@ qui s'espace, « semaine paire » (EventNote.rhythm), et la règle d'une émissi
 from machincast.interface.lists import EventNote
 from machincast.shared import grid
 from machincast.shared import week as first_day
-from machincast_alternation import queries, rotation
+from machincast_alternation import rotation
+from machincast_alternation.alternations_repository import AlternationsRepository
 from machincast_alternation.labels import frequency_label, rule
-from machincast_alternation.queries import Connection
 from machincast_alternation.texts import t
 
 
-def _weekday(days: list[str]) -> int | None:
-	"""Le jour de l'événement, s'il n'en a qu'un, pour nommer les rangs du mois."""
-	if len(days) != 1:
-		return None
-	return grid.DAYS.index(days[0])
-
-
-def _days(days: list[str]) -> str:
+def _days(days: frozenset[int]) -> str:
 	"""Les jours, dans l'ordre de la semaine, du premier jour réglé (https://github.com/dascritch/machincast/issues/762)."""
-	given = set()
-	for day in days:
-		given.add(grid.DAYS.index(day))
-	found = []
-	for index in first_day.ordered_days():
-		if index in given:
-			found.append(grid.DAY_NAMES[index])
-	return ", ".join(found)
+	return ", ".join([grid.DAY_NAMES[day] for day in first_day.ordered_days() if day in days])
 
 
 HALF = 0.5
@@ -60,33 +46,32 @@ def _candidate_share(alternation: rotation.Alternation, show: int) -> float | No
 	return _share(rotation.PERIODS.get(alternation.mode))
 
 
-def notes(connection: Connection) -> dict[int, EventNote]:
+def notes(repository: AlternationsRepository) -> dict[int, EventNote]:
 	"""Les notes du plugin, par identifiant d'événement."""
 	found: dict[int, EventNote] = {}
 	shared: dict[int, list[str]] = {}
 	rules: dict[int, dict[int, str]] = {}
 	shares: dict[int, dict[int, float]] = {}
-	with connection.transaction():
-		lines = queries.alternations(connection)
-	for identifier, name, days, properties in lines:
-		frequency = rotation.read_frequency(properties)
-		if (frequency is not None) and (days):
-			rhythm = frequency_label(frequency, _weekday(days))
-			recurrence = t("{days}, {week}").format(days=_days(days), week=rhythm)
-			found[identifier] = EventNote(
+	for event in repository.alternations():
+		weekday = rotation.only_day(event)
+		frequency = rotation.read_frequency(event.properties)
+		if (frequency is not None) and (event.days):
+			rhythm = frequency_label(frequency, weekday)
+			recurrence = t("{days}, {week}").format(days=_days(event.days), week=rhythm)
+			found[event.id] = EventNote(
 				recurrence=recurrence, rhythm=rhythm, share=_share(rotation.PERIODS.get(frequency.mode))
 			)
-		alternation = rotation.read(properties)
+		alternation = rotation.read(event.properties)
 		if alternation is not None:
-			found[identifier] = EventNote(replaces_items=True)
+			found[event.id] = EventNote(replaces_items=True)
 			for candidate in alternation.candidates:
-				own_rule = rule(alternation, candidate, _weekday(days))
-				text = t("“{slot}”: {rule}").format(slot=name, rule=own_rule)
+				own_rule = rule(alternation, candidate, weekday)
+				text = t("“{slot}”: {rule}").format(slot=event.name, rule=own_rule)
 				shared.setdefault(candidate, []).append(text)
-				rules.setdefault(candidate, {})[identifier] = own_rule
+				rules.setdefault(candidate, {})[event.id] = own_rule
 				share = _candidate_share(alternation, candidate)
 				if share is not None:
-					shares.setdefault(candidate, {})[identifier] = share
+					shares.setdefault(candidate, {})[event.id] = share
 	for candidate, texts in shared.items():
 		found[candidate] = EventNote(
 			recurrence="; ".join(texts), slots=rules[candidate], slots_share=shares.get(candidate, {})

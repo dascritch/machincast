@@ -11,6 +11,7 @@ la copie, qui se supprime depuis sa fiche.
 """
 
 import dataclasses
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -97,11 +98,10 @@ def reinstate(connection: Connection, session: Session) -> None:
 
 
 def moved_overlap(
-	repository: GridRepository, session: Session, start: datetime, now: datetime
+	events: Iterable[Event], session: Session, start: datetime, now: datetime
 ) -> tuple[Event, datetime] | None:
-	"""L'événement de même priorité que la session décalée à start chevaucherait, et le premier instant commun ; None si
-	elle peut y jouer. La session d'origine, sautée, ne compte plus ; les autres sessions de son événement, si. À
-	appeler dans une transaction."""
+	"""L'événement de cette grille, de même priorité, que la session décalée à start chevaucherait, et le premier instant commun ; None si
+	elle peut y jouer. La session d'origine, sautée, ne compte plus ; les autres sessions de son événement, si."""
 	end = None
 	if session.end is not None:
 		end = start + (session.end - session.start)
@@ -115,17 +115,17 @@ def moved_overlap(
 		modified_at=NEVER,
 	)
 	others = []
-	for other in repository.grid():
+	for other in events:
 		if other.id == session.event.id:
 			other = dataclasses.replace(other, skipped_list=other.skipped_list | {session.start.date()})
 		others.append(other)
 	return overlap(moved, others, since=wall_hour(now))
 
 
-def moved_name(connection: Connection, named: str) -> str:
+def moved_name(taken: Callable[[str], bool], named: str) -> str:
 	"""Le nom de la copie : named, ou named suivi d'un numéro s'il est pris."""
 	name, rank = named, 1
-	while queries.name_taken(connection, name):
+	while taken(name):
 		rank += 1
 		name = f"{named} ({rank})"
 	return name

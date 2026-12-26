@@ -27,11 +27,12 @@ enabled = ["alternation"]
 | `manifest.json` | S'accroche à `Machin_player`, `Machin_interface` et `Machin_webserver`, les binaires qui lisent la grille. |
 | `src/machincast_alternation/rotation.py` | L'alternance d'un événement, lue dans `properties`, et l'émission qui joue chaque occurrence : sa réponse au point « grid.substitutions » ([#608](https://github.com/dascritch/machincast/issues/608)). |
 | `src/machincast_alternation/section.py` | La section « Émissions en alternance » de la fiche d'un événement, par le point « interface.event_card » ([#611](https://github.com/dascritch/machincast/issues/611)). |
-| `src/machincast_alternation/queries.py` | La lecture et l'écriture de `properties`, sous la seule clé du plugin, et la création d'une émission sur le créneau partagé. |
+| `src/machincast_alternation/alternations_repository.py` | Le port par lequel la fiche, l'onglet Événements et « Vérifier la grille… » lisent la grille, et rangent l'alternance d'un événement. |
+| `src/machincast_alternation/alternations_postgres.py` | Ses requêtes, l'écriture de `properties`, sous la seule clé du plugin, et la création d'une émission sur le créneau partagé. |
 | `src/machincast_alternation/labels.py` | Les noms des rythmes et des rangs de la rotation, et la règle qui fait jouer une émission. |
 | `src/machincast_alternation/sharing.py` | Ce que la fiche d'une émission de l'alternance dit du créneau qu'elle partage, à la place de l'encadré de sa grille. |
 | `src/machincast_alternation/texts.py` | Ses textes, et leur traduction. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : ses règles en mémoire (`alternation_rules.feature`), le plugin dans MachinCast (`alternation.feature`), et la suite de contrat de son port (`contrat/`). |
 
 ## Ses données
 
