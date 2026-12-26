@@ -158,6 +158,15 @@ def cache_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def configuration_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+	"""Les réglages du compte sont ceux du scénario : aucun test ne fait démarrer l'interface à la connexion du compte qui
+	le lance (https://github.com/dascritch/machincast/issues/1104)."""
+	directory = tmp_path / "xdg-config"
+	monkeypatch.setenv("XDG_CONFIG_HOME", str(directory))
+	return directory
+
+
+@pytest.fixture(autouse=True)
 def crash_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 	"""Les rapports de crash des binaires lancés par les scénarios, dans le répertoire du scénario : jamais dans
 	crash-dump/ du dépôt (https://github.com/dascritch/machincast/issues/342)."""

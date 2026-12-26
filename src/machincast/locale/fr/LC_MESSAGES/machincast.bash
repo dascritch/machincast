@@ -159,6 +159,7 @@ MACHINCAST_MESSAGES+=(
 	[$'installation document not created: Help → Your installation… in the interface creates it']=$'document de l\'installation non créé : Aide → Votre installation… dans l\'interface le crée'
 	[$'installed and up to date']=$'installé et à jour'
 	[$'installed, not up to date for this version of MachinCast, updated now: %s']=$'installé, pas à jour pour cette version de MachinCast, mis à jour maintenant : %s'
+	[$'interface not started at login: File → Interface preferences…, Interface page, sets it']=$'interface non démarrée à la connexion : Fichier → Préférences de l\'interface…, page Interface, le règle'
 	[$'left in place, not played on air']=$'laissés en place, sans passer à l\'antenne'
 	[$'left in place, not played on air: ./install.sh --service, in a terminal, moves them']=$'laissés en place, sans passer à l\'antenne : ./install.sh --service, dans un terminal, les déplace'
 	[$'machincast.installation %s failed: %s not installed']=$'machincast.installation %s a échoué : %s non installé'

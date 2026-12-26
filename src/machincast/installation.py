@@ -13,6 +13,7 @@
 	python -m machincast.installation indexing-unit, indexing-timer           indexation rapide, toutes les heures
 	python -m machincast.installation intranet-unit                           serveur intranet, éteint par défaut
 	python -m machincast.installation shortcut    --config machincast.toml   raccourci de l'interface (.desktop)
+	python -m machincast.installation autostart   --config machincast.toml   interface lancée à la connexion du compte
 	python -m machincast.installation devices     --config machincast.toml   périphériques de sortie du poste
 	python -m machincast.installation on-air      --config machincast.toml   antenne utilisable par le service
 	python -m machincast.installation plugins     --config machincast.toml   install.sh des plugins activés
@@ -49,7 +50,17 @@ from psycopg.rows import TupleRow
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
 
-from machincast import access, crash, created_files, notes, parameters_file, personal, power_save, service  # noqa: E402
+from machincast import (  # noqa: E402
+	access,
+	autostart,
+	crash,
+	created_files,
+	notes,
+	parameters_file,
+	personal,
+	power_save,
+	service,
+)
 from machincast import audio as audio_outputs  # noqa: E402
 from machincast import log as log_directory  # noqa: E402
 from machincast import plugins as plugin_registry  # noqa: E402
@@ -1190,6 +1201,13 @@ def _usb_power(_configuration: Configuration) -> int:
 	return 0
 
 
+def _autostart(configuration: Configuration) -> int:
+	"""Avec le service, l'interface démarre par défaut à la connexion du compte qui installe
+	(https://github.com/dascritch/machincast/issues/1104)."""
+	autostart.by_default(configuration.interface.icon)
+	return 0
+
+
 def _shortcut(configuration: Configuration) -> int:
 	sys.stdout.write(shortcut(icon=configuration.interface.icon))
 	return 0
@@ -1318,6 +1336,7 @@ def _parameters(configuration: Configuration) -> int:
 
 
 ACTIONS = {
+	"autostart": _autostart,
 	"check": _check,
 	"created-files": _created_files,
 	"tasks-timer": _tasks_timer,

@@ -1396,6 +1396,10 @@ installer_service() {
 		installation on-air || echec 'broadcast service not installed: the on-air output does not suit it'
 	fi
 	annonce 'for a computer dedicated to the on-air output: Machin player starts with the computer, as %s' "${COMPTE_SERVICE}"
+	# L'interface démarre à la connexion de ce compte, sauf s'il en a déjà décidé
+	# (https://github.com/dascritch/machincast/issues/1104).
+	executer "${VENV}/bin/python" -m machincast.installation autostart --config "${CONFIGURATION}" ||
+		avertissement 'interface not started at login: File → Interface preferences…, Interface page, sets it'
 	creer_le_compte_du_service
 	autoriser_le_service_en_base
 	creer_le_compte_de_l_intranet

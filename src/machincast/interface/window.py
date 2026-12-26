@@ -58,7 +58,7 @@ from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QMenu, QWidget
 
-from machincast import access, crash, plugins, shortcut
+from machincast import access, autostart, crash, plugins, shortcut
 from machincast.blank_cards import BlankCards
 from machincast.clock import Clock
 from machincast.configuration import (
@@ -514,6 +514,15 @@ class MainWindow(QMainWindow):
 		if not places:
 			return ""
 		return _(" Icon updated {places}.").format(places=_(" and ").join(places))
+
+	def _change_autostart(self, *, start: bool) -> str:
+		"""L'interface démarre, ou non, à la connexion de ce compte (https://github.com/dascritch/machincast/issues/1104) ;
+		ce qu'en dit la barre d'état, si le raccourci ne s'écrit pas."""
+		try:
+			autostart.write(self.icon, start=start)
+		except OSError as error:
+			return _(" Start at login unchanged: {error}.").format(error=error)
+		return ""
 
 	def _fill_menus(self) -> None:
 		"""Fichier, Affichage, Onglets, Diffusion, Maintenance, Aide ; une fonction à venir a son entrée, inactive, avec
@@ -1580,6 +1589,7 @@ class MainWindow(QMainWindow):
 			day_start=preferences.grid(self.configuration).day_start,
 			next_countdown=self.home.next_countdown,
 			language=preferences.service_language(self.configuration),
+			autostart=autostart.enabled(),
 		)
 		# Les plugins proposés, dans les paramètres du service (https://github.com/dascritch/machincast/issues/587).
 		offered: list[plugins_page.Offered] = []
@@ -1743,6 +1753,8 @@ class MainWindow(QMainWindow):
 		icon = ""
 		if settings.icon != self.icon:
 			icon = self._change_icon(settings.icon)
+		if settings.autostart != autostart.enabled():
+			icon += self._change_autostart(start=settings.autostart)
 		output = (settings.output) or (audio.output)
 		self.audio = dataclasses.replace(
 			audio, output=output, device=settings.on_air, preview=settings.preview, inputs=settings.inputs
