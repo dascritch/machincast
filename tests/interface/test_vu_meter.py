@@ -148,6 +148,11 @@ def unmuted(card: dict[str, bool]) -> None:
 	card["muted"] = False
 
 
+@when("le VU-mètre de l'antenne se met en pause")
+def paused_meter(interface: Context) -> None:
+	home(interface).monitor.pause()
+
+
 @when(parsers.parse("le signal de test « {signal} » remplace celui de l'antenne factice"))
 def reinstate(monkeypatch: pytest.MonkeyPatch, signal: str) -> None:
 	monkeypatch.setattr(antenna_port, "DUMMY_SIGNAL", SIGNALS[signal])

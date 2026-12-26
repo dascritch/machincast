@@ -545,6 +545,15 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Alors aucune lecture du niveau de la carte n'a lieu
 		Et le voyant « Muet » de l'antenne n'est pas affiché
 
+	Scénario: Le VU-mètre en pause, le niveau de la carte ne se lit plus, et le voyant s'éteint
+		Session verrouillée, personne ne regarde : l'interface n'interroge plus PipeWire.
+		Étant donné la carte de l'antenne, au PipeWire du service, à 100 %, en sourdine
+		Quand la fenêtre de l'interface s'ouvre
+		Alors le voyant « Muet » de l'antenne s'affiche bientôt
+		Quand le VU-mètre de l'antenne se met en pause
+		Alors le voyant « Muet » de l'antenne disparaît bientôt
+		Et aucune lecture du niveau de la carte n'a lieu
+
 	Plan du scénario: Le niveau se lit sur la carte que MachinCast règle : celle du PipeWire du service
 		Étant donné le PipeWire du service <service>
 		Alors sur la sortie « <sortie> », périphérique « carte-1 », la carte lue est « <carte> »
