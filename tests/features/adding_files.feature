@@ -176,7 +176,7 @@ Fonctionnalité: Ajout de fichiers sonores depuis la liste des sonores
 		Et j'ouvre l'onglet « Sonores »
 		Et j'ajoute les fichiers « …/emissions/jingle.wav »
 		Et la vérification des fichiers ajoutés se termine
-		Alors la barre d'état annonce « Vérification impossible : aucun décodeur pour ce format ; la prochaine indexation reprendra les fichiers en aperçu. »
+		Alors la barre d'état annonce « Vérification impossible : aucun décodeur pour ce format ; la prochaine indexation vérifiera ces fichiers. »
 		Et les sonores ajoutés sont en base :
 			| location               | type | state   | artist | title | duration |
 			| …/emissions/jingle.wav | file | preview | None   | None  | None     |
@@ -195,7 +195,7 @@ Fonctionnalité: Ajout de fichiers sonores depuis la liste des sonores
 		Alors la fenêtre s'est fermée en moins de 3 secondes
 		Et la vérification des fichiers ajoutés est terminée
 		Et aucun autre fichier n'a été décodé
-		Et le journal dit « interface fermée : vérifications abandonnées ; la prochaine indexation reprendra les fichiers en aperçu. »
+		Et le journal dit « interface fermée : vérifications abandonnées ; la prochaine indexation vérifiera ces fichiers. »
 		Et l'indexeur n'a laissé aucune transaction ouverte en base
 		Et les sonores ajoutés sont en base :
 			| location               | type | state   | artist | title | duration |

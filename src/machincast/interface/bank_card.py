@@ -37,7 +37,7 @@ une nouvelle banque. Enregistrement, annulation et fermeture : machincast.interf
   « Retirer le sonore » les retire tous, avec un seul avertissement pour ceux des répertoires de la fiche ; « Monter »
   et « Descendre » ne servent qu'à un sonore seul. Le clic droit propose « Activer » et « Désactiver » : la colonne
   État montre aussitôt l'état choisi, que « Enregistrer » écrit avec le reste de la fiche et qu'« Annuler » oublie.
-  Un sonore en aperçu reste en aperçu, un fichier déposé aussi.
+  Un sonore en aperçu reste en aperçu, un fichier déposé aussi ; un sonore défectueux ne s'active pas.
 - Sa copie (https://github.com/dascritch/machincast/issues/130) garde tout sauf sa liste de sonores : nom public, mode,
   masquage, « ne pas répéter », crossfades, durées et répertoires. Ses répertoires la rempliront à la prochaine
   indexation.
@@ -89,6 +89,7 @@ from machincast.interface import (
 	dialogs,
 	display,
 	expandable,
+	groups,
 	preferences,
 	public_title,
 	reorder,
@@ -101,6 +102,7 @@ from machincast.interface.dialogs import Removal
 from machincast.interface.drop import FileDrop
 from machincast.interface.lists import (
 	BANK_WITHOUT_ACTIVE_SOUND,
+	DEFECTIVE,
 	SOUND_IN_ANOMALY,
 	STATES,
 	bank_to_sounds_in_anomaly,
@@ -550,12 +552,14 @@ class BankCard(Card):
 			sounds[line.data(0, CHOSEN_STATE)].append(line.data(0, SOUND))
 		now = self.clock.now()
 		for some in self.progress.slices(SAVING_STATES, sounds["scheduled"]):
+			self.reenabled += group_queries.ask_recheck(connection, some)
 			group_queries.start_later(connection, some, now)
 		for some in self.progress.slices(SAVING_STATES, sounds["active"]):
+			self.reenabled += group_queries.ask_recheck(connection, some)
 			group_queries.start_now(connection, some, now)
-			group_queries.change_state(connection, "active", some)
+			group_queries.enable(connection, some)
 		for some in self.progress.slices(SAVING_STATES, sounds["disabled"]):
-			group_queries.change_state(connection, "disabled", some)
+			group_queries.disable(connection, some)
 
 	def sound_menu(self, line: QTreeWidgetItem | None) -> QMenu:
 		"""Le menu du clic droit sur cette ligne : « Pré-écoute… » de son sonore, puis l'état des sonores choisis si
@@ -689,13 +693,18 @@ class BankCard(Card):
 
 	def _enable(self, lines: list[QTreeWidgetItem]) -> None:
 		"""« Activer maintenant », comme dans la liste des sonores (https://github.com/dascritch/machincast/issues/962) :
-		un sonore laissé en attente de sa date de début se montre programmé."""
+		un sonore laissé en attente de sa date de début se montre programmé, et un sonore défectueux garde son état
+		(https://github.com/dascritch/machincast/issues/1018)."""
+		healthy = [line for line in lines if line.data(0, STATE) not in DEFECTIVE]
+		self.message.setText(groups.left_aside(len(lines) - len(healthy)))
+		if healthy == []:
+			return
 		with self.connection.transaction():
-			later = group_queries.later_among(self.connection, _saved_sounds(lines), self.clock.now())
+			later = group_queries.later_among(self.connection, _saved_sounds(healthy), self.clock.now())
 		waiting = dialogs.left_waiting(self, later)
 		if waiting is None:
 			return
-		self._choose_state(lines, "active", waiting)
+		self._choose_state(healthy, "active", waiting)
 
 	def _choose_state(self, lines: list[QTreeWidgetItem], state: str, waiting: Sequence[int] = ()) -> None:
 		"""L'état choisi se montre aussitôt, ou « programmé » pour les sonores en attente de leur date de début ; un sonore

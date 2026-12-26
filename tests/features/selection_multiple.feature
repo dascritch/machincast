@@ -52,9 +52,109 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Et j'ouvre l'onglet « Sonores »
 		Et je sélectionne les lignes « Café à minuit », « Gaufre royale » de la liste
 		Et je choisis « Activer maintenant » au clic droit sur la sélection
-		Alors la dernière question, intitulée « Activer maintenant », a dit « Activer maintenant 2 sonores ? Un sonore en aperçu reste en aperçu ; un sonore programmé commence aussitôt sa diffusion. »
+		Alors la dernière question, intitulée « Activer maintenant », a dit « Activer maintenant 2 sonores ? Un sonore en aperçu ou défectueux garde son état ; un sonore programmé commence aussitôt sa diffusion. »
 		Et les sonores « Café à minuit », « Gaufre royale » sont à l'état « active » en base
 		Et la barre d'état annonce « 1 sonore activé. »
+
+	Plan du scénario: Activer maintenant laisse de côté un sonore défectueux, même au milieu d'une sélection, et le dit
+		https://github.com/dascritch/machincast/issues/1018 : seul l'indexeur rend jouable un sonore qu'il a
+		écarté, quand son fichier est redevenu sain.
+
+		Étant donné le sonore « Jingle » écarté par l'indexeur, à l'état « <défaut> »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Jingle », « Gaufre royale » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors le sonore « Jingle » est à l'état « <défaut> » en base
+		Et le sonore « Gaufre royale » est à l'état « active » en base
+		Et la barre d'état annonce « 1 sonore activé. 1 sonore défectueux laissé de côté : seule une vérification complète réussie de son fichier le rend actif. »
+
+		Exemples:
+			| défaut      |
+			| corrupt     |
+			| unsupported |
+			| missing     |
+
+	Scénario: Un sonore défectueux programmé pour plus tard ne fait poser aucune question
+		https://github.com/dascritch/machincast/issues/1018
+
+		Étant donné le sonore « Jingle » écarté par l'indexeur, à l'état « corrupt »
+		Et le sonore « Jingle » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Jingle », « Gaufre royale » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors la question sur les dates de début n'a pas été posée
+		Et la diffusion des sonores « Jingle » commence au « 2026-11-02 08:00 » en base
+
+	Scénario: Un sonore défectueux se désactive toujours
+		https://github.com/dascritch/machincast/issues/1018
+
+		Étant donné le sonore « Jingle » écarté par l'indexeur, à l'état « corrupt »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Jingle », « Gaufre royale » de la liste
+		Et je choisis « Désactiver » au clic droit sur la sélection
+		Alors le sonore « Jingle » est à l'état « disabled » en base
+		Et aucune vérification n'est demandée
+
+	Scénario: Réactiver des fichiers désactivés ou expirés demande leur vérification, pas celle d'un stream ni d'un sonore actif
+		https://github.com/dascritch/machincast/issues/1018
+
+		Étant donné le sonore « Jingle » est expiré
+		Et le sonore « Direct » est expiré
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale », « Jingle », « Direct » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors les sonores « Gaufre royale », « Jingle », « Direct » sont à l'état « active » en base
+		Et la vérification des sonores « Gaufre royale », « Jingle » est demandée
+
+	Scénario: Un fichier désactivé, laissé en attente de sa date de début, se vérifie aussi
+		https://github.com/dascritch/machincast/issues/1018
+
+		Étant donné le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Et je réponds « Laisser en attente » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Alors le sonore « Gaufre royale » est à l'état « scheduled » en base
+		Et la vérification du sonore « Gaufre royale » est demandée
+
+	Plan du scénario: Réactivé, un fichier est relu aussitôt, même si son dernier audit le croyait sain
+		https://github.com/dascritch/machincast/issues/1018 : la demande d'audit d'un fichier introuvable reste, pour son
+		retour.
+
+		Étant donné le fichier du sonore « Gaufre royale », déjà audité, est <fichier>
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Gaufre royale » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Et la vérification des sonores réactivés se termine
+		Alors le sonore « Gaufre royale » est à l'état « <état> » en base
+		Et la barre d'état annonce « Vérification terminée : <annonce>. »
+		Et la liste montre l'état « <montre> » pour « Gaufre royale »
+
+		Exemples:
+			| fichier     | état    | montre                      | annonce                                  |
+			| sain        | active  | actif                       | Les Gaufres – Gaufre royale, actif       |
+			| endommagé   | corrupt | erroné                      | Les Gaufres – Gaufre royale, erroné      |
+			| introuvable | missing | introuvable, audit demandé | Les Gaufres – Gaufre royale, introuvable |
+
+	Scénario: La vérification d'un fichier réactivé est complète, et le laisse programmé jusqu'à sa date de début
+		https://github.com/dascritch/machincast/issues/1018
+
+		Étant donné le fichier du sonore « Gaufre royale », déjà audité, est sain
+		Et le sonore « Gaufre royale » n'est diffusable qu'à partir du « 2026-11-02 08:00 »
+		Et je réponds « Laisser en attente » à la question sur les dates de début
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je sélectionne les lignes « Café à minuit », « Gaufre royale » de la liste
+		Et je choisis « Activer maintenant » au clic droit sur la sélection
+		Et la vérification des sonores réactivés se termine
+		Alors le sonore « Gaufre royale » est à l'état « scheduled » en base
+		Et l'audit de « Gaufre royale » est fait, ses silences mesurés
 
 	Scénario: Activer maintenant des sonores programmés commence aussitôt leur diffusion
 		https://github.com/dascritch/machincast/issues/962 : un sonore en aperçu ne s'active pas, il n'y a donc rien à demander.
@@ -441,6 +541,33 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 		Alors le sonore « Café à minuit » est à l'état « disabled » en base
 		Et le sonore « Nouveauté » est à l'état « preview » en base
 		Et les sonores de la fiche sont, avec leur état, « Les Gaufres – Café à minuit » désactivé, « Les Gaufres – Nouveauté » aperçu, « Les Gaufres – Gaufre royale » désactivé
+
+	Scénario: Dans la fiche d'une banque, activer laisse de côté un sonore défectueux, et l'enregistrement demande la vérification des autres
+		https://github.com/dascritch/machincast/issues/1018
+
+		Étant donné le sonore « Café à minuit » écarté par l'indexeur, à l'état « corrupt »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je sélectionne les sonores « Les Gaufres – Café à minuit », « Les Gaufres – Gaufre royale » de la fiche
+		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
+		Alors les sonores de la fiche sont, avec leur état, « Les Gaufres – Café à minuit » erroné, « Les Gaufres – Gaufre royale » actif
+		Et la fiche signale « 1 sonore défectueux laissé de côté : seule une vérification complète réussie de son fichier le rend actif. »
+		Et aucune vérification n'est demandée
+		Quand j'enregistre la fiche
+		Alors le sonore « Café à minuit » est à l'état « corrupt » en base
+		Et le sonore « Gaufre royale » est à l'état « active » en base
+		Et la vérification du sonore « Gaufre royale » est demandée
+
+	Scénario: Un sonore que l'indexeur écarte avant l'enregistrement de la fiche d'une banque reste écarté
+		https://github.com/dascritch/machincast/issues/1018
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Titres »
+		Et je sélectionne les sonores « Les Gaufres – Café à minuit » de la fiche
+		Et je choisis « Activer maintenant » au clic droit sur les sonores choisis de la fiche
+		Et l'indexeur écarte le sonore « Café à minuit », à l'état « missing »
+		Et j'enregistre la fiche
+		Alors le sonore « Café à minuit » est à l'état « missing » en base
 
 	Scénario: Annuler oublie l'état choisi pour des sonores de la fiche
 		Quand la fenêtre de l'interface s'ouvre

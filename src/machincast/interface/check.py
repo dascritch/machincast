@@ -10,6 +10,10 @@ Fermer la fenêtre abandonne la vérification en cours et celles qui attendent (
 durer dix minutes, sur un disque réseau bloqué par exemple (https://github.com/dascritch/machincast/issues/1013). Les
 sonores restent tels quels.
 
+Un fichier désactivé ou expiré que l'interface réactive se vérifie de même, mais en entier, silences mesurés
+(Checker.recheck, https://github.com/dascritch/machincast/issues/1018) : s'il est devenu défectueux, il prend
+l'état de son défaut.
+
 La vérification complète d'un sonore, demandée depuis sa fiche (FullCheck,
 https://github.com/dascritch/machincast/issues/190), est l'audit complet de son seul fichier, comme
 Machin indexer --full-audit --sound N : décodé en entier, ses silences mesurés au seuil de la configuration.
@@ -25,6 +29,7 @@ from psycopg.rows import TupleRow
 from PySide6.QtCore import QObject, Signal
 
 from machincast.clock import Clock
+from machincast.configuration import SILENCE_THRESHOLD
 from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.indexer.check import check_sounds, threshold_text
@@ -35,7 +40,7 @@ from machincast.interface.queries import sounds as queries
 
 log = logging.getLogger(__name__)
 
-AFTER_FAILURE = _("the next indexing will take up the files in preview again.")
+AFTER_FAILURE = _("the next indexing will check these files.")
 
 CLOSING = timedelta(seconds=1)
 """Ce qu'une fermeture laisse à un fil arrêté pour finir ce qu'il écrit en base."""
@@ -56,12 +61,14 @@ class Checker(QObject):
 	_finished = Signal(str)
 	"""Émis par le fil de la vérification ; termine le relaie dans le fil de l'interface."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow], parent: QObject | None = None) -> None:
+	def __init__(self, connection: psycopg.Connection[TupleRow], clock: Clock, parent: QObject | None = None) -> None:
 		"""connexion : celle de l'interface, dont la vérification reprend le socket et la base."""
 		super().__init__(parent)
+		self.clock = clock
 		self.socket = Path(str(connection.info.host))
 		self.database = connection.info.dbname
-		self._waiting: list[list[int]] = []
+		self._waiting: list[tuple[list[int], float]] = []
+		"""Les sonores de chaque demande, et le seuil des silences de ceux dont l'audit est demandé en base."""
 		self._lock = threading.Lock()
 		self._stop = threading.Event()
 		self._feed: threading.Thread | None = None
@@ -69,13 +76,17 @@ class Checker(QObject):
 		"""Vérifications demandées dont la fin n'est pas encore annoncée ; tenu dans le fil de l'interface."""
 		self._finished.connect(self._announce)
 
-	def check(self, identifiers: list[int]) -> None:
+	def recheck(self, identifiers: list[int], silence_threshold: float) -> None:
+		"""Demande la vérification de ces sonores réactivés, complète puisque leur audit est demandé en base."""
+		self.check(identifiers, silence_threshold)
+
+	def check(self, identifiers: list[int], silence_threshold: float = SILENCE_THRESHOLD) -> None:
 		"""Demande la vérification de ces sonores, après celles déjà demandées."""
 		if identifiers == []:
 			return
 		self._announce_remaining += 1
 		with self._lock:
-			self._waiting.append(identifiers)
+			self._waiting.append((identifiers, silence_threshold))
 			# Un fil qui ne s'est pas déclaré fini, sous ce verrou, prendra cette demande : il ne sort qu'une file vide
 			# vue sous le verrou (https://github.com/dascritch/machincast/issues/552).
 			if self._feed is not None:
@@ -110,15 +121,22 @@ class Checker(QObject):
 				if self._waiting == []:
 					self._feed = None
 					return
-				identifiers = self._waiting.pop(0)
-			text = self._check(identifiers)
+				identifiers, silence_threshold = self._waiting.pop(0)
+			text = self._check(identifiers, silence_threshold)
 			if not self._stop.is_set():
 				self._finished.emit(text)
 
-	def _check(self, identifiers: list[int]) -> str:
+	def _check(self, identifiers: list[int], silence_threshold: float) -> str:
 		try:
 			with open_connection(self.socket, self.database, Role.INDEXING) as connection:
-				check_sounds(connection, _check_file, identifiers=identifiers, stop=self._stop)
+				check_sounds(
+					connection,
+					_check_file,
+					identifiers=identifiers,
+					stop=self._stop,
+					silence_threshold=silence_threshold,
+					clock=self.clock,
+				)
 				with connection.transaction():
 					lines = queries.states(connection, identifiers)
 		except (UnavailableDecoder, psycopg.Error) as error:
@@ -227,6 +245,6 @@ def _check_full_file(path: Path, *, silence_threshold: float | None = None) -> C
 
 
 def _check_file(path: Path, *, silence_threshold: float | None = None) -> Check:
-	"""Le décodage de l'indexeur, appelé par son nom : les scénarios le remplacent. La vérification des fichiers
-	ajoutés n'est pas un audit complet : elle ne mesure pas les silences (silence_threshold n'est jamais donné)."""
-	return check_file(path)
+	"""Le décodage de l'indexeur, appelé par son nom : les scénarios le remplacent. L'indexeur ne donne le seuil des
+	silences que pour un sonore dont l'audit est demandé, réactivé, et non pour un fichier ajouté."""
+	return check_file(path, silence_threshold=silence_threshold)

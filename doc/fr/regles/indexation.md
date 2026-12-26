@@ -46,7 +46,7 @@ Comportement complet : [spec § 6](../spec/6-binaire-indexation.md).
 	Les commentaires Vorbis ne sont jamais devinés ; les scénarios de `tests/features/tags.feature` écrivent ces tags octet par octet (`tests/tag_files.py`).
 - Chaque tag texte est conformé (`machincast.conformation.conform`, [#108](https://github.com/dascritch/machincast/issues/108)) avant d'être gardé : un tag vide une fois conformé laisse la place au suivant.
 - L'année ne vient jamais d'un horodatage avec heure : c'est une date de création, pas de sortie.
-- L'indexeur ne rétablit que les sonores qu'il a lui-même déclarés `corrupt`.
+- L'indexeur ne rétablit que les sonores qu'il a lui-même déclarés `corrupt`, `unsupported` ou `missing`, et lui seul les rétablit : l'interface ne les remet pas à `active` ([#1018](https://github.com/dascritch/machincast/issues/1018)).
 - Connexion par `machincast.database.open_connection(…, Role.INDEXING)` ; une transaction par sonore, pour qu'une interruption garde le travail fait.
 - Parcours récursif de tous les répertoires de chaque banque (table `bank_directories`), dans `machincast.indexer.directories`, avant la vérification : `machincast.indexer.indexer.index` enchaîne les deux.
 	Formats : `directories.EXTENSIONS`, casse ignorée ; fichiers et répertoires cachés ignorés ; liens vers des sous-répertoires non suivis ([#9](https://github.com/dascritch/machincast/issues/9)).

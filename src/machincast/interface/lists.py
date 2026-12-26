@@ -127,6 +127,8 @@ SOUND_IN_ANOMALY = {
 	"unsupported": _("Unsupported sound: its file is not a readable sound, and the broadcast does not play it."),
 }
 """Les états d'un sonore que la diffusion ne joue pas sans que personne l'ait voulu (spec § 3.1, § 4.5)."""
+DEFECTIVE = ("corrupt", "unsupported", "missing")
+"""Les états d'un sonore que l'indexeur a écarté, et que lui seul rend jouable (https://github.com/dascritch/machincast/issues/1018)."""
 ANOMALY_COLUMN = "⚠️"
 """Titre de la première colonne des listes en anomalie, et ce qu'elle montre sur une ligne en anomalie
 (https://github.com/dascritch/machincast/issues/327)."""

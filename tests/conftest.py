@@ -31,6 +31,7 @@ pytest_plugins = [
 	"tests.panel_steps",
 	"tests.kinds_steps",
 	"tests.menu_steps",
+	"tests.recheck_steps",
 	"tests.list_steps",
 	"tests.tab_steps",
 	"tests.player_socket_steps",

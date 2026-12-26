@@ -10,7 +10,7 @@ retenir jusqu'à ce qu'il le laisse finir.
 import json
 import threading
 from collections.abc import Iterator
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import psycopg
@@ -94,6 +94,23 @@ def already_audited(interface: Context, empty_database: Connection, title: str, 
 		' properties = COALESCE(properties, \'{}\'::jsonb) || \'{"loudness": {"integrated": -20.0, "peak": -1.0, "start_from": 0.0}}\'::jsonb'
 		" WHERE title = %s",
 		(modified_at, size, float(threshold), title),
+	)
+
+
+@given(
+	parsers.parse(
+		"le sonore « {title} » écarté à l'état « {state} », sa diffusion commençant {start}",
+	)
+)
+def set_aside(interface: Context, empty_database: Connection, title: str, state: str, start: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1018"""
+	assert interface.clock is not None
+	starts: dict[str, datetime | None] = {
+		"sans date": None,
+		"dans une semaine": interface.clock.now() + timedelta(weeks=1),
+	}
+	empty_database.execute(
+		"UPDATE sounds SET state = %s, broadcast_start = %s WHERE title = %s", (state, starts[start], title)
 	)
 
 
@@ -259,6 +276,14 @@ def checks_in_integer(interface: Context, empty_database: Connection, qtbot: QtB
 		).fetchone()
 
 	qtbot.waitUntil(lambda: lu() == (True, True, True), timeout=DELAY)
+
+
+@then(parsers.parse("le sonore du fichier « {path} » est à l'état « {state} »"))
+def file_state_in_base(interface: Context, empty_database: Connection, path: str, state: str) -> None:
+	found = empty_database.execute(
+		"SELECT state::text FROM sounds WHERE location = %s", (interface.path(path),)
+	).fetchone()
+	assert found == (state,)
 
 
 @when(parsers.parse("je clique dans l'encart « {name} », sous son titre"))

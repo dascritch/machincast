@@ -558,10 +558,48 @@ Fonctionnalité: Fiche d'un sonore
 			| active     | « actif », « désactivé »               |
 			| disabled | « désactivé », « actif »               |
 			| expired    | « expiré », « actif », « désactivé »   |
-			| corrupt    | « erroné », « actif », « désactivé »   |
-			| unsupported | « non supporté », « actif », « désactivé » |
-			| missing  | « introuvable », « actif », « désactivé » |
+			| corrupt    | « erroné », « désactivé »              |
+			| unsupported | « non supporté », « désactivé »        |
+			| missing  | « introuvable », « désactivé »         |
 			| preview    | « aperçu »                             |
+
+	Plan du scénario: La fiche d'un sonore défectueux dit pourquoi il ne se remet pas à « actif », et comment il y revient
+		https://github.com/dascritch/machincast/issues/1018
+
+		Étant donné le sonore « Café à minuit » a en base :
+			| champ | valeur |
+			| state | <etat> |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Alors l'infobulle de l'état du sonore, et celle de son choix « actif », sont « <infobulle> »
+
+		Exemples:
+			| etat        | infobulle |
+			| corrupt     | L'indexeur a écarté ce sonore : seule une « Vérification complète » réussie de son fichier le rend actif. |
+			| unsupported | L'indexeur a écarté ce sonore : seule une « Vérification complète » réussie de son fichier le rend actif. |
+			| missing     | L'indexeur a écarté ce sonore : seule une « Vérification complète » réussie de son fichier le rend actif. |
+			| active      |           |
+
+	Plan du scénario: Réactiver un sonore dans sa fiche demande sa vérification ; le désactiver, ou changer autre chose, non
+		https://github.com/dascritch/machincast/issues/1018
+
+		Étant donné le sonore « Café à minuit » a en base :
+			| champ | valeur  |
+			| state | <avant> |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Café à minuit »
+		Et je saisis dans la fiche du sonore :
+			| champ   | valeur   |
+			| <champ> | <valeur> |
+		Et j'enregistre la fiche
+		Alors <verification>
+
+		Exemples:
+			| avant    | champ | valeur    | verification                                            |
+			| disabled | État  | actif     | la vérification du sonore « Café à minuit » est demandée |
+			| expired  | État  | actif     | la vérification du sonore « Café à minuit » est demandée |
+			| corrupt  | État  | désactivé | aucune vérification n'est demandée                       |
+			| disabled | Genre | Jazz      | aucune vérification n'est demandée                       |
 
 	Scénario: L'état modifié part en base, sans être marqué : l'indexeur peut encore le changer
 		Étant donné le sonore « Café à minuit » a en base :

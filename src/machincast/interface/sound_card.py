@@ -80,8 +80,9 @@ from machincast.interface.card import Card, Connection, Refusal, rank_of
 from machincast.interface.columns import Columns
 from machincast.interface.dialogs import Removal
 from machincast.interface.intents import REMOVE, label
-from machincast.interface.lists import STATES, TYPES
+from machincast.interface.lists import DEFECTIVE, STATES, TYPES
 from machincast.interface.queries import sounds as queries
+from machincast.interface.queries.groups import ask_recheck
 from machincast.interface.slider import DurationSlider
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.stream_trial import StreamTrial, trial_result
@@ -152,12 +153,14 @@ STATE_CHOICE: dict[str, tuple[str, ...]] = {
 	"active": ("active", "disabled"),
 	"disabled": ("disabled", "active"),
 	"expired": ("expired", "active", "disabled"),
-	"corrupt": ("corrupt", "active", "disabled"),
-	"unsupported": ("unsupported", "active", "disabled"),
-	"missing": ("missing", "active", "disabled"),
+	"corrupt": ("corrupt", "disabled"),
+	"unsupported": ("unsupported", "disabled"),
+	"missing": ("missing", "disabled"),
 }
 """L'état du sonore, puis ceux que l'interface peut poser. Le choix de « actif » donne « programmé » à un sonore dont
-la date de début est ultérieure (https://github.com/dascritch/machincast/issues/962)."""
+la date de début est ultérieure (https://github.com/dascritch/machincast/issues/962). Un sonore défectueux ne se remet
+pas à « actif » (https://github.com/dascritch/machincast/issues/1018)."""
+SET_ASIDE = _("The indexer set this sound aside: only a successful “Full check” of its file enables it.")
 HIDINGS: tuple[tuple[bool | None, str], ...] = (
 	(None, _("According to the configuration")),
 	(True, _("Hidden")),
@@ -564,7 +567,9 @@ class SoundCard(Card):
 
 	def _check(self) -> None:
 		if self.identifier is not None:
-			self.requested_check.emit(self.identifier, False)
+			# Un sonore défectueux est relu même inchangé : l'indexeur a pu l'écarter à tort, et lui seul le rend jouable
+			# (https://github.com/dascritch/machincast/issues/1018).
+			self.requested_check.emit(self.identifier, self._initial_list["state"] in DEFECTIVE)
 
 	def _automatic_edited(self) -> list[str]:
 		"""Les champs que l'indexeur remplit, saisis à la main, dans l'ordre de la base."""
@@ -833,6 +838,11 @@ class SoundCard(Card):
 				item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
 		self.ui.state.setCurrentIndex(self.ui.state.findData(state))
 		self.ui.state.setEnabled(len(possible) > 1)
+		tooltip = ""
+		if state in DEFECTIVE:
+			tooltip = SET_ASIDE
+		self.ui.state.setToolTip(tooltip)
+		self.ui.state.setItemData(self.ui.state.findData("active"), tooltip, Qt.ItemDataRole.ToolTipRole)
 
 	def _show_metadata(self, metadata: object) -> None:
 		assert isinstance(metadata, dict)
@@ -1010,6 +1020,8 @@ class SoundCard(Card):
 		for field, value in inputs.items():
 			if value != self._initial_list[field]:
 				modified_list.append(field)
+		if ("state" in modified_list) and (inputs["state"] == "active"):
+			self.reenabled = ask_recheck(self.connection, [identifier])
 		self._update_fields(identifier, inputs, modified_list)
 		queries.schedule(self.connection, identifier, self.clock.now())
 		self._write_own_settings(identifier)

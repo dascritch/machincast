@@ -3021,8 +3021,8 @@ msgid "Restoring impossible: {error}"
 msgstr "Restauration impossible : {error}"
 
 #: machincast/interface/check.py
-msgid "the next indexing will take up the files in preview again."
-msgstr "la prochaine indexation reprendra les fichiers en aperçu."
+msgid "the next indexing will check these files."
+msgstr "la prochaine indexation vérifiera ces fichiers."
 
 #: machincast/interface/check.py
 #, python-brace-format
@@ -5073,6 +5073,28 @@ msgstr[1] "{count} banques"
 
 #: machincast/interface/groups.py
 #, python-brace-format
+msgid ""
+"{count} faulty sound left aside: only a successful full check of its file "
+"enables it."
+msgid_plural ""
+"{count} faulty sounds left aside: only a successful full check of their "
+"files enables them."
+msgstr[0] ""
+"{count} sonore défectueux laissé de côté : seule une vérification complète "
+"réussie de son fichier le rend actif."
+msgstr[1] ""
+"{count} sonores défectueux laissés de côté : seule une vérification "
+"complète réussie de leur fichier les rend actifs."
+
+#: machincast/interface/groups.py
+#, python-brace-format
+msgid "{count} sound disabled."
+msgid_plural "{count} sounds disabled."
+msgstr[0] "{count} sonore désactivé."
+msgstr[1] "{count} sonores désactivés."
+
+#: machincast/interface/groups.py
+#, python-brace-format
 msgid "Full audit requested for {count} sound, at the next indexing."
 msgid_plural "Full audit requested for {count} sounds, at the next indexing."
 msgstr[0] ""
@@ -5155,11 +5177,11 @@ msgstr "Demander l'audit complet de {sounds} ? {recheck}"
 #: machincast/interface/groups.py
 #, python-brace-format
 msgid ""
-"Enable {sounds} now? A sound in preview stays in preview; a scheduled sound "
-"starts its broadcast at once."
+"Enable {sounds} now? A sound in preview or faulty keeps its state; a "
+"scheduled sound starts its broadcast at once."
 msgstr ""
-"Activer maintenant {sounds} ? Un sonore en aperçu reste en aperçu ; un "
-"sonore programmé commence aussitôt sa diffusion."
+"Activer maintenant {sounds} ? Un sonore en aperçu ou défectueux garde son "
+"état ; un sonore programmé commence aussitôt sa diffusion."
 
 #: machincast/interface/groups.py
 #, python-brace-format
@@ -5186,20 +5208,6 @@ msgstr "de la banque {names}"
 
 #: machincast/interface/groups.py
 #, python-brace-format
-msgid "{count} sound enabled."
-msgid_plural "{count} sounds enabled."
-msgstr[0] "{count} sonore activé."
-msgstr[1] "{count} sonores activés."
-
-#: machincast/interface/groups.py
-#, python-brace-format
-msgid "{count} sound disabled."
-msgid_plural "{count} sounds disabled."
-msgstr[0] "{count} sonore désactivé."
-msgstr[1] "{count} sonores désactivés."
-
-#: machincast/interface/groups.py
-#, python-brace-format
 msgid "Artist and title {state} for {banks}."
 msgstr "Artiste et titre {state} pour {banks}."
 
@@ -5222,6 +5230,13 @@ msgstr "hérités du sonore"
 #, python-brace-format
 msgid "“{name}”"
 msgstr "« {name} »"
+
+#: machincast/interface/groups.py
+#, python-brace-format
+msgid "{count} sound enabled."
+msgid_plural "{count} sounds enabled."
+msgstr[0] "{count} sonore activé."
+msgstr[1] "{count} sonores activés."
 
 #: machincast/interface/groups.py
 #, python-brace-format
@@ -6973,6 +6988,14 @@ msgstr "Simulation impossible : {errorstring}"
 #, python-brace-format
 msgid "Simulation impossible: {reason}"
 msgstr "Simulation impossible : {reason}"
+
+#: machincast/interface/sound_card.py
+msgid ""
+"The indexer set this sound aside: only a successful “Full check” of its "
+"file enables it."
+msgstr ""
+"L'indexeur a écarté ce sonore : seule une « Vérification complète » réussie "
+"de son fichier le rend actif."
 
 #: machincast/interface/sound_card.py
 #: machincast/interface/ui/sound_card.ui
