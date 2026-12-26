@@ -3,7 +3,7 @@
 
 Un paramètre de la table parameters du cœur par destination, de portée SCOPE, de même nom : ses réglages en clair disent
 où en est le flux, LIVE, CONNECTING, RETRY (la connexion a échoué, une autre est prévue), FAILED (le nombre maximum de
-tentatives est atteint) ou STOPPED. Machin player l'écrit à chaque changement, et le redonne toutes les HEARTBEAT
+tentatives est atteint : la suivante attend une minute) ou STOPPED. Machin player l'écrit à chaque changement, et le redonne toutes les HEARTBEAT
 secondes : un état plus ancien que STALE secondes est celui d'un Machin player qui ne tourne plus, et ne compte pas.
 L'interface en tire la colonne « live » du tableau, avec le témoin du titre de sa fenêtre, et les messages de son bandeau.
 """

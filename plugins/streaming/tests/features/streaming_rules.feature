@@ -153,7 +153,7 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 
 	# ─── La reprise de la connexion (https://github.com/dascritch/machincast/issues/822) ───
 
-	Scénario: Un relais qui refuse la source est retenté après le délai de la destination, jusqu'à son nombre maximum de tentatives, puis le flux renonce
+	Scénario: Un relais qui refuse la source est retenté après le délai de la destination, jusqu'à son nombre maximum de tentatives, puis chaque minute
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et la destination « principal » se reconnecte jusqu'à 3 fois
 		Et le relais refuse les sources, « 401 Unauthorized »
@@ -163,6 +163,45 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Et le relais a refusé 3 sources
 		Et le log a bientôt l'incident « stream failed » : « Impossible de se connecter au serveur de streaming pour principal : le relais refuse la source : 401 Unauthorized »
 		Et le relais n'a pas refusé de source de plus après une demi-seconde
+
+	Scénario: Le relais revenu bien après les tentatives, l'envoi reprend de lui-même, sans autre incident
+		https://github.com/dascritch/machincast/issues/1115 : le flux ne repartait qu'à la prochaine diffusion.
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 2 fois
+		Et le relais refuse les sources, « 401 Unauthorized »
+		Et un nouvel essai de la destination toutes les 0,2 seconde, les tentatives épuisées comprises
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « failed », à la tentative 2 sur 2
+		Et le relais refuse encore au moins 3 sources
+		Et l'état du flux « principal » est bientôt « failed », à la tentative 2 sur 2
+		Et le log n'a que 2 incidents « stream failed »
+		Quand le relais accepte de nouveau les sources
+		Alors le relais reçoit sur « /radio.mp3 » un flux « audio/mpeg », au compte « source », mot de passe « hackme »
+		Et l'état du flux « principal » est bientôt « live », à la tentative 0 sur 2
+
+	Scénario: Plus aucun son capté, sans erreur : un incident le dit, et la capture repart
+		https://github.com/dascritch/machincast/issues/1115 : le flux restait « en direct », sans rien envoyer.
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et un nouvel essai de la destination toutes les 0,2 seconde
+		Et un flux sans aucun son est en échec après une demi-seconde
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand la capture du son se bloque, sans erreur
+		Alors le log a bientôt l'incident « stream failed » : « « principal » : plus aucun son capté depuis 0.5 secondes »
+		Et l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Et le log n'a qu'un incident « stream failed »
+
+	Scénario: La diffusion arrêtée pendant un échec, le flux est à l'arrêt, et le bandeau ne dit plus rien
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et la destination « principal » se reconnecte jusqu'à 1 fois
+		Et le relais refuse les sources, « 401 Unauthorized »
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « failed », à la tentative 1 sur 1
+		Quand la diffusion s'arrête
+		Alors l'état du flux « principal » est bientôt « stopped », à la tentative 1 sur 1
+		Et le plugin répond au bandeau : aucun message
 
 	Scénario: Un flux qui s'ouvre est en cours, et ses tentatives repartent de zéro
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais

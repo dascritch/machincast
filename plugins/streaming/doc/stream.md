@@ -81,7 +81,8 @@ Un relais injoignable, qui refuse la source (mauvais mot de passe, point de mont
 Il n'est noté qu'une fois tant que la destination échoue.
 Machin player réessaie, sans qu'il faille le relancer, après le délai de la destination, 10 secondes par défaut, au plus 3 fois de suite par défaut ; la perte du flux pendant la diffusion suit la même règle.
 L'envoi reprend dès que le relais l'accepte.
-Les tentatives épuisées, il renonce, et le dit par un second incident, « Impossible de se connecter au serveur de streaming pour principal : … » : la destination ne repart qu'une fois changée dans sa fiche, ou à la prochaine diffusion.
+Les tentatives épuisées, un second incident le dit, « Impossible de se connecter au serveur de streaming pour principal : … », et Machin player n'essaie plus qu'une fois par minute, sans autre incident, jusqu'à ce que le relais accepte la source.
+Dix secondes sans aucun son capté sont un échec de même, « « principal » : plus aucun son capté depuis 10 secondes », et la capture de l'antenne repart ; un silence à l'antenne n'en est pas un.
 Quand le relais refuse en 403, Machin player vérifie sur l'URL de sortie si le point est déjà occupé par une autre source, et le dit.
 Si la base est injoignable à ce moment, les tentatives continuent de même, et l'incident est noté à la première tentative en échec après son retour.
 Pendant ce temps, l'antenne continue : le stream n'est jamais attendu.

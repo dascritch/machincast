@@ -22,7 +22,7 @@ from typing import Any
 import machincast_streaming
 import psycopg
 import pytest
-from machincast_streaming import broadcast_test, icecast, states
+from machincast_streaming import broadcast_test, icecast, states, streamer
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import SCOPE, Destination
 from machincast_streaming.encoding import Encoding, Gst
@@ -238,6 +238,34 @@ def refusing(context: Context, answer: str) -> None:
 @given("un nouvel essai de la destination toutes les 0,2 seconde")
 def quick_retry(context: Context) -> None:
 	context.retry = 0.2
+
+
+@given("un nouvel essai de la destination toutes les 0,2 seconde, les tentatives épuisées comprises")
+def always_quick_retry(context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	context.retry = 0.2
+	monkeypatch.setattr(streamer, "EXHAUSTED_DELAY", 0.2)
+
+
+@given("un flux sans aucun son est en échec après une demi-seconde")
+def quick_silence(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(streamer, "WITHOUT_SOUND", 0.5)
+
+
+@when("la capture du son se bloque, sans erreur")
+def stuck_capture(monkeypatch: pytest.MonkeyPatch) -> None:
+	"""L'encodage en cours ne donne plus rien ; celui qui le remplace marche."""
+	pull = Encoding.pull
+	stuck: list[Encoding] = []
+
+	def pull_or_nothing(encoding: Encoding, timeout: float) -> bytes:
+		if stuck == []:
+			stuck.append(encoding)
+		if encoding is stuck[0]:
+			time.sleep(0.05)
+			return b""
+		return pull(encoding, timeout)
+
+	monkeypatch.setattr(Encoding, "pull", pull_or_nothing)
 
 
 @given("une relecture des destinations toutes les 0,2 seconde")
@@ -612,6 +640,11 @@ def no_incident(context: Context, kind: str) -> None:
 @then(parsers.parse("le log n'a qu'un incident « {kind} »"))
 def single_incident(context: Context, kind: str) -> None:
 	assert len(_incidents(context, kind)) == 1, _incidents(context, kind)
+
+
+@then(parsers.parse("le log n'a que {count:d} incidents « {kind} »"))
+def incident_count(context: Context, count: int, kind: str) -> None:
+	assert len(_incidents(context, kind)) == count, _incidents(context, kind)
 
 
 @then(parsers.parse("la destination « {name} » est enregistrée : {public}"))

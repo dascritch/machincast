@@ -56,7 +56,7 @@ DEFAULT_USER = "source"
 RETRY_DELAY = 10
 """Secondes entre deux tentatives de connexion, par défaut (https://github.com/dascritch/machincast/issues/822)."""
 MAX_ATTEMPTS = 3
-"""Tentatives de connexion de suite avant d'y renoncer, par défaut."""
+"""Tentatives de connexion de suite avant de ralentir, par défaut."""
 OUTPUT_URL = re.compile(r"https?://[^/:\s?#]+(?::\d{1,5})?(?:/\S*)?")
 """L'URL de sortie : http ou https, le serveur, son port, puis le chemin."""
 
@@ -84,7 +84,7 @@ class Destination:
 	retry_delay: int = RETRY_DELAY
 	"""Secondes entre deux tentatives de connexion."""
 	max_attempts: int = MAX_ATTEMPTS
-	"""Tentatives de connexion de suite avant d'y renoncer, une perte du flux en cours comprise."""
+	"""Tentatives de connexion de suite, avant de n'en faire plus qu'une par minute, une perte du flux en cours comprise."""
 	alert: bool = True
 	"""Les échecs et les reconnexions s'affichent dans un bandeau de l'interface."""
 

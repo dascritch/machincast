@@ -9,9 +9,10 @@ sur le relais (machincast_streaming.icecast), et lui envoie le flux. À chaque s
 Un échec, encodage impossible, relais injoignable ou qui refuse la source, coupure, est un incident au log, « stream
 failed », noté une fois tant que la destination échoue : le fil réessaie, sans relancer Machin player, après le délai
 de la destination (retry_delay, 10 secondes par défaut), au plus max_attempts fois de suite (3 par défaut), une perte du
-flux en cours comprise ; un envoi réussi le réarme. Les tentatives épuisées, le fil renonce : l'incident le dit, et la
-destination ne repart que changée dans la fenêtre du plugin, ou à la prochaine diffusion
-(https://github.com/dascritch/machincast/issues/822). Chaque changement de l'état du flux s'écrit, pour l'interface
+flux en cours comprise ; un envoi réussi le réarme. Les tentatives épuisées, un incident le dit
+(https://github.com/dascritch/machincast/issues/822), et le fil réessaie toutes les EXHAUSTED_DELAY secondes, sans autre
+incident, jusqu'à ce que le relais accepte la source. WITHOUT_SOUND secondes sans aucun son capté sont un échec aussi, et
+la capture repart (https://github.com/dascritch/machincast/issues/1115). Chaque changement de l'état du flux s'écrit, pour l'interface
 (machincast_streaming.states) ; un refus 403 ou 409 vérifie si le point de diffusion est déjà occupé, sur l'URL de sortie. Un titre refusé par l'administration du relais est consigné au journal, sans incident : le son
 passe. La station relit les destinations toutes les RELOAD secondes : une destination changée dans la fenêtre du
 plugin repart avec ses nouveaux réglages, une destination retirée ou désactivée s'arrête, une nouvelle démarre.
@@ -19,6 +20,7 @@ plugin repart avec ses nouveaux réglages, une destination retirée ou désactiv
 
 import logging
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
@@ -38,6 +40,10 @@ FAILED = "stream failed"
 """Le type de l'incident au log, en anglais, comme ceux du cœur."""
 RELOAD = 30.0
 """Secondes entre deux lectures des destinations."""
+EXHAUSTED_DELAY = 60.0
+"""Secondes entre deux essais, une fois les tentatives de la destination épuisées."""
+WITHOUT_SOUND = 10.0
+"""Secondes sans rien de capté qui font un échec ; un silence à l'antenne donne des données à chaque demi-seconde."""
 PULL = 0.2
 """Secondes d'attente d'un morceau encodé."""
 
@@ -142,9 +148,10 @@ class Streamer(threading.Thread):
 	def run(self) -> None:
 		encoding: Encoding | None = None
 		while not self.stopping.is_set():
-			self.attempt += 1
 			self.sending = False
-			self.publish(states.CONNECTING)
+			if self.attempt < self.destination.max_attempts:
+				self.attempt += 1
+				self.publish(states.CONNECTING)
 			try:
 				if encoding is None:
 					encoding = Encoding(self.destination, self.shared.audio())
@@ -155,21 +162,23 @@ class Streamer(threading.Thread):
 				if (isinstance(error, EncodingFailed)) and (encoding is not None):
 					encoding.stop()
 					encoding = None
-				if self.stopping.is_set():
-					break
-				if self.attempt >= self.destination.max_attempts:
-					self._give_up(reason)
-					break
-				delay = self.shared.retry(self.destination)
-				self.publish(states.RETRY, reason, self.shared.now() + timedelta(seconds=delay))
-				self.stopping.wait(delay)
+				self.stopping.wait(self._delay(reason))
 		if encoding is not None:
 			encoding.stop()
-		if self.state.state != states.FAILED:
-			self.publish(states.STOPPED)
+		self.publish(states.STOPPED)
 
-	def _give_up(self, reason: str) -> None:
-		"""Les tentatives sont épuisées : un incident le dit, et le flux ne repart pas de lui-même."""
+	def _delay(self, reason: str) -> float:
+		"""Les secondes avant l'essai suivant, que l'interface connaît tant qu'il reste des tentatives."""
+		if self.attempt < self.destination.max_attempts:
+			delay = self.shared.retry(self.destination)
+			self.publish(states.RETRY, reason, self.shared.now() + timedelta(seconds=delay))
+			return delay
+		if self.state.state != states.FAILED:
+			self._exhausted(reason)
+		return EXHAUSTED_DELAY
+
+	def _exhausted(self, reason: str) -> None:
+		"""Les tentatives sont épuisées : un incident le dit, une fois."""
 		message = t("Unable to connect to the streaming server for {name}: {reason}").format(
 			name=self.destination.name, reason=reason
 		)
@@ -190,13 +199,17 @@ class Streamer(threading.Thread):
 				self.new_title = (title != "") and (not encoding.chained)
 			# Le relais attend les en-têtes d'un flux Ogg dès l'ouverture de la source.
 			encoding.rechain(title)
+			heard = time.monotonic()
 			while not self.stopping.is_set():
 				self._follow_title(encoding)
+				if time.monotonic() - heard > WITHOUT_SOUND:
+					raise EncodingFailed(t("no sound captured for {seconds:g} seconds").format(seconds=WITHOUT_SOUND))
 				failure = encoding.failure()
 				if failure is not None:
 					raise EncodingFailed(failure)
 				data = encoding.pull(PULL)
 				if data != b"":
+					heard = time.monotonic()
 					try:
 						source.send(data)
 					except OSError as error:

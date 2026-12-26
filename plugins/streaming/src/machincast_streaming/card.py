@@ -234,7 +234,7 @@ class DestinationCard(QDialog):
 		self.max_attempts.setRange(1, 100)
 		self.max_attempts.setValue(destination.max_attempts)
 		self.max_attempts.setToolTip(
-			t("Attempts to connect in a row, before giving up. A loss of the stream on air counts the same.")
+			t("Attempts to connect in a row, then one every minute. A loss of the stream on air counts the same.")
 		)
 		self.alert = QCheckBox(t("Alert the failures in the interface"), self)
 		self.alert.setObjectName("alert")
