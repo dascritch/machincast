@@ -7,6 +7,7 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
 - [Métriques de code](metriques.md) : le commentaire de chaque PR, ce que chaque chiffre mesure et comment lancer le harnais ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Publier une version](release.md) : préparer, vérifier et publier une release, ses nouveautés et son archive.
 - [Écrire un plugin](plugins.md) : son répertoire, son manifest, sa vérification, son activation et ses points d'extension ([#348](https://github.com/dascritch/machincast/issues/348)).
+- [Contrat des échanges avec Machin player](contrat-player.md) : les messages décrits en protobuf, leur code généré, et comment les faire évoluer ([#1088](https://github.com/dascritch/machincast/issues/1088)).
 - [Document d'architecture](../architecture.md) : la vue d'ensemble au gabarit arc42, avec ses schémas C4 : contexte, briques, exécution, déploiement, décisions et risques ([#446](https://github.com/dascritch/machincast/issues/446)).
 - [Spécification fonctionnelle](../spec.md) : le comportement visé, et sa mise en œuvre, ticket par ticket.
 - Architecture : les décisions prises sont des règles, dans les [règles d'architecture](../regles/architecture.md). Ces pages en donnent le pourquoi, les exemples et les pistes à venir :

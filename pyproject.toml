@@ -30,6 +30,9 @@ dependencies = [
 	# Les signatures Ed25519 des envois vers l'implant PHP du plugin « push »
 	# (https://github.com/dascritch/machincast/issues/665).
 	"cryptography>=42",
+	# Le contrat des échanges avec Machin player (https://github.com/dascritch/machincast/issues/1088) : la version du
+	# paquet n'est jamais plus ancienne que celle qui a généré le code.
+	"protobuf>=7.35.1",
 ]
 
 [project.optional-dependencies]
@@ -51,6 +54,9 @@ dev = [
 	"cognitive-complexity>=1.3",
 	# Suite de contrat de l'ordonnanceur : un PostgreSQL jetable par Testcontainers (https://github.com/dascritch/machincast/issues/773).
 	"testcontainers[postgres]>=4.15",
+	# Le code généré du contrat de Machin player, et les types de protobuf (https://github.com/dascritch/machincast/issues/1088).
+	"grpcio-tools>=1.86",
+	"types-protobuf>=7.37",
 ]
 
 [project.urls]
@@ -74,7 +80,7 @@ Machin_prepare = "machincast.prepare.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-machincast = ["py.typed", "templates/*.md", "migrations/*.sql", "locale/*/LC_MESSAGES/*.po", "interface/*.png", "interface/news.md", "interface/news.*.md", "interface/icons/*.svg", "webserver/static/*", "fonts/*", "webserver/templates/*.jinja", "templates/*.jinja"]
+machincast = ["py.typed", "shared/protocol/*.proto", "shared/protocol/*.pyi", "templates/*.md", "migrations/*.sql", "locale/*/LC_MESSAGES/*.po", "interface/*.png", "interface/news.md", "interface/news.*.md", "interface/icons/*.svg", "webserver/static/*", "fonts/*", "webserver/templates/*.jinja", "templates/*.jinja"]
 
 # ─── Qualité ───────────────────────────────────────────────
 
@@ -84,7 +90,7 @@ target-version = "py312"
 line-length = 120
 src = ["src", "tests"]
 # Écrans compilés par pyside6-uic, jamais modifiés à la main (CONTRIBUTING.md).
-extend-exclude = ["src/machincast/interface/ui/*.py"]
+extend-exclude = ["src/machincast/interface/ui/*.py", "src/machincast/shared/protocol/*_pb2.py*"]
 
 [tool.ruff.format]
 # Indentation par tabulations, pour des raisons d'accessibilité (doc/fr/regles/code.md).
@@ -132,6 +138,11 @@ disallow_untyped_defs = false
 disallow_untyped_calls = false
 # Les titres de colonnes d'une table (horizontalHeaderItem) y sont posés sans vérifier leur existence.
 disable_error_code = ["union-attr"]
+
+[[tool.mypy.overrides]]
+# Types générés par protoc (harness/player_contract.py) : ils écrivent Mapping sans ses paramètres.
+module = ["machincast.shared.protocol.player_pb2"]
+disable_error_code = ["type-arg"]
 
 [[tool.mypy.overrides]]
 # yoyo-migrations ne publie pas d'annotations de type.

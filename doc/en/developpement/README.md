@@ -7,6 +7,7 @@ This guide is meant for the developers of MachinCast. The use of the interface i
 - [Code metrics](metriques.md): the comment of each PR, what each figure measures and how to run the harness ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Publishing a version](release.md): preparing, checking and publishing a release, its news and its archive.
 - [Writing a plugin](plugins.md): its directory, its manifest, its check, its activation and its extension points ([#348](https://github.com/dascritch/machincast/issues/348)).
+- [Contract of the exchanges with Machin player](contrat-player.md): the messages described in protobuf, their generated code, and how to change them ([#1088](https://github.com/dascritch/machincast/issues/1088)).
 - [Architecture document](../architecture.md): the overview following the arc42 template, with its C4 diagrams: context, building blocks, runtime, deployment, decisions and risks ([#446](https://github.com/dascritch/machincast/issues/446)).
 - [Functional specification](../spec.md): the intended behaviour, and its implementation, ticket by ticket.
 - Architecture: the decisions taken are rules, in the [architecture rules](../regles/architecture.md). These pages give their why, the examples and the leads to come:
