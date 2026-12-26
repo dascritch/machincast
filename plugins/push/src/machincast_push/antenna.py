@@ -6,17 +6,15 @@ que le template rend vide.
 
 build la tire du dépôt (machincast_push.push_repository.AirRepository) comme Machin player l'annonce : le sonore en cours et les sonores passés de l'airplay, avec le texte de la
 page publique, masquage appliqué ; le prochain sonore, ceux qui le suivent et l'événement suivant, de l'état que publie
-la socket d'état (Context.playing dans Machin player, sa première ligne dans Machin interface) ; les événements passés,
+la socket d'état (Context.playing dans Machin player, son premier message dans Machin interface) ; les événements passés,
 de l'airplay. sample est l'antenne d'exemple de « Tester le fichier » et de « Tester l'envoi ».
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
 
 from machincast.configuration import Metadata
-from machincast.conversion import text_or_none
 from machincast.i18n import current, short_date
 from machincast.player.outputs import first_public_name, hides, public_text
 from machincast.shared import week as first_day
@@ -24,6 +22,8 @@ from machincast.shared.colours import event_colour, readable_text
 from machincast.shared.grid import Planned, Priority, plan
 from machincast.shared.metadata import Values, event_metadata
 from machincast.shared.metadata import fields as metadata_fields
+from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.reading import given, local, reference, wall
 from machincast.webserver import hour_grid
 from machincast_push.push_repository import AirRepository, References
 from machincast_push.texts import t
@@ -251,28 +251,6 @@ def sample(now: datetime) -> Antenna:
 	)
 
 
-def _moment(value: object) -> datetime | None:
-	"""Une heure de la socket d'état : ISO 8601, ou heure murale du poste sans fuseau."""
-	if not isinstance(value, str):
-		return None
-	found = datetime.fromisoformat(value)
-	if found.tzinfo is None:
-		return found.astimezone()
-	return found
-
-
-def _number(value: object) -> float | None:
-	if (isinstance(value, (int, float))) and (not isinstance(value, bool)):
-		return float(value)
-	return None
-
-
-def _identifier(value: object) -> int | None:
-	if (isinstance(value, int)) and (not isinstance(value, bool)):
-		return value
-	return None
-
-
 def _artist_and_title(artist: str | None, title: str | None) -> str | None:
 	parts = []
 	for part in (artist, title):
@@ -298,21 +276,22 @@ class _Reader:
 		internal, public = self.names.get(identifier, (None, None))
 		return Item((public) or (internal), public, internal, start=start, end=end, metadata=event_metadata(identifier))
 
-	def coming_title(self, sound: Mapping[str, Any]) -> Item:
-		"""Un sonore annoncé par la socket d'état, masqué comme la page publique le masquerait."""
-		artist = text_or_none(sound.get("artist"))
-		title = text_or_none(sound.get("title"))
+	def coming_title(self, planned: contract.PlannedSound) -> Item:
+		"""Un sonore annoncé par Machin player, masqué comme la page publique le masquerait."""
+		sound = planned.sound
+		artist = given(sound, "artist")
+		title = given(sound, "title")
 		masks = self.repository.masks(
 			References(
-				event=(_identifier(sound.get("lender_id"))) or (_identifier(sound.get("event_id"))),
-				sequence=_identifier(sound.get("sequence_id")),
-				bank=_identifier(sound.get("bank_id")),
-				sound=_identifier(sound.get("sound_id")),
+				event=_shown_event(sound),
+				sequence=reference(sound, "sequence")[0],
+				bank=reference(sound, "bank")[0],
+				sound=sound.id,
 			)
 		)
 		public_name = first_public_name(*masks.names)
-		duration = _number(sound.get("duration"))
-		end = _moment(sound.get("estimated_end"))
+		duration = given(sound, "duration_seconds")
+		end = local(given(planned, "estimated_end"))
 		start = None
 		if (end is not None) and (duration is not None):
 			start = end - timedelta(seconds=duration)
@@ -371,20 +350,31 @@ def _past_events(reader: _Reader, current: int | None) -> dict[int, Item]:
 	return events
 
 
-def _current_event(reader: _Reader, state: Mapping[str, Any] | None) -> tuple[int | None, Item]:
-	current = None
-	if state is not None:
-		current = state.get("current")
-	if isinstance(current, dict):
-		identifier = (_identifier(current.get("lender_id"))) or (_identifier(current.get("event_id")))
+def _shown_event(sound: contract.Sound) -> int:
+	"""L'événement au nom de qui le sonore passe : celui qui prête son nom, sinon celui qui le joue."""
+	return (reference(sound, "lender")[0]) or (sound.event.id)
+
+
+def _wall_moment(event: contract.Occurrence, name: str) -> datetime | None:
+	"""Une heure murale de l'occurrence, avec le décalage horaire du poste."""
+	found = wall(given(event, name))
+	if found is None:
+		return None
+	return found.astimezone()
+
+
+def _current_event(reader: _Reader, state: contract.State | None) -> tuple[int | None, Item]:
+	if (state is not None) and (state.HasField("current")):
+		sound = state.current.sound
+		identifier = _shown_event(sound)
 		return identifier, reader.event(
-			identifier, _moment(current.get("event_start")), _moment(current.get("event_end"))
+			identifier, _wall_moment(sound.event, "wall_start"), _wall_moment(sound.event, "wall_end")
 		)
-	identifier = reader.repository.ongoing_event()
-	return identifier, reader.event(identifier)
+	ongoing = reader.repository.ongoing_event()
+	return ongoing, reader.event(ongoing)
 
 
-def build(repository: AirRepository, state: Mapping[str, Any] | None, metadata: Metadata, now: datetime) -> Antenna:
+def build(repository: AirRepository, state: contract.State | None, metadata: Metadata, now: datetime) -> Antenna:
 	"""L'antenne du moment, du dépôt et du dernier état publié (None s'il n'est pas connu : sans prochain titre ni
 	prochain événement, l'événement en cours étant celui du passage en cours)."""
 	reader = _Reader(repository, metadata)
@@ -393,22 +383,16 @@ def build(repository: AirRepository, state: Mapping[str, Any] | None, metadata: 
 	events[0] = current_item
 	titles = _titles_from_airplay(reader)
 	if state is not None:
-		following = state.get("next_event")
-		if isinstance(following, dict):
+		following = given(state, "next_event")
+		if following is not None:
 			events[-1] = reader.event(
-				_identifier(following.get("id")), _moment(following.get("start")), _moment(following.get("end"))
+				following.id, _wall_moment(following, "wall_start"), _wall_moment(following, "wall_end")
 			)
-		coming = []
-		if isinstance(state.get("next"), dict):
-			coming.append(state["next"])
-		upcoming = state.get("upcoming")
-		if isinstance(upcoming, list):
-			coming += upcoming
-		rank = -1
-		for sound in coming:
-			if isinstance(sound, dict):
-				titles[rank] = reader.coming_title(sound)
-				rank -= 1
+		coming = list(state.upcoming)
+		if state.HasField("next"):
+			coming.insert(0, state.next)
+		for position, planned in enumerate(coming, 1):
+			titles[-position] = reader.coming_title(planned)
 	return Antenna(now=now, events=events, titles=titles)
 
 

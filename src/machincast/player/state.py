@@ -1,9 +1,10 @@
 """Socket d'état du binaire lecture (https://github.com/dascritch/machincast/issues/20, spec § 5.4 et § 4.6).
 
 Le binaire publie son état sur une socket Unix, lue par l'interface. À chaque client qui se connecte, il envoie le
-dernier état, puis chaque nouvel état : une ligne JSON par état, en UTF-8, avec le numéro de version du format
-(VERSION). La diffusion publie à chaque changement, et au moins toutes les MINIMAL_PUBLICATION secondes pour la
-progression. Le format est décrit champ par champ dans la spécification, § 5.4.
+dernier état, puis chaque nouvel état : un message Publication du contrat protobuf,
+machincast/shared/protocol/player.proto, qui en décrit chaque champ, précédé de sa longueur
+(https://github.com/dascritch/machincast/issues/1090). La diffusion publie à chaque changement, et au moins toutes les
+MINIMAL_PUBLICATION secondes pour la progression.
 
 La socket est réservée au compte qui diffuse : son répertoire est en 0700, la socket en 0600 ; avec le service,
 au groupe du service, 0660, dans son répertoire d'exécution. Une seconde socket, au même protocole, est réservée au
@@ -15,8 +16,7 @@ binaire arrêté brutalement est remplacée.
 Chaque client a son fil : un client lent ou qui se déconnecte ne bloque jamais la diffusion.
 
 Dans l'autre sens, un client peut envoyer des demandes (https://github.com/dascritch/machincast/issues/104) : des
-messages Request du contrat protobuf, machincast/shared/protocol/player.proto, qui les décrit une à une, chacun précédé
-de sa longueur (https://github.com/dascritch/machincast/issues/1089). Un fil par client les lit, vérifie ce que
+messages Request du même contrat, qui les décrit une à une, chacun précédé de sa longueur (https://github.com/dascritch/machincast/issues/1089). Un fil par client les lit, vérifie ce que
 protobuf ne vérifie pas (read_request), et les garde jusqu'au pas suivant de la diffusion (requests). Une demande
 illisible ou incomplète est ignorée, et signalée dans le journal du binaire ; une demande plus longue que MAXIMAL_SIZE
 ferme la connexion : la suite des octets n'a plus de sens. Une demande de l'intranet peut donner un identifiant : le
@@ -28,7 +28,6 @@ d'autre à vérifier.
 import contextlib
 import dataclasses
 import functools
-import json
 import logging
 import os
 import queue
@@ -41,7 +40,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from google.protobuf.message import DecodeError
 
@@ -49,15 +48,13 @@ from machincast import service
 from machincast.i18n import _
 from machincast.protection import check_writing
 from machincast.shared.protocol import player_pb2 as contract
-from machincast.shared.protocol.framing import Frames, TooLong
+from machincast.shared.protocol.framing import Frames, TooLong, framed
 
 if TYPE_CHECKING:
 	from machincast.player.sound_repository import SoundHealth
 
 log = logging.getLogger(__name__)
 
-VERSION = 3
-"""Version du format des messages : elle change quand un champ change de sens ou disparaît."""
 MINIMAL_PUBLICATION = 1.0
 """Intervalle maximal entre deux messages, en secondes, pour suivre la progression."""
 CLIENTS_WAITING = 1.0
@@ -98,9 +95,6 @@ INTRANET = "intranet"
 l'intranet, que seul le serveur intranet joint (https://github.com/dascritch/machincast/issues/549)."""
 USER_NAME = re.compile(r"^[A-Za-z0-9._-]{1,255}$")
 """Un nom de compte de l'API, comme api_users.name l'accepte."""
-REPLY = "reply"
-"""Le champ d'une réponse qui reprend l'identifiant de sa demande : elle dit si la demande a été faite (done), ou la
-raison de son refus (reason)."""
 REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 IGNORED_REQUEST = _("request ignored on the state socket")
 
@@ -131,18 +125,15 @@ class Request:
 	"""Le compte de l'API qui la fait, pour une demande de l'intranet : le serveur intranet le tient de la session."""
 	reply: str | None = None
 	"""L'identifiant que donne une demande de l'intranet, pour recevoir sa réponse."""
-	answer: Callable[[dict[str, Any]], None] | None = field(default=None, compare=False, repr=False)
-	"""Envoie une ligne au client qui a fait la demande, entre deux états publiés."""
+	answer: Callable[[contract.Reply], None] | None = field(default=None, compare=False, repr=False)
+	"""Envoie une réponse au client qui a fait la demande, entre deux états publiés."""
 
 	def respond(self, refusal: str | None) -> None:
 		"""Répond à une demande qui a un identifiant : faite, ou refusée avec sa raison, en anglais, que le client
 		traduit (https://github.com/dascritch/machincast/issues/593) ; rien sans identifiant."""
 		if (self.reply is None) or (self.answer is None):
 			return
-		if refusal is None:
-			self.answer({REPLY: self.reply, "done": True})
-			return
-		self.answer({REPLY: self.reply, "done": False, "reason": refusal})
+		self.answer(contract.Reply(request_id=self.reply, done=refusal is None, reason=refusal))
 
 
 def read_request(message: contract.Request, origin: str = INTERFACE) -> Request:
@@ -260,7 +251,7 @@ class StateSocket:
 		self.intranet = intranet
 		self._servers: list[tuple[socket.socket, Path]] = []
 		self._condition = threading.Condition()
-		self._message = ""
+		self._message = b""
 		self._number = 0
 		self._closed = False
 		self._sent_list: dict[int, int] = {}
@@ -339,11 +330,11 @@ class StateSocket:
 				return False
 		return True
 
-	def publish(self, message: dict[str, Any]) -> None:
-		"""Envoie le message à tous les clients, et à ceux qui se connecteront ensuite."""
-		line = json.dumps({"version": VERSION, **message}, ensure_ascii=False) + "\n"
+	def publish(self, state: contract.State) -> None:
+		"""Envoie l'état à tous les clients, et à ceux qui se connecteront ensuite."""
+		message = framed(contract.Publication(state=state))
 		with self._condition:
-			self._message = line
+			self._message = message
 			self._number += 1
 			self._condition.notify_all()
 
@@ -396,20 +387,20 @@ class StateSocket:
 				target=self._listen, args=(client, origin, writing), name="client requests", daemon=True
 			).start()
 			while True:
-				line = None
+				message = None
 				with self._condition:
 					self._sent_list[key] = sent
 					self._condition.notify_all()
 					self._condition.wait_for(functools.partial(self._to_send, sent), 0.5)
 					if self._number > sent:
-						line, sent = self._message, self._number
+						message, sent = self._message, self._number
 					else:
 						if self._closed:
 							break
-				if line is not None:
+				if message is not None:
 					try:
 						with writing:
-							client.sendall(line.encode())
+							client.sendall(message)
 					except OSError:
 						break
 			with self._condition:
@@ -437,7 +428,7 @@ class StateSocket:
 			except OSError:
 				return
 
-	def _receive(self, frame: bytes, origin: str, answer: Callable[[dict[str, Any]], None]) -> None:
+	def _receive(self, frame: bytes, origin: str, answer: Callable[[contract.Reply], None]) -> None:
 		"""Une demande reçue attend le pas suivant de la diffusion ; illisible ou incomplète, elle est ignorée."""
 		message = contract.Request()
 		try:
@@ -446,7 +437,7 @@ class StateSocket:
 		except (DecodeError, ValueError) as error:
 			log.warning(_("{ignored_request}: {error}").format(ignored_request=IGNORED_REQUEST, error=error))
 			if (origin == INTRANET) and (REQUEST_ID.fullmatch(message.id) is not None):
-				answer({REPLY: message.id, "done": False, "reason": str(error)})
+				answer(contract.Reply(request_id=message.id, done=False, reason=str(error)))
 
 
 def _hang_up(client: socket.socket) -> None:
@@ -455,11 +446,10 @@ def _hang_up(client: socket.socket) -> None:
 		client.shutdown(socket.SHUT_RDWR)
 
 
-def _answer(client: socket.socket, writing: threading.Lock, message: dict[str, Any]) -> None:
-	"""Une ligne JSON au client, entre deux états ; un client parti ne reçoit rien."""
-	line = json.dumps({"version": VERSION, **message}, ensure_ascii=False) + "\n"
+def _answer(client: socket.socket, writing: threading.Lock, reply: contract.Reply) -> None:
+	"""Une réponse au client, entre deux états ; un client parti ne reçoit rien."""
 	try:
 		with writing:
-			client.sendall(line.encode())
+			client.sendall(framed(contract.Publication(reply=reply)))
 	except OSError:
 		return

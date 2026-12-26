@@ -237,5 +237,4 @@ def live_said(bench: Bench, title: str, event: str) -> None:
 	assert bench.live is not None
 	state = bench.live.get()
 	assert state is not None
-	current = state["current"]
-	assert (current["title"], current["event"]) == (title, event)
+	assert (state.current.sound.title, state.current.sound.event.name) == (title, event)

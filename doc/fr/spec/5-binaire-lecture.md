@@ -129,9 +129,11 @@ Mise en œuvre ([#20](https://github.com/dascritch/machincast/issues/20), `machi
 - **Chemin** : `player.state_socket` dans la configuration ; par défaut, avec le service de diffusion, `/run/machincast/lecture.sock`, dans son répertoire d'exécution, quand le compte y écrit (`machincast.service.shared_runtime`, [#381](https://github.com/dascritch/machincast/issues/381)) : la socket y est en `0660`, au groupe `machincast`, où est le compte de MachinCast, et le répertoire reste celui de tmpfiles.d (`2770`) ; sinon `$XDG_RUNTIME_DIR/machincast/lecture.sock`, ou `/run/user/<uid>/machincast/lecture.sock` sans cette variable, dont le répertoire est en `0700` et la socket en `0600` : seul le compte qui diffuse les lit.
 	Une socket déjà ouverte par un autre `Machin player` refuse la seconde diffusion (code de sortie 1, « un autre Machin player diffuse déjà ») ; une socket laissée par un binaire arrêté brutalement est remplacée.
 	Une socket impossible à créer pour une autre raison est consignée (`socket d'état indisponible`, alerte), et la diffusion continue sans elle.
-- **Protocole** : à la connexion, le binaire envoie le dernier état, puis chaque nouvel état, une ligne JSON en UTF-8 par état.
-	Il publie à chaque changement, et au moins chaque seconde pendant un sonore pour la progression.
+- **Protocole** ([#1090](https://github.com/dascritch/machincast/issues/1090)) : à la connexion, le binaire envoie le dernier état, puis chaque nouvel état, un message `Publication` du [contrat protobuf](../../../src/machincast/shared/protocol/player.proto), en binaire, précédé de sa longueur ([contrat des échanges avec Machin player](../developpement/contrat-player.md)).
+	Le contrat décrit chaque champ ; cette page ne les recopie pas.
+	Le binaire publie à chaque changement, et au moins chaque seconde pendant un sonore pour la progression.
 	Un client lent ou qui se déconnecte ne gêne jamais la diffusion.
+	Un état que le contrat ne sait pas dire n'est pas publié, et ne coupe pas l'antenne : le journal du binaire le dit, une fois par raison (`état non publié`).
 - **Demandes** ([#104](https://github.com/dascritch/machincast/issues/104), [#1089](https://github.com/dascritch/machincast/issues/1089)) : un client peut envoyer des demandes, des messages `Request` du [contrat protobuf](../../../src/machincast/shared/protocol/player.proto), en binaire, chacun précédé de sa longueur ([contrat des échanges avec Machin player](../developpement/contrat-player.md)).
 	Une demande porte une seule commande ; leur effet à l'antenne est décrit au [§ 4.9](4-ordonnancement.md#49-interruption-manuelle).
 
@@ -152,78 +154,38 @@ Mise en œuvre ([#20](https://github.com/dascritch/machincast/issues/20), `machi
 - **Socket de l'intranet** ([#549](https://github.com/dascritch/machincast/issues/549)) : le binaire ouvre une seconde socket, au même protocole et aux mêmes états, que seul le serveur intranet joint : `player.intranet_socket` dans la configuration ; par défaut, à côté de `player.state_socket` quand la configuration la donne, sinon, avec le service, `/run/machincast-webserver/intranet.sock`, dans le répertoire que tmpfiles.d recrée au compte du service et au groupe `machincast-webserver` (`2750`), la socket en `0660` ; sinon à côté de la socket d'état par défaut, privée au compte.
 	Chaque demande y nomme le compte de l'API qui la fait, `user`, obligatoire : le serveur intranet le tient de la session, et le binaire ne le croit que là, où rien d'autre ne se connecte ; sur la socket d'état, une demande qui nomme un compte est ignorée.
 	Le log dit, pour chaque action d'antenne demandée, d'où elle vient, et le compte de l'API qui l'a faite (`log.origin`, `log.api_user`).
-	Une demande de l'intranet peut aussi donner un identifiant, `id`, de 1 à 64 lettres, chiffres, `_` ou `-` ([#593](https://github.com/dascritch/machincast/issues/593)) : le binaire lui répond, sur la même connexion, entre deux états, par une ligne JSON qui le reprend, `{"version": 3, "reply": "a1", "done": true}`, ou `{"reply": "a1", "done": false, "reason": "no sequence on air"}`, la raison en anglais, que le serveur intranet traduit (`live.ask`, qui attend la réponse 5 secondes au plus).
+	Une demande de l'intranet peut aussi donner un identifiant, `id`, de 1 à 64 lettres, chiffres, `_` ou `-` ([#593](https://github.com/dascritch/machincast/issues/593)) : le binaire lui répond, sur la même connexion, entre deux états, par un `Reply` du contrat qui le reprend : la demande est faite, ou refusée avec sa raison, en anglais, que le serveur intranet traduit (`live.ask`, qui attend la réponse 5 secondes au plus).
 	Une demande incomplète ou inconnue qui donne un identifiant valide reçoit aussi son refus ; sur la socket d'état, une demande qui donne un identifiant est ignorée.
 	Un refus d'une demande de l'intranet se consigne au log, au niveau `warning`, avec son origine et son compte, comme une demande faite (`Interruptions._refuse`).
-	À l'arrêt, un dernier message `"state": "stopped"` part, puis la socket est fermée et effacée.
-- **Version** : le champ `version` vaut 3. Il change quand un champ change de sens ou disparaît ; l'ajout d'un champ ne le change pas.
-	Version 2 ([#291](https://github.com/dascritch/machincast/issues/291)) : l'état `silence` de la version 1 s'appelle `blanc`.
-	Version 3 ([#359](https://github.com/dascritch/machincast/issues/359)) : les clés, les valeurs d'état et les demandes sont en anglais (`etat` → `state`, `diffusion`, `blanc`, `arret` → `playing`, `dead_air`, `stopped`, `commande` → `command`…).
+	À l'arrêt, un dernier état `STATUS_STOPPED` part, puis la socket est fermée et effacée.
 - **Prochain sonore** : il est réservé dès le début du sonore en cours (décidé en relecture de [#20](https://github.com/dascritch/machincast/issues/20)) : c'est lui qui est joué ensuite, tiré au hasard compris.
 	La réservation tombe si un événement coupe la diffusion, si son événement n'est plus actif, ou s'il n'est plus jouable (désactivé, expiré) : le suivant est alors choisi à ce moment-là.
 	Une réservation sans rien de jouable ne déclenche pas l'alerte de blanc, qui vient à la fin du sonore en cours.
 	Pendant un stream qui s'éteindra à la fin de son événement, le prochain sonore est choisi pour cette fin ([#242](https://github.com/dascritch/machincast/issues/242)) : c'est celui de l'événement qui reprendra l'antenne, et non le stream lui-même, que son émission, qui boucle, redonnerait à son début.
 
-Champs d'un message :
+Ce que les champs du contrat ne disent pas d'eux-mêmes :
 
-| Champ | Type | Sens |
-| --- | --- | --- |
-| `version` | entier | Version du format : 3. |
-| `timestamp` | date ISO 8601 | Heure de l'état, à l'horloge du binaire. |
-| `state` | texte | `playing` (un sonore est sur la sortie), `dead_air` (rien à diffuser) ou `stopped` (dernier message, la diffusion s'arrête). |
-| `current` | objet ou `null` | Sonore à l'antenne ; `null` pendant un blanc et à l'arrêt. |
-| `blank` | objet ou `null` | Le blanc qu'une insertion a demandé, pendant qu'il dure : `end`, sa fin, date ISO 8601 ; `state` reste `playing` ([#594](https://github.com/dascritch/machincast/issues/594), sans changer la version). `null` sinon. |
-| `next` | objet ou `null` | Sonore réservé pour la suite ; `null` s'il n'y en a pas. |
-| `next_event` | objet ou `null` | L'événement suivant, celui qu'avancerait la demande `advance` ([#257](https://github.com/dascritch/machincast/issues/257), sans changer la version) : `id`, `name` (nom interne), `priority`, `start` et `end` de son occurrence, en heure murale du poste, sans fuseau (`end` à `null` pour une occurrence sans fin). `null` sans événement suivant dans les sept jours, et à l'arrêt. Cherché au début de chaque sonore, après une demande, à son début, et au moins chaque minute. |
-| `outgoing` | objet ou `null` | Pendant un crossfade, le sonore sortant encore audible, avec les mêmes champs que `current` ([#955](https://github.com/dascritch/machincast/issues/955), sans changer la version) ; `current` reste alors le sonore entrant, qui joue déjà. `null` hors superposition. Tant que le sonore entrant n'a pas démarré (son fade-in plus court que le fade-out du sortant, [#823](https://github.com/dascritch/machincast/issues/823)), il reste annoncé dans `next`. |
-| `upcoming` | liste d'objets | Sonores prévus après le prochain, dans l'ordre, 5 au plus ([§ 4.10](4-ordonnancement.md#410-playlist-immédiate), [#228](https://github.com/dascritch/machincast/issues/228), sans changer la version) ; vide sans prochain sonore, pendant un blanc et à l'arrêt. Chacun a les champs de `next`. |
+- **Blanc demandé par une insertion** ([#594](https://github.com/dascritch/machincast/issues/594)) : pendant qu'il dure (`blank_until`), l'état reste `STATUS_PLAYING`.
+- **Sonore sortant** ([#955](https://github.com/dascritch/machincast/issues/955)) : pendant un crossfade, `current` est le sonore entrant, qui joue déjà, et `outgoing` le sortant encore audible.
+	Tant que le sonore entrant n'a pas démarré (son fade-in plus court que le fade-out du sortant, [#823](https://github.com/dascritch/machincast/issues/823)), il reste annoncé dans `next`.
+- **Événement suivant** ([#257](https://github.com/dascritch/machincast/issues/257)) : absent sans événement dans les sept jours, et à l'arrêt.
+	Il est cherché au début de chaque sonore, après une demande, à son début, et au moins chaque minute.
+- **Sonores à venir** ([#228](https://github.com/dascritch/machincast/issues/228)) : 5 au plus ; aucun sans prochain sonore, pendant un blanc et à l'arrêt.
+- **Artiste et titre** : jamais masqués, l'interface est privée.
+	Le texte public est ce que la page publique affiche, masquage appliqué ([§ 4.8](4-ordonnancement.md#48-métadonnées-publiques-et-masquage)) ; pour un sonore à venir, au nom de l'événement qui lui prêtera le sien ([#858](https://github.com/dascritch/machincast/issues/858)).
+	Il est absent en simulation, sans base, et pour un passage qui n'est pas encore dans l'airplay.
+- **Événement qui prête son nom** ([#399](https://github.com/dascritch/machincast/issues/399)) : pour le sonore en cours, `lender` change dès l'heure où le prêt commence ou cesse.
+- **Fin prévue** : l'instant de la coupure pour un sonore qu'un événement coupera, même un stream ([#169](https://github.com/dascritch/machincast/issues/169)).
+	Pour un stream que rien ne coupe, la fin de son événement, où il s'éteint, absente sans elle ([#242](https://github.com/dascritch/machincast/issues/242)).
+- **Début prévu d'un sonore à venir** : au début du crossfade de fin du sonore précédent s'ils se superposent, à sa fin sinon ; à l'instant de la coupure si un événement coupe le sonore précédent ; après un stream, à la fin de son événement, ou après son crossfade de fin sans superposition.
+- **Coupure** ([#169](https://github.com/dascritch/machincast/issues/169)) : `cut_by` nomme l'événement qui commencera pendant le sonore et le coupera net ([§ 4.2](4-ordonnancement.md#42-transitions)).
+	Elle est cherchée au début du sonore, jusqu'au début de son crossfade de fin ; pour un stream, jusqu'à la fin de son occurrence, et 12 heures au plus.
+- **Progression et mémoire tampon** ([#351](https://github.com/dascritch/machincast/issues/351)) : leur changement ne suffit pas à republier l'état.
+- **Contexte d'un sonore** (événement, séquence, banque, texte public) : il est lu une fois par sonore, pas à chaque message.
+- **Sain** : l'indicateur du [§ 4.6](4-ordonnancement.md#46-sonore--sain-).
 
-Champs communs à `current`, `next` et à chaque sonore de `upcoming` :
-
-| Champ | Type | Sens |
-| --- | --- | --- |
-| `sound_id` | entier | Identifiant du sonore. |
-| `type` | texte | `file` ou `stream`. |
-| `artist`, `title` | texte ou `null` | Métadonnées de la base, jamais masquées : l'interface est privée. |
-| `event` | texte | Nom interne de l'événement qui le joue (ou de l'événement de secours). |
-| `lender`, `lender_id` | texte, entier ou `null` | L'événement au nom de qui le sonore passe, quand il prête son nom à l'événement qui le joue ([#399](https://github.com/dascritch/machincast/issues/399), sans changer la version) : nom interne et identifiant ; `null` sinon. Pour le sonore en cours, dès l'heure où le prêt commence ou cesse. |
-| `location` | texte ou `null` | Chemin du fichier, ou adresse du stream (directe ou de son feed), comme dans l'`airplay`. Ajouté en relecture de [PR #106](https://github.com/dascritch/machincast/pull/106), sans changer la version. |
-| `duration` | nombre ou `null` | Durée en secondes ; `null` pour un stream, dont la durée est inconnue. |
-| `estimated_end` | date ISO 8601 ou `null` | Fin prévue, `null` quand la durée ou le début sont inconnus. Pour le sonore en cours qu'un événement coupera, l'instant de la coupure, même pour un stream ([#169](https://github.com/dascritch/machincast/issues/169)). Pour un stream que rien ne coupe, la fin de son événement, où il s'éteint, `null` sans elle ([#242](https://github.com/dascritch/machincast/issues/242)). |
-| `event_id` | entier | Identifiant de l'événement ([#144](https://github.com/dascritch/machincast/issues/144), sans changer la version). |
-| `event_priority` | texte | Priorité de l'événement, valeur de la base : `breaking` ([#402](https://github.com/dascritch/machincast/issues/402)), `special`, `show`, `background_programming` ou `fallback` ([#228](https://github.com/dascritch/machincast/issues/228), sans changer la version). |
-| `event_start`, `event_end` | date ISO 8601 ou `null` | Début et fin de l'occurrence de l'événement, en heure murale du poste, sans fuseau ; `null` pour un fil musical permanent, et pour la fin d'une occurrence sans fin. |
-| `sequence`, `sequence_id` | texte, entier ou `null` | Séquence qui joue le sonore, nom interne et identifiant ; `null` hors d'une séquence. |
-| `bank`, `bank_id` | texte, entier ou `null` | Banque qui a fourni le sonore ; `null` pour un sonore placé directement dans la liste. |
-
-Champs propres à `current` : `start` (date ISO 8601 du début du passage), `position` (secondes jouées), `progress` (de 0 à 1, `null` pour un stream) et `public_text` ([#144](https://github.com/dascritch/machincast/issues/144)) : ce que la page publique affiche du passage, masquage appliqué ([§ 4.8](4-ordonnancement.md#48-métadonnées-publiques-et-masquage)) ; `null` si le passage n'est pas encore dans l'airplay.
-`next` et chaque sonore de `upcoming` ont aussi `public_text` ([#858](https://github.com/dascritch/machincast/issues/858)) : ce que la page publique affichera du sonore, masquage appliqué, au nom de l'événement qui lui prêtera le sien ; absent en simulation, sans base.
-`buffer` ([#351](https://github.com/dascritch/machincast/issues/351)) : pour le stream d'un feed, sa mémoire tampon, `{"level": 1.2, "target": 2.0}`, ce qu'elle contient et sa durée, en secondes ; `null` sinon.
-Comme `position`, il ne suffit pas à republier l'état.
-`cut_by` et `cut_by_id` ([#169](https://github.com/dascritch/machincast/issues/169)) : le nom interne et l'identifiant de l'événement qui commencera pendant le sonore et le coupera net ([§ 4.2](4-ordonnancement.md#42-transitions)), `null` s'il ira jusqu'à sa fin.
-La coupure est cherchée au début du sonore, jusqu'au début de son crossfade de fin ; pour un stream, jusqu'à la fin de son occurrence, et 12 heures au plus.
-Le contexte d'un sonore (événement, séquence, banque, texte public) est lu une fois par sonore, pas à chaque message.
-
-Champs propres à `next` et aux sonores de `upcoming` : `blank_before`, 5.0, quand une insertion demande un blanc de 5 secondes avant ce sonore, absent sinon ([#594](https://github.com/dascritch/machincast/issues/594)) ; `estimated_start` (après le blanc, s'il y en a un ; date ISO 8601 : au début du crossfade de fin du sonore précédent s'ils se superposent, à sa fin sinon ; à l'instant de la coupure si un événement coupe le sonore précédent ; après un stream, à la fin de son événement, ou après son crossfade de fin sans superposition ; `null` après un sonore dont la fin est inconnue).
-Leur `estimated_end` est l'instant de la coupure si un événement coupera le sonore, sinon son début estimé plus sa durée.
-Puis `healthy` (indicateur du [§ 4.6](4-ordonnancement.md#46-sonore--sain-) : `true` ou `false`, `null` pour un stream, qui n'est pas testé automatiquement).
 Après une coupure annoncée, le prochain sonore est **anticipé** ([#169](https://github.com/dascritch/machincast/issues/169)) : c'est celui que choisira la décision prise à la coupure, si rien ne change d'ici là, tirage au hasard compris.
 L'anticipation ne laisse aucune trace : rien n'est consigné, aucune occurrence n'est terminée et le hasard n'avance pas ; c'est la décision prise à la coupure qui choisit le sonore et consigne ce qu'il faut, comme un élément sauté.
-
-Exemple, présenté ici sur plusieurs lignes ; le binaire envoie chaque message sur une seule :
-
-```json
-{"version": 3, "timestamp": "2026-10-14T20:00:30+02:00", "state": "playing",
- "current": {"sound_id": 12, "type": "file", "artist": "Les Gaufres", "title": "Café à minuit",
-  "location": "/srv/musique/Les Gaufres/Café à minuit.flac", "event": "Fil de jour",
-  "start": "2026-10-14T20:00:00+02:00", "duration": 214.5, "estimated_end": "2026-10-14T20:03:34.500000+02:00", "cut_by": null, "cut_by_id": null, "position": 30.0, "progress": 0.14},
- "next": {"sound_id": 31, "type": "file", "artist": null, "title": "Jingle", "location": "/srv/habillage/jingle.flac",
-  "event": "Fil de jour",
-  "estimated_start": "2026-10-14T20:03:30.500000+02:00", "duration": 8.0, "estimated_end": "2026-10-14T20:03:38.500000+02:00", "healthy": true},
- "upcoming": [{"sound_id": 18, "type": "file", "artist": "Les Gaufres", "title": "Le matin",
-  "location": "/srv/musique/Les Gaufres/Le matin.flac", "event": "Fil de jour",
-  "estimated_start": "2026-10-14T20:03:38.500000+02:00", "duration": 180.0, "estimated_end": "2026-10-14T20:06:38.500000+02:00", "healthy": true}]}
-```
 
 ## 5.5 Mode simulation
 

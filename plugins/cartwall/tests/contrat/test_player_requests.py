@@ -11,8 +11,9 @@ sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
 from machincast_cartwall.buttons import ACTIONS, BLANKS, Button, request
 
 from machincast.player.state import read_request
+from machincast.shared.protocol import player_pb2 as contract
 
-STATE = {"next_event": {"id": 12}}
+STATE = contract.State(next_event=contract.Occurrence(id=12))
 
 
 @pytest.mark.parametrize("action", ACTIONS)

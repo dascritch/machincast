@@ -596,23 +596,6 @@ Fonctionnalité: Écran par défaut de l'interface
 		Alors le prochain sonore est bientôt « Jingle »
 		Et les boutons de séquence et de banque de l'onglet Antenne sont, pour le sonore en cours puis le prochain : inactif, actif, inactif, inactif
 
-	Scénario: Sans événement connu, l'onglet Antenne ne propose pas sa fiche
-		https://github.com/dascritch/machincast/issues/144 : un binaire lecture d'avant ce ticket ne dit pas
-		l'identifiant de l'événement ; un état peut ne pas dire l'événement du tout.
-
-		Étant donné la socket d'état du binaire lecture ouverte
-		Et le binaire lecture diffuse « Café à minuit » de « Les Gaufres » dans « Fil de jour », commencé à 20:00:00, de 214,5 secondes, joué depuis 30 secondes
-		Et le sonore en cours a pour contexte :
-			| champ     | valeur |
-			| event     |        |
-		Et le prochain sonore est « Jingle » dans « Fil de jour », estimé de 20:03:30 à 20:03:38, de 8 secondes, sain : oui
-		Quand l'écran par défaut s'ouvre
-		Alors le prochain sonore est bientôt « Jingle »
-		Et le sonore en cours a pour événement « — » et pour horaire « 20:00:00 → 20:03:34 (3:34) »
-		Et l'événement à l'antenne est « — »
-		Et le prochain sonore a pour événement « Fil de jour » et pour horaire « 20:03:30 → 20:03:38 (0:08) »
-		Et les boutons de fiche de l'onglet Antenne sont, dans l'ordre sonore en cours, son événement, prochain sonore, son événement : actif, inactif, actif, inactif
-
 	Scénario: Sans sonore, les boutons de fiche de l'onglet Antenne sont inactifs
 		Étant donné la socket d'état du binaire lecture ouverte
 		Et le binaire lecture laisse un blanc

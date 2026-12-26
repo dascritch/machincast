@@ -19,7 +19,7 @@ from pytestqt.qtbot import QtBot
 from machincast import plugins
 from machincast.interface import interruption
 from machincast.interface.search import SearchScreen
-from machincast.interface.state import read_message
+from machincast.interface.state import read_state
 from machincast.player.state import ADVANCE, CUT_BY_FALLBACK, CUT_BY_FEED, INSERT, Request
 from tests.interface_steps import Connection, Context, found_in_tab, identifier, list_, window
 from tests.menu_entries import SUBMENU, find_entry
@@ -65,6 +65,9 @@ def broadcasts(
 		lender_identifier = None
 	else:
 		lender_identifier = 9
+	sequence_identifier = None
+	if sequence is not None:
+		sequence_identifier = 4
 	ongoing = {
 		"sound_id": 12,
 		"type": "file",
@@ -73,6 +76,7 @@ def broadcasts(
 		"event": event,
 		"event_priority": priority,
 		"sequence": sequence,
+		"sequence_id": sequence_identifier,
 		"location": "/srv/musique/minuit.flac",
 		"start": "2026-10-21T08:59:00+02:00",
 		"duration": 214.0,
@@ -171,7 +175,7 @@ def stops(player: Player) -> None:
 @when("l'interface a reçu l'état de Machin player")
 def received_state(interface: Context, player: Player, qtbot: QtBot) -> None:
 	"""Les entrées montrent ce que propose le dernier état publié."""
-	expected_list = interruption.offer(read_message(player.published))
+	expected_list = interruption.offer(read_state(player.published))
 
 	def up_to_date() -> bool:
 		every_one = True
@@ -191,7 +195,7 @@ def received_state(interface: Context, player: Player, qtbot: QtBot) -> None:
 
 @when("l'onglet Antenne a reçu l'état de Machin player")
 def up_to_date_home(interface: Context, player: Player, qtbot: QtBot) -> None:
-	expected = read_message(player.published)
+	expected = read_state(player.published)
 	qtbot.waitUntil(lambda: window(interface).home.state == expected, timeout=WAITING)
 
 
@@ -513,7 +517,7 @@ def destroyed_menus(interface: Context, caplog: pytest.LogCaptureFixture) -> Non
 def received_without_menu(interface: Context, player: Player, qtbot: QtBot) -> None:
 	"""Le contrôle de la diffusion a reçu l'état publié, puis le suivant : chacun a demandé le menu détruit."""
 	control = window(interface).broadcast
-	expected = read_message(player.published)
+	expected = read_state(player.published)
 	qtbot.waitUntil(lambda: control._on_air == expected)
 	control.offer_interruptions(expected)
 

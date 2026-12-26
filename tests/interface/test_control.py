@@ -90,16 +90,17 @@ fichier, dont les étapes attendent l'existence, n'apparaît qu'entier
 TRIAL_PLAYER = """
 import signal, sys, time
 from pathlib import Path
+from machincast.player.publication import state_message
 from machincast.player.state import StateSocket
 
 socket = StateSocket(Path(sys.argv[1]))
 socket.open_()
-socket.publish({"timestamp": "2026-10-20T16:40:00+02:00", "state": sys.argv[3], "current": None, "next": None})
+socket.publish(state_message({"timestamp": "2026-10-20T16:40:00+02:00", "state": sys.argv[3]}))
 
 
 def stop(_signal_number, _frame):
 	# Comme Machin player : un dernier état pendant que le passage en cours se termine, puis la socket se ferme.
-	socket.publish({"timestamp": "2026-10-20T16:40:01+02:00", "state": "dead_air", "current": None, "next": None})
+	socket.publish(state_message({"timestamp": "2026-10-20T16:40:01+02:00", "state": "dead_air"}))
 	time.sleep(0.5)
 	Path(sys.argv[2]).write_text("SIGTERM", encoding="utf-8")
 	socket.shut_down()

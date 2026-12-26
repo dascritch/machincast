@@ -4,7 +4,6 @@ Chargé comme greffon pytest par tests/conftest.py (https://github.com/dascritch
 tests/interface_steps.py, par domaine).
 """
 
-import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
@@ -13,7 +12,9 @@ from pytest_bdd import given, parsers, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.player.state import REGENERATE, REREAD_GRID, Request, StateSocket
+from machincast.shared.protocol import player_pb2 as contract
 from tests.interface_steps import Context
+from tests.published import published
 from tests.waiting import quiet
 
 # ─── Machin player imaginaire, sur la socket d'état (https://github.com/dascritch/machincast/issues/104) ─────
@@ -22,8 +23,8 @@ from tests.waiting import quiet
 @dataclass
 class Player:
 	socket: StateSocket | None = None
-	published: str = ""
-	"""Le dernier état publié, tel que la socket l'envoie."""
+	published: contract.State = field(default_factory=contract.State)
+	"""Le dernier état publié."""
 	received_list: list[Request] = field(default_factory=list)
 
 
@@ -45,9 +46,8 @@ def publish(
 	k_dict = {}
 	for k, v in others.items():
 		k_dict[keys.get(k, k)] = v
-	message = {"state": state, "current": ongoing, "next": None, **k_dict}
-	player.published = json.dumps({"version": 3, **message})
-	player.socket.publish(message)
+	player.published = published({"state": state, "current": ongoing, **k_dict})
+	player.socket.publish(player.published)
 
 
 @then("Machin player a reçu la demande de relire la grille")

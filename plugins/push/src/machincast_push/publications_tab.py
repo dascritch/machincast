@@ -49,12 +49,15 @@ from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
+from machincast.shared.protocol.reading import last_state
 from machincast_push import antenna, charsets, examples, implant, model, rendering, sending
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
-from machincast_push.window import Shared, read_state
+from machincast_push.window import Shared
 
+STATE_TIMEOUT = 1.0
+"""Secondes pour lire le dernier état de Machin player."""
 DEFAULT_DOCUMENT = examples.EXAMPLES[0].document
 TRIGGER_LABELS = (
 	(model.ON_AIR, "At each change of event or title"),
@@ -610,7 +613,7 @@ class PublicationsTab(QWidget):
 	def resend(self) -> None:
 		"""Envoie les documents de l'antenne du moment à chaque destination cochée, une seule tentative."""
 		configuration = self.shared.configuration
-		state = read_state(configuration.player.state_socket)
+		state = last_state(configuration.player.state_socket, STATE_TIMEOUT)
 		now = self.shared.clock.now()
 		try:
 			with self.shared.open_push() as repository:

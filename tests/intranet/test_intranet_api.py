@@ -38,6 +38,7 @@ from machincast.webserver.portal import Portal
 from tests.asgi_client import Answer, call
 from tests.database_fixtures import sample_database_parameters
 from tests.interface_steps import NAME, Connection, identifier
+from tests.published import published
 
 scenarios("intranet_api.feature", "intranet_home.feature", "intranet_calendar.feature")
 
@@ -143,7 +144,7 @@ def _sound(title: str) -> dict[str, Any]:
 def player(api: Api, current: str, following: str) -> None:
 	titles = NAME.findall(following)
 	ends = api.now + timedelta(seconds=167.5)
-	published = dict(
+	current_sound = dict(
 		_sound(current), public_text=f"Radio Thune — {current}", position=12.5, estimated_end=ends.isoformat()
 	)
 	following_sound = dict(_sound(titles[0]), estimated_start=ends.isoformat())
@@ -153,7 +154,7 @@ def player(api: Api, current: str, following: str) -> None:
 	api.player = StateSocket(api.socket_path)
 	api.player.open_()
 	api.player.publish(
-		{"version": 3, "state": "playing", "current": published, "next": following_sound, "upcoming": upcoming}
+		published({"state": "playing", "current": current_sound, "next": following_sound, "upcoming": upcoming})
 	)
 
 

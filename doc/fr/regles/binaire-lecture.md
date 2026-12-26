@@ -165,9 +165,8 @@ Aucune écriture en base, aucune sortie sonore, état tenu en mémoire, graine r
 
 ## Interfaces exposées
 
-- Socket Unix d'état pour l'interface graphique ([#20](https://github.com/dascritch/machincast/issues/20), `machincast.player.state.StateSocket`) : format décrit dans [spec § 5.4](../spec/5-binaire-lecture.md#54-socket-détat).
-	Tout champ ajouté au message s'y ajoute : un scénario d'`state.feature` vérifie que chaque champ y figure.
-	Changer le sens d'un champ ou en retirer un augmente `VERSION`.
+- Socket Unix d'état pour l'interface graphique ([#20](https://github.com/dascritch/machincast/issues/20), `machincast.player.state.StateSocket`) : format décrit par le [contrat des échanges avec Machin player](../developpement/contrat-player.md), règles au [§ 5.4](../spec/5-binaire-lecture.md#54-socket-détat).
+	Un champ s'ajoute au contrat et à `machincast.player.publication` dans la même PR.
 - La socket ne doit jamais bloquer la diffusion : un fil par client, et `publish` ne fait que déposer le dernier message.
 - Le prochain sonore est réservé au début de chaque passage (`Scheduler.reserve`, sans alerte de blanc), et revalidé avant d'être joué (`Scheduler.validate`).
 - Sortie audio GStreamer choisie dans la configuration (ALSA, PulseAudio, PipeWire).

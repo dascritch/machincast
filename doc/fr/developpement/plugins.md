@@ -159,7 +159,7 @@ def register(plugin):
 	plugin.declare("horloge.sonnerie", "rings: hour")
 ```
 
-- `plugin.context` : la version de MachinCast, le binaire, la configuration, les plugins chargés et leurs versions, ses réglages (`settings`), et ce qui se joue (`playing`, le dernier état publié par Machin player, quand le binaire le connaît).
+- `plugin.context` : la version de MachinCast, le binaire, la configuration, les plugins chargés et leurs versions, ses réglages (`settings`), et ce qui se joue (`playing`, le dernier état publié par Machin player, quand le binaire le connaît, un `State` du [contrat](contrat-player.md)).
 - `plugin.on(point, fonction)` : s'abonne à un point d'extension ; la fonction reçoit les données du point.
 - `plugin.declare(point, description)` : déclare un point du plugin, préfixé de son nom, pour les plugins qui le demandent.
 
@@ -197,7 +197,7 @@ def register(plugin):
 Les heures sont en ISO 8601, avec leur décalage ; les durées et les positions dans le fichier en secondes, `None` pour un stream.
 En simulation, aucun de ces points n'est appelé.
 
-Dans Machin player, `plugin.context.playing` est le dernier état publié, tel que la socket d'état le donne ([spécification, § 5.4](../spec/5-binaire-lecture.md#54-socket-détat)) : le sonore en cours, le prochain, les sonores à venir et l'événement suivant ([#123](https://github.com/dascritch/machincast/issues/123)).
+Dans Machin player, `plugin.context.playing` est le dernier état publié, un `State` du [contrat](contrat-player.md), tel que la socket d'état le donne ([spécification, § 5.4](../spec/5-binaire-lecture.md#54-socket-détat)) : le sonore en cours, le prochain, les sonores à venir et l'événement suivant ([#123](https://github.com/dascritch/machincast/issues/123)).
 Un plugin prévenu d'un changement le lit un instant plus tard : Machin player publie son nouvel état au pas suivant.
 
 ## Ses paramètres et ses secrets en base
@@ -570,7 +570,7 @@ def register(plugin):
 - Le rôle demandé (`role`) est `consult`, par défaut, ou `actions` ; sans session, une page mène à la connexion et une route répond 401 ; un rôle insuffisant reçoit 403.
 - Les fichiers statiques sont ceux d'un seul répertoire (`static`), servis sous `/plugins/<nom>/static/`, aux types `.css`, `.js`, `.svg`, `.png`, `.woff2` et `.json`.
 	L'intranet refuse les styles et les scripts écrits dans la page : ils vont dans ces fichiers, que la page charge par `assets`.
-- `tools` donne la session (`tools.session.user`, `tools.session.role`), [le dépôt du plugin](#son-dépôt-en-base), ouvert au rôle `machincast_webserver` dans un fil à part (`await tools.repository(open_genres, fonction)`, avec ce que rend `plugin.repository`), le dernier état de l'antenne (`await tools.state()`) et les demandes à Machin player, au nom du compte, avec leur réponse (`await tools.ask(demande)`), des messages du [contrat](contrat-player.md).
+- `tools` donne la session (`tools.session.user`, `tools.session.role`), [le dépôt du plugin](#son-dépôt-en-base), ouvert au rôle `machincast_webserver` dans un fil à part (`await tools.repository(open_genres, fonction)`, avec ce que rend `plugin.repository`), le dernier état de l'antenne (`await tools.state()`) et les demandes à Machin player, au nom du compte, avec leur réponse (`await tools.ask(demande)`) ; l'état et les demandes sont des messages du [contrat](contrat-player.md).
 
 Détails : [spécification, § 14.3](../spec/14-plugins/14.3-pages-et-routes-intranet.md).
 

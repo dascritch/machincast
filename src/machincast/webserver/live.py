@@ -13,7 +13,6 @@ Avec le service, le serveur intranet tourne sous son propre compte, et lit la so
 session, et attend sa réponse (https://github.com/dascritch/machincast/issues/593).
 """
 
-import json
 import secrets
 import socket
 from dataclasses import dataclass
@@ -21,12 +20,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from google.protobuf.message import DecodeError
+
 from machincast.clock import SystemClock
 from machincast.i18n import _, logged
 from machincast.shared.grid import Planned, plan, wall_hour
 from machincast.shared.grid_repository import GridRepository
 from machincast.shared.protocol import player_pb2 as contract
-from machincast.shared.protocol.framing import framed
+from machincast.shared.protocol.framing import Frames, TooLong, framed
+from machincast.shared.protocol.reading import LONGEST_PUBLICATION, given, last_state, local, reference, word
 from machincast.webserver import queries
 from machincast.webserver.queries import Connection
 
@@ -36,28 +38,16 @@ HORIZON = timedelta(days=7)
 """Jusqu'où chercher, avant et après maintenant, l'événement précédent et le suivant."""
 TIMEOUT = 1.0
 """Secondes pour lire le dernier état de Machin player."""
-MAXIMUM_LINE = 1024 * 1024
-STOPPED: dict[str, Any] = {"state": "stopped", "current": None, "next": None, "upcoming": []}
 
 
-def read_state(path: Path, timeout: float = TIMEOUT) -> dict[str, Any]:
-	"""Le dernier état que publie Machin player sur sa socket ; STOPPED sans lui."""
-	received = b""
-	try:
-		with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-			client.settimeout(timeout)
-			client.connect(str(path))
-			while (b"\n" not in received) and (len(received) < MAXIMUM_LINE):
-				chunk = client.recv(65536)
-				if chunk == b"":
-					break
-				received += chunk
-		state = json.loads(received.split(b"\n", 1)[0])
-	except (OSError, ValueError):
-		return dict(STOPPED)
-	if not isinstance(state, dict):
-		return dict(STOPPED)
-	return state
+def read_state(path: Path, timeout: float = TIMEOUT) -> contract.State:
+	"""Le dernier état que publie Machin player sur sa socket ; à l'arrêt sans lui."""
+	return (last_state(path, timeout)) or (contract.State(status=contract.STATUS_STOPPED))
+
+
+def status(state: contract.State) -> str:
+	"""« playing », « dead_air » ou « stopped »."""
+	return word(contract.Status, state.status)
 
 
 def _segments(planned: list[Planned]) -> list[tuple[datetime, datetime, Planned]]:
@@ -108,60 +98,68 @@ def events(repository: GridRepository, instant: datetime) -> dict[str, dict[str,
 	return {"previous": _event(previous, now), "current": _event(current, now), "next": _event(following, now)}
 
 
-SOUND_FIELDS = (
-	"sound_id",
-	"type",
-	"artist",
-	"title",
-	"location",
-	"duration",
-	"estimated_start",
-	"start",
-	"estimated_end",
-	"event",
-	"event_id",
-	"event_start",
-	"event_end",
-	"sequence",
-	"sequence_id",
-	"bank",
-	"bank_id",
-)
-
-
-def _sound(published: Any) -> dict[str, Any] | None:
-	if not isinstance(published, dict):
+def _iso(instant: datetime | None) -> str | None:
+	if instant is None:
 		return None
-	kept = {}
-	for name in SOUND_FIELDS:
-		if name in published:
-			kept[name] = published[name]
-	return kept
+	return instant.isoformat()
+
+
+def _sound(sound: contract.Sound) -> dict[str, Any]:
+	"""Ce que l'API dit d'un sonore, à l'antenne ou à venir."""
+	sequence_id, sequence = reference(sound, "sequence")
+	bank_id, bank = reference(sound, "bank")
+	return {
+		"sound_id": sound.id,
+		"type": word(contract.SoundType, sound.type),
+		"artist": given(sound, "artist"),
+		"title": given(sound, "title"),
+		"location": given(sound, "location"),
+		"duration": given(sound, "duration_seconds"),
+		"event": sound.event.name,
+		"event_id": sound.event.id,
+		"event_start": given(sound.event, "wall_start"),
+		"event_end": given(sound.event, "wall_end"),
+		"sequence": sequence,
+		"sequence_id": sequence_id,
+		"bank": bank,
+		"bank_id": bank_id,
+	}
+
+
+def _playing(playing: contract.PlayingSound) -> dict[str, Any]:
+	return {
+		**_sound(playing.sound),
+		"start": _iso(local(playing.start)),
+		"estimated_end": _iso(local(given(playing, "estimated_end"))),
+		"position": playing.position_seconds,
+	}
+
+
+def _planned(planned: contract.PlannedSound) -> dict[str, Any]:
+	return {
+		**_sound(planned.sound),
+		"estimated_start": _iso(local(given(planned, "estimated_start"))),
+		"estimated_end": _iso(local(given(planned, "estimated_end"))),
+	}
 
 
 def live(connection: Connection, repository: GridRepository, state_socket: Path, instant: datetime) -> dict[str, Any]:
 	"""L'antenne : l'heure, l'état, le texte public, le sonore en cours et sa position, les 5 suivants, les 5
 	derniers, et les événements précédent, en cours et suivant."""
 	state = read_state(state_socket)
-	current = state.get("current")
-	current_sound = _sound(current)
+	current = None
 	public_text = None
-	if isinstance(current, dict):
-		public_text = current.get("public_text")
-		if current_sound is not None:
-			current_sound["position"] = current.get("position")
-	following = []
-	if state.get("next") is not None:
-		following.append(_sound(state.get("next")))
-	upcoming = state.get("upcoming")
-	if isinstance(upcoming, list):
-		for planned in upcoming:
-			following.append(_sound(planned))
+	if state.HasField("current"):
+		current = _playing(state.current)
+		public_text = given(state.current.sound, "public_text")
+	following = [_planned(planned) for planned in state.upcoming]
+	if state.HasField("next"):
+		following.insert(0, _planned(state.next))
 	return {
 		"time": instant,
-		"state": state.get("state", "stopped"),
+		"state": status(state),
 		"public_text": public_text,
-		"current": current_sound,
+		"current": current,
 		"next": following[:FOLLOWING],
 		"previous": queries.previous_plays(connection),
 		"events": events(repository, instant),
@@ -193,7 +191,7 @@ def ask(path: Path, request: contract.Request, user: str, timeout: float = ANSWE
 	sent.id = identifier
 	clock = SystemClock()
 	deadline = clock.now() + timedelta(seconds=timeout)
-	received = b""
+	frames = Frames(LONGEST_PUBLICATION)
 	try:
 		with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 			client.settimeout(timeout)
@@ -204,27 +202,18 @@ def ask(path: Path, request: contract.Request, user: str, timeout: float = ANSWE
 				chunk = client.recv(65536)
 				if chunk == b"":
 					break
-				received += chunk
-				answer = _answer(received, identifier)
-				if answer is not None:
-					return answer
-				received = received[received.rfind(b"\n") + 1 :]
+				for frame in frames.feed(chunk):
+					reply = contract.Publication.FromString(frame).reply
+					if reply.request_id == identifier:
+						return _answer(reply)
 	except (FileNotFoundError, ConnectionRefusedError):
 		return Answer(False, _("Machin player is not broadcasting"))
-	except OSError:
+	except (OSError, DecodeError, TooLong):
 		pass
 	return Answer(False, _("Machin player did not answer"))
 
 
-def _answer(received: bytes, identifier: str) -> Answer | None:
-	"""La réponse à la demande, parmi les lignes complètes reçues ; None si elle n'y est pas encore."""
-	for line in received.split(b"\n")[:-1]:
-		try:
-			message = json.loads(line)
-		except ValueError:
-			message = None
-		if (isinstance(message, dict)) and (message.get("reply") == identifier):
-			if message.get("done") is True:
-				return Answer(True)
-			return Answer(False, logged(str(message.get("reason", ""))))
-	return None
+def _answer(reply: contract.Reply) -> Answer:
+	if reply.done:
+		return Answer(True)
+	return Answer(False, logged(reply.reason))

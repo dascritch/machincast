@@ -3,12 +3,11 @@
 Les étapes de la diffusion sont dans tests/broadcast_steps.py.
 """
 
-import logging
 import os
 import socket
 import subprocess
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -21,6 +20,8 @@ from machincast.interface import sound_card, version
 from machincast.interface.state import PlaybackState, StateClient
 from machincast.player.broadcast import air
 from machincast.player.state import StateSocket
+from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.framing import framed
 from tests.broadcast_steps import Bench, broadcast
 
 scenarios("robustness.feature")
@@ -139,35 +140,39 @@ def connected_client(robustness: Robustness, qtbot: QtBot, tmp_path: Path) -> No
 	robustness.connection, _ = robustness.server.accept()
 
 
-@when(parsers.parse("le serveur envoie {count:d} octets sans fin de ligne, puis un message complet"))
-def send_too(robustness: Robustness, qtbot: QtBot, caplog: pytest.LogCaptureFixture, count: int) -> None:
+@when("le serveur annonce un message plus long que permis")
+def send_too_long(robustness: Robustness) -> None:
 	assert robustness.connection is not None
-	caplog.set_level(logging.WARNING, logger="machincast")
-	robustness.connection.sendall(b"x" * count)
-
-	# L'interface lit d'abord les octets sans fin de ligne, puis la suite.
-	def too_long_logged() -> bool:
-		return any("trop long" in saving.getMessage() for saving in caplog.records)
-
-	qtbot.waitUntil(too_long_logged)
-	robustness.connection.sendall(b'\n{"state": "dead_air", "current": null, "next": null}\n')
-
-	def dead_air_received() -> bool:
-		return any(state.state == "dead_air" for state in robustness.received_list)
-
-	qtbot.waitUntil(dead_air_received, timeout=5000)
+	# La longueur suffit : l'interface n'attend pas la suite.
+	robustness.connection.sendall(b"\xff\xff\xff\x7f" + b"x" * 1000)
 
 
-@then("l'interface a ignoré les octets en trop, en le signalant")
-def bytes_ignored(robustness: Robustness, caplog: pytest.LogCaptureFixture) -> None:
-	assert robustness.client is not None
-	assert len(robustness.client.buffer_in_waiting()) == 0
-	found = False
-	for saving in caplog.records:
-		if "trop long" in saving.getMessage():
-			found = True
-			break
-	assert found, caplog.records
+@then("l'interface se déconnecte, en le signalant, puis se reconnecte")
+def reconnected(robustness: Robustness, qtbot: QtBot, caplog: pytest.LogCaptureFixture) -> None:
+	assert robustness.server is not None
+	robustness.server.settimeout(0)
+
+	def accepted() -> None:
+		assert robustness.server is not None
+		robustness.connection, _ = robustness.server.accept()
+
+	qtbot.waitUntil(lambda: _tried(accepted), timeout=5000)
+	assert [record.getMessage() for record in caplog.records if "plus de" in record.getMessage()] != [], caplog.records
+
+
+def _tried(action: Callable[[], None]) -> bool:
+	try:
+		action()
+	except BlockingIOError:
+		return False
+	return True
+
+
+@when("le serveur envoie un message complet")
+def send_complete(robustness: Robustness, qtbot: QtBot) -> None:
+	assert robustness.connection is not None
+	robustness.connection.sendall(framed(contract.Publication(state=contract.State(status=contract.STATUS_DEAD_AIR))))
+	qtbot.waitUntil(lambda: any(state.state == "dead_air" for state in robustness.received_list), timeout=5000)
 
 
 @then("elle a reçu le message complet")

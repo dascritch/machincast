@@ -79,7 +79,7 @@ SKIP = ASKED["sauter le sonore"][0]
 def player(tmp_path: Path) -> Iterator[StateSocket]:
 	state = StateSocket(tmp_path / "run" / "etat.sock", tmp_path / "run" / "intranet.sock")
 	state.open_()
-	state.publish({"state": "dead_air"})
+	state.publish(contract.State(status=contract.STATUS_DEAD_AIR))
 	yield state
 	state.shut_down()
 
@@ -192,7 +192,7 @@ def test_une_demande_trop_longue_ferme_la_connexion(
 		client.sendall(framed(contract.Request(user="x" * MAXIMAL_SIZE)))
 		while not closed(client):
 			assert time.monotonic() < limit, "la connexion est restée ouverte"
-			player.publish({"state": "dead_air"})
+			player.publish(contract.State(status=contract.STATUS_DEAD_AIR))
 
 	assert (player.requests(), len(caplog.records)) == ([], 1)
 

@@ -143,6 +143,7 @@ from machincast.player.engine import (
 )
 from machincast.player.history import IN_DATABASE, History
 from machincast.player.interruptions import Interruptions
+from machincast.player.publication import state_message
 from machincast.player.publisher import AirplayPublisherPort
 from machincast.player.repositories import postgres_repositories
 from machincast.player.rundown import INSERTED, Choice, Cutoff, Decision, Ongoing, Scheduler
@@ -286,6 +287,8 @@ class Broadcast:
 	"""La voie muette du prochain sonore, un stream de feed, qui se charge avant de prendre l'antenne
 	(https://github.com/dascritch/machincast/issues/351)."""
 	_publication: tuple[str, datetime | None] = field(default=("", None), init=False)
+	_unpublished: str | None = field(default=None, init=False)
+	"""Pourquoi le dernier état n'a pas pu être publié ; None s'il l'a été."""
 	"""Dernier état publié sur la socket, sans ce qui change à chaque pas, et heure de sa publication."""
 	_reserved_details: tuple[Reserve, dict[str, Any]] | None = field(default=None, init=False)
 	_public_context: dict[tuple[int, int | None, int | None, int], tuple[str | None, tuple[bool | None, ...]]] = field(
@@ -1430,12 +1433,26 @@ class Broadcast:
 		previous, published_to = self._publication
 		old = (published_to is None) or (instant - published_to >= timedelta(seconds=self.minimal_publication))
 		if (stop) or (stable != previous) or (old):
-			published = {"timestamp": iso(instant), **message}
-			if self.state is not None:
-				self.state.publish(published)
-			if self.live is not None:
-				self.live.set(published)
+			self._spread({"timestamp": iso(instant), **message})
 			self._publication = (stable, instant)
+
+	def _spread(self, published: dict[str, Any]) -> None:
+		"""Donne l'état aux clients de la socket et aux plugins, dans les mots du contrat
+		(https://github.com/dascritch/machincast/issues/1090). Un état qu'il ne peut pas dire ne coupe pas l'antenne : le
+		journal le dit, une fois par raison."""
+		try:
+			state = state_message(published)
+		except (KeyError, TypeError, ValueError) as error:
+			reason = repr(error)
+			if reason != self._unpublished:
+				log.error(_("state not published: {error}").format(error=reason))
+			self._unpublished = reason
+			return
+		self._unpublished = None
+		if self.state is not None:
+			self.state.publish(state)
+		if self.live is not None:
+			self.live.set(state)
 
 	def _announced(self, current: Playback | None) -> Reserve | None:
 		"""Le prochain sonore à annoncer : la réserve, ou, quand l'ordonnanceur l'a déjà donné au début du fondu et qu'il

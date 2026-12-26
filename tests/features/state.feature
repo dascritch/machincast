@@ -4,8 +4,8 @@ Fonctionnalité: Socket d'état du binaire lecture
 	je veux que le binaire lecture publie son état sur une socket Unix,
 	afin que l'interface affiche en temps réel ce qui passe à l'antenne.
 
-	https://github.com/dascritch/machincast/issues/20, spec § 5.4 et § 4.6. Le binaire envoie une ligne JSON, de
-	version 1, à chaque client qui se connecte, puis à chaque changement, et au moins chaque seconde pour la
+	https://github.com/dascritch/machincast/issues/20, spec § 5.4 et § 4.6. Le binaire envoie un message
+	de son contrat à chaque client qui se connecte, puis à chaque changement, et au moins chaque seconde pour la
 	progression. Le prochain sonore est réservé dès le début du sonore en cours : c'est lui qui sera joué, sauf si un
 	événement coupe la diffusion ou s'il n'est plus jouable. La socket est créée dans un répertoire temporaire.
 
@@ -22,7 +22,7 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Et la diffusion tourne 1 pas de 0,4 seconde
 		Et la diffusion tourne 1 pas de 0,1 seconde
 		Et un client lit la socket d'état
-		Alors le message est en version 3, à l'état « playing »
+		Alors le message est à l'état « playing »
 		Et le sonore en cours est « f1 », un fichier de l'événement « Continue »
 		Et il a commencé au « 2026-10-14 19:59:50 », dure 1 seconde et finira au « 2026-10-14 19:59:51 »
 		Et sa progression est entre 0 et 1
@@ -45,7 +45,7 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Quand la diffusion démarre au plus vite
 		Et la diffusion tourne 1 pas d'une seconde
 		Et un client lit la socket d'état
-		Alors le message est en version 3, à l'état « dead_air »
+		Alors le message est à l'état « dead_air »
 		Et il n'y a ni sonore en cours ni prochain sonore
 
 	# ─── Contexte du sonore (https://github.com/dascritch/machincast/issues/144) ─────
@@ -552,9 +552,13 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Quand la diffusion démarre au plus vite
 		Alors une seconde diffusion sur la même socket d'état est refusée, car un autre Machin player diffuse déjà
 
-	Scénario: Chaque champ du message est décrit dans la spécification
+	Scénario: Un état que le contrat ne sait pas dire ne coupe pas l'antenne
+		https://github.com/dascritch/machincast/issues/1090 : une erreur de MachinCast, pas du poste. L'interface ne voit
+		plus rien, les auditeurs entendent tout.
+
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et un état de la diffusion que le contrat ne sait pas dire
 		Quand la diffusion démarre en temps réel
-		Et la diffusion tourne 1 pas de 0,3 seconde
-		Et un client lit la socket d'état
-		Alors chaque champ du message figure dans la spécification, § 5.4
+		Et la diffusion tourne 3 pas de 0,3 seconde
+		Alors le sonore « f1 » est toujours à l'antenne
+		Et le journal de Machin player dit une seule fois que l'état n'est pas publié

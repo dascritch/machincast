@@ -55,6 +55,7 @@ from pytestqt.qtbot import QtBot
 from receiver import Receiver
 from tests.database_fixtures import configuration_test
 from tests.modals import click_modal
+from tests.published import published as published_state
 
 from conftest import PLUGIN
 from machincast import plugins
@@ -68,6 +69,7 @@ from machincast.shared import parameters
 from machincast.shared.colours import EVENT_COLOUR
 from machincast.shared.grid import DAYS, NEVER, SUBSTITUTIONS, Event, Priority, Replay, Substitution
 from machincast.shared.metadata import EVENT_METADATA
+from machincast.shared.protocol import player_pb2 as contract
 
 scenarios(
 	str(PLUGIN / "tests" / "features" / "push.feature"),
@@ -108,7 +110,7 @@ class Context:
 	sounds: dict[str, int] = field(default_factory=dict)
 	played: int = 0
 	"""Les passages déjà préparés, un par minute."""
-	state: dict[str, Any] | None = None
+	state: contract.State | None = None
 	read: Antenna | None = None
 	outcome: sending.Outcome | None = None
 	directory: Path | None = None
@@ -684,7 +686,8 @@ def published(
 ) -> None:
 	sound, artist, title = _sound(context, current)
 	coming, coming_artist, coming_title = _sound(context, following)
-	context.state = {
+	message = {
+		"state": "playing",
 		"current": {
 			"sound_id": sound,
 			"artist": artist,
@@ -700,15 +703,24 @@ def published(
 			"event_id": context.events[following_event],
 			"duration": 180.0,
 		},
-		"next_event": {"id": context.events[next_event], "start": "2026-12-01T09:00:00", "end": "2026-12-01T09:15:00"},
+		"next_event": {
+			"id": context.events[next_event],
+			"name": next_event,
+			"priority": "show",
+			"start": "2026-12-01T09:00:00",
+			"end": "2026-12-01T09:15:00",
+		},
 		"upcoming": [],
 	}
+	context.state = published_state(message)
 
 
 @given(parsers.parse("« {lender} » prête son nom au prochain titre, joué par « {event} »"))
 def lent_title(context: Context, lender: str, event: str) -> None:
 	assert context.state is not None
-	context.state["next"] |= {"event_id": context.events[event], "lender_id": context.events[lender]}
+	sound = context.state.next.sound
+	sound.event.id = context.events[event]
+	sound.lender.id = context.events[lender]
 
 
 @then(parsers.parse("le titre de rang {rank:d} est « {name} », sans artiste ni titre"))
