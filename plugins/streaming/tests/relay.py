@@ -12,6 +12,8 @@ donné à l'administration, comme un relais Icecast (https://github.com/dascritc
 """
 
 import base64
+import contextlib
+import socket
 import socketserver
 import threading
 from dataclasses import dataclass, field
@@ -49,6 +51,8 @@ WITHOUT_ANSWER = "sans réponse"
 class Relay:
 	def __init__(self) -> None:
 		self.sources: list[Source] = []
+		self.connections: list[socket.socket] = []
+		"""Les connexions de ces sources, à couper."""
 		self.titles: list[Title] = []
 		self.refusal: str | None = None
 		"""La réponse qui refuse les sources ; None, elles sont acceptées."""
@@ -131,6 +135,7 @@ class Relay:
 		source = Source(path, headers.get("content-type", ""), _credentials(headers))
 		with self.lock:
 			self.sources.append(source)
+			self.connections.append(handler.connection)
 		handler.wfile.write(b"HTTP/1.1 100 Continue\r\n\r\n")
 		handler.wfile.flush()
 		while True:
@@ -141,6 +146,14 @@ class Relay:
 				source.data.extend(chunk)
 		with self.lock:
 			source.open = False
+
+	def cut(self) -> None:
+		"""Coupe les connexions des sources."""
+		with self.lock:
+			for connection in self.connections:
+				with contextlib.suppress(OSError):
+					connection.shutdown(socket.SHUT_RDWR)
+			self.connections = []
 
 	def open_sources(self, mount: str) -> list[Source]:
 		with self.lock:

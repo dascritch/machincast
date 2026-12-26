@@ -1149,6 +1149,19 @@ def refused_then_none(context: Context, count: int) -> None:
 	no_more_refusal(context)
 
 
+@when(parsers.parse("le relais coupe le flux « {name} », en cours depuis {seconds:d} secondes"))
+def cut_stream(context: Context, name: str, seconds: int) -> None:
+	assert context.station is not None
+	context.station.streamers[name].opened = time.monotonic() - seconds
+	_relay(context).cut()
+
+
+@then(parsers.parse("le relais reçoit bientôt une {rank:d}e source sur « {mount} »"))
+def another_source(context: Context, rank: int, mount: str) -> None:
+	relay = _relay(context)
+	assert _soon(lambda: len([source for source in relay.sources if source.mount == mount]) == rank), relay.sources
+
+
 @then(parsers.parse("le flux « {name} » attend bientôt {seconds:d} secondes avant l'essai suivant"))
 def waits(context: Context, name: str, seconds: int) -> None:
 	def waiting() -> bool:

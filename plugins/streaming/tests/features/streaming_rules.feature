@@ -207,6 +207,24 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 			| une erreur 5xx   | 500 Internal Server Error | 60  |
 			| une coupure      | sans réponse            | 60    |
 
+	Scénario: Un stream coupé en pleine diffusion se reconnecte aussitôt
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et les délais de la destination
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand le relais coupe le flux « principal », en cours depuis 60 secondes
+		Alors le relais reçoit bientôt une 2e source sur « /radio.mp3 »
+		Et l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Et le log n'a qu'un incident « stream failed »
+
+	Scénario: Un relais qui accepte puis coupe aussitôt n'est pas rappelé sans relâche
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et les délais de la destination
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand le relais coupe le flux « principal », en cours depuis 50 secondes
+		Alors le flux « principal » attend bientôt 60 secondes avant l'essai suivant
+
 	Scénario: Plus aucun son capté, sans erreur : un incident le dit, et la capture repart
 		https://github.com/dascritch/machincast/issues/1115 : le flux restait « en direct », sans rien envoyer.
 

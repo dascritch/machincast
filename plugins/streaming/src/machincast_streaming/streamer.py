@@ -14,7 +14,8 @@ https://github.com/dascritch/machincast/issues/1115) :
   fois de suite, 3 par défaut ; puis le fil renonce, un incident le dit, et la destination ne repart que changée dans la
   fenêtre du plugin, ou à la prochaine diffusion ;
 - une panne, toute autre erreur, relais injoignable, erreur 5xx, coupure, encodage impossible ou WITHOUT_SOUND secondes
-  sans aucun son capté, toutes les outage_delay secondes, 60 par défaut, sans limite.
+  sans aucun son capté, toutes les outage_delay secondes, 60 par défaut, sans limite ; aussitôt, la première fois, si
+  le flux était ouvert depuis au moins ce délai.
 
 Chaque changement de l'état du flux s'écrit, pour l'interface
 (machincast_streaming.states) ; un refus 403 ou 409 vérifie si le point de diffusion est déjà occupé, sur l'URL de sortie. Un titre refusé par l'administration du relais est consigné au journal, sans incident : le son
@@ -83,6 +84,8 @@ class Streamer(threading.Thread):
 		"""L'incident de l'échec en cours est noté : le prochain attend un envoi réussi."""
 		self.sending = False
 		"""Le flux est ouvert, et des données partent."""
+		self.opened = 0.0
+		"""L'instant monotone où le flux en cours s'est ouvert."""
 		self.attempt = 0
 		"""Les tentatives depuis le dernier envoi réussi."""
 		self.refusals = 0
@@ -175,6 +178,9 @@ class Streamer(threading.Thread):
 		"""Attend l'essai suivant, que l'interface annonce ; trop de refus de suite, le fil renonce."""
 		self.refusals = {True: self.refusals + 1, False: 0}[refused]
 		delay = {True: self.shared.retry, False: self.shared.outage}[refused](self.destination)
+		if (self.sending) and (time.monotonic() - self.opened >= delay):
+			# Coupé en pleine diffusion : aussitôt, sauf si le relais coupe à peine la source acceptée.
+			delay = 0.0
 		if self.refusals >= self.destination.max_attempts:
 			self._give_up(reason)
 			return
@@ -221,6 +227,7 @@ class Streamer(threading.Thread):
 						raise icecast.Refused(t("the relay cut the source: {error}").format(error=error)) from None
 					if not self.sending:
 						self.sending = True
+						self.opened = time.monotonic()
 						self.failing = False
 						self.attempt = 0
 						self.refusals = 0

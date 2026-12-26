@@ -85,7 +85,7 @@ Machin player réessaie, sans qu'il faille le relancer :
 - **Un refus** du relais, erreur 4xx, comme un mauvais mot de passe ou un point de montage déjà pris : 3 tentatives de suite, à 30 secondes d'intervalle.
 	Il renonce ensuite, et le dit par un second incident, « Impossible de se connecter au serveur de streaming pour principal : … » : la destination ne repart qu'une fois changée dans sa fiche, ou à la prochaine diffusion.
 - **Une panne**, toute autre erreur : relais injoignable ou qui ne répond pas, erreur 5xx, connexion coupée.
-	Il réessaie toutes les minutes, sans limite, et l'envoi reprend dès que le relais l'accepte.
+	Un stream coupé en pleine diffusion se reconnecte aussitôt ; si cela échoue, ou s'il venait de s'ouvrir, Machin player réessaie toutes les minutes, sans limite, et l'envoi reprend dès que le relais l'accepte.
 	Dix secondes sans aucun son capté sont une panne aussi, « « principal » : plus aucun son capté depuis 10 secondes » : la capture de l'antenne repart ; un silence à l'antenne n'en est pas une.
 
 Ces valeurs se règlent dans la fiche de la destination.
