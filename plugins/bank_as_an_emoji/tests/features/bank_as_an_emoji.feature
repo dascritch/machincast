@@ -10,25 +10,12 @@ Fonctionnalité: La banque en emoji : un emoji au début du nom interne d'une ba
 	dans le presse-papiers, d'où la fiche le prend. Sans lui, le bouton ouvre une grille d'emojis. Les tableaux, qui
 	montrent le nom interne, montrent l'emoji avec lui.
 
+	Ici, la fiche de la banque, sur la base de test ; le nom interne, le choix d'un emoji et la grille se jouent sans base
+	dans emoji_field.feature (https://github.com/dascritch/machincast/issues/909).
+
 	Contexte:
 		Étant donné les banques « 🌟 Publicités » et « Jingles »
 		Et le plugin de la banque en emoji, chargé
-
-	# ─── Le nom interne ────────────────────────────────────
-
-	Plan du scénario: L'emoji d'un nom interne est le pictogramme qui le commence, suivi d'une espace
-		Alors le nom interne « <nom> » a l'emoji « <emoji> » et le nom « <reste> »
-
-		Exemples:
-			| nom              | emoji | reste             |
-			| 🌟 Publicités    | 🌟    | Publicités        |
-			| ☀️ Matinale      | ☀️    | Matinale          |
-			| 🇫🇷 Chanson      | 🇫🇷    | Chanson           |
-			| 👩‍🔧 Atelier       | 👩‍🔧    | Atelier           |
-			| 👍🏽 Bravo         | 👍🏽    | Bravo             |
-			| Publicités       |       | Publicités        |
-			| 🌟Publicités     |       | 🌟Publicités      |
-			| Top 🌟 Hits      |       | Top 🌟 Hits       |
 
 	# ─── La fiche de la banque ─────────────────────────────
 
@@ -40,71 +27,17 @@ Fonctionnalité: La banque en emoji : un emoji au début du nom interne d'une ba
 		Et le bouton de l'emoji est devant le nom interne, dans la ligne « Nom interne »
 		Et la fiche n'est pas modifiée
 
-	Scénario: Une banque sans emoji a un bouton « Emoji… », et rien à retirer
-		Quand j'ouvre la fiche de la banque « Jingles »
-		Alors le bouton de l'emoji montre « Emoji… »
-		Et « Retirer l'emoji » est inactif
-		Et le nom interne éditable est « Jingles »
-
 	Scénario: Le raccourci du libellé « Nom interne » va au nom sans emoji
 		Quand j'ouvre la fiche de la banque « Jingles »
 		Et le raccourci du libellé « Nom interne » donne le focus à son champ
 		Alors le nom interne éditable a le focus
 
-	Scénario: Le bouton de l'emoji ouvre le sélecteur d'emojis de KDE, et l'emoji qu'il copie va au nom interne
-		Étant donné le sélecteur d'emojis de KDE installé
-		Quand j'ouvre la fiche de la banque « Jingles »
-		Et je clique sur le bouton de l'emoji
-		Alors le sélecteur d'emojis de KDE est lancé
-		Quand il copie « 📢 » dans le presse-papiers
-		Alors le bouton de l'emoji montre « 📢 »
-		Et la fiche est modifiée
-		Quand j'enregistre la fiche
-		Alors la banque « 📢 Jingles » est en base, et « Jingles » n'y est plus
-
-	Scénario: Chaque emoji copié remplace le précédent, et ce qui n'est pas un emoji est ignoré
-		Étant donné le sélecteur d'emojis de KDE installé
-		Quand j'ouvre la fiche de la banque « Jingles »
-		Et je clique sur le bouton de l'emoji
-		Et il copie « 📢 » dans le presse-papiers
-		Et il copie « 👩‍🔧 » dans le presse-papiers
-		Et le presse-papiers reçoit « un texte »
-		Alors le bouton de l'emoji montre « 👩‍🔧 »
-
-	Scénario: Un emoji copié hors d'un choix est ignoré
-		Étant donné le sélecteur d'emojis de KDE installé
-		Quand j'ouvre la fiche de la banque « Jingles »
-		Et le presse-papiers reçoit « 📢 »
-		Alors le bouton de l'emoji montre « Emoji… »
-		Quand je clique sur le bouton de l'emoji
-		Et le choix se termine, dix minutes après
-		Et il copie « 📢 » dans le presse-papiers
-		Alors le bouton de l'emoji montre « Emoji… »
-
-	Scénario: Sans le sélecteur de KDE, le bouton ouvre une grille d'emojis
-		Étant donné le sélecteur d'emojis de KDE absent
-		Quand j'ouvre la fiche de la banque « Jingles »
-		Et je clique sur le bouton de l'emoji
-		Alors la grille d'emojis s'ouvre
-		Quand je choisis « 📢 » dans la grille
-		Alors la grille d'emojis est fermée
-		Et le bouton de l'emoji montre « 📢 »
-
-	Scénario: Dans la grille, un autre emoji se colle ; un texte qui n'en est pas un est ignoré
-		Étant donné le sélecteur d'emojis de KDE absent
-		Quand j'ouvre la fiche de la banque « Jingles »
-		Et je clique sur le bouton de l'emoji
-		Et je colle « ab » dans la grille, puis Entrée
-		Alors la grille d'emojis s'ouvre
-		Et le bouton de l'emoji montre « Emoji… »
-		Quand je colle « 👩‍🔧 » dans la grille, puis Entrée
-		Et j'enregistre la fiche
-		Alors la banque « 👩‍🔧 Jingles » est en base, et « Jingles » n'y est plus
-
 	Scénario: Choisir un emoji le met au début du nom interne enregistré
 		Quand j'ouvre la fiche de la banque « Jingles »
 		Et je choisis l'emoji « 📢 »
 		Alors la fiche est modifiée
+		Quand j'enregistre la fiche
+		Alors la banque « 📢 Jingles » est en base, et « Jingles » n'y est plus
 
 	Scénario: Changer le nom garde l'emoji
 		Quand j'ouvre la fiche de la banque « 🌟 Publicités »
@@ -141,15 +74,3 @@ Fonctionnalité: La banque en emoji : un emoji au début du nom interne d'une ba
 		Étant donné la banque « Jingles » supprimée
 		Quand j'ouvre la fiche de la banque « Jingles »
 		Alors le bouton de l'emoji et le nom interne éditable sont figés
-
-	# ─── Le plugin ─────────────────────────────────────────
-
-	Plan du scénario: Le plugin ne s'abonne qu'au point de la fiche d'une banque, dans Machin interface
-		Quand le plugin de la banque en emoji s'enregistre dans « <binaire> »
-		Alors il s'abonne seulement à <points>
-
-		Exemples:
-			| binaire          | points                 |
-			| Machin_interface | « interface.bank_card » |
-			| Machin_webserver  | aucun point            |
-			| Machin_player    | aucun point            |
