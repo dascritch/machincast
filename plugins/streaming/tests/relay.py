@@ -78,7 +78,7 @@ class Relay:
 
 		self.server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
 		self.server.daemon_threads = True
-		self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+		self.thread = threading.Thread(target=self.server.serve_forever, args=(0.01,), daemon=True)
 		self.thread.start()
 
 	@property

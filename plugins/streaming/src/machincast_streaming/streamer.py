@@ -24,9 +24,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
-import psycopg
-
 from machincast.configuration import Audio
+from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast_streaming import icecast, states
 from machincast_streaming.destinations import FORMATS, Destination
@@ -111,7 +110,7 @@ class Streamer(threading.Thread):
 	def republish(self) -> None:
 		try:
 			self.shared.publish(replace(self.state, at=self.shared.now()))
-		except (psycopg.Error, parameters.WrongSecretKey) as error:
+		except (Unreachable, parameters.WrongSecretKey) as error:
 			log.debug(t("streaming: state unwritable: {error}").format(error=error))
 
 	def _reason(self, error: Exception) -> str:
@@ -256,7 +255,7 @@ class Station:
 			wanted = {}
 			for destination in self.read():
 				wanted[destination.name] = destination
-		except (psycopg.Error, parameters.WrongSecretKey) as error:
+		except (Unreachable, parameters.WrongSecretKey) as error:
 			log.warning(t("streaming: destinations unreadable: {error}").format(error=error))
 			return
 		with self.lock:

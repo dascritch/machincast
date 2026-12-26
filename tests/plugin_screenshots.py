@@ -177,7 +177,8 @@ def fill(connection: screenshots.Connection, demonstration: Demonstration) -> No
 	from machincast_color_the_shows.genres_postgres import PostgresGenres
 	from machincast_metadata import fields
 	from machincast_metadata.metadata_postgres import PostgresMetadata
-	from machincast_streaming.destinations import OGG, Destination, write_destinations
+	from machincast_streaming.destinations import OGG, Destination
+	from machincast_streaming.streams_postgres import PostgresStreams
 
 	events = demonstration.events
 	with connection.transaction():
@@ -206,16 +207,13 @@ def fill(connection: screenshots.Connection, demonstration: Demonstration) -> No
 		)
 		described = {local("presentation"): local("Une matinale musicale et locale")}
 		metadata.write_values(events["matinale"], described)
-		write_destinations(
-			connection,
-			[
-				Destination(
-					local("grand-public"), local("http://relais.radio-exemple.test:8000/antenne.mp3"), bitrate=192
-				),
-				Destination(local("secours"), local("http://relais2.radio-exemple.test:8000/antenne.ogg"), format=OGG),
-			],
-			None,
+		streams = PostgresStreams(connection)
+		main = Destination(
+			local("grand-public"), local("http://relais.radio-exemple.test:8000/antenne.mp3"), bitrate=192
 		)
+		backup = Destination(local("secours"), local("http://relais2.radio-exemple.test:8000/antenne.ogg"), format=OGG)
+		for destination in (main, backup):
+			streams.save(destination, None)
 	with connection.transaction():
 		buttons = PostgresButtons(connection)
 		account = buttons.accounts()[0][0]

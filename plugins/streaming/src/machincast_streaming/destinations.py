@@ -12,15 +12,11 @@ par Ansible les écrit dans machincast.toml, [parameters.streaming.principal].
 """
 
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
-
-import psycopg
 
 from machincast.shared import parameters
 from machincast_streaming.texts import t
-
-Connection = psycopg.Connection[Any]
 
 SCOPE = "streaming"
 PASSWORD = "password"
@@ -186,7 +182,8 @@ def _integer(value: object, default: int) -> int:
 	return value
 
 
-def _destination(parameter: parameters.Parameter) -> Destination:
+def destination_from(parameter: parameters.Parameter) -> Destination:
+	"""La destination d'un paramètre de la portée SCOPE ; un réglage absent ou invalide prend sa valeur par défaut."""
 	public = parameter.public
 	bitrate = public.get("bitrate")
 	if (isinstance(bitrate, bool)) or (not isinstance(bitrate, int)):
@@ -211,77 +208,13 @@ def _destination(parameter: parameters.Parameter) -> Destination:
 	)
 
 
-def read_destinations(connection: Connection, key: str | None) -> list[Destination]:
-	"""Les destinations, dans l'ordre de leurs noms ; sans clé, sans leurs mots de passe."""
-	found = []
-	for parameter in parameters.read_scope(connection, SCOPE, key):
-		found.append(_destination(parameter))
-	found.sort(key=_by_name)
-	return found
-
-
-def _by_name(destination: Destination) -> str:
+def by_name(destination: Destination) -> str:
 	return destination.name
 
 
 def usable(destination: Destination) -> bool:
 	"""Une destination active, bien réglée : Machin player l'envoie."""
 	return (destination.active) and (refusal(destination) is None)
-
-
-def write_destinations(connection: Connection, destinations: list[Destination], key: str | None) -> None:
-	"""Les destinations telles qu'elles sont réglées ; un mot de passe vide garde celui en base ; celles qui manquent
-	partent. À appeler dans une transaction ; lève parameters.MissingSecretKey pour un mot de passe à écrire sans
-	clé."""
-	kept = set()
-	for destination in destinations:
-		kept.add(destination.name)
-		secret: dict[str, Any] = {}
-		if destination.password != "":
-			secret = {PASSWORD: destination.password}
-		parameters.write(connection, (SCOPE, destination.name), destination.public(), secret, key)
-	for parameter in parameters.read_scope(connection, SCOPE, None):
-		if parameter.name not in kept:
-			parameters.delete(connection, SCOPE, parameter.name)
-
-
-class PasswordLost(Exception):
-	"""Une destination renommée, sans clé : son mot de passe en base ne se lit pas, il faut le retaper."""
-
-
-def write_destination(connection: Connection, destination: Destination, key: str | None, former: str | None) -> None:
-	"""Écrit une destination, depuis sa fiche (https://github.com/dascritch/machincast/issues/797) ; former : son nom en
-	base, None pour une nouvelle. Un mot de passe vide garde celui en base, même quand elle est renommée. À appeler dans
-	une transaction ; lève parameters.MissingSecretKey pour un mot de passe à écrire sans clé, et PasswordLost."""
-	secret: dict[str, Any] = {}
-	if destination.password != "":
-		secret = {PASSWORD: destination.password}
-	if (former is not None) and (former != destination.name):
-		stored = parameters.read(connection, SCOPE, former, key)
-		if (stored is not None) and (stored.has_secret) and (secret == {}):
-			if key is None:
-				raise PasswordLost
-			secret = dict(stored.secret)
-		parameters.delete(connection, SCOPE, former)
-	parameters.write(connection, (SCOPE, destination.name), destination.public(), secret, key)
-
-
-def remove_destination(connection: Connection, name: str) -> None:
-	parameters.delete(connection, SCOPE, name)
-
-
-def stored_password(connection: Connection, name: str, key: str | None) -> str:
-	"""Le mot de passe en base d'une destination, déchiffré ; vide sans clé ou sans mot de passe."""
-	if key is None:
-		return ""
-	stored = parameters.read(connection, SCOPE, name, key)
-	if stored is None:
-		return ""
-	return _text(stored.secret.get(PASSWORD), "")
-
-
-def without_password(destination: Destination) -> Destination:
-	return replace(destination, password="")
 
 
 def summary(destination: Destination) -> str:

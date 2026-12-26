@@ -37,6 +37,7 @@ from gi.repository import GLib, Gst  # noqa: E402
 from machincast import antenna_port  # noqa: E402
 from machincast.audio import STREAMING  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
+from machincast.unavailable import Unavailable  # noqa: E402
 from machincast_streaming.destinations import AAC, CBR, MP3, OGG, Destination  # noqa: E402
 from machincast_streaming.texts import t  # noqa: E402
 
@@ -179,7 +180,7 @@ class Encoding:
 				source = Gst.parse_bin_from_description("audiotestsrc is-live=true wave=silence", True)
 			else:
 				source = antenna_port.monitor_source(audio, STREAMING)
-		except antenna_port.Unavailable as error:
+		except Unavailable as error:
 			raise EncodingFailed(str(error)) from None
 		except GLib.Error as error:
 			raise EncodingFailed(error.message) from None

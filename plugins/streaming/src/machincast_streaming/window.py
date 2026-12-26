@@ -13,7 +13,6 @@ base. Machin player relit les destinations de lui-même (machincast_streaming.st
 from collections.abc import Callable
 from datetime import datetime
 
-import psycopg
 from PySide6.QtCore import QPoint, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices
 from PySide6.QtWidgets import (
@@ -33,17 +32,16 @@ from machincast import service
 from machincast.interface import dialogs, intents
 from machincast.interface.broadcast_control import INCOMPLETE_SERVICE, INSTALLED_SERVICE
 from machincast.interface.columns import Columns
+from machincast.plugins.repository import Opener, Unreachable
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import (
 	FORMATS,
 	MODES,
-	Connection,
 	Destination,
-	read_destinations,
-	remove_destination,
 	valid_output_url,
 )
-from machincast_streaming.states import FAILED, LIVE, RETRY, WARNING, State, read_states
+from machincast_streaming.states import FAILED, LIVE, RETRY, WARNING, State
+from machincast_streaming.streams_repository import StreamsRepository
 from machincast_streaming.texts import t
 
 LIVE_COLUMN = 0
@@ -59,16 +57,20 @@ LIVE_POLL = 3000
 VIEW = "streaming-destination-list"
 """Le nom sous lequel les colonnes du tableau sont gardées (machincast.interface.columns)."""
 
-Connect = Callable[[], Connection]
-
 
 class StreamingWindow(QWidget):
 	"""Les destinations de la diffusion en stream."""
 
-	def __init__(self, connect: Connect, key: str | None, parent: QWidget | None = None, public_text: str = "") -> None:
+	def __init__(
+		self,
+		open_streams: Opener[StreamsRepository],
+		key: str | None,
+		parent: QWidget | None = None,
+		public_text: str = "",
+	) -> None:
 		super().__init__(parent)
 		self.setObjectName("streaming")
-		self.open_base = connect
+		self.open_streams = open_streams
 		self.key = key
 		self.public_text = public_text
 		self.card: DestinationCard | None = None
@@ -132,9 +134,9 @@ class StreamingWindow(QWidget):
 	def read(self) -> None:
 		"""Les destinations en base, sans leurs mots de passe."""
 		try:
-			with self.open_base() as connection, connection.transaction():
-				self.destinations = read_destinations(connection, None)
-		except psycopg.Error as error:
+			with self.open_streams() as repository:
+				self.destinations = repository.destinations(None)
+		except Unreachable as error:
 			self.message.setText(t("Without database: {error}").format(error=error))
 			self.add_button.setEnabled(False)
 			self.destinations = []
@@ -146,9 +148,9 @@ class StreamingWindow(QWidget):
 
 	def _read_states(self) -> None:
 		try:
-			with self.open_base() as connection, connection.transaction():
-				self.states = read_states(connection)
-		except psycopg.Error:
+			with self.open_streams() as repository:
+				self.states = repository.states()
+		except Unreachable:
 			self.states = {}
 
 	def read_states(self) -> None:
@@ -251,7 +253,7 @@ class StreamingWindow(QWidget):
 		for destination in self.destinations:
 			if (stored is None) or (destination.name != stored.name):
 				others.add(destination.name)
-		card = DestinationCard(self.open_base, self.key, stored, others, self.public_text, self)
+		card = DestinationCard(self.open_streams, self.key, stored, others, self.public_text, self)
 		card.accepted.connect(self._saved)
 		card.finished.connect(self._closed)
 		self.card = card
@@ -287,9 +289,9 @@ class StreamingWindow(QWidget):
 		):
 			return False
 		try:
-			with self.open_base() as connection, connection.transaction():
-				remove_destination(connection, name)
-		except psycopg.Error as error:
+			with self.open_streams() as repository:
+				repository.remove(name)
+		except Unreachable as error:
 			self.message.setText(t("Without database: {error}").format(error=error))
 			return False
 		self.read()
