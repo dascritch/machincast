@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QWidget
 
 from machincast.interface.card import CardSection
 from machincast.interface.event_card import EventCard
-from machincast_color_the_shows import queries
+from machincast_color_the_shows.genres_repository import GenresRepository
 from machincast_color_the_shows.texts import t
 
 SWATCH = 14
@@ -43,7 +43,7 @@ def field_row(form: QFormLayout, widget: QWidget) -> int:
 class GenreSection(CardSection):
 	def __init__(
 		self,
-		connection: queries.Connection,
+		repository: GenresRepository,
 		parent: QWidget | None = None,
 		written: Callable[[], Any] | None = None,
 		card: EventCard | None = None,
@@ -52,7 +52,7 @@ class GenreSection(CardSection):
 		qui reçoit la ligne « Genre » ; sans elle, la section la garde."""
 		super().__init__(parent)
 		self.setObjectName("color_the_shows")
-		self.connection = connection
+		self.repository = repository
 		self.written = written
 		self._loading = False
 		self.genre = QComboBox(self)
@@ -84,11 +84,11 @@ class GenreSection(CardSection):
 		self._loading = True
 		self.genre.clear()
 		self.genre.addItem(t("no genre"), None)
-		for genre, name, colour in queries.genres(self.connection):
+		for genre, name, colour in self.repository.genres():
 			self.genre.addItem(swatch(colour), name, genre)
 		chosen = None
 		if identifier is not None:
-			chosen = queries.event_genre(self.connection, identifier)
+			chosen = self.repository.event_genre(identifier)
 		index = self.genre.findData(chosen)
 		if index < 0:
 			# Un genre retiré depuis : l'événement n'en a plus.
@@ -103,6 +103,6 @@ class GenreSection(CardSection):
 		return None
 
 	def write(self, identifier: int) -> None:
-		queries.write_genre(self.connection, identifier, self.chosen())
+		self.repository.write_genre(identifier, self.chosen())
 		if self.written is not None:
 			self.written()

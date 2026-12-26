@@ -7,17 +7,17 @@ from collections.abc import Mapping
 from typing import Any
 
 from machincast.interface.lists import ListColumn
-from machincast_color_the_shows import queries
+from machincast_color_the_shows.genres_repository import GenresRepository
 from machincast_color_the_shows.texts import t
 
 
-def genre_names(connection: queries.Connection) -> dict[int, str]:
+def genre_names(repository: GenresRepository) -> dict[int, str]:
 	"""Le nom du genre de chaque événement qui en a un."""
 	names = {}
-	for identifier, name, _colour in queries.genres(connection):
+	for identifier, name, _colour in repository.genres():
 		names[identifier] = name
 	found = {}
-	for event, genre in queries.event_genres(connection).items():
+	for event, genre in repository.event_genres().items():
 		if genre in names:
 			found[event] = names[genre]
 	return found

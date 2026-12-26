@@ -161,7 +161,8 @@ jobs:
       - name: Lancer la suite de contrat
         env:
           PYTHONPATH: src
-        run: python3 -m pytest tests/contrat -v --durations=10 --noconftest --junitxml=rapports/contrat.xml -o junit_family=xunit1
+        # Les suites de contrat des plugins (https://github.com/dascritch/machincast/issues/913) : chacune ajoute son src/.
+        run: python3 -m pytest tests/contrat plugins/*/tests/contrat -v --durations=10 --noconftest --junitxml=rapports/contrat.xml -o junit_family=xunit1
       - name: Publier le rapport des tests
         if: always()
         uses: mikepenz/action-junit-report@v6
