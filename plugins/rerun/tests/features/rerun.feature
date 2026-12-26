@@ -6,7 +6,8 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 
 	https://github.com/dascritch/machincast/issues/664. Une rediffusion est un événement de la grille ; sa colonne
 	properties a, sous la clé « rerun », sa source, son décalage, de 0 à 15 jours, et si elle rejoue les mêmes sonores
-	ou la liste. Elle se règle dans la fiche de sa source. « Matinale » joue chaque lundi de 07:00 à 09:00, « Mercredi
+	ou la liste. Elle se règle dans la fiche de sa source ; les règles de cette section sont dans
+	rerun_rules.feature, et celles de la base dans tests/contrat. « Matinale » joue chaque lundi de 07:00 à 09:00, « Mercredi
 	soir », le mercredi de 20:00 à 21:00, est un créneau en alternance. Le 30 novembre 2026 est un lundi.
 
 	Contexte:
@@ -73,72 +74,6 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 
 	# ─── La fiche de la source ─────────────────────────────
 
-	Scénario: La fiche d'une émission propose les jours de rediffusion, du même jour à J+15, nommés d'après le sien
-		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
-		Et j'ajoute une rediffusion
-		Alors les boutons de la section sont « ➖ Retirer », « ➕ Ajouter une rediffusion »
-		Et ses jours sont « Le même jour », « J+1 (mardi) », « J+2 (mercredi) », « J+3 (jeudi) », « J+4 (vendredi) », « J+5 (samedi) », « J+6 (dimanche) », « J+7 (lundi) », « J+8 (mardi) », « J+9 (mercredi) », « J+10 (jeudi) », « J+11 (vendredi) », « J+12 (samedi) », « J+13 (dimanche) », « J+14 (lundi) », « J+15 (mardi) »
-		Et elle propose « Après chaque session », puis une seule fois après les sessions du « 07/12/2026 », du « 14/12/2026 »…
-
-	Scénario: En anglais, les jours de rediffusion gardent leur majuscule
-		https://github.com/dascritch/machincast/issues/1022
-		Alors en anglais, la rediffusion d'un samedi se propose « The same day », « D+1 (Sunday) », « D+2 (Monday) »
-
-	Scénario: Une rediffusion après chaque session est un événement qui revient, aux jours de sa source décalés
-		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
-		Et j'ajoute une rediffusion, « J+1 (mardi) » à 20:00, « Ses mêmes sonores », « Après chaque session »
-		Et la section s'enregistre
-		Alors l'événement « Matinale ® J+1 » est une émission, du « 2026-12-01 20:00 » au « 2026-12-01 22:00 », le « tuesday »
-		Et ses propriétés sont la rediffusion de « Matinale », J+1, ses mêmes sonores
-
-	Scénario: Le nom interne d'une rediffusion est toujours marqué « ® », numéroté pour un même décalage
-		https://github.com/dascritch/machincast/issues/701
-
-		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
-		Et j'ajoute une rediffusion, « J+1 (mardi) » à 18:00, « Ses mêmes sonores », « Après chaque session »
-		Et j'ajoute une rediffusion, « J+1 (mardi) » à 13:00, « Sa liste, tirée de nouveau », « Après chaque session »
-		Et la section s'enregistre
-		Alors l'événement « Matinale ® J+1 » est une émission, du « 2026-12-01 18:00 » au « 2026-12-01 20:00 », le « tuesday »
-		Et l'événement « Matinale ® J+1 2 » est une émission, du « 2026-12-01 13:00 » au « 2026-12-01 15:00 », le « tuesday »
-
-	Scénario: Une rediffusion d'une seule session est un événement ponctuel
-		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
-		Et j'ajoute une rediffusion, « J+2 (mercredi) » à 06:00, « Sa liste, tirée de nouveau », « Une seule fois, après la session du 07/12/2026 »
-		Et la section s'enregistre
-		Alors l'événement « Matinale ® J+2 » est une émission, du « 2026-12-09 06:00 » au « 2026-12-09 08:00 », sans jour
-		Et ses propriétés sont la rediffusion de « Matinale », J+2, sa liste
-
-	Scénario: Rouverte, la fiche montre ses rediffusions, qui suivent ses changements, ou se suppriment
-		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
-		Et j'ajoute une rediffusion, « J+1 (mardi) » à 20:00, « Ses mêmes sonores », « Après chaque session »
-		Et j'ajoute une rediffusion, « J+2 (mercredi) » à 06:00, « Sa liste, tirée de nouveau », « Une seule fois, après la session du 07/12/2026 »
-		Et la section s'enregistre
-		Et j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
-		Alors elle montre « J+1 (mardi) » à 20:00, « Ses mêmes sonores », « Après chaque session »
-		Et elle montre « J+2 (mercredi) » à 06:00, « Sa liste, tirée de nouveau », « Une seule fois, après la session du 07/12/2026 »
-		Quand je règle la première rediffusion à 19:00
-		Et je retire la seconde rediffusion
-		Et la section s'enregistre
-		Alors l'événement « Matinale ® J+1 » est une émission, du « 2026-12-01 19:00 » au « 2026-12-01 21:00 », le « tuesday »
-		Et l'événement « Matinale ® J+2 » est supprimé
-		Et « Matinale » a 1 rediffusion
-
-	Scénario: Une rediffusion qui chevauche un événement de même priorité ou plus haute est refusée
-		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
-		Et j'ajoute une rediffusion, « J+1 (mardi) » à 21:00, « Ses mêmes sonores », « Après chaque session »
-		Alors la section refuse l'enregistrement : « La rediffusion du 01/12/2026 à 21:00 chevauche « Journal », de même priorité ou plus haute. »
-
-	Scénario: Une rediffusion peut chevaucher le fil musical
-		Quand j'ouvre la section des rediffusions de « Matinale », le « 2026-12-01 10:00 »
-		Et j'ajoute une rediffusion, « J+3 (jeudi) » à 18:00, « Ses mêmes sonores », « Après chaque session »
-		Et la section s'enregistre
-		Alors « Matinale » a 1 rediffusion
-
-	Scénario: Seule une émission ou un spécial se rediffuse
-		Quand j'ouvre la section des rediffusions de « Nuit », le « 2026-12-01 10:00 »
-		Et j'ajoute une rediffusion
-		Alors la section refuse l'enregistrement : « Seule une émission ou un spécial se rediffuse. »
-
 	Scénario: La section des rediffusions ne se montre que pour une émission ou un spécial d'une durée fixée
 		https://github.com/dascritch/machincast/issues/721 : elle suit la case « Fin » et la priorité de la fiche.
 
@@ -159,6 +94,21 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 		Quand j'ouvre la fiche de l'événement « Nuit »
 		Alors la fiche ne montre pas la section des rediffusions
 
+	Scénario: Les rediffusions s'enregistrent avec la fiche de leur source, dans la même transaction
+		Étant donné le poste à l'heure de Paris
+		Et l'horloge de l'interface au « 2026-12-01 10:00:00 »
+		Et les sections des rediffusions et des émissions en alternance, dans la fiche d'un événement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Matinale »
+		Et j'ajoute dans la fiche une rediffusion, « J+1 (mardi) » à 21:00, « Ses mêmes sonores », « Après chaque session »
+		Et j'enregistre la fiche
+		Alors la fiche signale « La rediffusion du 01/12/2026 à 21:00 chevauche « Journal », de même priorité ou plus haute. »
+		Et « Matinale » n'a pas de rediffusion
+		Quand je règle dans la fiche la première rediffusion à 20:00
+		Et j'enregistre la fiche
+		Alors « Matinale » a 1 rediffusion
+		Et l'événement « Matinale ® J+1 » est une émission, du « 2026-12-01 20:00 » au « 2026-12-01 22:00 », le « tuesday »
+
 	Scénario: Un événement qui a des rediffusions garde la section sans fin, mais son enregistrement est refusé
 		https://github.com/dascritch/machincast/issues/721 : ses rediffusions restent visibles, pour être retirées.
 
@@ -175,14 +125,6 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 		Et « Matinale » a 1 rediffusion
 
 	# ─── La fiche d'une rediffusion ────────────────────────
-
-	Scénario: La fiche d'une rediffusion fixe ses réglages, dit ce qu'elle rediffuse, et mène à la fiche de sa source
-		Étant donné la rediffusion « Matinale bis » de « Matinale », J+1, le mardi de 20:00 à 22:00, ses mêmes sonores
-		Quand j'ouvre la section des rediffusions de « Matinale bis », le « 2026-12-01 10:00 »
-		Alors la section fixe les réglages de l'événement
-		Et elle dit « Rediffusion de « Matinale », J+1 (mardi) : ses mêmes sonores. Ses réglages sont ceux de la session rejouée. »
-		Quand je clique sur le nom de la source
-		Alors la section ouvre la fiche de l'événement « Matinale »
 
 	Scénario: Dans la fiche d'une rediffusion, seuls restent son nom interne, sa grille et sa section, même avec l'alternance
 		Étant donné le poste à l'heure de Paris

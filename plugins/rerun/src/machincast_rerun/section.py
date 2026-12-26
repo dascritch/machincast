@@ -19,7 +19,6 @@
 """
 
 import html
-from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from PySide6.QtCore import QTime, Signal
@@ -40,10 +39,9 @@ from machincast.interface import intents
 from machincast.interface.card import CardSection, Refusal
 from machincast.interface.event_card import BREAKING, PRIORITIES, EventCard
 from machincast.shared import grid
-from machincast.shared.grid_postgres import current_grid
-from machincast_rerun import checking, queries, replay
-from machincast_rerun.queries import Connection
-from machincast_rerun.replay import MOST_OFFSET, Rerun
+from machincast_rerun import checking, replay
+from machincast_rerun.replay import MOST_OFFSET, Planned, Rerun
+from machincast_rerun.reruns_repository import RerunsRepository
 from machincast_rerun.texts import t
 
 RERUN_PRIORITIES = ("show", "special")
@@ -87,6 +85,14 @@ def _weekday(event: grid.Event | None) -> int | None:
 	if (not event.days) and (event.start is not None):
 		return grid.wall_hour(event.start).weekday()
 	return None
+
+
+def _eligible(event: grid.Event | None) -> bool:
+	"""L'événement en base est une émission ou un spécial d'une durée fixée ; un nouvel événement est une émission sans
+	fin."""
+	if (event is None) or (event.deleted_at is not None):
+		return False
+	return (event.priority in RERUN_PRIORITIES) and (event.end is not None)
 
 
 class RerunLine(QWidget):
@@ -164,25 +170,19 @@ class RerunLine(QWidget):
 			self.when.setCurrentIndex(index)
 
 
-@dataclass(frozen=True)
-class Planned:
-	"""Une rediffusion à écrire : son nom, son début, sa fin et ses jours."""
-
-	name: str
-	start: datetime
-	end: datetime | None
-	days: list[str]
-
-
 class RerunSection(CardSection):
 	def __init__(
-		self, connection: Connection, clock: Clock, parent: QWidget | None = None, card: EventCard | None = None
+		self,
+		repository: RerunsRepository,
+		clock: Clock,
+		parent: QWidget | None = None,
+		card: EventCard | None = None,
 	) -> None:
 		"""card, la fiche de l'événement, dont la section suit la priorité et la case « Fin » ; sans elle, ce qui est
 		en base."""
 		super().__init__(parent)
 		self.setObjectName("rerun")
-		self.connection = connection
+		self.repository = repository
 		self.card = card
 		self.eligible = True
 		"""Sans fiche, l'événement en base est une émission ou un spécial d'une durée fixée."""
@@ -233,28 +233,19 @@ class RerunSection(CardSection):
 		self._clear()
 		event = None
 		if identifier is not None:
-			self.rerun = replay.read(queries.properties(self.connection, identifier))
-			event = current_grid(self.connection).event(identifier)
-		self.eligible = self._eligible_in_database(identifier)
+			event = self.repository.event(identifier)
+		if event is not None:
+			self.rerun = replay.read(event.properties)
+		self.eligible = _eligible(event)
 		self.weekday = _weekday(event)
 		self.coming = self._coming(event)
 		if self.rerun is not None:
 			self._describe(self.rerun)
 		if (self.rerun is None) and (identifier is not None):
-			for row in queries.reruns(self.connection, identifier):
-				self._show_line(row)
+			for rerun in self.repository.reruns(identifier):
+				self._show_line(rerun)
 		self._follow()
 		self.replaces_settings.emit(self.rerun is not None)
-
-	def _eligible_in_database(self, identifier: int | None) -> bool:
-		"""Un nouvel événement est une émission sans fin."""
-		if identifier is None:
-			return False
-		source = queries.source(self.connection, identifier)
-		if source is None:
-			return False
-		_name, priority, _start, end, _days = source
-		return (str(priority) in RERUN_PRIORITIES) and (isinstance(end, datetime))
 
 	def eligible_now(self) -> bool:
 		"""L'événement, tel que la fiche le montre, ou en base sans fiche, est une émission ou un spécial d'une durée
@@ -284,31 +275,27 @@ class RerunSection(CardSection):
 				found.append(start.date())
 		return found
 
-	def _show_line(self, line: tuple[object, ...]) -> None:
-		identifier, start, days, stored = line
-		found = replay.read({replay.KEY: stored})
-		if (found is None) or (not isinstance(start, datetime)):
+	def _show_line(self, event: grid.Event) -> None:
+		found = replay.read(event.properties)
+		if (found is None) or (event.start is None):
 			return
-		wall = grid.wall_hour(start)
+		wall = grid.wall_hour(event.start)
 		once = None
-		if not days:
+		if not event.days:
 			once = wall.date() - timedelta(days=found.offset)
-		self.add_line().show_stored(int(str(identifier)), found, wall.time(), once)
+		self.add_line().show_stored(event.id, found, wall.time(), once)
 
 	def _describe(self, found: Rerun) -> None:
 		"""« Rediffusion de « Matinale », J+1 (mardi) : ses mêmes sonores. », le nom un lien vers sa fiche."""
-		with self.connection.transaction():
-			source = queries.source(self.connection, found.source)
-			event = current_grid(self.connection).event(found.source)
+		source = self.repository.event(found.source)
 		name = t("an event that is no longer in the database")
-		if source is not None:
-			name = f'<a href="event:{found.source}">{html.escape(str(source[0]))}</a>'
 		self.source_name = ""
-		if source is not None:
-			self.source_name = str(source[0])
+		if (source is not None) and (source.deleted_at is None):
+			name = f'<a href="event:{found.source}">{html.escape(source.name)}</a>'
+			self.source_name = source.name
 		self.info.setText(
 			t("Rerun of “{name}”, {offset}: {mode}. Its settings are those of the replayed session.").format(
-				name=name, offset=offset_label(found.offset, _weekday(event)), mode=mode_label(sounds=found.sounds)
+				name=name, offset=offset_label(found.offset, _weekday(source)), mode=mode_label(sounds=found.sounds)
 			)
 		)
 
@@ -350,49 +337,23 @@ class RerunSection(CardSection):
 		rediffusion, dont les réglages sont fixés."""
 		if self.rerun is not None:
 			return
-		existing = []
-		for row in queries.reruns(self.connection, identifier):
-			existing.append(int(str(row[0])))
+		existing = [event.id for event in self.repository.reruns(identifier)]
 		if (not self.lines) and (not existing):
 			return
-		source = queries.source(self.connection, identifier)
+		source = self.repository.event(identifier)
 		assert source is not None
-		name, priority, start, end, days = source
-		if (self.lines) and (str(priority) not in RERUN_PRIORITIES):
-			raise Refusal(t("Only a show or a special is rerun."), self.add_button)
-		if (self.lines) and (not isinstance(start, datetime)):
-			raise Refusal(t("Give the event a start, to rerun its sessions."), self.add_button)
-		if (self.lines) and (not isinstance(end, datetime)):
-			raise Refusal(t("Give the event an end, to rerun its sessions."), self.add_button)
 		written: list[int] = []
-		taken: list[str] = []
 		for line in self.lines:
-			assert isinstance(start, datetime)
-			planned = self._planned(line, str(name), start, end, days, taken)
-			taken.append(planned.name)
-			stored = Rerun(identifier, line.chosen_offset(), line.sounds()).stored()
-			event = line.rerun_event
-			if (event is None) or (event not in existing):
-				event = queries.create(
-					self.connection, planned.name, str(priority), planned.start, planned.end, planned.days, stored
-				)
+			planned = self._planned(line, source)
+			if (line.rerun_event is None) or (line.rerun_event not in existing):
+				line.rerun_event = self.repository.create(planned)
 			else:
-				queries.update(
-					self.connection,
-					event,
-					planned.name,
-					str(priority),
-					planned.start,
-					planned.end,
-					planned.days,
-					stored,
-				)
-			line.rerun_event = event
-			written.append(event)
+				self.repository.update(line.rerun_event, planned)
+			written.append(line.rerun_event)
 		for gone in existing:
 			if gone not in written:
-				queries.delete(self.connection, gone, self.clock.now())
-		conflict = checking.first_conflict(self.connection, written, self.clock.now())
+				self.repository.delete(gone, self.clock.now())
+		conflict = checking.first_conflict(self.repository.grid(), written, self.clock.now())
 		if conflict is not None:
 			self._refuse(conflict)
 
@@ -408,29 +369,37 @@ class RerunSection(CardSection):
 			field,
 		)
 
-	def _planned(
-		self, line: RerunLine, name: str, start: datetime, end: object, days: object, taken: list[str]
-	) -> Planned:
+	def _session(self, source: grid.Event) -> tuple[datetime, datetime]:
+		"""Le début et la fin, en heure murale, de la première session de la source ; Refusal si elle ne se rediffuse
+		pas."""
+		if source.priority not in RERUN_PRIORITIES:
+			raise Refusal(t("Only a show or a special is rerun."), self.add_button)
+		if source.start is None:
+			raise Refusal(t("Give the event a start, to rerun its sessions."), self.add_button)
+		if source.end is None:
+			raise Refusal(t("Give the event an end, to rerun its sessions."), self.add_button)
+		return grid.wall_hour(source.start), grid.wall_hour(source.end)
+
+	def _planned(self, line: RerunLine, source: grid.Event) -> Planned:
 		"""La rediffusion d'une ligne : le jour de la première session de la source, ou de la seule session choisie,
 		décalé, à son heure ; la durée d'une session de la source ; ses jours décalés, ou aucun."""
-		first = grid.wall_hour(start)
-		once = line.once()
-		day = first.date()
-		if once is not None:
-			day = once
-		departure = datetime.combine(day + timedelta(days=line.chosen_offset()), line.chosen_hour()).astimezone()
-		arrival = None
-		if isinstance(end, datetime):
-			arrival = departure + (grid.wall_hour(end) - first)
-		shifted: list[str] = []
-		if (once is None) and (isinstance(days, list)):
-			for weekday in grid.DAYS:
-				if weekday in days:
-					shifted.append(grid.DAYS[(grid.DAYS.index(weekday) + line.chosen_offset()) % 7])
-		label = internal_name(name, line.chosen_offset())
+		start, end = self._session(source)
+		offset = line.chosen_offset()
+		day = line.once()
+		days: frozenset[int] = frozenset()
+		if day is None:
+			day = start.date()
+			days = frozenset((weekday + offset) % 7 for weekday in source.days)
+		departure = datetime.combine(day + timedelta(days=offset), line.chosen_hour()).astimezone()
+		name = self._free_name(internal_name(source.name, offset), line.rerun_event)
+		rerun = Rerun(source.id, offset, line.sounds())
+		return Planned(name, source.priority, departure, departure + (end - start), days, rerun)
+
+	def _free_name(self, label: str, event: int | None) -> str:
+		"""Ce nom, numéroté si un autre événement le porte, les lignes précédentes comprises, déjà écrites."""
 		found = label
 		number = 1
-		while (found in taken) or (queries.name_taken(self.connection, found, line.rerun_event)):
+		while self.repository.name_taken(found, event):
 			number += 1
 			found = f"{label} {number}"
-		return Planned(found, departure, arrival, sorted(shifted, key=grid.DAYS.index))
+		return found

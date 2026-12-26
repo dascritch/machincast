@@ -15,9 +15,9 @@ cette session n'a pas eu lieu, sautée ou espacée ; avec sounds, Machin player 
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
-from machincast.shared.grid import Event, Replay, Substitution
+from machincast.shared.grid import Event, Priority, Replay, Substitution
 
 KEY = "rerun"
 MOST_OFFSET = 15
@@ -34,6 +34,19 @@ class Rerun:
 
 	def stored(self) -> dict[str, object]:
 		return {"source": self.source, "offset": self.offset, "sounds": self.sounds}
+
+
+@dataclass(frozen=True)
+class Planned:
+	"""L'événement d'une rediffusion, à écrire."""
+
+	name: str
+	priority: Priority
+	start: datetime
+	end: datetime
+	days: frozenset[int]
+	"""Ses jours de récurrence, 0 pour lundi ; vide si elle ne joue qu'une fois."""
+	rerun: Rerun
 
 
 def _whole(value: object) -> int | None:

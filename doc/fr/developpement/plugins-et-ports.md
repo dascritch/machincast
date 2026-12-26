@@ -211,7 +211,7 @@ Taille en lignes Python de `src/`. « Connexion reçue » : les points dont le p
 | B10 | `streaming` | 2 473 | `interface.plugin_window`, `player.service_start`, `player.service_stop`, `player.sound_start` | aucune, connexion propre | non, SQL réparti | A5, A6 | 1 |
 | B11 | `push` | 3 697 | `interface.plugin_notice`, `interface.plugin_window`, `player.event_start`, `player.grid_reread`, `player.service_start`, `player.service_stop`, `player.sound_start` | aucune, connexion propre | oui | A5, A6 | 1 |
 | B12 | `alternation` | 1 672 | `grid.substitutions`, `interface.event_card`, `interface.events_list`, `interface.grid_check` | fiche, liste, vérification de la grille | oui | A5, A6 | 1 |
-| B13 | `rerun` | 756 | `grid.substitutions`, `interface.event_card`, `interface.events_list` | fiche, liste | oui | B11, B12 | 2 |
+| B13 (fait, [#917](https://github.com/dascritch/machincast/issues/917)) | `rerun` | 756 | `grid.substitutions`, `interface.event_card`, `interface.events_list` | fiche, liste | oui | B11, B12 | 2 |
 | B14 | `calendar` | 1 051 | `interface.plugin_window` | aucune, connexion propre | non | B12, B13 | 2 |
 
 Les plugins virtuels `api`, `feed`, `simulation` et `web_space` n'ont pas de `src/` : le lot A2 couvre leurs tests.

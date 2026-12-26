@@ -13,6 +13,7 @@ from typing import Any
 
 from machincast.plugins import Plugin
 from machincast_rerun import replay
+from machincast_rerun.reruns_postgres import PostgresReruns
 
 
 def register(plugin: Plugin) -> None:
@@ -21,8 +22,10 @@ def register(plugin: Plugin) -> None:
 	if plugin.context.executable == "Machin_interface":
 		from machincast_rerun import notes, section
 
+		plugin.repository(PostgresReruns)
+
 		def card_section(data: Any) -> object:
-			return section.RerunSection(data["connection"], data["card"].clock, data["parent"], data["card"])
+			return section.RerunSection(data["repository"], data["card"].clock, data["parent"], data["card"])
 
 		plugin.on("interface.event_card", card_section)
-		plugin.on("interface.events_list", lambda data: notes.notes(data["connection"]))
+		plugin.on("interface.events_list", lambda data: notes.notes(data["repository"]))
