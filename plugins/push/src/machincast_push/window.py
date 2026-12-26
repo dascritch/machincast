@@ -15,6 +15,7 @@ from machincast.interface.tab_widget import TabWidget
 from machincast.plugins.repository import Opener
 from machincast_push.push_repository import PushRepository
 from machincast_push.texts import t
+from machincast_push.transports import Transports
 
 NAME = "push"
 
@@ -28,13 +29,14 @@ class Answers(QObject):
 
 
 class Shared:
-	"""Ce que les deux onglets partagent : la configuration, le dépôt, l'horloge, la clé des secrets, et la ligne de
-	résultat."""
+	"""Ce que les deux onglets partagent : la configuration, le dépôt, les modes d'envoi, l'horloge, la clé des secrets, et
+	la ligne de résultat."""
 
 	def __init__(
 		self,
 		configuration: Configuration,
 		open_push: Opener[PushRepository],
+		transports: Transports,
 		clock: Clock,
 		result: QLabel,
 		*,
@@ -42,6 +44,7 @@ class Shared:
 	) -> None:
 		self.configuration = configuration
 		self.open_push = open_push
+		self.transports = transports
 		self.clock = clock
 		self.key = configuration.parameters.key
 		self.result = result
@@ -58,7 +61,7 @@ class Shared:
 		self.notify(text, failure=failure)
 
 	def notify(self, text: str, *, failure: bool) -> None:
-		"""Un résultat à ne pas manquer, comme l'implant PHP écrit ou pas : dans la ligne de résultat, et une fenêtre."""
+		"""Un résultat à ne pas manquer, comme un essai ou un refus : dans la ligne de résultat, et une fenêtre."""
 		self.tell(text)
 		if not self.popups:
 			return
@@ -84,6 +87,7 @@ class PushWindow(QWidget):
 		self,
 		configuration: Configuration,
 		open_push: Opener[PushRepository],
+		transports: Transports,
 		parent: QWidget | None = None,
 		clock: Clock | None = None,
 		*,
@@ -107,7 +111,9 @@ class PushWindow(QWidget):
 		self.result = QLabel(self)
 		self.result.setObjectName("result")
 		self.result.setWordWrap(True)
-		self.shared = Shared(configuration, open_push, (clock) or (SystemClock()), self.result, popups=popups)
+		self.shared = Shared(
+			configuration, open_push, transports, (clock) or (SystemClock()), self.result, popups=popups
+		)
 		self.tabs = TabWidget(self)
 		self.destinations = DestinationsTab(self.shared, self.tabs)
 		self.publications = PublicationsTab(self.shared, self.tabs)

@@ -6,10 +6,10 @@ It also publishes the grid of the shows, as a calendar or as an HTML table, at e
 
 **Plugins** menu, **Push**. Two tabs, two notions, to set in this order; in each, the form only appears once a destination or a publication is created, or chosen in the list:
 
-- a **destination** says where and how to send: an address at a partner's, or a PHP implant placed on our website;
+- a **destination** says where and how to send: an address at a partner's, for example;
 - a **publication** says what to send, and when: its documents, its trigger, and the destinations that receive them.
 
-A same destination serves several publications: a single implant receives the on-air document, and the calendar of the grid.
+A same destination serves several publications: a single address receives the on-air document, and the calendar of the grid.
 
 ## Creating a destination
 
@@ -17,7 +17,7 @@ A same destination serves several publications: a single implant receives the on
 
 1. **➕ New destination…**, then the name one gives it to find one's way, for example « site web » or « RDS FM »; it is changed afterwards in the **Name** field.
 2. Set:
-	- **Sending mode**: **HTTP**, towards the address of a partner, **PHP implant** (below), or **Local test**, to try without sending anything: the documents are written in `/tmp/machincast-push-<account>/<destination>`, one directory per account, that of the broadcast service (`machincast`) or one's own for the trials from the window;
+	- **Sending mode**: **HTTP**, towards the address of a partner, **Local test**, to try without sending anything: the documents are written in `/tmp/machincast-push-<account>/<destination>`, one directory per account, that of the broadcast service (`machincast`) or one's own for the trials from the window, or a mode that [another plugin adds](#adding-a-sending-mode);
 	- **Address**: the one the partner gives, `https://…`; `{filename}` becomes in it the file name of each document, `https://rds.example/push/{filename}`, since each document goes in its own request;
 	- **Method**, `POST` or `PUT`;
 	- **Authentication**: none, **Username and password**, **Token**, or **Free headers**, one per line, `X-Api-Key: …`;
@@ -25,43 +25,29 @@ A same destination serves several publications: a single implant receives the on
 3. **Test the destination** sends a small test document, `machincast_test.json`, and says in a window whether the communication works, even before creating a publication.
 4. **Save**.
 
-The tab only shows the useful fields: the username and the password for **Username and password**, the token for **Token**, the headers for **Free headers**; in **PHP implant**, neither method nor authentication, only the address, the attempts and **Generate the PHP implant…**.
+The tab only shows the useful fields: the username and the password for **Username and password**, the token for **Token**, the headers for **Free headers**.
 The password, the token and the value of the headers are saved encrypted, and are never shown again: a field left empty keeps what is saved.
 Without the key of the secrets, which the installation of MachinCast creates, the window refuses to save them, and says so.
 
-## Dropping onto a website, through the PHP implant
-
-Without a sending address at the partner's, the plugin itself drops the files onto a website, through a small PHP script to place there, the implant: the partner, or a device, then only has to read the files, for example `https://radio.example/direct/onair.xml`.
-
-1. Create the destination, then choose **Sending mode**: **PHP implant**.
-2. **Generate the PHP implant…**, then choose where to write it on the computer: the script `implant_machincast_XXXX.php` is written there, and the destination saved with its key; a window says where it is written, or why it is not (no destination chosen, no key of the secrets, directory where one cannot write).
-3. Copy this script onto the web server, into the directory where the files must go: it only writes there, and only files of 4 to 16 letters, digits or `_`, with the extension `xml`, `json`, `html`, `svg`, `csv`, `jpg` or `ics`. It needs PHP 7.2 at least, with sodium, present by default.
-4. **Address**: that of the script on the server, name of the script included, `https://radio.example/direct/implant_machincast_XXXX.php`; **Copy the name of the script** puts it into the clipboard, to paste at the end of the address. Then **Save**, and **Test the destination**.
-	An « HTTP 404 » answer most often comes from an address that stops at the directory, `https://radio.example/direct/`: the window says so, with the name of the script to add to it.
-
-All the documents of a publication go in a single sending to the implant.
-The script only recognises its destination: MachinCast signs each sending with a key that it alone keeps, encrypted in the database, and joins an 8-character token to it; the script refuses everything else, another method than POST, another token, a false signature or one older than 5 minutes, a file name not allowed.
-Generating the implant again changes the key and the token: the old script no longer accepts anything, and the new one replaces it on the server.
+## Changing a destination
 
 A saved destination applies at once, without restarting anything:
 
-- a sending that was waiting for its next attempt goes to the new address, with the new key: the old script can be removed from the server as soon as it is saved, without the player still calling it;
-- at the next change of title or event, all the documents of its publications leave again towards it, even those that did not change: the new implant receives them right away;
+- a sending that was waiting for its next attempt goes to the new address, through the new sending mode and with the new secrets;
+- at the next change of title or event, all the documents of its publications leave again towards it, even those that did not change: the new address receives them right away;
 - a destination deleted, with **❌ Delete**, receives nothing more, not even a sending that was waiting; the question asked before deleting it tells the publications that send it their documents.
 
 A failing destination does not pile up sendings: those of a publication that are waiting are replaced by the most recent ones.
 
-### Keeping the implant up to date
+## Adding a sending mode
 
-The implant has a version number, which changes when its script changes: a fixed security flaw, another way of signing the sendings.
-After an update of MachinCast, a destination whose implant is older than that of the plugin reports it:
+Another plugin can add a sending mode to the **Sending mode** choice, with its own fields.
 
-- the **Plugins** menu says so next to the entry of the plugin, with the warning icon: « Push… — PHP implant to generate again: website »;
-- in the **Destinations** tab, the note of the implant gives its version, that of the plugin, and what the versions since bring; the button becomes **Generate the PHP implant again…**.
+- [PHP implant for Push](../../php_implant/doc/implant-php.en.md) drops the documents onto a website, through a small PHP script.
 
-Generate the implant again, then replace the old script with the new one on the server, correcting the **Address** with the new name of the script; **Test the destination** confirms: « Sent: HTTP 200, PHP implant version 2 ».
-If the server kept the old script, the test says so: « The PHP implant on the server is version 1, and the plugin is at version 2: generate it again, then replace it on the web server. »
-The implant only gives its version to a sending of MachinCast that it recognised; an implant from before this version does not give it, and counts as version 1.
+When the plugin of a mode is not enabled, its destinations keep their settings and their secrets, but send nothing.
+The `push failed` incident and the **Plugins** menu say so: « the plugin of the sending mode “implant” is not enabled ».
+Enabling it in the **Broadcast service settings…**, « Plugins » tab, is enough for them to send again once the broadcast restarts.
 
 ## Creating a publication
 
@@ -82,7 +68,7 @@ The implant only gives its version to a sending of MachinCast that it recognised
 5. **Save**. MachinCast takes the publication at its next sending.
 
 For a same publication, one can thus push, at each show, an XML, a JSON, an HTML and the image of the show.
-A file name that the implant of a ticked destination would refuse is refused when saving.
+A file name that the sending mode of a ticked destination would refuse is refused when saving.
 **❌ Delete**, under the list of the publications, deletes the chosen publication, its documents and their templates, after a confirmation.
 
 ## Writing the template
@@ -126,7 +112,7 @@ The filters of Jinja2 work too: `default("…")`, `upper`, `truncate(64)`…
 
 The grid of the shows and the specials is published as a calendar, for the hosts to have it in the calendar of their smartphone, and as a table, for the website.
 
-1. A destination that drops the files where a calendar can read them: the PHP implant of our website, for example.
+1. A destination that drops the files where a calendar can read them: on our website, through the [PHP implant](../../php_implant/doc/implant-php.en.md), for example.
 2. **➕ New publication…**, `grille`, with the **At each change of the grid, and every hour** trigger, ticked towards this destination.
 	**Grid published** sets how far the grid goes, in days ahead, from the start of the day: 14 by default, from 1 to 92; it always starts from the first day of the current week, Monday or Sunday according to the setting of the station, to keep what has already been broadcast; a day starts at the hour set by the station, midnight or 2 am, 4 am or 6 am: at 4 am, at 2:30 am on a Monday, the current week is still the one ending, and a show on Monday at 2 am is in the Sunday column of the hour grid: in a week from Monday, a calendar requested on Thursday keeps Monday, Tuesday and Wednesday. The hour grid, `hour_grid()`, goes until the last day of the week of the last published day.
 	**Mark the reruns**, unticked by default, has the models write « (rerun of 02/12/2026) » (« (rediffusion du 02/12/2026) » in French) after the name of a rerun (« Reruns » plugin); unticked, a rerun is a session like any other, under the name of the rerun show.

@@ -1,114 +1,42 @@
 """L'onglet « Destinations » de la fenêtre du plugin « push » (https://github.com/dascritch/machincast/issues/123).
 
 À gauche, les destinations, sous le nom que l'équipe leur donne, « site web », d'où se tire leur clé en base, site_web ;
-à droite, celle choisie : son nom, son mode d'envoi, HTTP ou l'implant PHP
-(https://github.com/dascritch/machincast/issues/665), son adresse, où « {filename} » devient le nom du fichier envoyé en
-HTTP, sa méthode, son authentification et ses tentatives. Un mot de passe, un jeton ou la valeur d'un en-tête ne sont
-jamais réaffichés : laissés vides, ils gardent la valeur enregistrée. « Générer l'implant PHP… » crée une nouvelle paire
-de clés et un nouveau jeton, enregistrés avec la destination, et écrit le script là où on le demande. Seuls les champs
-utiles au mode d'envoi et à l'authentification choisis sont montrés.
+à droite, celle choisie : son nom, son mode d'envoi, son adresse, les champs du mode (machincast_push.panel,
+https://github.com/dascritch/machincast/issues/1138) et ses tentatives. Seuls les champs du mode choisi sont montrés.
 
-Un implant généré plus ancien que celui du plugin (https://github.com/dascritch/machincast/issues/781) : la note le dit,
-avec ce qu'apportent les versions venues depuis, et le bouton devient « Regénérer l'implant PHP… ». « Tester la
-destination » dit la version que l'implant posé sur le serveur donne, et de le remplacer s'il est ancien.
+Une destination dont le plugin du mode d'envoi n'est pas activé garde ses réglages et ses secrets : son mode se montre
+quand même, avec ce qui lui manque.
 """
 
 import threading
-from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
 	QComboBox,
 	QDoubleSpinBox,
-	QFileDialog,
 	QFormLayout,
 	QHBoxLayout,
 	QLabel,
 	QLineEdit,
 	QListWidget,
 	QListWidgetItem,
-	QPlainTextEdit,
 	QPushButton,
 	QSpinBox,
 	QVBoxLayout,
 	QWidget,
 )
 
-from machincast import created_files
 from machincast.interface import dialogs, intents, sections
 from machincast.interface.display import NUMBERS
 from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
-from machincast_push import implant, model, sending
+from machincast_push import model, sending
 from machincast_push.model import Destination
+from machincast_push.panel import Panel
 from machincast_push.texts import t
+from machincast_push.transport import Transport
 from machincast_push.window import Shared
-
-TRANSPORT_LABELS = (
-	(model.HTTP, "HTTP"),
-	(model.IMPLANT, "PHP implant"),
-	(model.LOCAL, "Local test"),
-)
-AUTHENTICATION_LABELS = (
-	(model.NONE, "None"),
-	(model.BASIC, "Username and password"),
-	(model.BEARER, "Token"),
-	(model.HEADERS, "Free headers"),
-)
-KEPT = "saved, leave empty to keep it"
-"""Le texte d'un champ secret déjà enregistré."""
-
-
-def header_lines(text: str) -> list[tuple[str, str]]:
-	"""Les lignes « Nom: valeur » des en-têtes libres ; une valeur vide garde celle qui est enregistrée."""
-	found = []
-	for line in text.splitlines():
-		name, _separator, value = line.partition(":")
-		if name.strip() != "":
-			found.append((name.strip(), value.strip()))
-	return found
-
-
-def implant_version_text(destination: Destination, outcome: sending.Outcome) -> str:
-	"""La version que l'implant posé sur le serveur donne à l'essai, et de le remplacer s'il est plus ancien que celui du
-	plugin ; un implant qui ne la donne pas est de la première version
-	(https://github.com/dascritch/machincast/issues/781)."""
-	if (destination.transport != model.IMPLANT) or (not outcome.success):
-		return ""
-	found = (outcome.implant_version) or (implant.FIRST_VERSION)
-	if found < implant.VERSION:
-		return " " + t(
-			"The PHP implant on the server is version {found}, and the plugin is at version {current}: generate it"
-			" again, then replace it on the web server."
-		).format(found=found, current=implant.VERSION)
-	return ", " + t("PHP implant version {version}").format(version=found)
-
-
-def outdated_text(destination: Destination) -> str:
-	"""Ce que dit la note d'un implant généré plus ancien que celui du plugin, et pourquoi le remplacer ; vide sinon."""
-	if not destination.outdated():
-		return ""
-	lines = [
-		t(
-			"This implant is version {found}, and the plugin is at version {current}: generate it again, then replace it"
-			" on the web server."
-		).format(found=destination.implant_version, current=implant.VERSION)
-	]
-	for version, change in implant.changes_since(destination.implant_version):
-		lines.append(t("Version {version}: {change}").format(version=version, change=t(change)))
-	return "\n".join(lines)
-
-
-def _implant_hint(destination: Destination, outcome: sending.Outcome) -> str:
-	"""Le conseil d'un implant qui répond 404 : son adresse ne finit sans doute pas par le nom du script, celle du seul
-	répertoire étant l'erreur courante."""
-	if (destination.transport != model.IMPLANT) or (outcome.status != 404) or (destination.implant == ""):
-		return ""
-	if destination.url.endswith(destination.implant):
-		return ""
-	return " " + t("The address must end with the name of the script: {name}").format(name=destination.implant)
 
 
 class DestinationsTab(QWidget):
@@ -122,7 +50,8 @@ class DestinationsTab(QWidget):
 		self.stored: dict[str, Destination] = {}
 		self._populating = False
 		"""Le formulaire se remplit : ce n'est pas une modification (https://github.com/dascritch/machincast/issues/959)."""
-		self.pending_implant: implant.Implant | None = None
+		self.panels: dict[str, Panel] = {}
+		"""Les champs de chaque mode d'envoi, par son nom."""
 		self.destination_list = QListWidget(self)
 		self.destination_list.setObjectName("destination_list")
 		self.destination_list.currentItemChanged.connect(self._item_chosen)
@@ -172,12 +101,6 @@ class DestinationsTab(QWidget):
 			self.label.textChanged,
 			self.transport.currentIndexChanged,
 			self.url.textChanged,
-			self.method.currentIndexChanged,
-			self.authentication.currentIndexChanged,
-			self.username.textChanged,
-			self.password.textChanged,
-			self.token.textChanged,
-			self.headers.textChanged,
 			self.attempts.valueChanged,
 			self.delay.valueChanged,
 		):
@@ -188,11 +111,12 @@ class DestinationsTab(QWidget):
 		if not self._populating:
 			self.save_button.setEnabled(True)
 
-	def _line(self, name: str, *, secret: bool = False) -> QLineEdit:
+	def widget(self) -> QWidget:
+		return self
+
+	def _line(self, name: str) -> QLineEdit:
 		field = QLineEdit(self)
 		field.setObjectName(name)
-		if secret:
-			field.setEchoMode(QLineEdit.EchoMode.Password)
 		return field
 
 	def _build_fields(self) -> None:
@@ -200,26 +124,8 @@ class DestinationsTab(QWidget):
 		self.label.setPlaceholderText(t("site web"))
 		self.transport = QComboBox(self)
 		self.transport.setObjectName("transport")
-		for value, text in TRANSPORT_LABELS:
-			self.transport.addItem(t(text), value)
-		self.transport.currentIndexChanged.connect(self._allow)
 		self.url = self._line("url")
 		self.url.setPlaceholderText("https://…")
-		self.method = QComboBox(self)
-		self.method.setObjectName("method")
-		self.method.addItems(list(model.METHODS))
-		self.authentication = QComboBox(self)
-		self.authentication.setObjectName("authentication")
-		for value, text in AUTHENTICATION_LABELS:
-			self.authentication.addItem(t(text), value)
-		self.authentication.currentIndexChanged.connect(self._allow)
-		self.username = self._line("username")
-		self.password = self._line("password", secret=True)
-		self.token = self._line("token", secret=True)
-		self.headers = QPlainTextEdit(self)
-		self.headers.setObjectName("headers")
-		self.headers.setPlaceholderText(t("One header per line: Name: value"))
-		self.headers.setMaximumHeight(60)
 		self.attempts = QSpinBox(self)
 		self.attempts.setObjectName("attempts")
 		self.attempts.setRange(1, model.MOST_ATTEMPTS)
@@ -228,40 +134,36 @@ class DestinationsTab(QWidget):
 		self.delay.setObjectName("delay")
 		self.delay.setRange(0.0, model.LONGEST_DELAY)
 		self.delay.setSuffix(" s")
-		self.implant_button = QPushButton(t("Generate the PHP implant…"), self)
-		self.implant_button.setObjectName("generate_implant")
-		self.implant_button.clicked.connect(self._ask_directory)
-		self.implant_note = QLabel(self)
-		self.implant_note.setObjectName("implant_note")
-		self.implant_note.setWordWrap(True)
-		# Le nom du script se sélectionne, et se copie d'un clic, pour le coller à la fin de l'adresse.
-		self.implant_note.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-		self.copy_implant = QPushButton(t("Copy the name of the script"), self)
-		self.copy_implant.setObjectName("copy_implant")
-		self.copy_implant.clicked.connect(self._copy_implant_name)
-		self.implant_name = ""
-		self.local_note = QLabel(self)
-		self.local_note.setObjectName("local_note")
-		self.local_note.setWordWrap(True)
 		self.sending_threads: list[threading.Thread] = []
 		for label, field in (
 			("Name", self.label),
 			("Sending mode", self.transport),
 			("Address", self.url),
-			("Method", self.method),
-			("Authentication", self.authentication),
-			("Username", self.username),
-			("Password", self.password),
-			("Token", self.token),
-			("Headers", self.headers),
 			("Attempts", self.attempts),
 			("Wait between attempts", self.delay),
 		):
 			self.form.addRow(t(label), field)
-		self.form.addRow(self.implant_button)
-		self.form.addRow(self.implant_note)
-		self.form.addRow(self.copy_implant)
-		self.form.addRow(self.local_note)
+		for transport in self.shared.transports.offered().values():
+			self._offer(transport)
+		self.transport.currentIndexChanged.connect(self._allow)
+
+	def _offer(self, transport: Transport) -> None:
+		"""Propose ce mode d'envoi, ses champs entre l'adresse et les tentatives ; une seule fois."""
+		if transport.name in self.panels:
+			return
+		panel = transport.panel(self)
+		self.panels[transport.name] = panel
+		# Les tentatives et leur attente restent les deux dernières lignes.
+		row = self.form.rowCount() - 2
+		for label, field in panel.rows:
+			if label == "":
+				self.form.insertRow(row, field)
+			else:
+				self.form.insertRow(row, label, field)
+			row += 1
+		self.transport.addItem(transport.label(), transport.name)
+		panel.changed.connect(self._modified)
+		panel.arranged.connect(self._allow)
 
 	# ─── Liste ──────────────────────────────────────────────
 
@@ -276,6 +178,7 @@ class DestinationsTab(QWidget):
 		self.destination_list.blockSignals(True)
 		self.destination_list.clear()
 		for destination in self._sorted():
+			self._offer(self.shared.transports.of(destination))
 			self._add_item(destination)
 		self.destination_list.blockSignals(False)
 		names = []
@@ -343,119 +246,52 @@ class DestinationsTab(QWidget):
 		self.empty_hint.setHidden(name != "")
 		self.delete_button.setEnabled(name != "")
 		destination = self.stored.get(name, Destination(name=""))
-		self.pending_implant = None
 		self._populating = True
 		self.label.setText(destination.label)
 		self.transport.setCurrentIndex(max(self.transport.findData(destination.transport), 0))
 		self.url.setText(destination.url)
-		self.method.setCurrentText(destination.method)
-		self.authentication.setCurrentIndex(max(self.authentication.findData(destination.authentication), 0))
-		self.username.setText(destination.username)
-		for field, secret in ((self.password, model.PASSWORD), (self.token, model.TOKEN)):
-			field.clear()
-			field.setPlaceholderText("")
-			if destination.secrets.get(secret):
-				field.setPlaceholderText(t(KEPT))
-		lines = []
-		for header in destination.headers:
-			lines.append(f"{header}: ")
-		self.headers.setPlainText("\n".join(lines))
 		self.attempts.setValue(destination.attempts)
 		self.delay.setValue(destination.delay)
-		self.implant_note.setText("")
-		self.implant_name = destination.implant
-		self.implant_button.setText(t("Generate the PHP implant…"))
-		if destination.implant != "":
-			self.implant_note.setText(
-				t(
-					"Implant generated: {name}. The address ends with this name, that of the script on the web server:"
-					" https://…/{name}"
-				).format(name=destination.implant)
-			)
-		if destination.outdated():
-			self.implant_note.setText(f"{self.implant_note.text()}\n{outdated_text(destination)}")
-			self.implant_button.setText(t("Generate the PHP implant again…"))
+		for panel in self.panels.values():
+			panel.fill(destination)
 		self._populating = False
 		self.save_button.setEnabled(False)
 		self._allow()
 
 	def _allow(self) -> None:
-		"""Ne montre que les champs utiles au mode d'envoi et à l'authentification choisis : un implant PHP n'a ni méthode,
-		ni authentification, ni mot de passe, ni jeton, ni en-têtes ; seul HTTP les montre, chacun selon l'authentification."""
-		chosen = self.authentication.currentData()
-		over_http = self.transport.currentData() == model.HTTP
-		local = self.transport.currentData() == model.LOCAL
-		self.local_note.setText(
-			t("Nothing is sent: the documents are written in {directory}, to look at them.").format(
-				directory=sending.local_directory(Destination(name=(self.current_name()) or ("…")))
-			)
-		)
-		self.implant_button.setEnabled(self.current_name() != "")
-		for field, shown in (
-			(self.method, over_http),
-			(self.authentication, over_http),
-			(self.username, (over_http) and (chosen == model.BASIC)),
-			(self.password, (over_http) and (chosen == model.BASIC)),
-			(self.token, (over_http) and (chosen == model.BEARER)),
-			(self.headers, (over_http) and (chosen == model.HEADERS)),
-			(self.url, not local),
-			(self.implant_button, self.transport.currentData() == model.IMPLANT),
-			(self.implant_note, (self.transport.currentData() == model.IMPLANT) and (self.implant_name != "")),
-			(self.copy_implant, (self.transport.currentData() == model.IMPLANT) and (self.implant_name != "")),
-			(self.local_note, local),
-		):
-			self.form.setRowVisible(field, shown)
+		"""Ne montre que les champs du mode d'envoi choisi, et parmi eux ceux qu'il demande."""
+		chosen = self.transport.currentData()
+		for name, panel in self.panels.items():
+			for _label, field in panel.rows:
+				self.form.setRowVisible(field, (name == chosen) and (panel.shows(field)))
+		self.form.setRowVisible(self.url, self.panels[chosen].addressed)
 
 	# ─── Enregistrement ─────────────────────────────────────
 
 	def _secret_changes(self) -> dict[str, Any]:
-		"""Les secrets tapés, et ceux d'un implant tout juste généré ; un champ vide garde le secret enregistré."""
+		"""Les secrets à changer, de chaque mode d'envoi ; un champ vide garde le secret enregistré."""
+		stored = self.stored.get(self.current_name(), Destination(name=""))
 		changes: dict[str, Any] = {}
-		for field, secret in ((self.password, model.PASSWORD), (self.token, model.TOKEN)):
-			if field.text() != "":
-				changes[secret] = field.text()
-		if self.pending_implant is not None:
-			changes[model.PRIVATE_KEY] = self.pending_implant.private_key
-			changes[model.IMPLANT_TOKEN] = self.pending_implant.token
-		typed = {}
-		for header, value in header_lines(self.headers.toPlainText()):
-			if value != "":
-				typed[header] = value
-		if typed != {}:
-			stored = self.stored.get(self.current_name(), Destination(name=""))
-			values = dict(model.header_values(stored))
-			values.update(typed)
-			changes[model.SECRET_HEADERS] = values
+		for panel in self.panels.values():
+			changes.update(panel.secrets(stored))
 		return changes
 
 	def shown_destination(self) -> Destination:
 		"""La destination telle que l'onglet la montre, avec ses secrets enregistrés, et ceux qu'on vient de taper."""
 		name = self.current_name()
 		stored = self.stored.get(name, Destination(name=name))
-		names = []
-		for header, _value in header_lines(self.headers.toPlainText()):
-			names.append(header)
-		secrets = dict(stored.secrets)
-		secrets.update(self._secret_changes())
-		implant_name, public_key, version = stored.implant, stored.public_key, stored.implant_version
-		if self.pending_implant is not None:
-			implant_name, public_key = self.pending_implant.name, self.pending_implant.public_key
-			version = implant.VERSION
+		settings = dict(stored.settings)
+		for panel in self.panels.values():
+			settings.update(panel.settings())
 		return Destination(
 			name=name,
 			label=self.label.text().strip(),
 			transport=str(self.transport.currentData()),
 			url=self.url.text().strip(),
-			method=self.method.currentText(),
-			authentication=str(self.authentication.currentData()),
-			username=self.username.text(),
-			headers=tuple(names),
 			attempts=self.attempts.value(),
 			delay=round(self.delay.value(), 1),
-			implant=implant_name,
-			public_key=public_key,
-			implant_version=version,
-			secrets=secrets,
+			settings=settings,
+			secrets={**stored.secrets, **self._secret_changes()},
 		)
 
 	def save(self) -> bool:
@@ -517,59 +353,16 @@ class DestinationsTab(QWidget):
 		self.shared.tell(t("Sending…"))
 		document = sending.trial_document(self.shared.clock.now().isoformat())
 		answers = self.shared.answers
+		transport = self.shared.transports.of(destination)
 
 		def run() -> None:
-			outcome = sending.attempt(destination, (document,))
+			outcome = transport.attempt(destination, (document,))
 			text = t("Not sent: {reason}").format(reason=outcome.reason)
 			if outcome.success:
 				text = t("Sent: {reason}").format(reason=outcome.reason)
-			hints = f"{implant_version_text(destination, outcome)}{_implant_hint(destination, outcome)}"
-			text = f"“{destination.display()}”: {text}{hints}"
+			text = f"“{destination.display()}”: {text}{transport.advice(destination, outcome)}"
 			answers.notified.emit(text, not outcome.success)
 
 		thread = threading.Thread(target=run, name="push destination trial", daemon=True)
 		self.sending_threads.append(thread)
 		thread.start()
-
-	# ─── Implant PHP (https://github.com/dascritch/machincast/issues/665) ───
-
-	def _copy_implant_name(self) -> None:
-		QGuiApplication.clipboard().setText(self.implant_name)
-		self.shared.tell(t("“{name}” copied: paste it at the end of the address.").format(name=self.implant_name))
-
-	def _ask_directory(self) -> None:
-		directory = QFileDialog.getExistingDirectory(self, t("Where to write the PHP implant"))
-		if directory != "":
-			self.generate_implant(Path(directory))
-
-	def generate_implant(self, directory: Path) -> Path | None:
-		"""Génère l'implant PHP de la destination : une nouvelle paire de clés et un nouveau jeton, enregistrés chiffrés
-		avec elle, puis son script, écrit dans ce répertoire. Un implant déjà posé ne la reconnaît plus."""
-		if self.current_name() == "":
-			self.shared.notify(t("Create or choose a destination first."), failure=True)
-			return None
-		if self.shared.current_key() is None:
-			self.shared.notify(
-				t("The PHP implant cannot be generated: {error}").format(error=parameters.MissingSecretKey()),
-				failure=True,
-			)
-			return None
-		self.transport.setCurrentIndex(max(self.transport.findData(model.IMPLANT), 0))
-		generated = implant.new_implant()
-		self.pending_implant = generated
-		if not self.save():
-			return None
-		path = directory / generated.name
-		try:
-			created_files.write_text(path, implant.script(generated))
-		except OSError as error:
-			self.shared.notify(t("The PHP implant cannot be written: {error}").format(error=error), failure=True)
-			return None
-		self.shared.notify(
-			t(
-				"PHP implant written: {path}. Place it on the web server, in the directory where the files go, then give"
-				" its address here, and save."
-			).format(path=path),
-			failure=False,
-		)
-		return path

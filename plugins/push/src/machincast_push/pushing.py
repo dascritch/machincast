@@ -18,12 +18,12 @@ incident de sa publication, de même.
 
 Une destination modifiée dans l'interface vaut sans rien redémarrer
 (https://github.com/dascritch/machincast/issues/788) :
-- un envoi en attente relit sa destination en base avant chaque tentative : il part à l'adresse, par l'implant et avec
-  les secrets enregistrés à ce moment, ou il est abandonné, sans incident, si elle a été supprimée ;
+- un envoi en attente relit sa destination en base avant chaque tentative : il part à l'adresse, par le mode et avec les
+  secrets enregistrés à ce moment, ou il est abandonné, sans incident, si elle a été supprimée ;
 - la file d'une destination ne s'allonge pas : les documents plus récents d'une publication remplacent ceux qui
   attendent encore ; une destination qui échoue n'accumule pas des envois vers une adresse périmée ;
 - une destination modifiée reçoit de nouveau tous les documents de ses publications au prochain envoi, même ceux qui
-  n'ont pas changé : le nouvel implant n'attend pas un changement de contenu.
+  n'ont pas changé : l'adresse nouvelle n'attend pas un changement de contenu.
 """
 
 import logging
@@ -42,6 +42,7 @@ from machincast_push.model import Destination, Publication
 from machincast_push.push_repository import AirRepository, PushRepository
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
+from machincast_push.transport import Outcome
 
 log = logging.getLogger(__name__)
 
@@ -150,6 +151,8 @@ class Pusher:
 	key: str | None
 	clock: Clock
 	incidents: Incidents
+	attempt: sending.Attempt
+	"""Une tentative d'envoi, par le mode de la destination (https://github.com/dascritch/machincast/issues/1138)."""
 	grid: Callable[[AirRepository, int], tuple[Show, ...]] | None = None
 	"""La grille, du premier jour de la semaine en cours au dernier de tant de jours à venir, pour les publications de la grille
 	(https://github.com/dascritch/machincast/issues/303, https://github.com/dascritch/machincast/issues/760)."""
@@ -294,18 +297,16 @@ class Pusher:
 			)
 			return destination
 
-	def deliver_queued(
-		self, destination: Destination, publication: str, documents: tuple[Rendered, ...]
-	) -> sending.Outcome:
+	def deliver_queued(self, destination: Destination, publication: str, documents: tuple[Rendered, ...]) -> Outcome:
 		"""Un envoi de la file d'une destination : chaque tentative part vers la destination telle qu'elle est
 		enregistrée à ce moment ; supprimée, l'envoi est abandonné, sans incident
 		(https://github.com/dascritch/machincast/issues/788)."""
 
-		def trying(queued: Destination, sent: Sequence[Rendered]) -> sending.Outcome:
+		def trying(queued: Destination, sent: Sequence[Rendered]) -> Outcome:
 			found = self.current(queued)
 			if found is None:
 				raise Withdrawn
-			return sending.attempt(found, sent)
+			return self.attempt(found, sent)
 
 		try:
 			return self.deliver(destination, publication, documents, trying)
@@ -313,18 +314,18 @@ class Pusher:
 			for document in documents:
 				self.sent.pop((publication, destination.name, document.filename), None)
 			log.info(t("push: “{name}” was deleted, its sending is dropped").format(name=destination.name))
-			return sending.Outcome(success=False, reason="destination deleted")
+			return Outcome(success=False, reason="destination deleted")
 
 	def deliver(
 		self,
 		destination: Destination,
 		publication: str,
 		documents: tuple[Rendered, ...],
-		trying: Callable[[Destination, Sequence[Rendered]], sending.Outcome] = sending.attempt,
-	) -> sending.Outcome:
+		trying: sending.Attempt | None = None,
+	) -> Outcome:
 		"""Les tentatives d'un envoi, dans le fil de la destination ; un abandon est un incident, et ses documents
 		repartiront au prochain changement."""
-		outcome = sending.deliver(destination, documents, (self.wait) or (self.stop.wait), trying)
+		outcome = sending.deliver(destination, documents, (self.wait) or (self.stop.wait), (trying) or (self.attempt))
 		if outcome.success:
 			self.incidents.succeeded(destination.name)
 			return outcome

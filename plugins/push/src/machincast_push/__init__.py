@@ -1,6 +1,7 @@
 """Le plugin « push » : les informations de l'antenne, poussées vers les partenaires de la station, à chaque changement
-d'événement ou de titre (https://github.com/dascritch/machincast/issues/123), en HTTP ou par un implant PHP
-(https://github.com/dascritch/machincast/issues/665).
+d'événement ou de titre (https://github.com/dascritch/machincast/issues/123), par le mode
+d'envoi de chaque destination : HTTP, un test local, ou celui d'un autre plugin
+(https://github.com/dascritch/machincast/issues/1138).
 
 - Dans Machin cast (https://github.com/dascritch/machincast/issues/1124), les points « cast.event_start » et
   « cast.sound_start » font rendre les documents de chaque publication active, puis les envoyer à chacune de ses
@@ -10,8 +11,11 @@ d'événement ou de titre (https://github.com/dascritch/machincast/issues/123), 
   (https://github.com/dascritch/machincast/issues/303).
 - Dans Machin interface, la fenêtre du plugin, menu « Plugins » (machincast_push.window) : les publications et les
   destinations, leurs réglages, les secrets des destinations, les templates des documents, et les essais. Le menu
-  signale les destinations dont l'implant PHP est à regénérer (« interface.plugin_notice », notice,
-  https://github.com/dascritch/machincast/issues/781).
+  signale ce qu'un mode d'envoi demande de faire pour ses destinations, ou celles dont le plugin du mode n'est pas activé
+  (« interface.plugin_notice », notice).
+
+Il déclare le point « push.transports », demandé à chaque usage des modes d'envoi : le plugin répond un
+machincast_push.transport.Transport (https://github.com/dascritch/machincast/issues/1138).
 
 Destinations et publications sont des paramètres de la table parameters du cœur (machincast_push.model), les secrets des
 destinations chiffrés par la clé parameters.key de machincast.toml (machincast.shared.parameters).
@@ -23,14 +27,15 @@ from typing import Any
 from machincast.clock import SystemClock
 from machincast.plugins import Plugin
 from machincast.plugins.repository import Opener, Unreachable
-from machincast_push import antenna, model
+from machincast_push import antenna
 from machincast_push.push_postgres import PostgresPush
 from machincast_push.push_repository import AirRepository, PushRepository
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
-from machincast_push.texts import t
+from machincast_push.transport import POINT
+from machincast_push.transports import Transports
 
 
-def cast_pusher(plugin: Plugin, open_push: Opener[PushRepository]) -> Pusher:
+def cast_pusher(plugin: Plugin, open_push: Opener[PushRepository], transports: Transports) -> Pusher:
 	"""Le Pusher de Machin cast, sur la base de production, à son rôle."""
 	configuration = plugin.context.configuration
 	clock = SystemClock()
@@ -54,33 +59,32 @@ def cast_pusher(plugin: Plugin, open_push: Opener[PushRepository]) -> Pusher:
 		key=configuration.parameters.key,
 		clock=clock,
 		incidents=Incidents(write_incident),
+		attempt=transports.attempt,
 		grid=read_grid,
 		weeks=read_weeks,
 	)
 
 
-def notice(open_push: Opener[PushRepository]) -> str:
-	"""Ce que le plugin signale dans le menu « Plugins » : les destinations dont l'implant PHP est à regénérer, par leur
-	nom ; rien sans elles, ni sans base. Leurs secrets ne sont pas lus
-	(https://github.com/dascritch/machincast/issues/781)."""
+def notice(open_push: Opener[PushRepository], transports: Transports) -> str:
+	"""Ce que les modes d'envoi signalent de leurs destinations dans le menu « Plugins » ; rien sans base. Leurs secrets ne
+	sont pas lus (https://github.com/dascritch/machincast/issues/781)."""
 	try:
 		with open_push() as repository:
 			destinations = repository.destinations(None)
 	except Unreachable:
 		return ""
-	names = []
-	for destination in model.outdated_destinations(destinations.values()):
-		names.append(destination.display())
-	if names == []:
-		return ""
-	return t("PHP implant to generate again: {destinations}").format(destinations=", ".join(names))
+	return "; ".join(transports.notices(destinations.values()))
 
 
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
 	open_push = plugin.repository(PostgresPush)
+	plugin.declare(
+		POINT, "asked at each use of the sending modes, without data: the plugin answers a machincast_push Transport"
+	)
+	transports = Transports(plugin.points)
 	if plugin.context.executable == "Machin_cast":
-		pusher = cast_pusher(plugin, open_push)
+		pusher = cast_pusher(plugin, open_push, transports)
 		plugin.on("cast.air_start", pusher.start)
 		plugin.on("cast.air_back", pusher.announce_grid)
 		plugin.on("cast.air_stop", pusher.close)
@@ -94,7 +98,7 @@ def register(plugin: Plugin) -> None:
 		configuration = plugin.context.configuration
 
 		def open_window(data: Any) -> object:
-			return window.PushWindow(configuration, open_push, data.get("parent"))
+			return window.PushWindow(configuration, open_push, transports, data.get("parent"))
 
 		plugin.on("interface.plugin_window", open_window)
-		plugin.on("interface.plugin_notice", lambda data: notice(open_push))
+		plugin.on("interface.plugin_notice", lambda data: notice(open_push, transports))

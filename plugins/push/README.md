@@ -1,7 +1,7 @@
 # Push (push)
 
 Les informations de l'antenne, l'événement et le titre, poussées vers les partenaires de la station à chaque changement : le prestataire du RDS en FM et en DAB+, un site, une application ([#123](https://github.com/dascritch/machincast/issues/123)).
-Plusieurs documents à la fois (XML, JSON, HTML, l'image de l'émission…), d'après des templates Jinja2, en HTTP ou par un implant PHP posé sur un site ([#665](https://github.com/dascritch/machincast/issues/665)).
+Plusieurs documents à la fois (XML, JSON, HTML, l'image de l'émission…), d'après des templates Jinja2, en HTTP, ou par le mode d'envoi qu'un autre plugin ajoute, comme [l'implant PHP](../php_implant/README.md).
 
 - Guide d'utilisation : [doc/push.md](doc/push.md).
 - Écrire un plugin : [doc/fr/developpement/plugins.md](../../doc/fr/developpement/plugins.md).
@@ -23,7 +23,7 @@ enabled = ["push"]
 # Une destination : où et comment envoyer.
 [parameters.push_destination.rds]
 label = "RDS FM"                   # le nom que montre la fenêtre du plugin
-transport = "http"                 # http, implant (l'implant PHP, généré par la fenêtre du plugin), ou local (essais dans /tmp)
+transport = "http"                 # http, local (essais dans /tmp), ou le mode d'un autre plugin (implant)
 url = "https://rds.example/push/{filename}"
 method = "POST"
 authentication = "bearer"          # none, basic (username et password), bearer (token), headers
@@ -80,8 +80,8 @@ END:VEVENT
 En HTTP, `{filename}` dans l'adresse devient le nom de fichier de chaque document : une demande par document.
 Avec `authentication = "headers"`, `headers = ["X-Api-Key"]` nomme les en-têtes, et `[parameters.push_destination.rds.secret.headers]` donne leurs valeurs.
 
-## Implant PHP
+## Un mode d'envoi de plus
 
-Une destination `transport = "implant"` dépose les documents à côté d'un script PHP que la fenêtre du plugin génère, `implant_machincast_XXXX.php`, avec sa paire de clés Ed25519 et son jeton ([#665](https://github.com/dascritch/machincast/issues/665)) : sa clé privée et son jeton sont des secrets de la destination, `private_key` et `implant_token`, sa clé publique et le nom du script, `public_key` et `implant`, ses réglages en clair.
-Tous les documents d'une publication partent dans un seul envoi ; un même implant reçoit les documents de toutes les publications qui le désignent.
-Les signatures demandent la bibliothèque Python `cryptography`, dépendance de MachinCast.
+Le plugin déclare le point `push.transports` ([#1138](https://github.com/dascritch/machincast/issues/1138)) : un autre plugin y répond un `machincast_push.transport.Transport`, un mode d'envoi, avec ses champs dans l'onglet « Destinations » (`machincast_push.panel.Panel`).
+Il demande `push` dans son manifest, et garde ses réglages et ses secrets dans ceux de la destination, sous ses propres clés.
+[php_implant](../php_implant/README.md) en est l'exemple.

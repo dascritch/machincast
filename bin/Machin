@@ -415,15 +415,17 @@ lancer_pytest_couvert() {
 }
 
 # Les vérifications de chaque plugin qui a des tests (https://github.com/dascritch/machincast/issues/585) : son src/
-# sous mypy --strict, puis ses tests, à part de ceux de MachinCast, qui n'ont pas à être rejoués pour lui.
+# sous mypy --strict, puis ses tests, à part de ceux de MachinCast, qui n'ont pas à être rejoués pour lui. mypy trouve par
+# MYPYPATH les plugins qu'il demande (https://github.com/dascritch/machincast/issues/1138).
 verifier_plugins() {
-	local plugin nom
+	local plugin nom sources
 	shopt -s nullglob
+	sources="$(printf '%s:' plugins/*/src)"
 	for plugin in plugins/*/; do
 		plugin="${plugin%/}"
 		nom="${plugin#plugins/}"
 		[[ -d "${plugin}/tests" ]] || continue
-		[[ ! -d "${plugin}/src" ]] || verifier_avec "mypy ${nom}" venv mypy --strict "${plugin}/src"
+		[[ ! -d "${plugin}/src" ]] || MYPYPATH="${sources%:}" verifier_avec "mypy ${nom}" venv mypy --strict "${plugin}/src"
 		verifier_avec "pytest ${nom}" venv pytest "${plugin}/tests"
 	done
 	shopt -u nullglob

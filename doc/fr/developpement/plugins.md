@@ -11,7 +11,7 @@ Ce guide décrit le socle ([#585](https://github.com/dascritch/machincast/issues
 > - [déclare son dépôt](#son-dépôt-en-base), et garde son SQL dans l'adaptateur de ce dépôt ;
 > - ne lit la connexion de la charge utile que pour les points de Machin player, qui n'ont pas encore de dépôt ;
 > - n'ajoute pas d'appel à `plugins.active()` dans le code d'une fenêtre ;
-> - ne charge pas le `src/` d'un autre plugin dans ses tests.
+> - ne charge pas le `src/` d'un autre plugin dans ses tests, sauf celui d'un plugin que son manifest demande.
 
 ## Le répertoire d'un plugin
 
@@ -170,6 +170,28 @@ Un point est appelé de deux façons (`machincast.plugins.points`) :
 
 L'exception d'un abonné est consignée au journal, avec le plugin et le point ; elle n'arrête ni le binaire ni les autres plugins.
 Un abonnement à un point que personne ne déclare est refusé : c'est une faute de frappe, ou un plugin demandé qui manque.
+
+## Offrir un point à d'autres plugins
+
+([#1138](https://github.com/dascritch/machincast/issues/1138), `push` et `php_implant`)
+
+Un plugin qui veut se laisser compléter déclare un point, et le demande à chaque usage, jamais dans son `register` : les plugins qui le demandent se chargent après lui.
+Ce que son point attend est un port, un `Protocol` dans un module à part, sans Qt, que l'autre plugin importe :
+
+```python
+# plugins/push : le port, et ses propres adaptateurs, HTTP et le test local
+plugin.declare("push.transports", "asked at each use of the sending modes, …")
+modes = plugin.points.collect("push.transports")
+
+# plugins/php_implant : "requires": {"plugins": {"push": ">=0.3"}}
+from machincast_push.transport import POINT, Transport
+
+plugin.on(POINT, lambda data: ImplantTransport())
+```
+
+- Le plugin qui déclare le point ne nomme jamais celui qui y répond : ce que l'autre range chez lui, réglages ou secrets, reste sous les clés de l'autre.
+- L'autre peut ne pas être activé : ce qui dépendait de lui est gardé tel quel, et dit pourquoi il ne marche pas.
+- Les tests du premier jouent le port avec une doublure, comme `plugins/push/tests/pigeon.py` ; ceux du second peuvent reprendre ses étapes, `plugins/push/tests/push_steps.py`.
 
 ## Être prévenu de ce que joue Machin player
 

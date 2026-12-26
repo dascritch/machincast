@@ -1,0 +1,27 @@
+{
+	"name": "php_implant",
+	"version": "0.1.0",
+	"description": "Adds a sending mode to Push: a small PHP script, placed on a web site, writes the documents there",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_cast",
+		"Machin_interface"
+	],
+	"requires": {
+		"plugins": {
+			"push": ">=0.3"
+		},
+		"python": [
+			"cryptography"
+		]
+	},
+	"l10n": {
+		"en": {
+			"name": "PHP implant for Push"
+		},
+		"fr": {
+			"name": "Implant PHP pour Push",
+			"description": "Ajoute un mode d'envoi à Push : un petit script PHP, posé sur un site, y dépose les documents"
+		}
+	}
+}
