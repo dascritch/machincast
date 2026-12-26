@@ -6347,6 +6347,23 @@ msgstr "PipeWire du service de diffusion, {name}"
 msgid "PipeWire, {name}"
 msgstr "PipeWire, {name}"
 
+#: machincast/interface/only_window.py
+msgid "the interface already open does not answer: another one opens"
+msgstr "l'interface déjà ouverte ne répond pas : une autre s'ouvre"
+
+#: machincast/interface/only_window.py
+msgid ""
+"interface already open with this configuration: its window comes back to "
+"the front"
+msgstr ""
+"interface déjà ouverte avec cette configuration : sa fenêtre revient au "
+"premier plan"
+
+#: machincast/interface/only_window.py
+#, python-brace-format
+msgid "another launch of the interface left without an answer: {error}"
+msgstr "un autre lancement de l'interface est resté sans réponse : {error}"
+
 #: machincast/interface/parameters_export.py
 msgid "Export the parameters file…"
 msgstr "Exporter le fichier de paramètres…"
