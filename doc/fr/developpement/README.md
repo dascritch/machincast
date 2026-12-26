@@ -43,4 +43,4 @@ Chaque public a son guide ([#128](https://github.com/dascritch/machincast/issues
 | Administrateur du poste | [INSTALL.md](../../../INSTALL.fr.md) et [doc/fr/administration](../administration/README.md) | L'installation, les commandes, la configuration, l'indexation et la diffusion en ligne de commande, les messages et les droits. |
 | Développeur | ce guide | Le poste de développement, la spécification et les règles. |
 
-`doc/fr/utilisation.md`, l'ancien guide, n'est plus qu'un index vers ces trois guides.
+`doc/fr/utilisation.md` est un index vers ces trois guides.

@@ -106,7 +106,7 @@ An unknown value, or a negative duration, is refused (code 2); `machincast.exemp
 
 ## Interface settings, per account
 
-The interface keeps, for each account, the layout of the columns of each of its tables: their order, the hidden columns and the chosen widths ([#207](https://github.com/dascritch/machincast/issues/207), [Table columns](../utilisateur/listes.md#table-columns)). It is not a setting of the computer: it is not in `machincast.toml`, but in `~/.config/machincast/vues.ini` (or `$XDG_CONFIG_HOME/machincast/vues.ini`), one section per table, such as `[liste-sonores]` or `[fiche-banque-sonores]`. Deleting this file gives all the tables of the account their original layout back; « Reset the columns », in the interface, does it for a single one. A layout kept for other columns, by a previous version of MachinCast, is forgotten.
+The interface keeps, for each account, the layout of the columns of each of its tables: their order, the hidden columns and the chosen widths ([#207](https://github.com/dascritch/machincast/issues/207), [Table columns](../utilisateur/listes.md#table-columns)). It is not a setting of the computer: it is not in `machincast.toml`, but in `~/.config/machincast/vues.ini` (or `$XDG_CONFIG_HOME/machincast/vues.ini`), one section per table, such as `[liste-sonores]` or `[fiche-banque-sonores]`. Deleting this file gives all the tables of the account their original layout back; « Reset the columns », in the interface, does it for a single one.
 
 ## Files created by MachinCast
 
