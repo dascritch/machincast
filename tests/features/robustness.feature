@@ -28,12 +28,13 @@ Fonctionnalité: Robustesse du code, relevée au tour du code source
 
 	# ─── Client de la socket d'état, dans l'interface ─────────
 
-	Scénario: Des octets sans fin de ligne ne font pas grossir la mémoire de l'interface
+	Scénario: Un message trop long ne fait pas grossir la mémoire de l'interface
 		Étant donné un serveur de socket d'état de test
 		Quand l'interface s'y connecte
-		Et le serveur envoie 100000 octets sans fin de ligne, puis un message complet
-		Alors l'interface a ignoré les octets en trop, en le signalant
-		Et elle a reçu le message complet
+		Et le serveur annonce un message plus long que permis
+		Alors l'interface se déconnecte, en le signalant, puis se reconnecte
+		Quand le serveur envoie un message complet
+		Alors elle a reçu le message complet
 
 	# ─── Commandes système de l'interface ─────────────────────
 

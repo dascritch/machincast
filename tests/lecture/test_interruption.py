@@ -6,8 +6,8 @@ l'horloge du binaire : un sonore d'une minute s'interrompt à la seconde voulue,
 la diffusion sont dans tests/broadcast_steps.py.
 """
 
-import json
 import logging
+import select
 import socket
 import threading
 import time
@@ -24,7 +24,8 @@ from machincast.player.state import (
 	IGNORED_REQUEST,
 )
 from machincast.shared.protocol import player_pb2 as contract
-from machincast.shared.protocol.framing import framed
+from machincast.shared.protocol.framing import Frames, framed
+from machincast.shared.protocol.reading import LONGEST_PUBLICATION
 from machincast.webserver import live
 from tests.broadcast_steps import Bench, broadcast, clock
 from tests.log_texts import shown
@@ -168,7 +169,8 @@ def _keep(bench: Bench, intranet_client: dict[str, Any], request: contract.Reque
 	# Le premier état reçu montre que la socket sert ce client ; il est gardé pour la lecture des réponses.
 	intranet_client["buffer"] = client.recv(65536)
 	limit = time.monotonic() + WAITING
-	while (state._requests.empty()) and (time.monotonic() < limit) and (b"reply" not in _received(intranet_client)):
+	# Un refus arrive aussitôt : la diffusion, que le scénario fait avancer pas à pas, ne publie rien entre-temps.
+	while (state._requests.empty()) and (time.monotonic() < limit) and (select.select([client], [], [], 0)[0] == []):
 		time.sleep(0.01)
 
 
@@ -198,8 +200,8 @@ def intranet_sends(bench: Bench, intranet_client: dict[str, Any], line: str) -> 
 	_keep(bench, intranet_client, _request(line))
 
 
-def _lines(intranet_client: dict[str, Any]) -> list[dict[str, Any]]:
-	"""Les lignes reçues par le serveur intranet, jusqu'à ce que plus rien n'arrive."""
+def _publications(intranet_client: dict[str, Any]) -> list[contract.Publication]:
+	"""Les messages reçus par le serveur intranet, jusqu'à ce que plus rien n'arrive."""
 	client = intranet_client["client"]
 	received = _received(intranet_client)
 	client.settimeout(0.5)
@@ -212,32 +214,28 @@ def _lines(intranet_client: dict[str, Any]) -> list[dict[str, Any]]:
 			break
 		received += chunk
 	intranet_client["buffer"] = received
-	lines = []
-	for line in received.split(b"\n"):
-		if line.strip() != b"":
-			lines.append(json.loads(line))
-	return lines
+	return [contract.Publication.FromString(frame) for frame in Frames(LONGEST_PUBLICATION).feed(received)]
 
 
-def _reply(intranet_client: dict[str, Any], reply: str) -> dict[str, Any]:
-	found = []
-	for line in _lines(intranet_client):
-		if line.get("reply") == reply:
-			found.append(line)
-	assert len(found) == 1, found
-	return found[0]
+def _reply(intranet_client: dict[str, Any], reply: str) -> contract.Reply:
+	(found,) = [
+		publication.reply
+		for publication in _publications(intranet_client)
+		if (publication.HasField("reply")) and (publication.reply.request_id == reply)
+	]
+	return found
 
 
 @then(parsers.parse("le serveur intranet reçoit la réponse « {reply} », faite"))
 def replied_done(intranet_client: dict[str, Any], reply: str) -> None:
 	answer = _reply(intranet_client, reply)
-	assert (answer["done"], "reason" in answer) == (True, False)
+	assert (answer.done, answer.HasField("reason")) == (True, False)
 
 
 @then(parsers.parse("le serveur intranet reçoit la réponse « {reply} », refusée parce que « {reason} »"))
 def replied_refused(intranet_client: dict[str, Any], reply: str, reason: str) -> None:
 	answer = _reply(intranet_client, reply)
-	assert (answer["done"], answer["reason"]) == (False, reason)
+	assert (answer.done, answer.reason) == (False, reason)
 
 
 @pytest.fixture
@@ -282,10 +280,9 @@ def learns_done(waiting: dict[str, Any]) -> None:
 
 @then("le serveur intranet n'a reçu que des états")
 def only_states(intranet_client: dict[str, Any]) -> None:
-	lines = _lines(intranet_client)
-	assert lines != []
-	for line in lines:
-		assert "reply" not in line
+	publications = _publications(intranet_client)
+	assert publications != []
+	assert all(publication.HasField("state") for publication in publications)
 
 
 @then(parsers.parse("le log note, depuis « {origin} », par « {user} », l'alerte « {kind} » : « {message} »"))

@@ -78,8 +78,8 @@ class Tools:
 
 		return await asyncio.to_thread(run)
 
-	async def state(self) -> dict[str, Any]:
-		"""Le dernier état publié par Machin player."""
+	async def state(self) -> contract.State:
+		"""Le dernier état publié par Machin player ; à l'arrêt sans lui."""
 		return await asyncio.to_thread(live.read_state, self.state_socket)
 
 	async def agenda(self, first: date) -> list[dict[str, Any]]:
@@ -280,7 +280,7 @@ class Extensions:
 			state = await tools.state()
 			frame: dict[str, Any] = {
 				"radio": self.radio,
-				"state": str(state.get("state", "stopped")),
+				"state": live.status(state),
 				"user": found.user,
 				"current": request.path,
 				"navigation": self.navigation,

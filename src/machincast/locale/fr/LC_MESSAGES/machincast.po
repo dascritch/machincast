@@ -7324,17 +7324,8 @@ msgstr "{event}, au nom de « {lender} »"
 
 #: machincast/interface/state.py
 #, python-brace-format
-msgid "incomplete message: {error}"
-msgstr "message incomplet : {error}"
-
-#: machincast/interface/state.py
-#, python-brace-format
-msgid ""
-"state socket {path}: too long message ignored, more than {maximal_size} "
-"bytes"
-msgstr ""
-"socket d'état {path} : message trop long ignoré, plus de {maximal_size} "
-"octets"
+msgid "state socket {path}: {error}"
+msgstr "socket d'état {path} : {error}"
 
 #: machincast/interface/state.py
 #, python-brace-format
@@ -8607,6 +8598,11 @@ msgstr "{message}, le sonore suivant est joué"
 msgid "crash report context unavailable: {error}"
 msgstr "contexte du rapport de crash indisponible : {error}"
 
+#: machincast/player/broadcast.py
+#, python-brace-format
+msgid "state not published: {error}"
+msgstr "état non publié : {error}"
+
 #: machincast/player/broadcast_plan.py
 msgid "permanent"
 msgstr "permanent"
@@ -9040,6 +9036,11 @@ msgstr "{kind} : {message}"
 #, python-brace-format
 msgid "on air: {artist_and_title}{place}"
 msgstr "à l'antenne : {artist_and_title}{place}"
+
+#: machincast/player/publication.py
+#, python-brace-format
+msgid "fields missing from the contract: {names}"
+msgstr "champs absents du contrat : {names}"
 
 #: machincast/player/rundown.py
 msgid "nothing to cut: the broadcast checks that a sound is on air"
@@ -10179,6 +10180,10 @@ msgstr "un message dont la longueur est illisible"
 #, python-brace-format
 msgid "a message of more than {longest} bytes"
 msgstr "un message de plus de {longest} octets"
+
+#: machincast/shared/protocol/reading.py
+msgid "a value of the state is missing"
+msgstr "il manque une valeur à l'état"
 
 #: machincast/shortcut.py
 msgid "Automated radio broadcasting"

@@ -180,7 +180,7 @@ class Pages:
 			name,
 			title,
 			radio=self.radio,
-			state=str(state.get("state", "stopped")),
+			state=live.status(state),
 			user=session.user,
 			current=current,
 			navigation=self.navigation,

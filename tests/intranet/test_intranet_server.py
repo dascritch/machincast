@@ -22,6 +22,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from machincast import log, service
 from machincast.configuration import Configuration, Intranet, InvalidConfiguration, load
 from machincast.player.state import StateSocket
+from machincast.shared.protocol import player_pb2 as contract
 from machincast.webserver import __main__ as server
 from machincast.webserver import certificate, live, network, process
 from machincast.webserver.app import Intranet as App
@@ -448,8 +449,8 @@ def shared_state(context: Context) -> None:
 	sockets = StateSocket(player.state_socket, player.intranet_socket)
 	sockets.open_()
 	try:
-		sockets.publish({"state": "playing", "current": None, "next": None, "upcoming": []})
-		assert live.read_state(player.intranet_socket)["state"] == "playing"
+		sockets.publish(contract.State(status=contract.STATUS_PLAYING))
+		assert live.read_state(player.intranet_socket).status == contract.STATUS_PLAYING
 	finally:
 		sockets.shut_down()
 

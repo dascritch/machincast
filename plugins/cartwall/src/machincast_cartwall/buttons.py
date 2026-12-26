@@ -97,7 +97,7 @@ def target_kind(action: str) -> str | None:
 	return ACTIONS[action][1]
 
 
-def request(button: Button, state: dict[str, Any]) -> contract.Request | None:
+def request(button: Button, state: contract.State) -> contract.Request | None:
 	"""La demande à Machin player, sans le compte, que le serveur intranet ajoute ; None si elle n'a pas de sens
 	maintenant : avancer sans événement suivant publié."""
 	interruption = INTERRUPTIONS.get(button.action)
@@ -105,10 +105,9 @@ def request(button: Button, state: dict[str, Any]) -> contract.Request | None:
 		return contract.Request(interrupt=contract.Interrupt(item=interruption))
 	match button.action:
 		case "advance":
-			following = state.get("next_event")
-			if not isinstance(following, dict):
+			if not state.HasField("next_event"):
 				return None
-			return contract.Request(advance=contract.Advance(event_id=following.get("id")))
+			return contract.Request(advance=contract.Advance(event_id=state.next_event.id))
 		case "cut_by_fallback":
 			return contract.Request(cut_by_fallback=contract.CutByFallback(event_id=button.target))
 		case "cut_by_feed":

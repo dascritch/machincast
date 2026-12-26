@@ -3,7 +3,7 @@
 Les messages échangés avec `Machin player` sont décrits en [protobuf](https://protobuf.dev/), dans un seul fichier : [`player.proto`](../../../src/machincast/shared/protocol/player.proto) ([#1087](https://github.com/dascritch/machincast/issues/1087)).
 Chaque champ y porte son commentaire : c'est lui qui fait foi, cette page ne le recopie pas.
 
-**Les demandes suivent ce contrat ; l'état et les réponses, pas encore.** `Machin player` les envoie en lignes JSON, décrites au [§ 5.4](../spec/5-binaire-lecture.md#54-socket-détat), jusqu'à [#1090](https://github.com/dascritch/machincast/issues/1090).
+Les règles que les champs ne disent pas d'eux-mêmes sont au [§ 5.4](../spec/5-binaire-lecture.md#54-socket-détat) de la spécification.
 
 ## Les messages
 
@@ -36,6 +36,11 @@ Il ne vérifie pas tout : un message sans commande, ou dont un champ ordinaire n
 Chaque message est précédé de sa longueur, le cadrage standard de protobuf. `machincast.shared.protocol.framing` s'en charge : `framed(message)` donne les octets à envoyer, et `Frames` redécoupe ceux qui arrivent.
 
 La suite [`tests/contrat/test_player_requests.py`](../../../tests/contrat/test_player_requests.py) envoie chaque commande par une vraie socket, comme l'interface puis comme l'intranet, et vérifie ce que `Machin player` en lit. Une nouvelle commande sans son cas y échoue.
+
+L'état a la sienne, [`tests/contrat/test_player_state.py`](../../../tests/contrat/test_player_state.py) : un champ du contrat que la diffusion ne remplit pas y échoue, comme un champ de la diffusion que le contrat ne connaît pas.
+
+- **Écrire l'état** : la diffusion le décrit par un dictionnaire, que `machincast.player.publication.state_message` traduit. Un nouveau champ s'ajoute au contrat et à cette fonction.
+- **Lire l'état** : l'interface, l'intranet et les plugins passent par `machincast.shared.protocol.reading`. `last_state(chemin, délai)` lit le dernier état ; `given(message, "artist")` rend la valeur d'un champ `optional`, ou `None` ; `word(contract.Status, state.status)` rend « dead_air » pour `STATUS_DEAD_AIR` ; `local` rend un instant à l'heure du poste.
 
 ## Le changer
 

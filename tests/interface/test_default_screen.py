@@ -41,6 +41,8 @@ from machincast.interface.stream_gstreamer import GStreamerStreams
 from machincast.interface.timeline import HEIGHT, Timeline
 from machincast.interface.waveform_cache import default_directory
 from machincast.player.state import StateSocket
+from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.framing import framed
 from tests.airplay_steps import insert_play
 from tests.categories import AIRPLAY_KEYS as KEYS
 from tests.categories import HATCHINGS, SCENARIO
@@ -49,6 +51,7 @@ from tests.doubles.levels import InMemoryLevels
 from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import open_in
 from tests.menu_entries import find_entry, submenu_of
+from tests.published import published
 from tests.sounds import SOUND_FILES
 from tests.stream import StreamServer
 from tests.waiting import quiet, settle
@@ -161,7 +164,7 @@ def publish(context: Context, state: str = "playing") -> None:
 	upcoming = []
 	if state == "playing":
 		upcoming = context.upcoming
-	socket(context).publish(
+	message = published(
 		{
 			"timestamp": context.clock.now().isoformat(),
 			"state": state,
@@ -171,6 +174,7 @@ def publish(context: Context, state: str = "playing") -> None:
 			"upcoming": upcoming,
 		}
 	)
+	socket(context).publish(message)
 
 
 def location(title: str) -> str:
@@ -546,31 +550,31 @@ def abrupt_closing(context: Context) -> None:
 	context.socket = None
 
 
-def send_raw(context: Context, text: str) -> None:
-	"""Envoie ce texte tel quel aux clients : le serveur, lui, n'envoie que des lignes JSON complètes."""
+def send_raw(context: Context, sent: bytes) -> None:
+	"""Envoie ces octets tels quels aux clients : le serveur, lui, n'envoie que des messages complets."""
 	server = socket(context)
 	with server._condition:
-		server._message = text
+		server._message = sent
 		server._number += 1
 		server._condition.notify_all()
 
 
-def dead_air_line() -> str:
-	return json.dumps({"version": 2, "state": "dead_air", "current": None, "next": None}) + "\n"
+def dead_air_message() -> bytes:
+	return framed(contract.Publication(state=contract.State(status=contract.STATUS_DEAD_AIR)))
 
 
 @when("un message illisible arrive sur la socket d'état, suivi dans le même envoi d'un état de blanc")
 def unreadable(context: Context) -> None:
-	send_raw(context, "{ pas du JSON\n" + dead_air_line())
+	send_raw(context, b"\x02\xff\xff" + dead_air_message())
 
 
 @when("un état de blanc arrive sur la socket d'état en deux envois")
 def in_sendings_two(context: Context, qtbot: QtBot) -> None:
-	line = dead_air_line()
-	half = len(line) // 2
-	send_raw(context, line[:half])
+	message = dead_air_message()
+	half = len(message) // 2
+	send_raw(context, message[:half])
 	quiet(qtbot, 300, reason="le premier envoi, arrivé seul sur la socket")
-	send_raw(context, line[half:])
+	send_raw(context, message[half:])
 
 
 def configuration_without_database(context: Context) -> Path:

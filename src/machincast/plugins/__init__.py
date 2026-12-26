@@ -42,6 +42,7 @@ from machincast.plugins import incidents, queries
 from machincast.plugins.manifest import InvalidManifest, Manifest, read
 from machincast.plugins.points import Points, Subscriber
 from machincast.plugins.repository import Opener, Unreachable
+from machincast.shared.protocol import player_pb2 as contract
 
 log = logging.getLogger(__name__)
 
@@ -62,19 +63,20 @@ class Live:
 
 	def __init__(self) -> None:
 		self._lock = threading.Lock()
-		self._state: dict[str, Any] | None = None
+		self._state: contract.State | None = None
 
-	def set(self, state: Mapping[str, Any] | None) -> None:
+	def set(self, state: contract.State | None) -> None:
 		with self._lock:
-			self._state = None
-			if state is not None:
-				self._state = dict(state)
+			self._state = state
 
-	def get(self) -> dict[str, Any] | None:
+	def get(self) -> contract.State | None:
+		"""Une copie : un plugin qui la modifie ne change pas ce que lisent les autres."""
 		with self._lock:
 			if self._state is None:
 				return None
-			return dict(self._state)
+			copied = contract.State()
+			copied.CopyFrom(self._state)
+			return copied
 
 
 @dataclass(frozen=True)
@@ -93,8 +95,8 @@ class Context:
 	live: Live
 
 	@property
-	def playing(self) -> dict[str, Any] | None:
-		"""Le dernier état de l'antenne, s'il est connu du binaire."""
+	def playing(self) -> contract.State | None:
+		"""Le dernier état de l'antenne, s'il est connu du binaire, dans le contrat des échanges avec Machin player."""
 		return self.live.get()
 
 

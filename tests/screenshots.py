@@ -84,6 +84,7 @@ from tests.database_fixtures import (  # noqa: E402
 	sample_connection,
 	sample_database_parameters,
 )
+from tests.published import published  # noqa: E402
 from tests.sounds import SOUND_FILES, generate_silences  # noqa: E402
 
 log = logging.getLogger("machincast.screenshots")
@@ -804,8 +805,6 @@ def _shows(demonstration: Demonstration, rank: int, start_key: str) -> dict[str,
 		"duration": float(model.duration),
 		"estimated_end": end.isoformat(),
 		"public_text": text,
-		"cut_by": None,
-		"cut_by_id": None,
 	}
 
 
@@ -850,7 +849,7 @@ def publish(socket: StateSocket, demonstration: Demonstration) -> None:
 		following_start += timedelta(seconds=float(str(sound["duration"])))
 		sound["estimated_end"] = following_start.isoformat()
 		upcoming.append(sound)
-	socket.publish(
+	message = published(
 		{
 			"timestamp": NOW.isoformat(),
 			"state": "playing",
@@ -859,6 +858,7 @@ def publish(socket: StateSocket, demonstration: Demonstration) -> None:
 			"upcoming": upcoming,
 		}
 	)
+	socket.publish(message)
 
 
 # ─── Captures ──────────────────────────────────────────────

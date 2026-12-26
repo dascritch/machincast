@@ -6,11 +6,6 @@ Deux onglets : les destinations (machincast_push.destinations_tab), où et comme
 a donné. Les envois d'essai partent dans des fils, sans figer la fenêtre : leur résultat revient par Answers.
 """
 
-import json
-import socket
-from pathlib import Path
-from typing import Any
-
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QLabel, QMessageBox, QVBoxLayout, QWidget
 
@@ -22,32 +17,6 @@ from machincast_push.push_repository import PushRepository
 from machincast_push.texts import t
 
 NAME = "push"
-STATE_TIMEOUT = 1.0
-LONGEST_STATE = 1_000_000
-"""La plus longue ligne d'état lue de la socket d'état, en octets."""
-
-
-def read_state(path: Path) -> dict[str, Any] | None:
-	"""Le dernier état que publie Machin player, première ligne de sa socket d'état ; None s'il ne diffuse pas."""
-	received = b""
-	try:
-		with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-			client.settimeout(STATE_TIMEOUT)
-			client.connect(str(path))
-			while (b"\n" not in received) and (len(received) < LONGEST_STATE):
-				chunk = client.recv(65536)
-				if chunk == b"":
-					break
-				received += chunk
-	except OSError:
-		return None
-	try:
-		found = json.loads(received.split(b"\n", 1)[0])
-	except ValueError:
-		return None
-	if isinstance(found, dict):
-		return found
-	return None
 
 
 class Answers(QObject):

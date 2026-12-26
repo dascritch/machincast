@@ -38,6 +38,7 @@ from tests.intranet.test_intranet_api import (
 	valid_session,
 )
 from tests.plugins.test_plugin_intranet import assets
+from tests.published import published
 
 from conftest import PLUGIN, Stage, plugin
 from machincast.clock import FixedClock
@@ -47,7 +48,7 @@ from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
 from machincast.shared.grid_postgres import PostgresGrid
 from machincast.shared.protocol import player_pb2 as contract
-from machincast.shared.protocol.framing import Frames
+from machincast.shared.protocol.framing import Frames, framed
 from machincast.webserver.app import Intranet, Request
 from machincast.webserver.extensions import POINT, Extensions, Tools
 from machincast.webserver.pages import Pages
@@ -82,7 +83,7 @@ class FakePlayer:
 	"""Une socket de l'intranet qui publie un état, retient les demandes, et y répond : faites, ou refusées."""
 
 	path: Path
-	state: dict[str, Any]
+	state: contract.State
 	refusal: str | None = None
 	received: list[contract.Request] = field(default_factory=list)
 	server: socket.socket | None = None
@@ -104,7 +105,7 @@ class FakePlayer:
 				self._talk(client)
 
 	def _talk(self, client: socket.socket) -> None:
-		client.sendall((json.dumps(self.state) + "\n").encode())
+		client.sendall(framed(contract.Publication(state=self.state)))
 		client.settimeout(0.3)
 		frames = Frames(4096)
 		found: list[bytes] = []
@@ -118,20 +119,17 @@ class FakePlayer:
 			return
 		asked = contract.Request.FromString(found[0])
 		self.received.append(asked)
-		reply: dict[str, Any] = {"version": 3, "reply": asked.id, "done": True}
-		if self.refusal is not None:
-			reply = {"version": 3, "reply": asked.id, "done": False, "reason": self.refusal}
-		client.sendall((json.dumps(reply) + "\n").encode())
+		reply = contract.Reply(request_id=asked.id, done=self.refusal is None, reason=self.refusal)
+		client.sendall(framed(contract.Publication(reply=reply)))
 
 	def stop(self) -> None:
 		if self.server is not None:
 			self.server.close()
 
 
-def _state(*, following: bool) -> dict[str, Any]:
+def _state(*, following: bool) -> contract.State:
 	sound = {"sound_id": 1, "type": "file", "artist": "Les Gaufres", "title": "Café à minuit", "duration": 180.0}
 	state: dict[str, Any] = {
-		"version": 3,
 		"state": "playing",
 		"current": {
 			**sound,
@@ -151,7 +149,7 @@ def _state(*, following: bool) -> dict[str, Any]:
 			"start": "2026-11-20 12:00",
 			"end": None,
 		}
-	return state
+	return published(state)
 
 
 @pytest.fixture
@@ -171,7 +169,7 @@ def player(socket_path: Path) -> Iterator[FakePlayer]:
 
 @given(parsers.parse("Machin player, qui publie l'événement suivant « {event} » et fait les demandes"))
 def publishing(player: FakePlayer, event: str) -> None:
-	assert player.state["next_event"]["id"] == int(event)
+	assert player.state.next_event.id == int(event)
 
 
 @given(parsers.parse("Machin player, qui refuse les demandes parce que « {reason} »"))
