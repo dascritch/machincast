@@ -52,7 +52,7 @@ from PySide6.QtWidgets import (
 
 from machincast import created_files
 from machincast.i18n import _
-from machincast.interface import row_hover, table_height
+from machincast.interface import row_hover
 from machincast.protection import check_writing
 
 log = logging.getLogger(__name__)
@@ -138,9 +138,6 @@ class Columns(QObject):
 		self.view = view
 		self.name = name
 		row_hover.install(view)
-		# Un écran qui a fixé la hauteur de son tableau garde la sienne.
-		if view.minimumHeight() == 0:
-			table_height.hold(view)
 		self.header = header(view)
 		self.adjusted_list = False
 		"""Une colonne a été élargie à la main : l'ajustement au contenu s'arrête."""

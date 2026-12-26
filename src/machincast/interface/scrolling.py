@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast.interface import forms, sections, table_handle
+from machincast.interface import forms, sections, table_height
 
 SCREEN_SHARE = 0.95
 """La part de l'écran, au plus, que prend une fenêtre à son ouverture : le bureau garde ses barres."""
@@ -173,13 +173,13 @@ def prepare(screen: QWidget) -> None:
 		field.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 		field.installEventFilter(GUARD)
 	for table in (*screen.findChildren(QListView), *screen.findChildren(QTableView), *screen.findChildren(QTreeView)):
-		# La liste d'un choix, une fois ouverte, a sa propre fenêtre.
+		# La liste de suggestions d'un champ est une fenêtre à part.
 		if table.window() is screen.window():
-			_shrink(table)
+			_shrink(table, type(screen).__name__)
 	forms.align(screen)
 
 
-def _shrink(table: QAbstractItemView) -> None:
+def _shrink(table: QAbstractItemView, screen: str) -> None:
 	"""Un tableau, qui défile lui-même, laisse la place aux textes, jusqu'à table_height.LINES lignes, et prend celle qui
 	reste : l'écran ne défile pas pour lui tant qu'il le peut. Sa poignée l'agrandit
 	(https://github.com/dascritch/machincast/issues/1032). Sa hauteur, dite dépendre de sa largeur, est pour Qt sa
@@ -187,7 +187,7 @@ def _shrink(table: QAbstractItemView) -> None:
 	policy = table.sizePolicy()
 	policy.setHeightForWidth(True)
 	table.setSizePolicy(policy)
-	table_handle.Handle(table)
+	table_height.Handle(table, screen)
 
 
 def wanted_size(window: QWidget, width: int = 0) -> QSize:

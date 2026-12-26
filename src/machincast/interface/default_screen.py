@@ -116,8 +116,7 @@ PLAYING_MARK = "🟥"
 COLLAPSED_PANELS = "accueil/encarts-replies"
 """Dans les réglages des vues du compte : les encarts de l'onglet Antenne repliés, dépliés sinon."""
 UPCOMING_LINES_AT_LEAST = 2
-"""Lignes du tableau des sonores, au moins, sur un écran trop petit : l'onglet Airplay les montre toutes
-(https://github.com/dascritch/machincast/issues/1032)."""
+"""Lignes du tableau des sonores, au moins, sur un écran trop petit."""
 ONGOING_TRIAL = _("Stream test running…")
 INPUT_HEADING = _("Input")
 INPUT_TOOLTIP = _("Modulation of the audio input {device}")
@@ -239,12 +238,12 @@ class DefaultScreen(QWidget):
 		table.setModel(self.sounds_model)
 		table.setSortingEnabled(False)
 		table.setItemDelegate(EventStripe(table))
+		self.sounds_columns = Columns(table, "accueil-sonores")
 		table.activated.connect(self._open_cell)
+		self.sounds_columns.line_menu = lambda position: self.sounds_menu(self.ui.sounds_table.indexAt(position))
 		line = table.verticalHeader().defaultSectionSize()
 		header = table.horizontalHeader().sizeHint().height() + 2 * table.frameWidth()
 		table.setMinimumHeight(header + UPCOMING_LINES_AT_LEAST * line)
-		self.sounds_columns = Columns(table, "accueil-sonores")
-		self.sounds_columns.line_menu = lambda position: self.sounds_menu(self.ui.sounds_table.indexAt(position))
 		table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
 		screen_layout = self.layout()
 		assert isinstance(screen_layout, QVBoxLayout)

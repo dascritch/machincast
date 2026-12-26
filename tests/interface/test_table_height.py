@@ -9,6 +9,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QApplication,
+	QComboBox,
 	QLabel,
 	QListWidget,
 	QTableWidget,
@@ -21,7 +22,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.interface import scrolling, table_height
-from machincast.interface.table_handle import Handle
+from machincast.interface.table_height import Handle
 
 scenarios("table_height.feature")
 
@@ -94,6 +95,23 @@ def page(qtbot: QtBot, kind: str, rows: str) -> Opened:
 	opened = Opened(kind, int(rows))
 	opened.build(qtbot)
 	return opened
+
+
+@given("une page qui défile, avec un champ qui suggère des noms", target_fixture="suggesting")
+def suggesting_page(qtbot: QtBot) -> QWidget:
+	shown = QWidget()
+	qtbot.addWidget(shown)
+	choice = QComboBox()
+	choice.setEditable(True)
+	choice.addItems(["Café Noir", "Les Pavés"])
+	completer = choice.completer()
+	assert completer is not None
+	# Sa liste existe dès qu'elle est demandée.
+	completer.popup()
+	QVBoxLayout(shown).addWidget(choice)
+	scrolling.Scrolling(shown)
+	scrolling.prepare(shown)
+	return shown
 
 
 @given(parsers.parse("sa liste est limitée à {height:d} pixels de haut"))
@@ -190,6 +208,11 @@ def scrolls_more(opened: Opened, pixels: int) -> None:
 @then("son tableau a retrouvé sa hauteur")
 def as_before(opened: Opened) -> None:
 	assert opened.measures() == opened.before
+
+
+@then("elle n'a aucune poignée")
+def without_handle(suggesting: QWidget) -> None:
+	assert suggesting.findChildren(Handle) == []
 
 
 @then("aucune poignée n'est montrée")

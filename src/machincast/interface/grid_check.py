@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 from machincast import plugins
 from machincast.clock import Clock
 from machincast.i18n import _, date_and_hour, short_date
-from machincast.interface import dialogs, intents
+from machincast.interface import dialogs, intents, scrolling
 from machincast.interface.columns import Columns
 from machincast.interface.intents import label
 from machincast.interface.queries import calendar as queries
@@ -45,6 +45,8 @@ log = logging.getLogger(__name__)
 Connection = psycopg.Connection[TupleRow]
 
 POINT = "interface.grid_check"
+OPENING_WIDTH = 720
+"""Pixels de la fenêtre à son ouverture, au moins."""
 TITLE = _("Check the grid")
 REMNANTS = _("Out-of-date remnants")
 OVERLAPS = _("Overlaps")
@@ -164,7 +166,6 @@ class GridCheckWindow(QDialog):
 	) -> None:
 		super().__init__(parent)
 		self.setWindowTitle(TITLE)
-		self.resize(720, 520)
 		self.connection = connection
 		self.repository = repository
 		self.clock = clock
@@ -189,6 +190,8 @@ class GridCheckWindow(QDialog):
 		buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
 		buttons.rejected.connect(self.reject)
 		arrangement.addWidget(buttons)
+		# Ses deux tableaux se partagent la fenêtre : chacun s'agrandit (https://github.com/dascritch/machincast/issues/1032).
+		scrolling.Fitted(self, OPENING_WIDTH)
 		self.reread()
 
 	def reread(self) -> None:

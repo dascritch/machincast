@@ -63,6 +63,10 @@ Fonctionnalité: Hauteur des tableaux (https://github.com/dascritch/machincast/i
 		Et la même page s'ouvre de nouveau
 		Alors son tableau a 200 pixels de plus
 
+	Scénario: La liste de suggestions d'un champ n'a pas de poignée
+		Étant donné une page qui défile, avec un champ qui suggère des noms
+		Alors elle n'a aucune poignée
+
 	Scénario: Un tableau caché cache sa poignée
 		Étant donné une page qui défile, avec un tableau de 50 lignes, entre deux explications
 		Et sa fenêtre fait 400 × 300 pixels

@@ -7506,7 +7506,7 @@ msgstr ""
 msgid "tab “{key}” not reopened: {error}"
 msgstr "onglet « {key} » non rouvert : {error}"
 
-#: machincast/interface/table_handle.py
+#: machincast/interface/table_height.py
 msgid ""
 "Drag to change the height of the table; double-click for the original height"
 msgstr ""
