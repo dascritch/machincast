@@ -82,5 +82,6 @@ Un nom qui commence par `test` est réservé aux tests, que pytest ramasse : un 
 	Sa version exacte s'ajoute à `constraints.txt`, que `install.sh` passe à pip pour des installations reproductibles ([#438](https://github.com/dascritch/machincast/issues/438)).
 - Un `# noqa` doit supprimer quelque chose : la règle `RUF100` de ruff refuse celui qui vise une règle non appliquée.
 	Une explication se garde dans un commentaire à côté, jamais dans le `# noqa` ([#438](https://github.com/dascritch/machincast/issues/438)).
+- Le code de `src/machincast/shared/protocol/` est généré à partir de `player.proto` par `python -m harness.player_contract`, et ne se modifie jamais à la main ([contrat des échanges avec Machin player](../developpement/contrat-player.md), [#1088](https://github.com/dascritch/machincast/issues/1088)).
 - Tout exécutable s'appelle `Machin_<nom>` et est déclaré dans `pyproject.toml` (aucune compilation).
 - Les binaires sans interface se lancent par convention via le wrapper `Machin` (voir [wrapper.md](wrapper.md)).

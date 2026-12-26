@@ -1,4 +1,4 @@
-"""Le périmètre mesuré : le paquet `machincast`, hors écrans générés par pyside6-uic.
+"""Le périmètre mesuré : le paquet `machincast`, hors code généré, celui des écrans et celui du contrat de Machin player.
 
 Les tests ne sont jamais mesurés : `harness.metrics.sources.collect` les écarte déjà.
 """
@@ -7,8 +7,9 @@ from pathlib import Path
 
 PACKAGE = "machincast"
 
-# Écrans compilés par pyside6-uic, jamais modifiés à la main (CONTRIBUTING.md) : leur mesure ne dit rien du code écrit.
-EXCLUDED_DIRECTORIES = ("interface/ui",)
+# Écrans compilés par pyside6-uic (CONTRIBUTING.md) et contrat compilé par protoc (harness/player_contract.py), jamais
+# modifiés à la main : leur mesure ne dit rien du code écrit.
+EXCLUDED_DIRECTORIES = ("interface/ui", "shared/protocol")
 
 # Bibliothèques tierces que le code traverse : les compter couplées au projet noierait ses propres types sous Qt,
 # psycopg ou GStreamer. Elles forment le socle, avec la bibliothèque standard.

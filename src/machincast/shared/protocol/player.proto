@@ -1,0 +1,263 @@
+// Le contrat des échanges avec Machin player (https://github.com/dascritch/machincast/issues/1087).
+//
+// Un client envoie des Request, Machin player envoie des Publication. Après un changement, régénérer le code :
+// python -m harness.player_contract. Comment le faire évoluer : doc/fr/developpement/contrat-player.md.
+//
+// Deux sortes d'heures : un instant est un Timestamp ; une heure murale de la grille, celle de l'horloge du poste, est un
+// texte ISO 8601 sans fuseau, et son nom commence par « wall_ ». Une durée est en secondes, et son nom finit par
+// « _seconds ». Un champ « optional » absent dit que la valeur n'existe pas ou n'est pas connue.
+syntax = "proto3";
+
+package machincast.player.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ─── Les demandes, d'un client à Machin player ─────────────
+
+message Request {
+	// Le compte de l'API qui fait la demande : obligatoire de l'intranet, refusé d'ailleurs.
+	optional string user = 1;
+	// L'identifiant que reprend la réponse : réservé à l'intranet. Sans lui, pas de réponse.
+	optional string id = 2;
+	// Ce qui est demandé ; une demande sans commande est refusée.
+	oneof command {
+		// Interrompre l'antenne, ou y revenir en arrière.
+		Interrupt interrupt = 10;
+		// Jouer quelque chose après le sonore en cours.
+		Insert insert = 11;
+		// Commencer aussitôt l'événement suivant.
+		Advance advance = 12;
+		// Couper l'antenne par un événement de secours.
+		CutByFallback cut_by_fallback = 13;
+		// Couper l'antenne par le stream d'un feed.
+		CutByFeed cut_by_feed = 14;
+		// Relire la grille, après un changement qui doit valoir aussitôt.
+		RereadGrid reread_grid = 15;
+		// Refaire le tirage du prochain sonore et des sonores à venir.
+		Regenerate regenerate = 16;
+	}
+}
+
+message Interrupt {
+	// Ce qui est interrompu, ou recommencé.
+	Interruption item = 1;
+}
+
+enum Interruption {
+	// Non précisé : la demande est refusée.
+	INTERRUPTION_UNSPECIFIED = 0;
+	// Passer au sonore suivant.
+	INTERRUPTION_SOUND = 1;
+	// Passer à ce qui suit la séquence.
+	INTERRUPTION_SEQUENCE = 2;
+	// Quitter l'événement pour le fil musical.
+	INTERRUPTION_EVENT = 3;
+	// Revenir au début du sonore.
+	INTERRUPTION_RESTART_SOUND = 4;
+	// Revenir au début de l'événement.
+	INTERRUPTION_RESTART_EVENT = 5;
+	// Recommencer la séquence.
+	INTERRUPTION_RESTART_SEQUENCE = 6;
+}
+
+message Insert {
+	// Ce qui est inséré, par son identifiant ; une insertion sans cible est refusée.
+	oneof target {
+		// Une séquence entière.
+		int64 sequence_id = 1;
+		// Un sonore de cette banque.
+		int64 bank_id = 2;
+		// Ce sonore.
+		int64 sound_id = 3;
+	}
+	// Où ajouter un blanc de 5 secondes.
+	InsertionBlank blank = 4;
+}
+
+enum InsertionBlank {
+	// Sans blanc.
+	INSERTION_BLANK_UNSPECIFIED = 0;
+	// Avant ce qui est inséré.
+	INSERTION_BLANK_BEFORE = 1;
+	// Après ce qui est inséré.
+	INSERTION_BLANK_AFTER = 2;
+	// Avant et après.
+	INSERTION_BLANK_BOTH = 3;
+}
+
+message Advance {
+	// L'événement suivant que le client a lu dans l'état ; un autre est refusé.
+	int64 event_id = 1;
+}
+
+message CutByFallback {
+	// L'événement de secours.
+	int64 event_id = 1;
+}
+
+message CutByFeed {
+	// Le feed.
+	int64 feed_id = 1;
+}
+
+message RereadGrid {}
+
+message Regenerate {}
+
+// ─── Ce que Machin player envoie à ses clients ─────────────
+
+message Publication {
+	// Un état, ou la réponse à une demande.
+	oneof content {
+		// L'état de l'antenne : à la connexion, à chaque changement, et au moins chaque seconde pendant un sonore.
+		State state = 1;
+		// La réponse à une demande qui a donné un identifiant.
+		Reply reply = 2;
+	}
+}
+
+message Reply {
+	// L'identifiant de la demande.
+	string request_id = 1;
+	// Vrai si la demande a été faite.
+	bool done = 2;
+	// La raison d'un refus, en anglais ; le client la traduit.
+	optional string reason = 3;
+}
+
+message State {
+	// L'heure de l'état, à l'horloge de Machin player.
+	google.protobuf.Timestamp published_at = 1;
+	// Ce que fait l'antenne.
+	Status status = 2;
+	// Le sonore à l'antenne ; absent pendant un blanc et à l'arrêt.
+	optional PlayingSound current = 3;
+	// Pendant un crossfade, le sonore sortant encore audible.
+	optional PlayingSound outgoing = 4;
+	// La fin du blanc qu'une insertion a demandé, pendant qu'il dure.
+	optional google.protobuf.Timestamp blank_until = 5;
+	// Le sonore réservé pour la suite.
+	optional PlannedSound next = 6;
+	// Les sonores prévus après lui, dans l'ordre.
+	repeated PlannedSound upcoming = 7;
+	// L'événement suivant, celui qu'avancerait la demande Advance.
+	optional Occurrence next_event = 8;
+}
+
+enum Status {
+	// Non précisé : l'état est illisible.
+	STATUS_UNSPECIFIED = 0;
+	// Un sonore est sur la sortie, ou un blanc demandé par une insertion.
+	STATUS_PLAYING = 1;
+	// Rien à diffuser.
+	STATUS_DEAD_AIR = 2;
+	// Le dernier état : la diffusion s'arrête.
+	STATUS_STOPPED = 3;
+}
+
+message PlayingSound {
+	// Le sonore et son contexte.
+	Sound sound = 1;
+	// Le début du passage.
+	google.protobuf.Timestamp start = 2;
+	// Sa fin prévue, ou l'instant où un événement le coupera.
+	optional google.protobuf.Timestamp estimated_end = 3;
+	// Ce qui a été joué.
+	double position_seconds = 4;
+	// La part jouée, de 0 à 1 ; absente pour un stream.
+	optional double progress = 5;
+	// La mémoire tampon du stream d'un feed.
+	optional Buffer buffer = 6;
+	// L'événement qui le coupera net, s'il n'ira pas jusqu'à sa fin.
+	optional Reference cut_by = 7;
+}
+
+message PlannedSound {
+	// Le sonore et son contexte.
+	Sound sound = 1;
+	// Son début prévu, après le blanc s'il y en a un ; absent après un sonore dont la fin est inconnue.
+	optional google.protobuf.Timestamp estimated_start = 2;
+	// Sa fin prévue, ou l'instant où un événement le coupera.
+	optional google.protobuf.Timestamp estimated_end = 3;
+	// Son fichier est présent et lisible ; absent pour un stream, qui n'est pas testé.
+	optional bool healthy = 4;
+	// Le blanc qu'une insertion demande avant lui.
+	optional double blank_before_seconds = 5;
+}
+
+message Sound {
+	// L'identifiant du sonore.
+	int64 id = 1;
+	// Fichier ou stream.
+	SoundType type = 2;
+	// L'artiste, jamais masqué.
+	optional string artist = 3;
+	// Le titre, jamais masqué.
+	optional string title = 4;
+	// Ce que la page publique affiche, masquage appliqué.
+	optional string public_text = 5;
+	// Le chemin du fichier, ou l'adresse du stream.
+	optional string location = 6;
+	// Sa durée ; absente pour un stream.
+	optional double duration_seconds = 7;
+	// L'événement qui le joue.
+	Occurrence event = 8;
+	// L'événement qui prête son nom à celui qui le joue.
+	optional Reference lender = 9;
+	// La séquence qui le joue ; absente hors d'une séquence.
+	optional Reference sequence = 10;
+	// La banque qui l'a fourni ; absente pour un sonore placé directement dans la liste.
+	optional Reference bank = 11;
+}
+
+enum SoundType {
+	// Non précisé : l'état est illisible.
+	SOUND_TYPE_UNSPECIFIED = 0;
+	// Un fichier.
+	SOUND_TYPE_FILE = 1;
+	// Un stream.
+	SOUND_TYPE_STREAM = 2;
+}
+
+message Buffer {
+	// Ce qu'elle contient.
+	double level_seconds = 1;
+	// Sa durée visée.
+	double target_seconds = 2;
+}
+
+message Reference {
+	// L'identifiant en base.
+	int64 id = 1;
+	// Le nom interne ; absent quand Machin player n'a pas pu le lire.
+	optional string name = 2;
+}
+
+message Occurrence {
+	// L'identifiant de l'événement.
+	int64 id = 1;
+	// Son nom interne.
+	string name = 2;
+	// Sa priorité.
+	Priority priority = 3;
+	// Le début de l'occurrence, en heure murale ; absent pour un fil musical permanent.
+	optional string wall_start = 4;
+	// Sa fin, en heure murale ; absente pour une occurrence sans fin.
+	optional string wall_end = 5;
+}
+
+// Les valeurs du type event_priority de la base.
+enum Priority {
+	// Non précisé : l'état est illisible.
+	PRIORITY_UNSPECIFIED = 0;
+	// Un secours.
+	PRIORITY_FALLBACK = 1;
+	// Un fil musical.
+	PRIORITY_BACKGROUND_PROGRAMMING = 2;
+	// Une émission.
+	PRIORITY_SHOW = 3;
+	// Un spécial.
+	PRIORITY_SPECIAL = 4;
+	// Un imprévu.
+	PRIORITY_BREAKING = 5;
+}
