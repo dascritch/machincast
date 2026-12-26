@@ -31,6 +31,9 @@ Fonctionnalité: Schéma de la base de données
 			| api_browsers     |
 			| parameters       |
 			| api_sessions     |
+			| tag_types        |
+			| tags             |
+			| sound_tags       |
 
 	Scénario: La purge entre deux scénarios vide chaque table, et remet les identifiants à 1
 		https://github.com/dascritch/machincast/issues/280 : la purge vide table par table (tests.database_fixtures.PURGE_ORDER),
@@ -63,35 +66,35 @@ Fonctionnalité: Schéma de la base de données
 		(https://github.com/dascritch/machincast/issues/392).
 		Quand j'annule toutes les migrations
 		Et j'applique les migrations
-		Alors 20 migrations ont été appliquées
-		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes, 0004.bank-table-ascending, 0005.api-users, 0006.api-sessions, 0007.intranet-reading, 0008.api-sessions-acceptance, 0009.log-request-origin, 0010.api-sessions-without-code, 0011.api-second-factor, 0012.properties, 0013.airplay-started-ended, 0014.parameters, 0015.parameters-player-import, 0016.migrations-read, 0017.sound-scheduled, 0018.sound-scheduled-data, 0019.views, 0020.indexes »
+		Alors 21 migrations ont été appliquées
+		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes, 0004.bank-table-ascending, 0005.api-users, 0006.api-sessions, 0007.intranet-reading, 0008.api-sessions-acceptance, 0009.log-request-origin, 0010.api-sessions-without-code, 0011.api-second-factor, 0012.properties, 0013.airplay-started-ended, 0014.parameters, 0015.parameters-player-import, 0016.migrations-read, 0017.sound-scheduled, 0018.sound-scheduled-data, 0019.views, 0020.indexes, 0021.tags »
 
 	Scénario: Annuler les modes dans l'ordre du nom de fichier ramène ces banques au mode séquentiel
 		https://github.com/dascritch/machincast/issues/454
 		Quand j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
 		Et j'enregistre dans "banks" : internal_name = 'Rappels', mode = 'filename_descending'
 		Et j'enregistre dans "banks" : internal_name = 'Tubes', mode = 'random'
-		Et j'annule les 18 dernières migrations
+		Et j'annule les 19 dernières migrations
 		Alors les banques « Chroniques », « Rappels », « Tubes » sont en modes « sequential », « sequential », « random »
 
 	Scénario: Annuler l'ordre ascendant du tableau ramène ces banques à l'ordre descendant, le mode séquentiel
 		https://github.com/dascritch/machincast/issues/535
 		Quand j'enregistre dans "banks" : internal_name = 'Jingles', mode = 'sequential_ascending'
 		Et j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
-		Et j'annule les 17 dernières migrations
+		Et j'annule les 18 dernières migrations
 		Alors les banques « Jingles », « Chroniques » sont en modes « sequential », « filename_ascending »
 
 	Scénario: Annuler le statut programmé rend ces sonores actifs
 		https://github.com/dascritch/machincast/issues/962
 		Quand j'enregistre dans "sounds" : type = 'file', location = '/a.flac', state = 'scheduled', broadcast_start = '2999-01-01'
-		Et j'annule les 4 dernières migrations
+		Et j'annule les 5 dernières migrations
 		Alors le sonore « /a.flac » est à l'état « active »
 
 	Scénario: Un passage de l'airplay, début et fin, devient une ligne, started_at et ended_at
 		https://github.com/dascritch/machincast/issues/674 : la fin rejoint son début ; un début sans fin reste un
 		passage sans fin ; une fin sans début, son début purgé, devient le passage, commencé à sa fin moins sa durée.
 
-		Quand j'annule les 8 dernières migrations
+		Quand j'annule les 9 dernières migrations
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'start', logged_at = '2026-10-15 20:00', title = 'Fini'
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'end', logged_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', line_type = 'start', logged_at = '2026-10-15 20:03', title = 'En cours'
@@ -106,7 +109,7 @@ Fonctionnalité: Schéma de la base de données
 	Scénario: Annuler un passage par ligne rend à chaque passage fini sa ligne de fin
 		Quand j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', started_at = '2026-10-15 20:00', ended_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', started_at = '2026-10-15 20:03', title = 'En cours'
-		Et j'annule les 8 dernières migrations
+		Et j'annule les 9 dernières migrations
 		Alors l'airplay d'avant a les lignes :
 			| title    | line_type | logged_at        | played_duration |
 			| Fini     | start     | 2026-10-15 20:00 |                 |
@@ -230,7 +233,7 @@ Fonctionnalité: Schéma de la base de données
 		Étant donné les éléments de référence en base
 		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1'
 		Et j'enregistre dans "api_sessions" : user_id = 1, token_hash = repeat('b', 64), validate_before = now()
-		Et j'annule les 11 dernières migrations
+		Et j'annule les 12 dernières migrations
 		Alors la session de l'intranet sans code est invalide
 
 	Plan du scénario: La clé de l'application d'authentification d'un compte est en base32, de 32 caractères
@@ -485,13 +488,13 @@ Fonctionnalité: Schéma de la base de données
 
 	Scénario: Chaque table des éléments, des comptes et des sessions a sa colonne properties, vide par défaut
 		Étant donné les éléments de référence en base
-		Alors les tables « events », « banks », « sounds », « sequences », « feeds », « api_users », « api_sessions » ont une colonne properties, vide par défaut
+		Alors les tables « events », « banks », « sounds », « sequences », « feeds », « api_users », « api_sessions », « tag_types », « tags » ont une colonne properties, vide par défaut
 
 	Scénario: Annuler la colonne properties rend leurs colonnes aux secours d'un événement
 		Étant donné les éléments de référence en base
 		Et un événement de secours en base
 		Et une émission dont le secours de fin de liste est cet événement
-		Quand j'annule les 9 dernières migrations
+		Quand j'annule les 10 dernières migrations
 		Alors l'émission a, en colonne end_fallback_event_id, l'événement de secours
 
 	Plan du scénario: La mémoire tampon d'un feed va de 2 à 10 secondes, 2 par défaut
@@ -738,6 +741,60 @@ Fonctionnalité: Schéma de la base de données
 			| NULL      | ''       | 'Trois' | Trois |
 			| NULL      | NULL     | NULL    |       |
 
+	# ─── Étiquettes (https://github.com/dascritch/machincast/issues/1095) ───
+
+	Scénario: Un sonore porte plusieurs étiquettes, d'un type ou sans type
+		Étant donné les éléments de référence en base
+		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Quand j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {calme}
+		Et j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {ete}
+		Alors la base accepte l'enregistrement
+		Et la table « sound_tags » a 2 lignes
+
+	Scénario: Un sonore ne porte qu'une fois une étiquette
+		Étant donné les éléments de référence en base
+		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Quand j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {calme}
+		Et j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {calme}
+		Alors la base refuse l'enregistrement
+
+	Plan du scénario: Un nom est unique parmi les étiquettes d'un type, et parmi les types, majuscules ignorées
+		Étant donné les éléments de référence en base
+		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Quand j'enregistre dans "<table>" : <valeurs>
+		Alors la base <verdict> l'enregistrement
+
+		Exemples:
+			| table     | valeurs                                  | verdict |
+			| tags      | name = 'calme', tag_type_id = {ambiance} | refuse  |
+			| tags      | name = 'Calme', tag_type_id = {ambiance} | refuse  |
+			| tags      | name = 'calme'                           | accepte |
+			| tags      | name = 'été'                             | refuse  |
+			| tags      | name = 'Été', tag_type_id = {ambiance}   | accepte |
+			| tag_types | name = 'ambiance'                        | refuse  |
+			| tag_types | name = 'Tempo'                           | accepte |
+
+	Plan du scénario: Supprimer une étiquette ou un sonore retire leur liaison, sans toucher à l'autre
+		Étant donné les éléments de référence en base
+		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Quand j'enregistre dans "sound_tags" : sound_id = {sonore}, tag_id = {calme}
+		Et je supprime de "<table>" la ligne {<ligne>}
+		Alors la table « sound_tags » a 0 lignes
+		Et la table « sounds » a <sonores> lignes
+		Et la table « tags » a <étiquettes> lignes
+
+		Exemples:
+			| table  | ligne  | sonores | étiquettes |
+			| tags   | calme  | 1       | 1          |
+			| sounds | sonore | 0       | 2          |
+
+	Scénario: Un type qui a encore des étiquettes ne se supprime pas
+		Étant donné les éléments de référence en base
+		Et les étiquettes « calme », de type « Ambiance », et « Été », sans type
+		Quand je supprime de "tag_types" la ligne {ambiance}
+		Alors la base refuse l'enregistrement
+		Et la table « tags » a 2 lignes
+
 	Plan du scénario: Une recherche qui lisait toute une table passe par son index
 		https://github.com/dascritch/machincast/issues/780 : chaque index vient d'une mesure, sur 100 000 sonores et un an
 		d'airplay.
@@ -751,6 +808,8 @@ Fonctionnalité: Schéma de la base de données
 			| sounds  | feed_id = 1                                        | sounds_feed           |
 			| sounds  | broadcast_start <= now()                           | sounds_limited        |
 			| sounds  | broadcast_end <= now() OR max_plays IS NOT NULL    | sounds_limited        |
+			| sound_tags | tag_id = 1                                      | sound_tags_tag        |
+			| tags    | tag_type_id = 1                                    | tags_name_key         |
 
 	Plan du scénario: Les textes saisis à la main sont limités à 255 caractères
 		Étant donné les éléments de référence en base
@@ -778,6 +837,10 @@ Fonctionnalité: Schéma de la base de données
 			| airplay    | play_id = gen_random_uuid()                              | title       | 256      | refuse  |
 			| log        | level = 'info'                                           | kind      | 255      | accepte |
 			| log        | level = 'info'                                           | kind      | 256      | refuse  |
+			| tag_types  | properties = '{}'                                        | name      | 255      | accepte |
+			| tag_types  | properties = '{}'                                        | name      | 256      | refuse  |
+			| tags       | properties = '{}'                                        | name      | 255      | accepte |
+			| tags       | properties = '{}'                                        | name      | 256      | refuse  |
 
 	Plan du scénario: Les chemins, URL et messages ne sont pas limités à 255 caractères
 		Étant donné les éléments de référence en base
