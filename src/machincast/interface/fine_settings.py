@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 
 from machincast.configuration import Crossfades
 from machincast.i18n import _, decimal
-from machincast.interface import display
+from machincast.interface import display, preferences
 from machincast.interface.card import rank_of
 from machincast.interface.queries import sounds as queries
 from machincast.interface.timeline import Plan, sound_plan
@@ -50,8 +50,6 @@ PILL = "background: palette(highlight); color: palette(highlighted-text); border
 """La pastille « Un instant, recalculs en cours » : sur le fond de sélection, aux coins arrondis."""
 TENTHS = 10
 """Le curseur de durée va de dixième en dixième de seconde."""
-LONGEST_FADE = 10
-"""La plus longue durée de fade que propose le curseur, en secondes : aucun fade n'est plus long en radio."""
 POSITION_CHOICES: tuple[tuple[Position | None, str], ...] = (
 	(None, _("According to the global settings")),
 	*((position, LABELS[position]) for position in POSITIONS),
@@ -103,7 +101,6 @@ class Side:
 			box.setRange(0.0, 36000.0)
 			box.setSuffix(_(" s"))
 			box.setPrefix(prefix)
-		self.duration.setRange(0, LONGEST_FADE * TENTHS)
 		for option, text in POSITION_CHOICES:
 			self.position.addItem(text, option)
 		self.duration.valueChanged.connect(self._show_duration)
@@ -112,7 +109,12 @@ class Side:
 		self.shown.setText(_("{seconds} s").format(seconds=decimal(f"{value / TENTHS:.1f}")))
 
 	def put_duration(self, seconds: float) -> None:
-		self.duration.setValue(round(seconds * TENTHS))
+		"""Le curseur va jusqu'au maximum des paramètres du service, comme dans la fiche du sonore, et s'allonge pour un
+		fondu enregistré plus long (https://github.com/dascritch/machincast/issues/1019)."""
+		tenths = round(seconds * TENTHS)
+		longest = round(preferences.crossfades().maximum.total_seconds() * TENTHS)
+		self.duration.setMaximum(max(longest, tenths))
+		self.duration.setValue(tenths)
 
 	def seconds(self) -> float:
 		"""La durée du fade, réglée par le curseur."""
@@ -299,7 +301,7 @@ class FineSettings(QWidget):
 			side.auto.setChecked(own is None)
 			side.point.setValue(float(properties.get(side.point_key, side.automatic)))
 			side.position.setCurrentIndex(rank_of(POSITION_CHOICES, properties.get(side.position_key)))
-			side.duration.setValue(round(fade * TENTHS))
+			side.put_duration(fade)
 		self._filling = False
 
 	def _plan(self, row: Row, settings: Row | None = None) -> Plan:

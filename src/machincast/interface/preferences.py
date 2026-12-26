@@ -787,7 +787,7 @@ class PreferencesWindow(QDialog):
 		self.given_blank_cards = all_.blank_cards
 		self.blank_cards_page: BlankCardsPage | None = None
 		if kind == INTERFACE:
-			self.blank_cards_page = BlankCardsPage(all_.blank_cards)
+			self.blank_cards_page = BlankCardsPage(all_.blank_cards, all_.crossfades.maximum.total_seconds())
 			ui.pages.addTab(self.blank_cards_page, _("Default settings"))
 		self.language_group = LanguageGroup(all_.language)
 		ui.local_layout.addWidget(self.language_group)

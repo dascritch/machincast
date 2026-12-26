@@ -55,12 +55,34 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et le fade auto du fade-out du tableau des paramètres fins n'est pas grisé
 		Et les cellules du fade-in du tableau des paramètres fins ne sont pas grisées
 
-	Scénario: La durée d'un fade ne dépasse jamais 10 secondes
+	Plan du scénario: La durée d'un fade va jusqu'au maximum des paramètres du service, comme dans la fiche du sonore
+		https://github.com/dascritch/machincast/issues/1019
+
 		Quand la fenêtre de l'interface s'ouvre
+		Et le maximum des fondus des paramètres du service est de <maximum> s
 		Et j'ouvre la fiche du sonore « Respiration »
 		Et je clique sur « Pré-écoute… »
 		Et je déplie le tableau des paramètres fins
-		Alors la durée la plus longue du tableau des paramètres fins est de 10 s
+		Alors la durée la plus longue du tableau des paramètres fins est de <maximum> s
+
+		Exemples:
+			| maximum |
+			| 4       |
+			| 10      |
+
+	Scénario: Un fondu enregistré plus long que le maximum s'affiche tel quel, et le sonore suivant retrouve le maximum
+		https://github.com/dascritch/machincast/issues/1019
+
+		Étant donné le crossfade de début de « Respiration » est de 7,5 s en base
+		Quand la fenêtre de l'interface s'ouvre
+		Et le maximum des fondus des paramètres du service est de 4 s
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je déplie le tableau des paramètres fins
+		Alors la durée du fade-in du tableau des paramètres fins est de 7,5 s
+		Quand le crossfade de début de « Respiration » est de 1,0 s en base
+		Et je clique sur « Pré-écoute… »
+		Alors la durée la plus longue du tableau des paramètres fins est de 4 s
 
 	Scénario: Changer la durée du fade-out, avant d'enregistrer, change la frise sans toucher la base
 		Quand la fenêtre de l'interface s'ouvre

@@ -76,7 +76,7 @@ class Ui_PreferencesWindow(object):
         self.maximum = QDoubleSpinBox(self.crossfades_group)
         self.maximum.setObjectName(u"maximum")
         self.maximum.setSuffix(u" s")
-        self.maximum.setMaximum(600.000000000000000)
+        self.maximum.setMaximum(10.000000000000000)
 
         self.crossfades_form.setWidget(0, QFormLayout.ItemRole.FieldRole, self.maximum)
 

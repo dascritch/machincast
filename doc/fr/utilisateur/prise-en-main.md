@@ -306,7 +306,7 @@ La diffusion ne prend ses réglages qu'à son démarrage : les crossfades, la la
 | Réglage | Rôle |
 | --- | --- |
 | Seuil de silence | De -100 à -0,1 dB, -40 dB par défaut : le niveau sous lequel le début et la fin d'un sonore sont un silence, mesuré par l'audit complet, et autour duquel se placent les fondus ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). Le changer lance aussitôt un **audit complet**, dans sa propre fenêtre, pour remesurer les silences ; si un audit complet tourne déjà, la barre d'état demande de le relancer à sa fin. |
-| Durée maximale | Le crossfade le plus long que proposent les fiches, 10 secondes par défaut. |
+| Durée maximale | Le crossfade le plus long que proposent les fiches, la pré-écoute et la page **Réglages par défaut** : 10 secondes par défaut, et au plus, aucun fondu n'étant plus long en radio. |
 | Début par défaut, fin par défaut | Le crossfade d'un sonore qui n'en a pas, et que sa banque ne règle pas ([Enchaînements](antenne.md#enchaînements)). |
 | Le fade-in, au début détecté | Pour un sonore joué sans ses silences : le fade-in `commence`, `est en cours` ou `se termine` (par défaut) au début détecté ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). |
 | Le fade-out, à la fin détectée | De même, à la fin détectée : `commence` (par défaut), `est en cours` ou `se termine`. |

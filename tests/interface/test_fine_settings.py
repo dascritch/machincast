@@ -9,11 +9,14 @@ import shutil
 from datetime import timedelta
 
 import psycopg
+import pytest
 from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast.configuration import Crossfades
+from machincast.interface import preferences
 from machincast.interface.fine_settings import FineSettings, Side
 from machincast.interface.sound_card import SoundCard
 from tests.interface_steps import NAME, Context
@@ -185,6 +188,26 @@ def auto_greyed(interface: Context, side: str) -> None:
 @then(parsers.re(r"le fade auto du (?P<side>fade-in|fade-out) du tableau des paramètres fins n'est pas grisé"))
 def auto_not_greyed(interface: Context, side: str) -> None:
 	assert side_of(interface, side).auto.isEnabled()
+
+
+@when(parsers.parse("le maximum des fondus des paramètres du service est de {seconds:d} s"))
+def service_maximum(monkeypatch: pytest.MonkeyPatch, seconds: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/1019 ; la fenêtre, à son ouverture, prend ceux de sa configuration."""
+	monkeypatch.setattr(preferences, "_current_list", Crossfades(maximum=timedelta(seconds=seconds)))
+
+
+@given(parsers.parse("le crossfade de début de « {title} » est de {value} s en base"))
+@when(parsers.parse("le crossfade de début de « {title} » est de {value} s en base"))
+def stored_crossfade(empty_database: Connection, title: str, value: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET crossfade_start = %s WHERE title = %s", (timedelta(seconds=seconds(value)), title)
+	)
+
+
+@then(parsers.parse("la durée du fade-in du tableau des paramètres fins est de {value} s"))
+def shown_duration(interface: Context, value: str) -> None:
+	side = side_of(interface, "fade-in")
+	assert (side.seconds(), side.shown.text()) == (seconds(value), f"{value} s")
 
 
 @then(parsers.parse("la durée la plus longue du tableau des paramètres fins est de {value:d} s"))

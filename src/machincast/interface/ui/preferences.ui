@@ -92,7 +92,7 @@
              <string notr="true"> s</string>
             </property>
             <property name="maximum">
-             <double>600.0</double>
+             <double>10.0</double>
             </property>
            </widget>
           </item>

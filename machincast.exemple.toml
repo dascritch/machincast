@@ -75,7 +75,7 @@ public_text = "Radio operated with MachinCast"
 # preferences. Optional section, like each of its keys.
 # Crossfade step in the interface: "second" or "tenth" (default).
 granularity = "tenth"
-# Longest crossfade the interface offers, in seconds; 10 by default.
+# Longest crossfade the interface offers, in seconds; 10 by default, and at most: a longer one is brought down to it.
 maximum = 10
 # Crossfades, in seconds, of a sound that has none set and whose bank does not set them. Without these keys, it has
 # none.

@@ -380,6 +380,13 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Quand les paramètres du service passent du seuil de pic -10 dB à -6 dB
 		Alors le service est à redémarrer
 
+	Scénario: Le maximum des fondus ne dépasse pas 10 secondes
+		https://github.com/dascritch/machincast/issues/1019
+
+		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut aucune, fin par défaut aucune
+		Et j'y saisis le maximum 600
+		Alors elle montre : granularité « Au dixième de seconde », maximum « 10,0 s », début par défaut aucune, fin par défaut aucune
+
 	Scénario: Une durée par défaut ne dépasse pas le maximum
 		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 4 s, fin par défaut 5 s
 		Et j'y saisis le maximum 3

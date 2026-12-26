@@ -369,6 +369,24 @@ def granularity_and_maximum(context: Context, granularity: str, maximum: str) ->
 	assert (crossfades.granularity, crossfades.maximum) == (expected, timedelta(seconds=int(maximum)))
 
 
+@then(parsers.parse("une nouvelle fiche de sonore a un crossfade de fin de {seconds:g} secondes"))
+def blank_crossfade(context: Context, seconds: float) -> None:
+	"""https://github.com/dascritch/machincast/issues/1019"""
+	assert context.configuration is not None, context.error
+	assert context.configuration.blank_cards.sound_end_crossfade == seconds
+
+
+@then(parsers.re(r"le journal a averti, dans l'ordre, (?P<texts>«.+»)$"))
+def warned(caplog: pytest.LogCaptureFixture, texts: str) -> None:
+	found = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
+	assert found == re.findall(r"« ([^»]+) »", texts)
+
+
+@then("le journal n'a averti de rien")
+def not_warned(caplog: pytest.LogCaptureFixture) -> None:
+	assert [record for record in caplog.records if record.levelno >= logging.WARNING] == []
+
+
 @then("les crossfades n'ont pas de durée par défaut")
 def without_default(context: Context) -> None:
 	assert context.configuration is not None, context.error

@@ -489,6 +489,13 @@ msgstr "clé {section}.{key} : nombre attendu, {describe} trouvé"
 #: machincast/configuration.py
 #, python-brace-format
 msgid ""
+"key {name}: {seconds:g} s brought down to {longest:g} s, the longest fade"
+msgstr ""
+"clé {name} : {seconds:g} s ramenés à {longest:g} s, le plus long fondu"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid ""
 "key crossfades.granularity: unknown “{fetched}”, possible values: {list}"
 msgstr ""
 "clé crossfades.granularity : « {fetched} » inconnue, valeurs possibles : "
