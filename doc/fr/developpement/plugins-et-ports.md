@@ -48,10 +48,10 @@ Le ticket [#848](https://github.com/dascritch/machincast/issues/848) laisse la c
 
 - Les plugins importent beaucoup `machincast.database`, `machincast.configuration`, `machincast.clock` et `machincast.interface` (dont `interface.card`, `interface.event_card`, `interface.lists`). Ces importations couvrent sources et tests.
 - Seules les parties de Machin player de `timely_station_id` et de `loudness_normalization` reçoivent encore une `connection`, par les points ci-dessus : elles attendent [#848](https://github.com/dascritch/machincast/issues/848). Les autres plugins n'atteignent la base que par leur port.
-- Leurs tests partent de `tests.conftest`, de la fixture `empty_database` et de `open_connection`, donc d'une vraie base. Certains ajoutent le `src/` d'un autre plugin au `sys.path` (`rerun` charge `alternation` et `push`).
-- Il y a 66 fichiers de test sous `plugins/*/tests`. Le script `tests/integration_ci/lancer.sh` les joue dossier par dossier dans le groupe `plugins`.
+- Leurs tests partent de `tests.conftest`. Depuis l'épopée [#907](https://github.com/dascritch/machincast/issues/907), leurs règles se jouent sur un dépôt en mémoire (`*_rules.feature`) ; seuls le plugin dans MachinCast et la suite de contrat demandent une vraie base. Les tests des plugins virtuels (`api`, `feed`, `simulation`, `web_space`) y restent. Certains ajoutent le `src/` d'un autre plugin au `sys.path` (`rerun` charge `alternation` et `push`).
+- Le script `tests/integration_ci/lancer.sh` joue leurs tests dossier par dossier, dans le groupe `plugins`.
 
-Le [plan de travail](plan-de-travail-refactorisation.md) précise qu'aucun service PostgreSQL n'entre dans les jobs des PR. Le groupe `plugins` ne joue que dans la suite complète, déclenchée à la main, qui installe PostgreSQL dans son conteneur (`tests/integration_ci/preparer.sh`). Aucun test de plugin ne joue dans les jobs des PR.
+Le [plan de travail](plan-de-travail-refactorisation.md) précise qu'aucun service PostgreSQL n'entre dans les jobs des PR. Le groupe `plugins` ne joue que dans la suite complète, déclenchée à la main, qui installe PostgreSQL dans son conteneur (`tests/integration_ci/preparer.sh`). Des tests des plugins, seules les suites de contrat (`plugins/*/tests/contrat/`) jouent dans un job des PR, avec Testcontainers.
 
 ### 4. Les plugins virtuels
 
@@ -200,7 +200,7 @@ Taille en lignes Python de `src/`. « Connexion reçue » : les points dont le p
 
 | Lot | Plugin | Taille | Points auxquels il s'abonne | Connexion reçue | `queries.py` | Attend | Vague |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| B01 | `spectrum_wave` | 65 | `interface.wave_tint` | aucune | non | A5, A6 | 1 |
+| B01 (fait, [#919](https://github.com/dascritch/machincast/issues/919)) | `spectrum_wave` | 65 | `interface.wave_tint` | aucune | non | A5, A6 | 1 |
 | B02 (fait, [#909](https://github.com/dascritch/machincast/issues/909)) | `bank_as_an_emoji` | 362 | `interface.bank_card` | aucune | non | A5, A6 | 1 |
 | B03 (fiches, fenêtre et indexation faites, [#914](https://github.com/dascritch/machincast/issues/914) ; le gain attend [#848](https://github.com/dascritch/machincast/issues/848)) | `loudness_normalization` | 1 029 | `player.sound_gain`, `indexer.sound_detailed`, `interface.sound_card`, `interface.bank_card`, `interface.plugin_window` | gain, deux fiches | oui | A4, A5, A6 | 1 |
 | B04 (fiche et fenêtre faites, [#921](https://github.com/dascritch/machincast/issues/921) ; le choix attend [#848](https://github.com/dascritch/machincast/issues/848)) | `timely_station_id` | 609 | `player.before_choice`, `interface.event_card`, `interface.plugin_window` | choix, fiche | oui | A4, A5, A6 | 1 |
