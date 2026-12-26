@@ -1,7 +1,7 @@
 """Les fixtures des scénarios de la banque en emoji (https://github.com/dascritch/machincast/issues/505).
 
-Ils reprennent celles de MachinCast (tests/conftest.py), sur la même base de test : le plugin n'a ni table ni
-colonne, son emoji est au début du nom interne des banques.
+Ils reprennent celles de MachinCast (tests/conftest.py) : le plugin n'a ni table ni colonne, son emoji est au début du
+nom interne des banques. Seule la fiche de la banque se joue sur la base de test.
 """
 
 import sys

@@ -5,9 +5,8 @@ Les banques sont en base de test ; le plugin s'abonne au point « interface.bank
 ouverte seule, au rôle machincast_interface, à une heure fixe.
 """
 
-import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from types import SimpleNamespace
 from typing import Any
@@ -16,12 +15,9 @@ from zoneinfo import ZoneInfo
 import machincast_bank_as_an_emoji
 import psycopg
 import pytest
-from machincast_bank_as_an_emoji import field as emoji_module
-from machincast_bank_as_an_emoji import names, picker
 from machincast_bank_as_an_emoji.field import EmojiField
 from machincast_bank_as_an_emoji.section import EmojiSection
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QGuiApplication
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import sample_database_parameters
@@ -42,8 +38,6 @@ CLOCK = FixedClock(datetime(2026, 11, 24, 10, tzinfo=ZoneInfo("Europe/Paris")))
 class Context:
 	card: BankCard | None = None
 	connection: Connection | None = None
-	points: list[str] = field(default_factory=list)
-	launched: list[str] = field(default_factory=list)
 
 
 @pytest.fixture
@@ -54,10 +48,6 @@ def context(qtbot: QtBot) -> Iterator[Context]:
 		found.card.close()
 	if found.connection is not None:
 		found.connection.close()
-
-
-def _names(text: str) -> list[str]:
-	return re.findall(r"« ([^»]*) »", text)
 
 
 def _bank(connection: Connection, name: str) -> int:
@@ -79,11 +69,6 @@ def _section(context: Context) -> EmojiField:
 	return found.emoji_field
 
 
-def _strip(text: str) -> str:
-	"""Une cellule vide des exemples, « », est une chaîne vide."""
-	return text.strip()
-
-
 # ─── Étant donné ───────────────────────────────────────────
 
 
@@ -96,24 +81,6 @@ def banks(empty_database: Connection, first: str, second: str) -> None:
 @given("le plugin de la banque en emoji, chargé")
 def loaded() -> None:
 	machincast_bank_as_an_emoji.register(_Plugin("Machin_interface"))  # type: ignore[arg-type]
-
-
-@given(parsers.re(r"le sélecteur d'emojis de KDE (?P<state>installé|absent)$"))
-def kde(context: Context, monkeypatch: pytest.MonkeyPatch, state: str) -> None:
-	"""plasma-emojier, installé ou non ; installé, son lancement est seulement noté."""
-	program = None
-	if state == "installé":
-		program = "/usr/bin/plasma-emojier"
-	monkeypatch.setattr(emoji_module, "emojier", lambda: program)
-
-	class Process:
-		@staticmethod
-		def startDetached(launched: str, _arguments: list[str]) -> bool:
-			context.launched.append(launched)
-			return True
-
-	monkeypatch.setattr(picker, "QProcess", Process)
-	QGuiApplication.clipboard().setText("avant le choix")
 
 
 @given(parsers.parse("la banque « {name} » supprimée"))
@@ -159,40 +126,6 @@ def choose(context: Context, emoji: str) -> None:
 	_section(context).set_emoji(emoji)
 
 
-@when("je clique sur le bouton de l'emoji")
-def click_emoji(context: Context) -> None:
-	_section(context).emoji.click()
-
-
-@when(parsers.re(r"(?:il copie|le presse-papiers reçoit) « (?P<text>[^»]+) »(?: dans le presse-papiers)?$"))
-def copied(text: str) -> None:
-	QGuiApplication.clipboard().setText(text)
-
-
-@when("le choix se termine, dix minutes après")
-def ended(context: Context) -> None:
-	kde = _section(context).kde
-	assert kde is not None
-	assert kde.timer.interval() == 10 * 60 * 1000
-	kde.timer.timeout.emit()
-
-
-@when(parsers.parse("je choisis « {emoji} » dans la grille"))
-def choose_in_grid(context: Context, emoji: str) -> None:
-	for button in _section(context).grid.buttons:
-		if button.text() == emoji:
-			button.click()
-			return
-	raise AssertionError(emoji)
-
-
-@when(parsers.parse("je colle « {text} » dans la grille, puis Entrée"))
-def paste(context: Context, text: str) -> None:
-	pasted = _section(context).grid.pasted
-	pasted.setText(text)
-	pasted.returnPressed.emit()
-
-
 @when("je clique sur « Retirer l'emoji »")
 def clear(context: Context) -> None:
 	_section(context).clear.click()
@@ -213,57 +146,22 @@ def cancel(context: Context) -> None:
 	_card(context).ui.cancel.click()
 
 
-@when(parsers.parse("le plugin de la banque en emoji s'enregistre dans « {executable} »"))
-def register(context: Context, executable: str) -> None:
-	machincast_bank_as_an_emoji.register(_Plugin(executable, context.points))  # type: ignore[arg-type]
-
-
 class _Plugin:
-	"""Un plugin chargé, abonné aux points du binaire, ou qui note seulement ses abonnements."""
+	"""Un plugin chargé, abonné aux points du binaire."""
 
-	def __init__(self, executable: str, noted: list[str] | None = None) -> None:
+	def __init__(self, executable: str) -> None:
 		self.context = SimpleNamespace(executable=executable)
-		self.noted = noted
 
 	def on(self, point: str, function: Any) -> None:
-		if self.noted is not None:
-			self.noted.append(point)
-			return
 		plugins.active().points.subscribe("bank_as_an_emoji", point, function)
 
 
 # ─── Alors ─────────────────────────────────────────────────
 
 
-@then(parsers.re(r"le nom interne « (?P<name>[^»]+) » a l'emoji « ?(?P<emoji>[^»]*?) ?» et le nom « (?P<rest>[^»]+) »"))
-def split(name: str, emoji: str, rest: str) -> None:
-	assert names.split(name) == (_strip(emoji), rest)
-	assert names.joined(_strip(emoji), rest) == name
-
-
 @then(parsers.parse("le bouton de l'emoji montre « {text} »"))
 def button(context: Context, text: str) -> None:
 	assert _section(context).emoji.text() == text
-
-
-@then("« Retirer l'emoji » est inactif")
-def clear_inactive(context: Context) -> None:
-	assert not _section(context).clear.isEnabled()
-
-
-@then("le sélecteur d'emojis de KDE est lancé")
-def launched(context: Context) -> None:
-	assert context.launched == ["/usr/bin/plasma-emojier"]
-
-
-@then("la grille d'emojis s'ouvre")
-def grid_open(context: Context) -> None:
-	assert _section(context).grid.isVisible()
-
-
-@then("la grille d'emojis est fermée")
-def grid_closed(context: Context) -> None:
-	assert not _section(context).grid.isVisible()
 
 
 @then(parsers.parse("le nom interne éditable est « {name} »"))
@@ -318,8 +216,3 @@ def frozen(context: Context) -> None:
 	section = _section(context)
 	assert not section.emoji.isEnabled()
 	assert not section.name.isEnabled()
-
-
-@then(parsers.parse("il s'abonne seulement à {points}"))
-def subscribed(context: Context, points: str) -> None:
-	assert context.points == _names(points)

@@ -201,7 +201,7 @@ Taille en lignes Python de `src/`. « Connexion reçue » : les points dont le p
 | Lot | Plugin | Taille | Points auxquels il s'abonne | Connexion reçue | `queries.py` | Attend | Vague |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | B01 | `spectrum_wave` | 65 | `interface.wave_tint` | aucune | non | A5, A6 | 1 |
-| B02 | `bank_as_an_emoji` | 362 | `interface.bank_card` | aucune | non | A5, A6 | 1 |
+| B02 (fait, [#909](https://github.com/dascritch/machincast/issues/909)) | `bank_as_an_emoji` | 362 | `interface.bank_card` | aucune | non | A5, A6 | 1 |
 | B03 (fiches, fenêtre et indexation faites, [#914](https://github.com/dascritch/machincast/issues/914) ; le gain attend [#848](https://github.com/dascritch/machincast/issues/848)) | `loudness_normalization` | 1 029 | `player.sound_gain`, `indexer.sound_detailed`, `interface.sound_card`, `interface.bank_card`, `interface.plugin_window` | gain, deux fiches | oui | A4, A5, A6 | 1 |
 | B04 (fiche et fenêtre faites, [#921](https://github.com/dascritch/machincast/issues/921) ; le choix attend [#848](https://github.com/dascritch/machincast/issues/848)) | `timely_station_id` | 609 | `player.before_choice`, `interface.event_card`, `interface.plugin_window` | choix, fiche | oui | A4, A5, A6 | 1 |
 | B05 (fait, [#918](https://github.com/dascritch/machincast/issues/918)) | `rotation_audit` | 730 | `interface.bank_card`, `interface.plugin_window` | fiche | oui | A5, A6 | 1 |

@@ -30,4 +30,4 @@ enabled = ["bank_as_an_emoji"]
 | `src/machincast_bank_as_an_emoji/picker.py` | Le choix d'un emoji : le sélecteur d'emojis de KDE, `plasma-emojier`, et l'emoji qu'il copie dans le presse-papiers ; sans lui, une grille d'emojis. |
 | `src/machincast_bank_as_an_emoji/names.py` | L'emoji au début d'un nom interne, et les emojis proposés. |
 | `src/machincast_bank_as_an_emoji/texts.py` | Ses textes, et leur traduction. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : le nom interne et le champ de l'emoji sans base (`emoji_field.feature`), la fiche de la banque sur la base de test (`bank_as_an_emoji.feature`). |
