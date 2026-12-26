@@ -30,9 +30,10 @@ enabled = ["rerun"]
 | `src/machincast_rerun/section.py` | La section « Rediffusions » de la fiche d'un événement : les rediffusions d'une émission, ou ce que rediffuse une rediffusion, dont elle fixe les réglages ([#693](https://github.com/dascritch/machincast/issues/693)). |
 | `src/machincast_rerun/checking.py` | Les chevauchements refusés, sur les douze semaines à venir. |
 | `src/machincast_rerun/notes.py` | Ce que l'onglet Événements dit d'une rediffusion, par le point « interface.events_list ». |
-| `src/machincast_rerun/queries.py` | La lecture et l'écriture des événements des rediffusions. |
+| `src/machincast_rerun/reruns_repository.py` | Le port par lequel la fiche et l'onglet Événements lisent la grille, et lisent et écrivent les rediffusions. |
+| `src/machincast_rerun/reruns_postgres.py` | Ses requêtes, et l'écriture de `properties`, sous la seule clé du plugin. |
 | `src/machincast_rerun/texts.py` | Ses textes, et leur traduction. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur ; ceux d'un créneau en alternance chargent aussi le plugin `alternation`. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : ses règles en mémoire (`rerun_rules.feature`), le plugin dans MachinCast (`rerun.feature`), et la suite de contrat de son port (`contrat/`) ; ceux d'un créneau en alternance chargent aussi le plugin `alternation`. |
 
 ## Ses données
 

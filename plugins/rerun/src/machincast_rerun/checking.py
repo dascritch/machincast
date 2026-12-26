@@ -8,8 +8,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from machincast.shared import grid
-from machincast.shared.grid_postgres import current_grid
-from machincast_rerun.queries import Connection
 
 HORIZON = timedelta(weeks=12)
 """Jusqu'où une rediffusion qui revient est vérifiée : les douze semaines à venir."""
@@ -38,9 +36,8 @@ def _sessions(event: grid.Event, start: datetime, end: datetime) -> list[tuple[d
 	return found
 
 
-def first_conflict(connection: Connection, reruns: Iterable[int], now: datetime) -> Conflict | None:
-	"""Le premier chevauchement de l'une de ces rediffusions, déjà écrites dans la transaction ; None, aucun."""
-	events = current_grid(connection).grid()
+def first_conflict(events: list[grid.Event], reruns: Iterable[int], now: datetime) -> Conflict | None:
+	"""Le premier chevauchement de l'une de ces rediffusions, déjà dans la grille ; None, aucun."""
 	start = grid.wall_hour(now)
 	end = start + HORIZON
 	for identifier in reruns:
