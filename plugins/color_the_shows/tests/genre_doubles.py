@@ -4,7 +4,9 @@ section et la fenêtre du plugin sans PostgreSQL (https://github.com/dascritch/m
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from machincast_color_the_shows.genres_repository import GenresRepository, Unreachable
+from machincast_color_the_shows.genres_repository import GenresRepository
+
+from machincast.plugins.repository import Unreachable
 
 GENRES = {1: ("talk", "#f2c14e"), 2: ("jazz", "#5b8def"), 3: ("metal", "#3d3d3d"), 4: ("reggae", "#e07b39")}
 PRIORITIES = {"background_programming": "#b4b4b4", "show": "#8fd19e", "special": "#f08c8c"}
@@ -55,7 +57,7 @@ class InMemoryGenres:
 
 	@contextmanager
 	def opened(self) -> Iterator[GenresRepository]:
-		"""Le dépôt, comme l'ouvre machincast_color_the_shows.genres_postgres.opener."""
+		"""Le dépôt, comme l'ouvre le cœur (machincast.plugins.repository)."""
 		yield self
 
 

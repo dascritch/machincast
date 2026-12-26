@@ -19,9 +19,9 @@ from zoneinfo import ZoneInfo
 import machincast_color_the_shows
 import pytest
 from genre_doubles import InMemoryGenres, unreachable
-from machincast_color_the_shows import genres_postgres, settings
+from machincast_color_the_shows import settings
 from machincast_color_the_shows.genres_postgres import PostgresGenres
-from machincast_color_the_shows.genres_repository import GenresRepository, Opener
+from machincast_color_the_shows.genres_repository import GenresRepository
 from machincast_color_the_shows.palette import LIFETIME, Palette
 from machincast_color_the_shows.section import SWATCH, GenreSection, field_row
 from machincast_color_the_shows.settings import COLOUR_COLUMN, NAME_COLUMN, ColoursSettings
@@ -34,13 +34,14 @@ from tests.database_fixtures import configuration_test, sample_database_paramete
 from tests.waiting import searched
 
 from conftest import PLUGIN, Connection
-from machincast import plugins
+from machincast import database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import calendar
 from machincast.interface.event_card import EventCard
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, IDENTIFIER, SEQUENCES, List, Source
 from machincast.interface.lists_postgres import create
+from machincast.plugins.repository import Opener
 from machincast.shared.colours import event_colour, mixed
 from machincast.shared.grid import Priority
 from machincast.shared.grid_postgres import PostgresGrid
@@ -61,8 +62,8 @@ def _connect() -> Connection:
 
 
 def _connect_as(role: Role) -> Connection:
-	socket, database = sample_database_parameters()
-	return open_connection(socket, database, role)
+	socket, name = sample_database_parameters()
+	return open_connection(socket, name, role)
 
 
 @dataclass
@@ -77,7 +78,7 @@ class Clock:
 class Context:
 	stored: GenresRepository = field(default_factory=InMemoryGenres)
 	"""Les genres du scénario : en mémoire, ou dans la base de test."""
-	open_genres: Opener = unreachable
+	open_genres: Opener[GenresRepository] = unreachable
 	"""De quoi les ouvrir, comme le font la palette et la fenêtre."""
 	events: dict[str, tuple[int, str]] = field(default_factory=dict)
 	"""L'identifiant et la priorité de chaque événement, par nom."""
@@ -147,8 +148,9 @@ class _Plugin:
 			return
 		plugins.active().points.subscribe("color_the_shows", point, function)
 
-	def repository(self, factory: Any) -> None:
-		plugins.active().points.repository("color_the_shows", factory)
+	def repository(self, build: Any) -> Any:
+		plugins.active().points.repository("color_the_shows", build)
+		return plugins.opener(self.context, build)  # type: ignore[arg-type]
 
 
 @pytest.fixture
@@ -158,7 +160,7 @@ def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
 	def opened(_socket: object, _database: object, role: Role) -> Connection:
 		return _connect_as(role)
 
-	monkeypatch.setattr(genres_postgres, "open_connection", opened)
+	monkeypatch.setattr(database, "open_connection", opened)
 
 
 # ─── Étant donné ───────────────────────────────────────────

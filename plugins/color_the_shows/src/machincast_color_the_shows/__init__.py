@@ -14,19 +14,16 @@ sa priorité, dans le calendrier de Machin interface, celui de Machin webserver 
 from typing import Any
 
 from machincast.plugins import Plugin
-from machincast_color_the_shows.genres_postgres import ROLES, PostgresGenres, opener
+from machincast_color_the_shows.genres_postgres import PostgresGenres
 from machincast_color_the_shows.palette import Palette
 
 
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
-	executable = plugin.context.executable
-	if executable not in ROLES:
-		return
-	open_genres = opener(plugin.context.configuration.database, executable)
+	open_genres = plugin.repository(PostgresGenres)
 	palette = Palette(open_genres)
 	plugin.on("grid.event_colour", palette.answer)
-	if executable == "Machin_interface":
+	if plugin.context.executable == "Machin_interface":
 		from machincast_color_the_shows import column, section, settings
 
 		def card_section(data: Any) -> object:
@@ -35,7 +32,6 @@ def register(plugin: Plugin) -> None:
 		def window(data: Any) -> object:
 			return settings.ColoursSettings(open_genres, data.get("parent"), palette.forget)
 
-		plugin.repository(PostgresGenres)
 		plugin.on("interface.event_card", card_section)
 		plugin.on("interface.list_columns", column.columns)
 		plugin.on("interface.plugin_window", window)

@@ -627,12 +627,27 @@ def register(plugin):
 `PostgresGenres(connection)` est construit à chaque appel, sur la connexion du moment : celle de la fiche, dont l'enregistrement est la transaction, ou celle de la lecture d'une liste, hors du fil de l'interface.
 Le dépôt n'ouvre donc pas de transaction, et laisse passer les erreurs de PostgreSQL à la fiche.
 
+Hors d'une fiche ou d'une liste, pour la fenêtre du plugin ou ce qu'il garde en mémoire et relit de temps en temps, il ouvre son dépôt lui-même : `plugin.repository` rend de quoi le faire, un `Opener` (`machincast.plugins.repository`), sur sa propre connexion, au rôle du binaire.
+
+```python
+open_genres = plugin.repository(PostgresGenres)
+
+try:
+	with open_genres() as genres:
+		genres.save(kept, colours)
+except Unreachable as error:
+	message.setText(str(error))
+```
+
+Ce qui est écrit est validé à la sortie du `with`, ou annulé sur une erreur.
+Une erreur de PostgreSQL y devient `Unreachable`, du même module : ni la fenêtre ni ses tests n'importent `psycopg`.
+
 Le plugin `color_the_shows` en donne le modèle ([#913](https://github.com/dascritch/machincast/issues/913)) :
 
 | Fichier | Ce qu'il contient |
 | --- | --- |
-| `genres_repository.py` | le port, un `Protocol`, et l'erreur d'une base injoignable ; ni `psycopg` ni Qt |
-| `genres_postgres.py` | l'adaptateur, seul à écrire du SQL, et `opener`, qui l'ouvre sur sa propre connexion pour ce qui n'est pas dans une fiche : la fenêtre du plugin, une palette relue de temps en temps |
+| `genres_repository.py` | le port, un `Protocol` ; ni `psycopg` ni Qt |
+| `genres_postgres.py` | l'adaptateur, seul à écrire du SQL |
 | `tests/genre_doubles.py` | la doublure en mémoire, que reçoivent les scénarios des règles et des écrans |
 | `tests/contrat/` | la suite de contrat, jouée sur la doublure et sur PostgreSQL par le job « Contrat de l'ordonnanceur » de la CI |
 

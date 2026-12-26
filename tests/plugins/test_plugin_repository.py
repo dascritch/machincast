@@ -3,17 +3,26 @@
 Sans base ni PostgreSQL : la connexion est un simple nom, que le dépôt reprend dans le sien.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from machincast import database
+from machincast.configuration import Database
+from machincast.plugins import Context, Live, Plugin
 from machincast.plugins.points import Points
+from machincast.plugins.repository import Opener, Unreachable
 
 scenarios("plugin_repository.feature")
 
 POINT = "interface.event_card"
+OPEN_CONNECTION = database.open_connection
+"""La vraie ouverture, que les scénarios remplacent."""
 PARENT = "la fiche"
 
 
@@ -23,6 +32,8 @@ class Bench:
 	def __init__(self) -> None:
 		self.points = Points()
 		self.received: dict[str, Mapping[str, Any]] = {}
+		self.openers: dict[str, Opener[str]] = {}
+		self.opened = ""
 
 	def subscribe(self, plugin: str) -> None:
 		self.points.subscribe(plugin, POINT, lambda data: self.received.update({plugin: data}))
@@ -56,6 +67,43 @@ def broken_repository(bench: Bench, plugin: str) -> None:
 
 	bench.points.repository(plugin, fail)
 	bench.subscribe(plugin)
+
+
+@given(parsers.parse("le plugin « {plugin} », chargé dans « {executable} », qui déclare son dépôt"))
+def loaded(bench: Bench, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, plugin: str, executable: str) -> None:
+	@contextmanager
+	def opened(_socket: Path, _name: str, role: database.Role) -> Iterator[str]:
+		yield str(role)
+
+	monkeypatch.setattr(database, "open_connection", opened)
+	configuration: Any = SimpleNamespace(database=Database(tmp_path, "absente", "absente"))
+	context = Context("1", executable, configuration, {}, {}, Live())
+	manifest: Any = SimpleNamespace(name=plugin)
+	subscribed = Plugin(manifest, tmp_path, context, bench.points)
+	bench.openers[plugin] = subscribed.repository(lambda connection: f"{plugin} sur {connection}")
+
+
+@given("une base injoignable")
+def unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
+	"""La socket de la configuration n'existe pas."""
+	monkeypatch.setattr(database, "open_connection", OPEN_CONNECTION)
+
+
+@when(parsers.parse("« {plugin} » ouvre son dépôt"))
+def opens_repository(bench: Bench, plugin: str) -> None:
+	with bench.openers[plugin]() as repository:
+		bench.opened = repository
+
+
+@then(parsers.parse("il obtient le dépôt « {repository} »"))
+def obtains(bench: Bench, repository: str) -> None:
+	assert bench.opened == repository
+
+
+@then(parsers.parse("« {plugin} » apprend que la base est injoignable en ouvrant son dépôt"))
+def learns_unreachable(bench: Bench, plugin: str) -> None:
+	with pytest.raises(Unreachable):
+		opens_repository(bench, plugin)
 
 
 @when(parsers.parse("la fiche d'un événement s'ouvre sur la connexion « {connection} »"))

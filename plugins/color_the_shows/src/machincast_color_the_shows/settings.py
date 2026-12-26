@@ -33,8 +33,9 @@ from PySide6.QtWidgets import (
 
 from machincast.interface import intents, row_hover
 from machincast.interface.calendar import PRIORITIES
+from machincast.plugins.repository import Opener, Unreachable
 from machincast.shared.colours import readable_text
-from machincast_color_the_shows.genres_repository import Opener, Unreachable
+from machincast_color_the_shows.genres_repository import GenresRepository
 from machincast_color_the_shows.texts import t
 
 COLOUR = re.compile(r"^#[0-9a-f]{6}$")
@@ -65,7 +66,7 @@ class ColoursSettings(QWidget):
 
 	def __init__(
 		self,
-		open_genres: Opener,
+		open_genres: Opener[GenresRepository],
 		parent: QWidget | None = None,
 		saved: Callable[[], Any] | None = None,
 	) -> None:

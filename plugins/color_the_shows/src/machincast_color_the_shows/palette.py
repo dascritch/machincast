@@ -19,7 +19,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from machincast_color_the_shows.genres_repository import Opener, Unreachable
+from machincast.plugins.repository import Opener, Unreachable
+from machincast_color_the_shows.genres_repository import GenresRepository
 from machincast_color_the_shows.texts import t
 
 log = logging.getLogger(__name__)
@@ -38,7 +39,7 @@ class Colours:
 
 
 class Palette:
-	def __init__(self, open_genres: Opener, clock: Callable[[], float] = time.monotonic) -> None:
+	def __init__(self, open_genres: Opener[GenresRepository], clock: Callable[[], float] = time.monotonic) -> None:
 		self.open_genres = open_genres
 		self.clock = clock
 		self.colours = Colours()
