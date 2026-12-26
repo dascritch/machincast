@@ -9,6 +9,7 @@
 	Jamais dans un titre de fenêtre ou de question.
 	Un nouveau bouton de ce genre s'ajoute aux exemples de `tests/features/intents.feature`.
 - L'interface parle la langue de la session, y compris les textes propres à Qt (boutons des fenêtres de dialogue) ([#360](https://github.com/dascritch/machincast/issues/360), [messages et traductions](developpement.md#messages-et-traductions)) : l'application se crée par `machincast.interface.application.application`, qui traduit ses écrans par le catalogue de MachinCast et charge la traduction de Qt de cette langue, `qtbase_<langue>`, livrée avec PySide6 (`application.translate`) ; sans elle, les textes de Qt restent en anglais.
+- Un sous-menu ne se lit jamais par `action.menu()` sur une action que l'interface ne garde pas, comme celles de `menu.actions()` : PySide rend alors ce menu et ses entrées inutilisables à Python dès que l'action est lâchée. Il se trouve par `findChildren(QMenu)`, et son action par `menuAction()` ([#735](https://github.com/dascritch/machincast/issues/735)).
 - Les champs de texte courts (noms, artiste, titre) sont limités à `SHORT_TEXT_LENGTH` (255 caractères), comme en base.
 - L'état du binaire lecture se lit par sa socket Unix, jamais en interrogeant `airplay` en boucle : `machincast.interface.state.StateClient` émet chaque état reçu (`received_state`), et `STOP` quand la socket manque ou se ferme ([#23](https://github.com/dascritch/machincast/issues/23)).
 	Un écran ne relit l'airplay qu'à un changement de sonore annoncé par la socket.
