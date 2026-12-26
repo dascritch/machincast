@@ -283,8 +283,7 @@ def told_to_stop(context: Context) -> None:
 	context.points.notify("player.service_stop")
 
 
-@when("la diffusion démarre")
-def broadcast_starts(context: Context) -> None:
+def _build_station(context: Context) -> Station:
 	configuration = configuration_test()
 	audio = (context.audio) or (configuration.audio)
 
@@ -311,7 +310,27 @@ def broadcast_starts(context: Context) -> None:
 		shared,
 		lambda: context.reload,
 	)
-	context.station.start({"instant": datetime.now().astimezone()})
+	return context.station
+
+
+@when("la diffusion démarre")
+def broadcast_starts(context: Context) -> None:
+	_build_station(context).start({"instant": datetime.now().astimezone()})
+
+
+@when("la diffusion démarre, et la base devient injoignable dès les destinations lues")
+def broadcast_starts_then_loses_the_base(context: Context) -> None:
+	station = _build_station(context)
+	read = station.read
+
+	def read_then_lose() -> list[Destination]:
+		station.read = read
+		found = read()
+		context.memory.reachable = False
+		return found
+
+	station.read = read_then_lose
+	station.start({"instant": datetime.now().astimezone()})
 
 
 @when("la diffusion s'arrête")
@@ -583,6 +602,11 @@ def _incidents(context: Context, kind: str) -> list[str]:
 def incident(context: Context, kind: str, message: str) -> None:
 	message = _expand(context, message)
 	assert _soon(lambda: message in _incidents(context, kind)), _incidents(context, kind)
+
+
+@then(parsers.parse("le log n'a aucun incident « {kind} »"))
+def no_incident(context: Context, kind: str) -> None:
+	assert _incidents(context, kind) == []
 
 
 @then(parsers.parse("le log n'a qu'un incident « {kind} »"))
@@ -1074,6 +1098,13 @@ def refused_count(context: Context, count: int) -> None:
 	relay = _relay(context)
 	assert _soon(lambda: relay.refused >= count), relay.refused
 	assert relay.refused == count
+
+
+@then(parsers.parse("le relais refuse encore au moins {count:d} sources"))
+def still_refusing(context: Context, count: int) -> None:
+	relay = _relay(context)
+	before = relay.refused
+	assert _soon(lambda: relay.refused >= before + count), relay.refused - before
 
 
 @then("le relais n'a pas refusé de source de plus après une demi-seconde")
