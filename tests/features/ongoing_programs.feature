@@ -21,6 +21,8 @@ Fonctionnalité: Programmes de MachinCast en cours pendant l'installation
 			| 103 | radio  | /opt/machincast/.venv/bin/python3 -m machincast.player --simulation --directory /tmp/s      | 0::/user.slice/user-1000.slice/session.scope |
 			| 104 | xavier | /opt/machincast/.venv/bin/python3 /opt/machincast/.venv/bin/Machin_indexer --full-audit      | 0::/user.slice/user-1001.slice/session.scope |
 			| 105 | xavier | /opt/machincast/.venv/bin/Machin_player --config essai.toml                                  | 0::/user.slice/user-1001.slice/session.scope |
+			| 109 | radio  | /opt/machincast/.venv/bin/python3 /opt/machincast/.venv/bin/Machin_cast                      | 0::/system.slice/machincast-cast.service     |
+			| 110 | xavier | /opt/machincast/.venv/bin/Machin_cast --config essai.toml                                    | 0::/user.slice/user-1001.slice/session.scope |
 		Alors les programmes en cours sont :
 			| pid | compte | programme | nature               | arguments                       |
 			| 101 | radio  | player    | service de diffusion |                                 |
@@ -28,6 +30,8 @@ Fonctionnalité: Programmes de MachinCast en cours pendant l'installation
 			| 103 | radio  | player    | simulation           | --simulation --directory /tmp/s |
 			| 104 | xavier | indexer   | indexation           | --full-audit                    |
 			| 105 | xavier | player    | diffusion d'essai    | --config essai.toml             |
+			| 109 | radio  | cast      | service de diffusion |                                 |
+			| 110 | xavier | cast      | diffusion d'essai    | --config essai.toml             |
 
 	Scénario: Ce qui n'est pas un programme de MachinCast est ignoré
 		Étant donné les processus :
@@ -69,12 +73,14 @@ Fonctionnalité: Programmes de MachinCast en cours pendant l'installation
 		Et l'état des programmes arrêtés est enregistré
 
 	Scénario: À la fin, la diffusion d'essai et l'interface du compte se relancent, avec leurs arguments et depuis leur répertoire
+		https://github.com/dascritch/machincast/issues/1122 : « Machin trial » relance Machin player et Machin cast ensemble.
 		Étant donné les processus :
 			| pid | compte | commande                                                                                     | cgroup                              | répertoire        |
 			| 101 | radio  | /opt/machincast/.venv/bin/python3 /opt/machincast/.venv/bin/Machin_player                    | 0::/system.slice/machincast.service | /                 |
 			| 102 | radio  | /opt/machincast/.venv/bin/python3 /opt/machincast/.venv/bin/Machin_interface --config m.toml |                                     | /home/radio/radio |
 			| 103 | radio  | /opt/machincast/.venv/bin/python3 -m machincast.player --simulation --directory /tmp/s      |                                     | /home/radio       |
 			| 105 | radio  | /opt/machincast/.venv/bin/Machin_player --config essai.toml                                  |                                     | /home/radio/radio |
+			| 108 | radio  | /opt/machincast/.venv/bin/Machin_cast --config essai.toml                                    |                                     | /home/radio/radio |
 			| 106 | radio  | /opt/machincast/.venv/bin/Machin_indexer --full-audit                                        |                                     | /home/radio       |
 			| 107 | xavier | /opt/machincast/.venv/bin/Machin_interface                                                   |                                     | /home/xavier      |
 		Et une session graphique, avec le terminal « konsole »
@@ -83,11 +89,11 @@ Fonctionnalité: Programmes de MachinCast en cours pendant l'installation
 		Alors les programmes relancés sont :
 			| répertoire        | commande                                     | détachée |
 			| /home/radio/radio | Machin interface --config m.toml             | oui      |
-			| /home/radio/radio | konsole -e Machin player --config essai.toml | oui      |
+			| /home/radio/radio | konsole -e Machin trial --config essai.toml  | oui      |
 		Et la relance dit :
 			| message                                                                        |
 			| relancé : Machin interface --config m.toml                                     |
-			| relancé dans un terminal : Machin player --config essai.toml                   |
+			| relancé dans un terminal : Machin trial --config essai.toml                    |
 			| simulation interrompue : la relancer depuis l'onglet Simulation de l'interface |
 			| indexation interrompue : relancer Machin indexer --full-audit                  |
 			| à rouvrir par le compte xavier : Machin interface                              |
@@ -104,7 +110,7 @@ Fonctionnalité: Programmes de MachinCast en cours pendant l'installation
 		Et la relance dit :
 			| message                                                        |
 			| à rouvrir dans la session graphique : Machin interface         |
-			| à rouvrir dans un terminal : Machin player --config essai.toml |
+			| à rouvrir dans un terminal : Machin trial --config essai.toml  |
 
 	Scénario: En simulation, la relance dit ce qu'elle ferait, sans rien lancer
 		Étant donné les processus :

@@ -32,7 +32,7 @@ Machin --help                         # aide complète
 | Commande | Rôle |
 | --- | --- |
 | `Machin player` | Diffusion de l'antenne, normalement lancée comme service ([Service de diffusion](../../../INSTALL.fr.md#service-de-diffusion)). |
-| `Machin cast` | Suit l'antenne de `Machin player`, pour les plugins qui l'envoient ailleurs. Aucun ne s'en sert encore : il n'y a pas à le lancer. |
+| `Machin cast` | Suit l'antenne de `Machin player`, pour les plugins qui l'envoient ailleurs. Le service, `Machin trial` et `Machin demo` le lancent ([#1122](https://github.com/dascritch/machincast/issues/1122)). |
 | `Machin indexer` | Enregistrement des fichiers déposés dans les répertoires des banques, vérification des fichiers sonores et mise à jour de la base. |
 | `Machin interface` | [Interface graphique](#interface-graphique--machin-interface) de supervision et de programmation : l'antenne, la grille, les [listes](../utilisateur/listes.md#listes) et les fiches, la simulation, l'airplay et les incidents ([guide de l'antenne](../utilisateur/README.md)). |
 | `Machin maintenance-db` | [Maintenance de la base de production](#maintenance-de-la-base--machin-maintenance-db) : sauvegarde, vérification du schéma et des rôles, optimisation. |
@@ -43,7 +43,8 @@ Machin --help                         # aide complète
 | `Machin status` | [État de la station](#état-de-la-station--machin-status) en une ligne, pour un script : Machin player, serveur, radio, événement actuel et suivant. |
 | `Machin webserver` | [Serveur intranet](#serveur-intranet--machin-webserver) et son API, pour les autres postes de la radio, en HTTPS seulement ; éteint par défaut. |
 | `Machin prepare` | [Prise en main](#prise-en-main-dune-installation--machin-prepare) : les premiers réglages d'une installation neuve, en fenêtres graphiques. |
-| `Machin demo` | [Démonstration](#essayer-sans-le-service--machin-demo) : la diffusion, le serveur intranet et l'interface ensemble, dans un seul terminal, sur un poste sans le service. |
+| `Machin demo` | [Démonstration](#essayer-sans-le-service--machin-demo) : la diffusion, ses envois, le serveur intranet et l'interface ensemble, dans un seul terminal, sur un poste sans le service. |
+| `Machin trial` | [Diffusion d'essai](#essayer-sans-le-service--machin-demo) : la diffusion et ses envois seulement, comme la lance l'interface. |
 | `Machin banner` | [Bannière de MachinCast](#bannière--machin-banner), avec à sa droite la version et l'état de la station. |
 | `Machin logs` | Suivi en direct du journal du service de diffusion. |
 | `Machin tasks` | [Tâches régulières](#tâches-régulières--machin-tasks) : ce qui est dû, lancé tous les quarts d'heure par le minuteur du service. |
@@ -65,7 +66,7 @@ Machin --help                         # aide complète
 | `--version` | Version de MachinCast, par exemple `Machin_indexer (MachinCast) 0.9.4`. |
 | `--config FICHIER` | Fichier de configuration à lire. |
 
-**Autocomplétion.** Dans un terminal bash, la touche Tab complète les noms des programmes, `demo` et `logs`, les options de `Machin`, les fichiers après `--config`, les options de chaque programme (lues dans son aide) et les options courantes de `journalctl` après `logs`. Elle demande le paquet `bash-completion`, qu'installe `install.sh`. Sans installation, `source bash-completion/Machin` la charge dans le terminal courant.
+**Autocomplétion.** Dans un terminal bash, la touche Tab complète les noms des programmes, `demo`, `trial` et `logs`, les options de `Machin`, les fichiers après `--config`, les options de chaque programme (lues dans son aide) et les options courantes de `journalctl` après `logs`. Elle demande le paquet `bash-completion`, qu'installe `install.sh`. Sans installation, `source bash-completion/Machin` la charge dans le terminal courant.
 
 ## Interface graphique : Machin interface
 
@@ -233,21 +234,24 @@ Machin status && echo "à l'antenne : $(Machin status event)"
 
 ## Essayer sans le service : Machin demo
 
-`Machin demo` ([#1117](https://github.com/dascritch/machincast/issues/1117)) lance ensemble `Machin player`, `Machin webserver` et `Machin interface`, dans un seul terminal, pour essayer MachinCast sur un poste où le service de diffusion n'est pas installé.
+`Machin demo` ([#1117](https://github.com/dascritch/machincast/issues/1117)) lance ensemble `Machin player`, `Machin cast`, `Machin webserver` et `Machin interface`, dans un seul terminal, pour essayer MachinCast sur un poste où le service de diffusion n'est pas installé.
 
 ```bash
 Machin demo                          # avec machincast.toml
-Machin --config essai.toml demo      # avec une autre configuration, pour les trois
+Machin --config essai.toml demo      # avec une autre configuration, pour tous
+Machin trial                         # la diffusion et ses envois seulement
 ```
 
 - **Base et son** : ce sont les vrais programmes, avec la base de production et la carte son de la configuration. L'antenne joue pour de bon, et ses passages entrent dans l'airplay. Pour un essai à part, donner un autre fichier de configuration.
-- **Messages** : ceux des trois programmes s'affichent dans le terminal, chacun après son nom, comme `player    │ diffusion sur la sortie pipewire…`.
-- **Arrêt** : fermer l'interface, ou `Ctrl-C`, arrête les trois. Une fiche modifiée demande d'abord quoi faire de ses modifications ; **Continuer l'édition** garde tout en marche.
+- **Messages** : ceux de tous les programmes s'affichent dans le terminal, chacun après son nom, comme `player    │ diffusion sur la sortie pipewire…`.
+- **Arrêt** : fermer l'interface, ou `Ctrl-C`, les arrête tous. Une fiche modifiée demande d'abord quoi faire de ses modifications ; **Continuer l'édition** garde tout en marche.
 - **Un programme qui s'arrête seul** est annoncé avec son code, et les autres continuent. `webserver │ arrêté, code 4` : l'intranet est éteint, comme il l'est par défaut ([Serveur intranet](#serveur-intranet--machin-webserver)). `player    │ arrêté, code 2` : le plus souvent, la carte son de l'antenne n'est pas encore choisie.
 - **Interface déjà ouverte** avec cette configuration : sa fenêtre revient au premier plan, et `Machin demo` s'arrête, avec les programmes qu'il a lancés. La fermer d'abord.
 - **Avec le service de diffusion installé**, `Machin demo` refuse, avec le code 1, et ne lance rien : une seconde diffusion jouerait à côté de celle du service.
 
 Le code de sortie est celui de l'interface.
+
+`Machin trial` se comporte de même, sans l'interface ni l'intranet : la fin de `Machin player` arrête ses envois.
 
 ## Prise en main d'une installation : Machin prepare
 
@@ -277,7 +281,7 @@ Ce même script commence aussi l'invite de bash par l'état de `Machin player` (
 
 Chaque programme écrit aussi ses messages dans son fichier de `/var/log/machincast/`, `Machin_player.log`, `Machin_indexer.log`, `Machin_interface.log`…, chaque ligne précédée de son heure et de son niveau, `INFO`, `WARNING` ou `ERROR` ([#381](https://github.com/dascritch/machincast/issues/381)). Les messages des plugins qu'il charge y vont aussi ([#1076](https://github.com/dascritch/machincast/issues/1076)). Une erreur imprévue, comme une page de l'intranet qui répond 500, garde son traceback sous sa ligne, sur la sortie d'erreur comme dans ce fichier, et donc dans `journalctl` pour un service ([#574](https://github.com/dascritch/machincast/issues/574)). `install.sh` crée ce répertoire, au groupe `machincast`, que partagent le compte du service de diffusion et le vôtre : chacun lit ce que l'autre y écrit. `logrotate` fait tourner ces fichiers chaque semaine.
 
-`Machin logs` suit en direct le journal du service de diffusion, `machincast.service`. Les options qui suivent sont transmises à `journalctl`, par exemple :
+`Machin logs` suit en direct le journal du service de diffusion, `machincast.service`, et celui de ses envois, `machincast-cast.service`. Les options qui suivent sont transmises à `journalctl`, par exemple :
 
 ```bash
 Machin logs --since "1 hour ago" --priority=warning

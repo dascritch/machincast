@@ -11,9 +11,9 @@ Détails : [spec § 7](../spec/7-wrapper.md) et [§ 10](../spec/10-installation.
 - Tâches régulières ([#455](https://github.com/dascritch/machincast/issues/455)) : `Machin tasks` (`lancer_taches`) lance chaque tâche due, l'une après l'autre ; c'est la seule commande du minuteur `machincast-tasks.timer`, tous les quarts d'heure.
 	Une nouvelle tâche est une fonction appelée par `lancer_taches`, qui ne fait rien tant qu'elle n'est pas due : ni l'unité ni le minuteur ne changent.
 	Les binaires s'y lancent par `lancer_binaire`, qui rend leur code au lieu de sortir.
-- Démonstration ([#1117](https://github.com/dascritch/machincast/issues/1117)) : `Machin demo` (`lancer_demo`) lance le player, le webserver et l'interface en arrière-plan, chacun dans son groupe de processus (`set -m`), pour que `Ctrl-C` n'arrive qu'au wrapper.
-	Il demande à l'interface de se fermer, puis arrête les deux autres quand elle est finie : jamais l'inverse, une fiche modifiée peut refuser.
-	Ce n'est pas un binaire : il ne va pas dans `BINAIRES`.
+- Plusieurs programmes ensemble : `lancer_ensemble` lance `Machin demo` ([#1117](https://github.com/dascritch/machincast/issues/1117)) et `Machin trial` ([#1122](https://github.com/dascritch/machincast/issues/1122)), chaque programme dans son groupe de processus (`set -m`), pour que `Ctrl-C` n'arrive qu'au wrapper.
+	Il demande au premier, l'interface ou le player, de s'arrêter, puis arrête les autres quand il est fini : jamais l'inverse, une fiche modifiée peut refuser.
+	Ce ne sont pas des binaires : ils ne vont pas dans `BINAIRES`.
 - Développement ([#77](https://github.com/dascritch/machincast/issues/77)) : `Machin dev` (sous-shell, venv activé) et `Machin dev-test` (toutes les vérifications, avec un bilan).
 	`Machin dev-test --coverage`, avant `--scenarios` s'il y en a ([#438](https://github.com/dascritch/machincast/issues/438)), lance `pytest` par `coverage run -m pytest` puis ajoute au bilan `coverage combine` et `coverage report`.
 	Ses outils sont ceux des « Commandes » de `AGENTS.md` : changer la liste d'un côté, c'est la changer de l'autre.

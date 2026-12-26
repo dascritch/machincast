@@ -566,8 +566,30 @@ def sh_intranet() -> None:
 		f'UNITE_INTRANET="{service.INTRANET_UNIT}"',
 		'"intranet-unit:${FICHIER_UNITE_INTRANET}"',
 		'executer sudo systemctl enable "${UNITE_INTRANET}"',
-		'for unite in "${UNITE_INTRANET}" "${UNITE}"',
-		'"${FICHIER_UNITE}" "${FICHIER_UNITE_INTRANET}"',
+		'for unite in "${UNITE_INTRANET}" ',
+		'"${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_WIREPLUMBER}"',
+	):
+		assert expected in install, expected
+
+
+@then("l'unité ne dépend pas de « machincast.service »")
+def independent_unit(command: subprocess.CompletedProcess[str]) -> None:
+	"""After= n'ordonne que le démarrage."""
+	for line in command.stdout.splitlines():
+		if service.UNIT in line:
+			assert line.startswith(("After=", "#")), line
+
+
+@then("install.sh installe l'unité de Machin cast, l'active, la retire avec le service, et lui donne son rôle")
+def sh_cast() -> None:
+	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	for expected in (
+		f'UNITE_CAST="{service.CAST_UNIT}"',
+		'"cast-unit:${FICHIER_UNITE_CAST}"',
+		'"${UNITE}" "${UNITE_CAST}"\n',
+		'for unite in "${UNITE_INTRANET}" "${UNITE_CAST}" "${UNITE}"',
+		'"${FICHIER_UNITE}" "${FICHIER_UNITE_CAST}"',
+		"GRANT machincast_player, machincast_cast TO machincast WITH INHERIT FALSE, SET TRUE;",
 	):
 		assert expected in install, expected
 

@@ -30,9 +30,9 @@ completer() {
 	[[ "${output}" == *"-F _Machin"* ]]
 }
 
-@test "Machin <TAB> propose les binaires, cast, maintenance-db, backup-db, restore-db, purge, grant-read, status, webserver et prepare compris, logs, tasks, banner, demo, dev, dev-test et dev-screenshots" {
+@test "Machin <TAB> propose les binaires, cast, maintenance-db, backup-db, restore-db, purge, grant-read, status, webserver et prepare compris, logs, tasks, banner, demo, trial, dev, dev-test et dev-screenshots" {
 	run completer Machin ""
-	[ "${output}" = "$(printf '%s\n' backup-db banner cast demo dev dev-screenshots dev-test grant-read indexer interface logs maintenance-db player prepare purge restore-db status tasks webserver)" ]
+	[ "${output}" = "$(printf '%s\n' backup-db banner cast demo dev dev-screenshots dev-test grant-read indexer interface logs maintenance-db player prepare purge restore-db status tasks trial webserver)" ]
 }
 
 @test "Machin dev-test <TAB> propose --coverage, --failed et --scenarios, puis --scenarios après --coverage" {

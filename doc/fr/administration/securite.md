@@ -46,7 +46,7 @@ MachinCast ne se connecte à PostgreSQL que par la socket Unix, en authentificat
 | Compte | Rôles qu'il peut endosser |
 | --- | --- |
 | Le compte de MachinCast | Les quatre, et il est propriétaire des bases |
-| `machincast` | `machincast_player` seulement |
+| `machincast` | `machincast_player` et `machincast_cast` seulement |
 | `machincast-webserver` | `machincast_webserver` seulement |
 
 **Pourquoi des comptes séparés, et pas seulement des rôles.** Endosser un rôle borne les requêtes d'un programme qui se comporte bien. Mais un programme détourné, qui exécuterait du code arbitraire, pourrait quitter ce rôle et retrouver tous les droits de son compte. Le compte de MachinCast, propriétaire des bases, ne fait donc jamais tourner le serveur exposé au réseau.

@@ -22,9 +22,12 @@ log = logging.getLogger(__name__)
 FAILURE_CODE = 1
 
 
-def follow(configuration: Configuration, points: Points, live: Live, stopping: threading.Event) -> int:
+def follow(
+	configuration: Configuration, points: Points, live: Live, stopping: threading.Event, outdated: threading.Event
+) -> int:
 	"""Suit l'antenne jusqu'à stopping ; le code de sortie. live garde le dernier état, que lisent les plugins ; None sans
-	Machin player."""
+	Machin player. Au retour de Machin player, qui relit alors sa configuration, un fichier de configuration changé
+	arrête aussi Machin cast, et outdated demande de le relancer (https://github.com/dascritch/machincast/issues/1122)."""
 	path = configuration.player.state_socket
 	place = link.claim(path)
 	if place is None:
@@ -32,6 +35,8 @@ def follow(configuration: Configuration, points: Points, live: Live, stopping: t
 		return FAILURE_CODE
 	clock = SystemClock()
 	antenna = Antenna(points.notify)
+	settings = configuration.path.read_bytes()
+	absent = False
 	with place:
 		log.info(_("following the antenna on {path}, stop with Ctrl-C or SIGTERM").format(path=path))
 		for state in link.states(path, stopping):
@@ -39,6 +44,11 @@ def follow(configuration: Configuration, points: Points, live: Live, stopping: t
 			if state is None:
 				antenna.leave(clock.now())
 			else:
+				if (absent) and (configuration.path.read_bytes() != settings):
+					log.info(_("the configuration has changed: Machin cast starts again"))
+					outdated.set()
+					break
 				antenna.follow(state, clock.now())
+			absent = state is None
 		antenna.stop(clock.now())
 	return 0
