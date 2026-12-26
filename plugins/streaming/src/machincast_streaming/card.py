@@ -32,7 +32,6 @@ import threading
 from collections.abc import Callable
 from dataclasses import replace
 
-import psycopg
 from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (
@@ -53,6 +52,7 @@ from PySide6.QtWidgets import (
 from machincast import service
 from machincast.interface import dialogs, forms
 from machincast.interface.administrator import Administrator
+from machincast.plugins.repository import Opener, Unreachable
 from machincast.service import REVEAL_SECRET_ACTION
 from machincast.shared import parameters
 from machincast_streaming import broadcast_test, encoding, icecast
@@ -62,18 +62,14 @@ from machincast_streaming.destinations import (
 	DEFAULT_USER,
 	FORMATS,
 	MP3,
-	Connection,
 	Destination,
-	PasswordLost,
 	default_output_url,
 	refusal,
-	stored_password,
 	valid_output_url,
-	write_destination,
 )
+from machincast_streaming.streams_repository import PasswordLost, StreamsRepository
 from machincast_streaming.texts import t
 
-Connect = Callable[[], Connection]
 ADDRESS_EXAMPLE = "https://relais.example:8000/radio.mp3"
 """Le format attendu de l'adresse, en texte d'attente."""
 REVEAL_ICON = "view-reveal-symbolic"
@@ -144,7 +140,7 @@ class DestinationCard(QDialog):
 
 	def __init__(
 		self,
-		connect: Connect,
+		open_streams: Opener[StreamsRepository],
 		key: str | None,
 		stored: Destination | None,
 		others: set[str],
@@ -153,7 +149,7 @@ class DestinationCard(QDialog):
 	) -> None:
 		super().__init__(parent)
 		self.setObjectName("streaming-destination")
-		self.connect_base = connect
+		self.open_streams = open_streams
 		self.key = key
 		self.stored = stored
 		self.others = others
@@ -384,9 +380,9 @@ class DestinationCard(QDialog):
 			return
 		if (self.password.text() == "") and (self.stored is not None):
 			try:
-				with self.connect_base() as connection, connection.transaction():
-					self.password.setText(stored_password(connection, self.stored.name, self.key))
-			except (psycopg.Error, parameters.WrongSecretKey) as error:
+				with self.open_streams() as repository:
+					self.password.setText(repository.password(self.stored.name, self.key))
+			except (Unreachable, parameters.WrongSecretKey) as error:
 				self.message.setText(str(error))
 		self.password.setEchoMode(QLineEdit.EchoMode.Normal)
 
@@ -440,9 +436,9 @@ class DestinationCard(QDialog):
 			return None
 		if (destination.password == "") and (self.stored is not None):
 			try:
-				with self.connect_base() as connection, connection.transaction():
-					destination = replace(destination, password=stored_password(connection, self.stored.name, self.key))
-			except (psycopg.Error, parameters.WrongSecretKey) as error:
+				with self.open_streams() as repository:
+					destination = replace(destination, password=repository.password(self.stored.name, self.key))
+			except (Unreachable, parameters.WrongSecretKey) as error:
 				self.message.setText(str(error))
 				return None
 		return destination
@@ -521,14 +517,14 @@ class DestinationCard(QDialog):
 		if self.stored is not None:
 			former = self.stored.name
 		try:
-			with self.connect_base() as connection, connection.transaction():
-				write_destination(connection, destination, self.key, former)
+			with self.open_streams() as repository:
+				repository.save(destination, self.key, former)
 		except PasswordLost:
 			self.message.setText(
 				t("Without the key parameters.key, a renamed destination needs its password typed again.")
 			)
 			return False
-		except psycopg.Error as error:
+		except Unreachable as error:
 			self.message.setText(t("Without database: {error}").format(error=error))
 			return False
 		except (parameters.MissingSecretKey, parameters.WrongSecretKey) as error:

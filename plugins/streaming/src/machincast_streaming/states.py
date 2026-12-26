@@ -13,7 +13,6 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from machincast.shared import parameters
-from machincast_streaming.destinations import Connection
 from machincast_streaming.texts import t
 
 SCOPE = "streaming-state"
@@ -79,7 +78,8 @@ def _integer(value: object) -> int:
 	return value
 
 
-def _from(parameter: parameters.Parameter) -> State:
+def state_from(parameter: parameters.Parameter) -> State:
+	"""L'état d'un paramètre de la portée SCOPE."""
 	public = parameter.public
 	reason = public.get("reason")
 	state = public.get("state")
@@ -93,20 +93,6 @@ def _from(parameter: parameters.Parameter) -> State:
 		public.get("alert") is not False,
 		_instant(public.get("at")),
 	)
-
-
-def write_state(connection: Connection, state: State) -> None:
-	"""Machin player, au rôle de la lecture."""
-	with connection.transaction():
-		parameters.write(connection, (SCOPE, state.name), state.public(), {}, None)
-
-
-def read_states(connection: Connection) -> dict[str, State]:
-	"""Les états, par nom de destination."""
-	found = {}
-	for parameter in parameters.read_scope(connection, SCOPE, None):
-		found[parameter.name] = _from(parameter)
-	return found
 
 
 def countdown(seconds: float) -> str:

@@ -1,11 +1,12 @@
-"""Scénarios de la diffusion en stream (https://github.com/dascritch/machincast/issues/386).
+"""Scénarios de la diffusion en stream (https://github.com/dascritch/machincast/issues/386), et de ses règles
+(https://github.com/dascritch/machincast/issues/920).
 
-Les destinations sont en base de test, vers un relais Icecast imité sur 127.0.0.1 (tests/relay.py). La station joue sur
-la sortie factice de la configuration de test, dont le port de monitoring est un signal de test : aucun son ne part
-du poste. Ses connexions vont à la base de test, jamais à celle de production.
+Ceux des règles (streaming_rules.feature) se jouent sur des destinations en mémoire, sans PostgreSQL ; pour les autres,
+elles sont en base de test, jamais en base de production, et le plugin s'enregistre comme dans MachinCast. Le relais
+Icecast est imité sur 127.0.0.1 (tests/relay.py). La station joue sur la sortie factice de la configuration de test, dont
+le port de monitoring est un signal de test : aucun son ne part du poste.
 """
 
-import dataclasses
 import json
 import os
 import re
@@ -16,16 +17,18 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import machincast_streaming
+import psycopg
 import pytest
 from machincast_streaming import broadcast_test, icecast, states
 from machincast_streaming.card import DestinationCard
-from machincast_streaming.destinations import SCOPE, Destination, read_destinations, write_destinations
+from machincast_streaming.destinations import SCOPE, Destination
 from machincast_streaming.encoding import Encoding, Gst
-from machincast_streaming.streamer import Shared, Station
+from machincast_streaming.streamer import FAILED, Shared, Station
+from machincast_streaming.streams_postgres import PostgresStreams
+from machincast_streaming.streams_repository import StreamsRepository
 from machincast_streaming.window import (
 	ADDRESS_COLUMN,
 	BITRATE_COLUMN,
@@ -38,18 +41,23 @@ from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from relay import Relay
-from tests.database_fixtures import configuration_test, sample_database_parameters
+from streams_doubles import InMemoryStreams
+from tests.database_fixtures import configuration_test
 
 from conftest import PLUGIN
-from machincast import service
-from machincast.configuration import Audio
-from machincast.database import Role, open_connection
+from machincast import plugins, service
+from machincast.configuration import Audio, Parameters
 from machincast.interface import dialogs
-from machincast.player.saving import record
+from machincast.plugins.manifest import read
+from machincast.plugins.points import Points
+from machincast.plugins.repository import Opener
 
-scenarios(str(PLUGIN / "tests" / "features" / "streaming.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "streaming.feature"),
+	str(PLUGIN / "tests" / "features" / "streaming_rules.feature"),
+)
 
-Connection = Any
+Connection = psycopg.Connection[Any]
 KEY = "clé de test des secrets"
 TESTS_POLKIT = True
 """Les scénarios de l'œil du mot de passe éprouvent polkit (tests/conftest.py, administrator_allows)."""
@@ -58,26 +66,19 @@ WAITING = 10.0
 """Secondes laissées au flux pour arriver."""
 
 
-def _connect_as(role: Role) -> Connection:
-	socket, database = sample_database_parameters()
-	return open_connection(socket, database, role)
-
-
-def _interface() -> Connection:
-	return _connect_as(Role.INTERFACE)
-
-
 @dataclass
 class Context:
+	memory: InMemoryStreams = field(default_factory=InMemoryStreams)
+	base: Connection | None = None
+	"""La base de test, pour les scénarios dans MachinCast ; sans elle, le scénario se joue en mémoire."""
+	points: Points = field(default_factory=Points)
+	"""Les points où s'abonne le plugin, tel que le charge un binaire."""
 	relay: Relay | None = None
 	password: str = ""
 	station: Station | None = None
 	audio: Audio | None = None
 	retry: float = 5.0
 	reload: float = 30.0
-	points: list[str] = field(default_factory=list)
-	functions: dict[str, Any] = field(default_factory=dict)
-	"""Les fonctions auxquelles le plugin s'est abonné, par point."""
 	parent: QWidget | None = None
 	window: StreamingWindow | None = None
 	lines: list[Any] = field(default_factory=list)
@@ -99,6 +100,28 @@ class Context:
 	opened: list[str] = field(default_factory=list)
 	state: states.State | None = None
 
+	@property
+	def streams(self) -> StreamsRepository:
+		"""Le dépôt où le scénario prépare et relit ; en base, il ne voit que ce qui est validé."""
+		if self.base is None:
+			return self.memory
+		return PostgresStreams(self.base)
+
+	def opener(self, executable: str) -> Opener[StreamsRepository]:
+		"""De quoi ouvrir le dépôt, au rôle de ce binaire en base."""
+		if self.base is None:
+			return self.memory.opened
+		return _plugin(self, executable).repository(PostgresStreams)
+
+
+def _plugin(context: Context, executable: str) -> plugins.Plugin:
+	"""Le plugin, tel que ce binaire le charge, sur la base de test à la place de celle de production."""
+	configuration = configuration_test()
+	database = replace(configuration.database, production=configuration.database.test)
+	configuration = replace(configuration, database=database, parameters=Parameters(key=KEY))
+	binary = plugins.Context("0.9", executable, configuration, {}, {}, plugins.Live())
+	return plugins.Plugin(read(PLUGIN), PLUGIN, binary, context.points)
+
 
 @pytest.fixture
 def context(qtbot: QtBot) -> Iterator[Context]:
@@ -110,6 +133,8 @@ def context(qtbot: QtBot) -> Iterator[Context]:
 		found.encoding.stop()
 	if found.station is not None:
 		found.station.stop()
+	found.points.notify("player.service_stop")
+	found.points.close()
 	if found.card is not None:
 		found.card.close()
 	if found.window is not None:
@@ -132,16 +157,28 @@ def _soon(test: Callable[[], bool], delay: float = WAITING) -> bool:
 	return test()
 
 
-def _write(connection: Connection, destination: Destination) -> None:
-	with connection.transaction():
-		others = []
-		for found in read_destinations(connection, KEY):
-			if found.name != destination.name:
-				others.append(found)
-		write_destinations(connection, [*others, destination], KEY)
+def _destination(context: Context, name: str) -> Destination:
+	(found,) = [each for each in context.streams.destinations(KEY) if each.name == name]
+	return found
 
 
 # ─── Étant donné ───────────────────────────────────────────
+
+
+@given("la base de test")
+def database(empty_database: Connection, context: Context) -> None:
+	context.base = empty_database
+
+
+@given("une base injoignable")
+@when("la base devient injoignable")
+def unreachable(context: Context) -> None:
+	context.memory.reachable = False
+
+
+@when("la base répond de nouveau")
+def reachable(context: Context) -> None:
+	context.memory.reachable = True
 
 
 @given(parsers.parse("un relais Icecast imité, au mot de passe « {password} »"))
@@ -158,7 +195,6 @@ def relay_given(context: Context, password: str) -> None:
 	)
 )
 def destination_given(
-	empty_database: Connection,
 	context: Context,
 	name: str,
 	format_: str,
@@ -191,7 +227,7 @@ def destination_given(
 		active=inactive is None,
 		latin1_titles=latin1 is not None,
 	)
-	_write(empty_database, destination)
+	context.streams.save(destination, KEY)
 
 
 @given(parsers.parse("le relais refuse les sources, « {answer} »"))
@@ -232,39 +268,35 @@ def alsa(context: Context) -> None:
 # ─── Quand ─────────────────────────────────────────────────
 
 
-class _Plugin:
-	"""Un plugin chargé, qui note seulement ses abonnements."""
-
-	def __init__(self, executable: str, noted: list[str], functions: dict[str, Any]) -> None:
-		base = configuration_test()
-		database = dataclasses.replace(base.database, production=base.database.test)
-		configuration = dataclasses.replace(base, database=database)
-		self.context = SimpleNamespace(executable=executable, configuration=configuration)
-		self.noted = noted
-		self.functions = functions
-
-	def on(self, point: str, function: Any) -> None:
-		self.noted.append(point)
-		self.functions[point] = function
-
-
 @when(parsers.parse("le plugin de diffusion en stream s'enregistre dans « {executable} »"))
 def register(context: Context, executable: str) -> None:
-	machincast_streaming.register(_Plugin(executable, context.points, context.functions))  # type: ignore[arg-type]
+	machincast_streaming.register(_plugin(context, executable))
+
+
+@when("Machin player dit au plugin que la diffusion démarre")
+def told_to_start(context: Context) -> None:
+	context.points.notify("player.service_start", {"instant": datetime.now().astimezone()})
+
+
+@when("Machin player dit au plugin que la diffusion s'arrête")
+def told_to_stop(context: Context) -> None:
+	context.points.notify("player.service_stop")
 
 
 @when("la diffusion démarre")
-def broadcast_starts(empty_database: Connection, context: Context) -> None:
+def broadcast_starts(context: Context) -> None:
 	configuration = configuration_test()
 	audio = (context.audio) or (configuration.audio)
 
+	open_streams = context.opener("Machin_player")
+
 	def incident(message: str, instant: datetime) -> None:
-		with _connect_as(Role.PLAYBACK) as connection:
-			record(connection, "incident", "stream failed", message, instant)
+		with open_streams() as repository:
+			repository.note_incident(FAILED, message, instant)
 
 	def publish(state: states.State) -> None:
-		with _connect_as(Role.PLAYBACK) as connection:
-			states.write_state(connection, state)
+		with open_streams() as repository:
+			repository.write_state(state)
 
 	shared = Shared(
 		lambda: audio,
@@ -275,7 +307,7 @@ def broadcast_starts(empty_database: Connection, context: Context) -> None:
 		publish,
 	)
 	context.station = Station(
-		lambda: machincast_streaming.read_usable(lambda: _connect_as(Role.PLAYBACK), KEY),
+		lambda: machincast_streaming.read_usable(open_streams, KEY),
 		shared,
 		lambda: context.reload,
 	)
@@ -298,11 +330,8 @@ def counting(context: Context, mount: str, seconds: int) -> None:
 
 
 @when(parsers.parse("l'encodage de la destination « {name} » démarre"))
-def encoding_starts(empty_database: Connection, context: Context, name: str) -> None:
-	for destination in read_destinations(empty_database, KEY):
-		if destination.name == name:
-			context.encoding = Encoding(destination, configuration_test().audio)
-	assert context.encoding is not None, name
+def encoding_starts(context: Context, name: str) -> None:
+	context.encoding = Encoding(_destination(context, name), configuration_test().audio)
 
 
 def _following(element: Gst.Element) -> Gst.Element | None:
@@ -374,28 +403,29 @@ def accepting(context: Context) -> None:
 
 
 @when(parsers.parse("la destination « {name} » passe au point « {mount} »"))
-def new_mount(empty_database: Connection, context: Context, name: str, mount: str) -> None:
-	for destination in read_destinations(empty_database, KEY):
-		if destination.name == name:
-			moved = Destination(
-				destination.name,
-				f"http://127.0.0.1:{_relay(context).port}{mount}",
-				destination.user,
-				"",
-				destination.format,
-				destination.mode,
-				destination.bitrate,
-				destination.active,
-				destination.stream_name,
-			)
-			_write(empty_database, moved)
+def new_mount(context: Context, name: str, mount: str) -> None:
+	_change(context, name, address=_url(context, mount), password="")
+
+
+@when(parsers.parse("la destination « {name} » passe au point « {mount} », et la base devient injoignable"))
+def moved_unreachable(context: Context, name: str, mount: str) -> None:
+	context.memory.reachable = False
+	new_mount(context, name, mount)
+
+
+@then(parsers.parse("le relais reçoit toujours sur « {mount} » après une demi-seconde"))
+def still_flowing(context: Context, mount: str) -> None:
+	time.sleep(0.5)
+	before = len(_relay(context).received(mount))
+	assert _soon(lambda: len(_relay(context).received(mount)) > before)
+	assert len(_relay(context).sources) == 1
 
 
 @when("la fenêtre de la diffusion en stream s'ouvre")
-def open_window(empty_database: Connection, context: Context, qtbot: QtBot) -> None:
+def open_window(context: Context, qtbot: QtBot) -> None:
 	if context.window is not None:
 		context.window.close()
-	context.window = StreamingWindow(_interface, KEY, None, "Radio de test")
+	context.window = StreamingWindow(context.opener("Machin_interface"), KEY, None, "Radio de test")
 	qtbot.addWidget(context.window)
 	context.window.show()
 
@@ -406,11 +436,11 @@ def _window(context: Context) -> StreamingWindow:
 
 
 @when("l'interface est lancée")
-def interface_launched(empty_database: Connection, context: Context, qtbot: QtBot) -> None:
+def interface_launched(context: Context, qtbot: QtBot) -> None:
 	"""https://github.com/dascritch/machincast/issues/372"""
 	context.parent = QWidget()
 	qtbot.addWidget(context.parent)
-	context.functions["interface.launched"]({"parent": context.parent})
+	context.points.collect("interface.launched", {"parent": context.parent})
 
 
 def _visible_cards(context: Context) -> list[DestinationCard]:
@@ -430,8 +460,8 @@ def no_card_open(context: Context) -> None:
 
 
 @when("le plugin de diffusion en stream répond aux sorties de l'antenne")
-def outputs(empty_database: Connection, context: Context) -> None:
-	context.lines = machincast_streaming.on_air_outputs(_interface)
+def outputs(context: Context) -> None:
+	context.lines = machincast_streaming.on_air_outputs(context.opener("Machin_interface"))
 
 
 # ─── Alors ─────────────────────────────────────────────────
@@ -439,7 +469,8 @@ def outputs(empty_database: Connection, context: Context) -> None:
 
 @then(parsers.re(r"il s'abonne seulement à ?(?P<points>.*)$"))
 def subscribed(context: Context, points: str) -> None:
-	assert context.points == re.findall(r"« ([^»]*) »", points)
+	found = {point for point in context.points.declared() if context.points.subscribers(point) != []}
+	assert found == set(re.findall(r"« ([^»]*) »", points))
 
 
 @then(
@@ -541,33 +572,32 @@ def no_admin(context: Context) -> None:
 	assert _relay(context).titles == []
 
 
-def _incidents(connection: Connection, kind: str) -> list[str]:
-	found = []
-	for (message,) in connection.execute(
-		"SELECT message FROM log WHERE level = 'incident' AND kind = %s ORDER BY id", (kind,)
-	).fetchall():
-		found.append(str(message))
-	return found
+def _incidents(context: Context, kind: str) -> list[str]:
+	found = context.memory.incidents
+	if context.base is not None:
+		found = context.base.execute("SELECT kind, message FROM log WHERE level = 'incident' ORDER BY id").fetchall()
+	return [message for found_kind, message in found if found_kind == kind]
 
 
 @then(parsers.re(r"le log a bientôt l'incident « (?P<kind>[^»]+) » : « (?P<message>.+) »$"))
-def incident(empty_database: Connection, context: Context, kind: str, message: str) -> None:
+def incident(context: Context, kind: str, message: str) -> None:
 	message = _expand(context, message)
-	assert _soon(lambda: message in _incidents(empty_database, kind)), _incidents(empty_database, kind)
+	assert _soon(lambda: message in _incidents(context, kind)), _incidents(context, kind)
 
 
 @then(parsers.parse("le log n'a qu'un incident « {kind} »"))
-def single_incident(empty_database: Connection, kind: str) -> None:
-	assert len(_incidents(empty_database, kind)) == 1, _incidents(empty_database, kind)
+def single_incident(context: Context, kind: str) -> None:
+	assert len(_incidents(context, kind)) == 1, _incidents(context, kind)
 
 
-@then(parsers.parse("la destination « {name} » est en base : {public}"))
-def stored(empty_database: Connection, name: str, public: str) -> None:
-	found = empty_database.execute(
-		"SELECT public FROM parameters WHERE scope = %s AND name = %s", (SCOPE, name)
-	).fetchone()
-	assert found is not None
-	assert found[0] == json.loads(public)
+@then(parsers.parse("la destination « {name} » est enregistrée : {public}"))
+def stored(context: Context, name: str, public: str) -> None:
+	assert _destination(context, name).public() == json.loads(public)
+
+
+@then("son mot de passe est gardé")
+def kept_password(context: Context) -> None:
+	assert [destination.password for destination in context.streams.destinations(KEY)] == ["hackme"]
 
 
 @then("son mot de passe est chiffré en base")
@@ -575,7 +605,7 @@ def encrypted(empty_database: Connection, context: Context) -> None:
 	found = empty_database.execute("SELECT secret FROM parameters WHERE scope = %s", (SCOPE,)).fetchone()
 	assert (found is not None) and (found[0] is not None)
 	assert b"hackme" not in bytes(found[0])
-	assert read_destinations(empty_database, KEY)[0].password == "hackme"
+	kept_password(context)
 
 
 @then(parsers.parse("il répond la ligne « {caption} » : « {text} »"))
@@ -720,11 +750,8 @@ def tick_titles(context: Context) -> None:
 
 
 @then(parsers.re(r"la destination « (?P<name>[^»]+) » envoie ses titres en ISO-8859-1 : (?P<answer>oui|non)$"))
-def stored_latin1(empty_database: Connection, name: str, answer: str) -> None:
-	found = empty_database.execute(
-		"SELECT public->'latin1_titles' FROM parameters WHERE scope = %s AND name = %s", (SCOPE, name)
-	).fetchone()
-	assert found == ((answer == "oui"),), found
+def stored_latin1(context: Context, name: str, answer: str) -> None:
+	assert _destination(context, name).latin1_titles == (answer == "oui")
 
 
 @when(parsers.parse("je renomme la fiche « {name} »"))
@@ -923,29 +950,25 @@ def listed(context: Context, name: str, address: str, format_: str, bitrate: str
 	assert window.table.alternatingRowColors()
 
 
-@then(parsers.parse("la destination « {name} » n'est pas en base"))
-def absent(empty_database: Connection, name: str) -> None:
-	found = empty_database.execute("SELECT 1 FROM parameters WHERE scope = %s AND name = %s", (SCOPE, name)).fetchone()
-	assert found is None
+@then(parsers.parse("la destination « {name} » n'est pas enregistrée"))
+def absent(context: Context, name: str) -> None:
+	assert name not in [destination.name for destination in context.streams.destinations(KEY)]
 
 
-@then(parsers.re(r"la destination « (?P<name>[^»]+) » est en base$"))
-def present(empty_database: Connection, name: str) -> None:
-	found = empty_database.execute("SELECT 1 FROM parameters WHERE scope = %s AND name = %s", (SCOPE, name)).fetchone()
-	assert found is not None
+@then(parsers.re(r"la destination « (?P<name>[^»]+) » est enregistrée$"))
+def present(context: Context, name: str) -> None:
+	assert _destination(context, name).name == name
 
 
-@then(parsers.parse("la destination « {name} » est en base, en « {mode} » à {bitrate:d} kb/s"))
-def stored_mode(empty_database: Connection, name: str, mode: str, bitrate: int) -> None:
-	(destination,) = read_destinations(empty_database, KEY)
-	assert (destination.name, destination.mode, destination.bitrate) == (name, mode, bitrate)
+@then(parsers.parse("la destination « {name} » est enregistrée, en « {mode} » à {bitrate:d} kb/s"))
+def stored_mode(context: Context, name: str, mode: str, bitrate: int) -> None:
+	destination = _destination(context, name)
+	assert (destination.mode, destination.bitrate) == (mode, bitrate)
 
 
-@then(parsers.parse("les destinations en base sont « {name} », au mot de passe « {password} »"))
-def renamed(empty_database: Connection, name: str, password: str) -> None:
-	found = []
-	for destination in read_destinations(empty_database, KEY):
-		found.append((destination.name, destination.password))
+@then(parsers.parse("les destinations enregistrées sont « {name} », au mot de passe « {password} »"))
+def renamed(context: Context, name: str, password: str) -> None:
+	found = [(destination.name, destination.password) for destination in context.streams.destinations(KEY)]
 	assert found == [(name, password)]
 
 
@@ -957,22 +980,18 @@ def _expand(context: Context, text: str) -> str:
 	return text.replace("{port}", str(_relay(context).port))
 
 
-def _change(connection: Connection, name: str, **changes: Any) -> None:
-	for destination in read_destinations(connection, KEY):
-		if destination.name == name:
-			_write(connection, replace(destination, **changes))
-			return
-	raise AssertionError(name)
+def _change(context: Context, name: str, **changes: Any) -> None:
+	context.streams.save(replace(_destination(context, name), **changes), KEY)
 
 
 @given(parsers.parse("la destination « {name} » se reconnecte jusqu'à {count:d} fois"))
-def attempts_given(empty_database: Connection, name: str, count: int) -> None:
-	_change(empty_database, name, max_attempts=count)
+def attempts_given(context: Context, name: str, count: int) -> None:
+	_change(context, name, max_attempts=count)
 
 
 @given(parsers.parse("l'URL de sortie de « {name} » est celle du point « {mount} » du relais"))
-def output_url_given(empty_database: Connection, context: Context, name: str, mount: str) -> None:
-	_change(empty_database, name, output_url=f"http://127.0.0.1:{_relay(context).port}{mount}")
+def output_url_given(context: Context, name: str, mount: str) -> None:
+	_change(context, name, output_url=_url(context, mount))
 
 
 @given(parsers.parse("une autre source occupe le point « {mount} » du relais"))
@@ -981,15 +1000,15 @@ def occupied_mount(context: Context, mount: str) -> None:
 
 
 @given("la destination est active")
-def active_given(empty_database: Connection) -> None:
-	for destination in read_destinations(empty_database, KEY):
-		_write(empty_database, replace(destination, active=True))
+def active_given(context: Context) -> None:
+	for destination in context.streams.destinations(KEY):
+		_change(context, destination.name, active=True)
 
 
 @given("la destination est inactive")
-def inactive_given(empty_database: Connection) -> None:
-	for destination in read_destinations(empty_database, KEY):
-		_write(empty_database, replace(destination, active=False))
+def inactive_given(context: Context) -> None:
+	for destination in context.streams.destinations(KEY):
+		_change(context, destination.name, active=False)
 
 
 @given(
@@ -1007,7 +1026,6 @@ def inactive_given(empty_database: Connection) -> None:
 	)
 )
 def state_written(
-	empty_database: Connection,
 	context: Context,
 	name: str,
 	state: str,
@@ -1033,8 +1051,7 @@ def state_written(
 		alert == "alertant",
 		written,
 	)
-	with _connect_as(Role.PLAYBACK) as connection:
-		states.write_state(connection, context.state)
+	context.streams.write_state(context.state)
 
 
 @then(
@@ -1042,14 +1059,14 @@ def state_written(
 		r"l'état du flux « (?P<name>[^»]+) » est bientôt « (?P<state>[a-z]+) », à la tentative (?P<attempt>\d+) sur (?P<maximum>\d+)$"
 	)
 )
-def state_soon(empty_database: Connection, name: str, state: str, attempt: str, maximum: str) -> None:
+def state_soon(context: Context, name: str, state: str, attempt: str, maximum: str) -> None:
 	wanted = (state, int(attempt), int(maximum))
 
 	def reached() -> bool:
-		found = states.read_states(empty_database).get(name)
+		found = context.streams.states().get(name)
 		return (found is not None) and ((found.state, found.attempt, found.maximum) == wanted)
 
-	assert _soon(reached), states.read_states(empty_database)
+	assert _soon(reached), context.streams.states()
 
 
 @then(parsers.parse("le relais a refusé {count:d} sources"))
@@ -1078,8 +1095,24 @@ def banner_message(context: Context, text: str | None, none: str | None) -> None
 
 
 @then("le plugin répond au bandeau : aucun message")
-def banner_empty(empty_database: Connection) -> None:
-	assert machincast_streaming.stream_banners(_interface) == []
+def banner_empty(context: Context) -> None:
+	assert machincast_streaming.stream_banners(context.opener("Machin_interface")) == []
+
+
+@then(parsers.re(r"le plugin répond au bandeau : (?P<names>«.+»)$"))
+def banner_names(context: Context, names: str) -> None:
+	lines = machincast_streaming.stream_banners(context.opener("Machin_interface"))
+	assert [line.split(" pour ")[1].split(" : ")[0] for line in lines] == re.findall(r"« ([^»]+) »", names), lines
+
+
+@then("il ne répond aucune ligne aux sorties de l'antenne")
+def no_output(context: Context) -> None:
+	assert machincast_streaming.on_air_outputs(context.opener("Machin_interface")) == []
+
+
+@then(parsers.parse("la fenêtre dit « {text} »"))
+def window_says(context: Context, text: str) -> None:
+	assert _window(context).message.text() == text
 
 
 @then(parsers.re(r"la colonne « live » de « (?P<name>[^»]+) » montre (?:« (?P<mark>[^»]+) »|rien)$"))

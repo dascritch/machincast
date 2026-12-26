@@ -1,7 +1,8 @@
 """Les fixtures des scénarios de la diffusion en stream (https://github.com/dascritch/machincast/issues/386).
 
-Ils reprennent celles de MachinCast (tests/conftest.py), sur la même base de test. Le plugin n'a pas de table : ses
-destinations sont des paramètres de la table parameters du cœur, que les scénarios purgent comme les autres tables.
+Ils reprennent celles de MachinCast (tests/conftest.py), et, pour ceux du plugin dans MachinCast, la même base de test. Le
+plugin n'a pas de table : ses destinations sont des paramètres de la table parameters du cœur, que les scénarios purgent
+comme les autres tables.
 """
 
 import sys
