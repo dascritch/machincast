@@ -483,6 +483,10 @@ RestartSec=5
 RestartPreventExitStatus=2
 KillSignal=SIGTERM
 TimeoutStopSec=15
+# Figé, sans signe de vie, il est tué et relancé (https://github.com/dascritch/machincast/issues/1131).
+# « all » : il est lancé par bin/Machin, qui reste le processus principal.
+WatchdogSec=30
+NotifyAccess=all
 # Devant les autres applicatifs (https://github.com/dascritch/machincast/issues/514).
 {_priority(ON_AIR_PRIORITY)}
 SyslogIdentifier=machincast
