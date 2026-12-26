@@ -7,6 +7,13 @@ Le Qt de PySide6, installé par pip, ne les cherche pas dans le système : `desk
 Ils se lient à l'ABI interne de Qt, qui change à chaque correctif : ils ne servent qu'à la version exacte du Qt de PySide6, que `pyproject.toml` fixe à celle de Kubuntu : le système doit avoir `libQt6Core.so.6.10.2`.
 À une autre version, ils empêcheraient l'interface de s'ouvrir : elle garde alors Fusion, le style de Qt, et le journal le dit (« Style de KDE non chargé : le système n'a pas Qt 6.10.2 »).
 Les autres bureaux gardent Fusion ; `QT_STYLE_OVERRIDE=Fusion` le force sous KDE.
+**Une seule interface ouverte** ([#1111](https://github.com/dascritch/machincast/issues/1111), `machincast.interface.only_window`), par compte, par écran et par fichier de configuration, un lien valant sa cible.
+L'écran est `WAYLAND_DISPLAY`, sinon `DISPLAY` : une session Wayland et une connexion `ssh -X` d'un autre poste ont chacune leur interface.
+L'option `interface.single_instance`, « Instance unique de l'interface (évite de l'ouvrir deux fois) » dans les préférences, page « Interface », est cochée par défaut ; décochée, chaque lancement ouvre sa fenêtre.
+Connectée à la base, l'interface prend, avant d'ouvrir sa fenêtre, l'adresse d'une socket Unix abstraite, que le noyau n'accorde qu'une fois, sans fichier, et rend dès que le programme s'arrête, même tué.
+Un second lancement trouve l'adresse prise : la première ramène sa fenêtre, même réduite, et le second se termine avec le code 0.
+Il l'attend 15 secondes, le temps qu'elle finisse de s'ouvrir ; sans réponse, il ouvre sa propre fenêtre, et le journal le dit.
+Sous Wayland, il lui confie le jeton d'activation que le bureau lui a donné (`XDG_ACTIVATION_TOKEN`), sans lequel une fenêtre ne passe pas devant : elle demande alors l'attention dans la barre des tâches.
 **Survol** (`machincast.interface.row_hover`) : dans un tableau qui se choisit par lignes, le survol teinte la ligne entière, et non la seule cellule sous la souris ; Fusion n'en dessine aucun.
 **Hauteur des tableaux** ([#1032](https://github.com/dascritch/machincast/issues/1032), `machincast.interface.table_height`) : un tableau, un arbre ou une liste montre toujours au moins 5 lignes entières, en plus de ses titres et de sa barre de défilement, selon le style et la police.
 Seul le tableau des sonores de l'onglet Antenne se tasse davantage (§ 8.1) : l'onglet Airplay les montre tous.

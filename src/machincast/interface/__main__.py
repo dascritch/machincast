@@ -78,10 +78,16 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		flag_database(configuration, error)
 		return FAILURE_CODE
 	with connection:
-		# Les paramètres de machincast.toml plus récents que la base (https://github.com/dascritch/machincast/issues/123).
-		parameters_file.reread(connection, configuration, SystemClock().now().date())
 		# PySide6 n'est importé qu'ici : l'aide et les erreurs de configuration ou de base restent disponibles sans
 		# affichage graphique.
+		from machincast.interface import only_window
+
+		# Avant d'ouvrir la fenêtre : deux lancements presque ensemble n'en ouvrent qu'une.
+		place = only_window.claim(configuration.path, single=configuration.interface.single_instance)
+		if place is None:
+			return 0
+		# Les paramètres de machincast.toml plus récents que la base (https://github.com/dascritch/machincast/issues/123).
+		parameters_file.reread(connection, configuration, SystemClock().now().date())
 		from machincast.interface.application import application
 		from machincast.interface.indexer import indexing_command
 		from machincast.interface.sound_gstreamer import gstreamer_sound_ports
@@ -108,9 +114,13 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			sound_ports=gstreamer_sound_ports(),
 		)
 		window.show()
+		only_window.Recall(place, window)
 		window.offer_to_launching()
 		plugins.active().points.collect("interface.launched", {"parent": window})
-		return qt.exec()
+		code = qt.exec()
+		# Sa place est libre aussitôt, même si ses dernières tâches durent.
+		place.close()
+		return code
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
