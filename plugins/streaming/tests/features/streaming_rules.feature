@@ -238,6 +238,29 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Et l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
 		Et le log n'a qu'un incident « stream failed »
 
+	Scénario: Une capture qui perd du son est rouverte, sans couper les auditeurs
+		https://github.com/dascritch/machincast/issues/1123 : sous PipeWire, une écoute de l'antenne qui
+		se ferme peut faire perdre du son aux autres captures de sa carte ; le flux restait « en direct », haché.
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le débit de la capture se mesure sur une seconde
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand la capture en cours perd la moitié du son
+		Alors une autre capture prend bientôt sa place, et une seule
+		Et le flux « principal » garde sa connexion au relais
+		Et le log n'a aucun incident « stream failed »
+
+	Scénario: Une capture qui perd toujours du son est rouverte trois fois, puis le log le dit
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le débit de la capture se mesure sur une seconde
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand chaque capture perd la moitié du son
+		Alors le log a bientôt l'incident « stream failed » : « « principal » : la capture de l'antenne perd du son, même rouverte »
+		Et la capture a été rouverte 3 fois
+		Et le flux « principal » garde sa connexion au relais
+		Et le log n'a qu'un incident « stream failed »
+
 	Plan du scénario: Au retour de Machin player, un flux qui <échec> repart aussitôt, sans attendre son délai
 		https://github.com/dascritch/machincast/issues/1123 : la sortie virtuelle disparaît avec Machin player, et la capture avec elle.
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais

@@ -17,6 +17,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"If the relay breaks down, error 5xx, does not answer or cuts the stream: seconds between two attempts, until it comes back.": "Si le relais est en panne, erreur 5xx, ne répond pas ou coupe le flux : secondes entre deux essais, jusqu'à son retour.",
 		"If the relay refuses the source, error 4xx: refused attempts in a row, before giving up.": "Si le relais refuse la source, erreur 4xx : tentatives refusées de suite, avant d'y renoncer.",
 		"no sound captured for {seconds:g} seconds": "plus aucun son capté depuis {seconds:g} secondes",
+		"the capture loses sound, opened again": "la capture perd du son, rouverte",
+		"the capture of the antenna loses sound, even opened again": "la capture de l'antenne perd du son, même rouverte",
 		"Alert the failures in the interface": "Alerter les échecs dans l'interface",
 		"A banner of the interface tells the failures to connect and the reconnections.": "Un bandeau de l'interface dit les échecs de connexion et les reconnexions.",
 		"Test the broadcast": "Tester la diffusion",
