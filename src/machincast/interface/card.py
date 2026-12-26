@@ -474,8 +474,8 @@ class Card(QWidget):
 		"""Les sections des plugins abonnés au point de la fiche ; une réponse d'un autre type est consignée, et
 		laissée."""
 		found = []
-		data = {"card": self, "connection": self.connection, "parent": self}
-		for plugin, answer in plugins.active().points.collect(card_point(self.category), data):
+		data = {"card": self, "parent": self}
+		for plugin, answer in plugins.active().points.collect(card_point(self.category), data, self.connection):
 			if not isinstance(answer, CardSection):
 				log.warning(_("plugin “{plugin}”: a section of the card is expected").format(plugin=plugin))
 			else:
@@ -504,9 +504,8 @@ class Card(QWidget):
 			"identifier": identifier,
 			"row": row,
 			"card": self,
-			"connection": self.connection,
 		}
-		for plugin, answer in points.collect(presave, data):
+		for plugin, answer in points.collect(presave, data, self.connection):
 			if (isinstance(answer, str)) and (answer != ""):
 				log.info(_("plugin “{plugin}” refused the saving: {reason}").format(plugin=plugin, reason=answer))
 				raise Refusal(answer)

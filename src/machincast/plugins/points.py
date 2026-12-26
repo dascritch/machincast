@@ -9,6 +9,10 @@ plugin qui l'a déclaré, l'appelle avec ses données, de deux façons :
 - collect : demander, et attendre les réponses de chaque abonné, dans l'ordre de chargement des plugins, par exemple
   les pages qu'il ajoute à l'intranet.
 
+Un plugin n'a pas la connexion à la base : il dit une fois comment construire son dépôt (repository), et le cœur le lui
+donne, sous la clé « repository », construit sur la connexion du moment. Un plugin qui n'en déclare pas encore reçoit
+cette connexion, sous la clé « connection », le temps de https://github.com/dascritch/machincast/issues/925.
+
 L'exception d'un abonné est consignée, avec le plugin et le point ; elle n'arrête ni l'appelant ni les autres abonnés.
 """
 
@@ -24,6 +28,8 @@ from machincast.i18n import N_, _
 log = logging.getLogger(__name__)
 
 Subscriber = Callable[[Mapping[str, Any]], object]
+RepositoryFactory = Callable[[Any], object]
+"""Construit le dépôt d'un plugin, son adaptateur PostgreSQL, sur la connexion que le cœur lui donne."""
 
 CORE: dict[str, str] = {
 	"intranet.extensions": (
@@ -49,13 +55,13 @@ CORE: dict[str, str] = {
 		"(https://github.com/dascritch/machincast/issues/635)"
 	),
 	"interface.event_card": (
-		"asked by Machin interface when the card of an event opens, with “card”, “connection” and “parent”: the "
+		"asked by Machin interface when the card of an event opens, with “card”, “repository” and “parent”: the "
 		"plugin answers a machincast.interface.card.CardSection, its section of the card, saved with the event; "
 		"its grid_widget goes under the days of the recurrence, and it may replace the play list "
 		"(https://github.com/dascritch/machincast/issues/611)"
 	),
 	"interface.menu": (
-		"asked by Machin interface when its window opens, with “window”, “connection” and “parent”: the plugin "
+		"asked by Machin interface when its window opens, with “window”, “repository” and “parent”: the plugin "
 		"answers a QMenu or a QAction, or a list of them, put in the menu bar before the menu “Help” "
 		"(https://github.com/dascritch/machincast/issues/591)"
 	),
@@ -66,7 +72,7 @@ CORE: dict[str, str] = {
 	),
 	"interface.events_list": (
 		"asked by Machin interface each time it reads the list of the Events tab, out of its main thread, with "
-		"“connection”: the plugin answers a mapping from event identifiers to machincast.interface.lists.EventNote, "
+		"“repository”: the plugin answers a mapping from event identifiers to machincast.interface.lists.EventNote, "
 		"the recurrence it shows, and whether it replaces the play list "
 		"(https://github.com/dascritch/machincast/issues/661)"
 	),
@@ -77,7 +83,7 @@ CORE: dict[str, str] = {
 		"(https://github.com/dascritch/machincast/issues/711)"
 	),
 	"interface.grid_check": (
-		"asked by Machin interface when the “Check the grid” window of the Maintenance menu reads, with “connection” "
+		"asked by Machin interface when the “Check the grid” window of the Maintenance menu reads, with “repository” "
 		"and “now”: the plugin answers a list of machincast.interface.grid_check.Remnant, the out-of-date remnants it "
 		"keeps for the grid to come, which the window removes after confirmation "
 		"(https://github.com/dascritch/machincast/issues/703)"
@@ -182,7 +188,7 @@ CORE: dict[str, str] = {
 	),
 	"interface.cut_menu": (
 		"asked by Machin interface each time it builds the submenu “Cut” of the on-air sound, in the menu “Broadcast” "
-		"and at the right click on a sound of the On-air tab, with “menu”, “connection”, “parent”, “modified_grid”, "
+		"and at the right click on a sound of the On-air tab, with “menu”, “repository”, “parent”, “modified_grid”, "
 		"which makes Machin player reread the grid, “announce”, which writes in the status bar, and “preview”, which "
 		"opens the pre-listen of a sound: the plugin adds its entries to the menu (https://github.com/dascritch/machincast/issues/473)"
 	),
@@ -203,7 +209,7 @@ CARD_CATEGORIES = {"bank": "a bank", "sequence": "a sequence", "sound": "a sound
 """Les fiches de l'interface, autres que celle d'un événement, et ce qu'elles montrent."""
 for _category, _shown in CARD_CATEGORIES.items():
 	CORE[f"interface.{_category}_card"] = (
-		f"asked by Machin interface when the card of {_shown} opens, with “card”, “connection” and “parent”: the "
+		f"asked by Machin interface when the card of {_shown} opens, with “card”, “repository” and “parent”: the "
 		"plugin answers a machincast.interface.card.CardSection, its section of the card, above its buttons, saved "
 		"with it (https://github.com/dascritch/machincast/issues/591); its warning() shows at the top of the card "
 		"(https://github.com/dascritch/machincast/issues/433)"
@@ -215,7 +221,7 @@ for _category, _shown in {"event": "an event", **CARD_CATEGORIES}.items():
 	)
 	CORE[f"interface.presave_{_category}"] = (
 		f"asked by Machin interface when the card of {_shown} is written, before the saving is committed, with "
-		"“category”, “identifier”, “row” (its line, in JSON), “card” and “connection”: a reason, a non-empty "
+		"“category”, “identifier”, “row” (its line, in JSON), “card” and “repository”: a reason, a non-empty "
 		"string, refuses the saving (https://github.com/dascritch/machincast/issues/591)"
 	)
 	CORE[f"interface.save_{_category}"] = (
@@ -255,6 +261,7 @@ class Points:
 	def __init__(self) -> None:
 		self._declared: dict[str, str] = dict(CORE)
 		self._subscriptions: dict[str, list[_Subscription]] = {}
+		self._repositories: dict[str, RepositoryFactory] = {}
 		self._executor: ThreadPoolExecutor | None = None
 		self._lock = threading.Lock()
 
@@ -276,6 +283,23 @@ class Points:
 			raise UnknownPoint(_("unknown extension point “{point}”").format(point=point))
 		self._subscriptions.setdefault(point, []).append(_Subscription(plugin, function))
 
+	def repository(self, plugin: str, factory: RepositoryFactory) -> None:
+		"""Dit comment construire le dépôt de ce plugin (https://github.com/dascritch/machincast/issues/925)."""
+		self._repositories[plugin] = factory
+
+	def access(self, plugin: str, connection: object) -> object:
+		"""Ce que ce plugin reçoit de la base : son dépôt, ou la connexion tant qu'il n'en déclare pas."""
+		if plugin in self._repositories:
+			return self._repositories[plugin](connection)
+		return connection
+
+	def _given(self, plugin: str, data: Mapping[str, Any], connection: object | None) -> Mapping[str, Any]:
+		"""Les données du point, avec l'accès à la base de ce plugin si l'appel a une connexion."""
+		if connection is None:
+			return data
+		key = {True: "repository", False: "connection"}[plugin in self._repositories]
+		return {**data, key: self.access(plugin, connection)}
+
 	def subscribers(self, point: str) -> list[str]:
 		"""Les plugins abonnés au point, dans l'ordre de leur chargement."""
 		names = []
@@ -283,13 +307,17 @@ class Points:
 			names.append(subscription.plugin)
 		return names
 
-	def collect(self, point: str, data: Mapping[str, Any] | None = None) -> list[tuple[str, object]]:
-		"""La réponse de chaque abonné, avec son plugin ; celui qui échoue n'en donne pas."""
+	def collect(
+		self, point: str, data: Mapping[str, Any] | None = None, connection: object | None = None
+	) -> list[tuple[str, object]]:
+		"""La réponse de chaque abonné, avec son plugin ; celui qui échoue n'en donne pas. connection : celle sur laquelle
+		construire le dépôt de chacun, pour un point qui en donne un."""
 		given: Mapping[str, Any] = (data) or ({})
 		answers = []
 		for subscription in self._subscriptions.get(point, []):
 			try:
-				answers.append((subscription.plugin, subscription.function(given)))
+				received = self._given(subscription.plugin, given, connection)
+				answers.append((subscription.plugin, subscription.function(received)))
 			except Exception as error:
 				_failed(subscription, point, error)
 		return answers

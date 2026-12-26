@@ -3,13 +3,13 @@
 Un plugin ajoute une fonction à MachinCast sans toucher au cœur, ni rejouer toute sa suite de tests ([#348](https://github.com/dascritch/machincast/issues/348)).
 Ce guide décrit le socle ([#585](https://github.com/dascritch/machincast/issues/585)) ; les points d'extension de chaque binaire viennent avec leurs tickets ([#588](https://github.com/dascritch/machincast/issues/588) à [#592](https://github.com/dascritch/machincast/issues/592)).
 
-> **Une refactorisation de l'architecture des plugins s'impose.** Trois choses couplent aujourd'hui les plugins au cœur et à la base : le registre global `plugins.active()`, que le code lit directement ; la connexion PostgreSQL passée dans la charge utile de plusieurs points d'extension ; et des tests de plugins qui exigent une vraie base. Le rapport [Plugins et ports : couplage et testabilité](plugins-et-ports.md) en fait l'analyse et donne le plan de travail détaillé. Ce plan forme la [tranche 7](plan-de-travail-refactorisation.md#tranche-7--découplage-des-plugins) de l'épopée [#738](https://github.com/dascritch/machincast/issues/738).
+> **Une refactorisation de l'architecture des plugins s'impose.** Trois choses couplent aujourd'hui les plugins au cœur et à la base : le registre global `plugins.active()`, que le code lit directement ; la connexion PostgreSQL passée dans la charge utile de plusieurs points d'extension, que les plugins quittent un à un pour [leur dépôt](#son-dépôt-en-base) ([#925](https://github.com/dascritch/machincast/issues/925)) ; et des tests de plugins qui exigent une vraie base. Le rapport [Plugins et ports : couplage et testabilité](plugins-et-ports.md) en fait l'analyse et donne le plan de travail détaillé. Ce plan forme la [tranche 7](plan-de-travail-refactorisation.md#tranche-7--découplage-des-plugins) de l'épopée [#738](https://github.com/dascritch/machincast/issues/738).
 >
 > Ce guide décrit l'architecture actuelle. En attendant la refactorisation, un plugin nouveau ou modifié :
 >
 > - range sa règle dans un module sans accès à la base, testé sans PostgreSQL, comme `machincast_loudness_normalization.rule` ;
-> - garde son SQL dans `queries.py`, appelé seulement par le code qui fait le lien entre l'interface ou le point d'extension et la règle ;
-> - lit la connexion de la charge utile seulement s'il y est obligé ;
+> - [déclare son dépôt](#son-dépôt-en-base), et garde son SQL dans l'adaptateur de ce dépôt ;
+> - ne lit la connexion de la charge utile que pour les points de Machin player, qui n'ont pas encore de dépôt ;
 > - n'ajoute pas d'appel à `plugins.active()` dans le code d'une fenêtre ;
 > - ne charge pas le `src/` d'un autre plugin dans ses tests.
 
@@ -395,7 +395,7 @@ Le point est demandé à chaque publication : le plugin répond de mémoire, san
 
 ([#611](https://github.com/dascritch/machincast/issues/611), [#591](https://github.com/dascritch/machincast/issues/591))
 
-Le point du cœur « interface.<genre>_card » est demandé à l'ouverture d'une fiche, dans Machin interface, avec `card`, la fiche, `connection`, sa connexion, et `parent` : « interface.event_card », « interface.bank_card », « interface.sequence_card », « interface.sound_card » et « interface.feed_card ».
+Le point du cœur « interface.<genre>_card » est demandé à l'ouverture d'une fiche, dans Machin interface, avec `card`, la fiche, `repository`, [le dépôt du plugin](#son-dépôt-en-base) sur sa connexion, et `parent` : « interface.event_card », « interface.bank_card », « interface.sequence_card », « interface.sound_card » et « interface.feed_card ».
 Le plugin y répond une `machincast.interface.card.CardSection`, un `QWidget`, montrée au-dessus des boutons de la fiche, ou à côté de la liste de lecture dans celle d'un événement :
 
 - `read(identifier)` lit l'élément, ou celui que la fiche copie, dans une transaction ; `None` pour un nouvel élément ;
@@ -416,7 +416,7 @@ Pour chaque genre d'élément, `event`, `bank`, `sequence`, `sound` et `feed`, t
 | Point | Comment | Données |
 | --- | --- | --- |
 | `interface.load_<genre>` | notifié, quand la fiche a lu l'élément | `category`, `identifier` (`None` pour un nouvel élément), `copy` |
-| `interface.presave_<genre>` | demandé, quand la fiche est écrite, avant que l'enregistrement ne soit validé | `category`, `identifier`, `row` (sa ligne, en JSON, telle qu'écrite), `card`, `connection` |
+| `interface.presave_<genre>` | demandé, quand la fiche est écrite, avant que l'enregistrement ne soit validé | `category`, `identifier`, `row` (sa ligne, en JSON, telle qu'écrite), `card`, `repository` |
 | `interface.save_<genre>` | notifié, une fois l'élément enregistré | `category`, `identifier`, `row` |
 
 À `interface.presave_<genre>`, une chaîne non vide refuse l'enregistrement : la fiche la signale, et rien n'est écrit.
@@ -432,18 +432,18 @@ Les points notifiés sont appelés dans le fil des plugins : ils ne touchent pas
 
 ([#591](https://github.com/dascritch/machincast/issues/591))
 
-- « interface.menu » est demandé à l'ouverture de la fenêtre, avec `window`, `connection` et `parent` : le plugin répond un `QMenu`, une `QAction`, ou une liste d'entre eux, placés dans la barre de menus avant « Aide ».
-- « interface.events_list » est demandé à chaque lecture de l'onglet Événements, avec `connection` : le plugin répond, par identifiant d'événement, une `machincast.interface.lists.EventNote`, la récurrence à montrer à la place des jours (`recurrence`), et s'il joue le créneau à la place de la liste de lecture, qui, vide, n'est alors pas une anomalie (`replaces_items`) ([#661](https://github.com/dascritch/machincast/issues/661)).
+- « interface.menu » est demandé à l'ouverture de la fenêtre, avec `window`, `repository` et `parent` : le plugin répond un `QMenu`, une `QAction`, ou une liste d'entre eux, placés dans la barre de menus avant « Aide ».
+- « interface.events_list » est demandé à chaque lecture de l'onglet Événements, avec `repository` : le plugin répond, par identifiant d'événement, une `machincast.interface.lists.EventNote`, la récurrence à montrer à la place des jours (`recurrence`), et s'il joue le créneau à la place de la liste de lecture, qui, vide, n'est alors pas une anomalie (`replaces_items`) ([#661](https://github.com/dascritch/machincast/issues/661)).
 	L'onglet Événements le demande hors du fil de l'interface, avec la connexion de sa recherche ([#1009](https://github.com/dascritch/machincast/issues/1009)) : le plugin ne touche pas à l'écran, et répond vite, un long calcul en Python arrêtant l'interface même d'un autre fil.
 	Pour la semaine type, `share` dit la part de la largeur de son créneau que prend le bloc d'un événement quand il y est seul, 0.5 pour la moitié, et `slots_share` la même part pour une émission, par créneau où elle joue ([#856](https://github.com/dascritch/machincast/issues/856)) ; le cœur ne décide pas quand en laisser, c'est au plugin.
-- « interface.list_columns » est demandé à la construction d'une liste, avec `category`, son genre : le plugin répond une `machincast.interface.lists.ListColumn`, ou une liste d'entre elles, les colonnes qu'il ajoute après celles de la liste, chacune avec son titre (`title`) et ses valeurs (`values`, appelé avec la connexion, dans une transaction, à chaque lecture de la liste, qui rend le texte de chaque élément par identifiant) ([#711](https://github.com/dascritch/machincast/issues/711)).
+- « interface.list_columns » est demandé à la construction d'une liste, avec `category`, son genre : le plugin répond une `machincast.interface.lists.ListColumn`, ou une liste d'entre elles, les colonnes qu'il ajoute après celles de la liste, chacune avec son titre (`title`) et ses valeurs (`values`, appelé avec le dépôt du plugin, dans une transaction, à chaque lecture de la liste, qui rend le texte de chaque élément par identifiant) ([#711](https://github.com/dascritch/machincast/issues/711)).
 	`values` est appelé hors du fil de l'interface, comme « interface.events_list » ; la liste se filtre et se trie par ses textes ([#1009](https://github.com/dascritch/machincast/issues/1009)).
-- « interface.grid_check » est demandé à chaque lecture de la fenêtre « Vérifier la grille », du menu « Maintenance », avec `connection` et `now` : le plugin répond une liste de `machincast.interface.grid_check.Remnant`, les restes périmés qu'il garde pour la grille à venir, chacun avec son texte (`label`) et ce qui le retire (`remove`, appelé avec la connexion, dans la transaction de la fenêtre), après confirmation ([#703](https://github.com/dascritch/machincast/issues/703)).
+- « interface.grid_check » est demandé à chaque lecture de la fenêtre « Vérifier la grille », du menu « Maintenance », avec `repository` et `now` : le plugin répond une liste de `machincast.interface.grid_check.Remnant`, les restes périmés qu'il garde pour la grille à venir, chacun avec son texte (`label`) et ce qui le retire (`remove`, appelé avec la connexion, dans la transaction de la fenêtre), après confirmation ([#703](https://github.com/dascritch/machincast/issues/703)).
 - « interface.context_menu » est demandé au clic droit sur une ligne d'une liste, hors d'un choix d'éléments, avec `menu`, `category`, `identifiers` (la sélection, ou la ligne cliquée), `clicked` et `parent` : le plugin ajoute ses entrées au menu.
 - « interface.launched » est demandé une fois la fenêtre de Machin interface montrée, avec `parent`, cette fenêtre : le plugin peut y ouvrir sa propre fenêtre pour finir son réglage, comme le plugin `streaming`, qui ouvre la fiche d'une première destination s'il n'en existe aucune ([#372](https://github.com/dascritch/machincast/issues/372)).
 - « interface.on_air_outputs » est demandé à la construction du bloc des cartes son, dans la page « Audio » des Paramètres du service et l'assistant Machin prepare, avec `parent` : le plugin répond une liste de `machincast.interface.sound_cards.OnAirOutput`, les sorties de l'antenne qu'il fait, comme un stream, chacune une ligne en lecture seule sous la carte de l'antenne et son niveau, avec son intitulé (`caption`), son texte (`text`) et son infobulle (`tooltip`), cachées avec la ligne de l'antenne ([#386](https://github.com/dascritch/machincast/issues/386)).
 - « interface.banners » est demandé toutes les secondes, sans données, pour le bandeau au-dessus des onglets (`machincast.interface.plugin_banners`) : le plugin répond une liste de textes, une ligne chacun, pour ce qui ne peut pas attendre l'ouverture de sa fenêtre, comme un stream en échec ; le bandeau disparaît quand aucun plugin n'a rien à dire. Il répond vite, sans réseau, comme « interface.plugin_notice » ([#822](https://github.com/dascritch/machincast/issues/822)).
-- « interface.cut_menu » est demandé à chaque construction du sous-menu « Couper » de l'antenne, dans le menu « Diffusion » comme au clic droit sur un sonore de l'onglet Antenne, avec `menu`, `connection`, `parent`, `modified_grid()`, qui fait relire la grille à Machin player, `announce(texte)`, qui écrit dans la barre d'état, et `preview(sonore)`, qui ouvre la pré-écoute d'un sonore : le plugin ajoute ses entrées au menu ([#473](https://github.com/dascritch/machincast/issues/473)).
+- « interface.cut_menu » est demandé à chaque construction du sous-menu « Couper » de l'antenne, dans le menu « Diffusion » comme au clic droit sur un sonore de l'onglet Antenne, avec `menu`, `repository`, `parent`, `modified_grid()`, qui fait relire la grille à Machin player, `announce(texte)`, qui écrit dans la barre d'état, et `preview(sonore)`, qui ouvre la pré-écoute d'un sonore : le plugin ajoute ses entrées au menu ([#473](https://github.com/dascritch/machincast/issues/473)).
 - Le menu « Plugins » ouvre sa fenêtre et ses réglages (ci-dessous) ; « interface.plugin_notice » est demandé à chaque ouverture de ce menu, sans données : le plugin répond un court texte, ce qui demande d'agir dans sa fenêtre, que son entrée montre après son nom, avec l'icône d'avertissement, ou `None` ou un texte vide quand il n'a rien à signaler ([#781](https://github.com/dascritch/machincast/issues/781)). Il est demandé dans le fil de l'interface, à chaque ouverture du menu : il répond vite, sans réseau.
 
 ## Teinter la forme d'onde d'un fichier
@@ -610,6 +610,36 @@ La feuille de style du plugin ne garde que ce qui lui est propre. Elle prend ses
 Les éléments, `events`, `banks`, `sounds`, `sequences` et `feeds`, comme `api_users` et `api_sessions`, ont une colonne `properties`, un objet JSON.
 Un plugin y range ce qui lui est propre sous la clé de son nom, `{"horloge": {…}}`, sans toucher aux autres clés : `properties = properties || jsonb_build_object('horloge', %s::jsonb)`.
 C'est le premier choix, avant une table du plugin, dont la création se demande d'abord au mainteneur.
+
+## Son dépôt en base
+
+([#925](https://github.com/dascritch/machincast/issues/925))
+
+Un plugin ne reçoit pas la connexion à la base.
+Il déclare un port, avec les seules opérations dont il a besoin, et dit une fois comment construire son adaptateur ; le cœur le lui donne sous la clé `repository`, dans les points qui touchent à la base :
+
+```python
+def register(plugin):
+	plugin.repository(PostgresGenres)
+	plugin.on("interface.event_card", lambda data: GenreSection(data["repository"], data["parent"]))
+```
+
+`PostgresGenres(connection)` est construit à chaque appel, sur la connexion du moment : celle de la fiche, dont l'enregistrement est la transaction, ou celle de la lecture d'une liste, hors du fil de l'interface.
+Le dépôt n'ouvre donc pas de transaction, et laisse passer les erreurs de PostgreSQL à la fiche.
+
+Le plugin `color_the_shows` en donne le modèle ([#913](https://github.com/dascritch/machincast/issues/913)) :
+
+| Fichier | Ce qu'il contient |
+| --- | --- |
+| `genres_repository.py` | le port, un `Protocol`, et l'erreur d'une base injoignable ; ni `psycopg` ni Qt |
+| `genres_postgres.py` | l'adaptateur, seul à écrire du SQL, et `opener`, qui l'ouvre sur sa propre connexion pour ce qui n'est pas dans une fiche : la fenêtre du plugin, une palette relue de temps en temps |
+| `tests/genre_doubles.py` | la doublure en mémoire, que reçoivent les scénarios des règles et des écrans |
+| `tests/contrat/` | la suite de contrat, jouée sur la doublure et sur PostgreSQL par le job « Contrat de l'ordonnanceur » de la CI |
+
+Les noms des fichiers de `tests/` sont propres au plugin, `genre_doubles.py` et non `doubles.py` : la CI joue les suites de contrat de tous les plugins ensemble.
+
+Un plugin qui ne déclare pas encore de dépôt reçoit la connexion sous la clé `connection` ; elle disparaîtra avec le dernier d'entre eux.
+Les points de Machin player (`player.before_choice`, `player.sound_gain`, `player.sound_effects`) la donnent encore, jusqu'à [#848](https://github.com/dascritch/machincast/issues/848).
 
 ## Ses tables et son install.sh
 

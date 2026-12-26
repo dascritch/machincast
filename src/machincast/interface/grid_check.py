@@ -111,7 +111,7 @@ def _skip_remover(event: int, day: date) -> Callable[[Connection], None]:
 def plugin_remnants(connection: Connection, now: datetime) -> list[Remnant]:
 	"""Les restes que signalent les plugins ; une réponse d'un autre type est consignée, et laissée."""
 	found: list[Remnant] = []
-	for plugin, answer in plugins.active().points.collect(POINT, {"connection": connection, "now": now}):
+	for plugin, answer in plugins.active().points.collect(POINT, {"now": now}, connection):
 		if isinstance(answer, list):
 			for remnant in answer:
 				if isinstance(remnant, Remnant):

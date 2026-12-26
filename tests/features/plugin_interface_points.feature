@@ -62,6 +62,17 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Et j'enregistre la fiche
 		Alors la banque « Habillage bis » est en base
 
+	Scénario: Un plugin vérifie une fiche par son dépôt, dans la transaction de l'enregistrement
+		https://github.com/dascritch/machincast/issues/925 : son dépôt lit ce que la fiche vient d'écrire, pas encore validé.
+
+		Étant donné un plugin qui refuse, à « interface.presave_bank », le nom que son dépôt lit en base : « Nom refusé : {nom} »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Habillage »
+		Et je saisis le nom interne « Habillage bis »
+		Et j'enregistre la fiche
+		Alors la fiche signale « Nom refusé : Habillage bis »
+		Et la banque « Habillage » est toujours en base sous ce nom
+
 	Scénario: Un plugin ajoute son menu à la barre de menus, avant « Aide »
 		Étant donné un plugin qui ajoute le menu « Outils de la radio » à la barre de menus
 		Quand la fenêtre de l'interface s'ouvre

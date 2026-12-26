@@ -61,16 +61,18 @@ def create(
 	columns = plugin_columns(source.category)
 	zone = bytes(QTimeZone.systemTimeZoneId().data()).decode()
 	searches = in_database_of(connection, WORDS, zone, partial(read_notes, source.category, columns, clock))
-	titles = [column.title for column in columns]
+	titles = [column.title for _plugin, column in columns]
 	return List(source, searches, parent, actions=actions, view=view, added=titles, among=among)
 
 
-def read_notes(category: str, columns: Sequence[ListColumn], clock: Clock, connection: Connection) -> dict[int, Note]:
-	"""Les notes des éléments de ce genre qui en ont."""
+def read_notes(
+	category: str, columns: Sequence[tuple[str, ListColumn]], clock: Clock, connection: Connection
+) -> dict[int, Note]:
+	"""Les notes des éléments de ce genre qui en ont ; columns, les colonnes des plugins, chacune avec le sien."""
 	notes: dict[int, Note] = {}
 	if category == "event":
 		notes = _notes_of_events(connection, clock.now())
-	values = [_plugin_values(connection, column) for column in columns]
+	values = [_plugin_values(connection, plugin, column) for plugin, column in columns]
 	for identifier in set[int]().union(*values):
 		texts = tuple(str(texts_of.get(identifier, "")) for texts_of in values)
 		notes[identifier] = replace(notes.get(identifier, Note()), columns=texts)
@@ -117,11 +119,11 @@ def _next_broadcast(broadcast: Broadcast | None, moment: datetime) -> tuple[str,
 	return text, text
 
 
-def _plugin_values(connection: Connection, column: ListColumn) -> Mapping[int, str]:
+def _plugin_values(connection: Connection, plugin: str, column: ListColumn) -> Mapping[int, str]:
 	"""Les valeurs d'une colonne d'un plugin ; son erreur est consignée, et la colonne reste vide."""
 	try:
 		with connection.transaction():
-			return column.values(connection)
+			return column.values(plugins.active().points.access(plugin, connection))
 	except Exception:  # la colonne d'un plugin n'empêche pas la liste de se lire
 		log.exception(_("plugin column “{title}”: unreadable values").format(title=column.title))
 		return {}
@@ -130,7 +132,7 @@ def _plugin_values(connection: Connection, column: ListColumn) -> Mapping[int, s
 def event_notes(connection: Connection) -> dict[int, EventNote]:
 	"""Ce que les plugins disent des événements ; une réponse d'un autre type est consignée, et laissée."""
 	found: dict[int, EventNote] = {}
-	for plugin, answer in plugins.active().points.collect(EVENTS_LIST_POINT, {"connection": connection}):
+	for plugin, answer in plugins.active().points.collect(EVENTS_LIST_POINT, {}, connection):
 		if not isinstance(answer, Mapping):
 			log.warning(_("plugin “{plugin}”: notes on the events are expected").format(plugin=plugin))
 			answer = {}
