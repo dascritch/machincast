@@ -88,6 +88,18 @@ Fonctionnalité: Les pages et les routes des plugins dans Machin webserver
 		Quand je demande à l'API « GET /documentation », avec le jeton « jeton-d-invite »
 		Alors la page contient « <a id="openapi" href="/api/v1/openapi.json"> »
 
+	Scénario: La route d'un plugin se sert de son dépôt, dans un fil à part
+		https://github.com/dascritch/machincast/issues/925 : le plugin ne reçoit pas la connexion, et une lecture lente ne retient
+		pas le serveur.
+
+		Quand la route d'un plugin lit son dépôt
+		Alors elle reçoit ce qu'il rend, lu hors du fil du serveur
+
+	Scénario: La route d'un plugin reprend l'agenda de la semaine
+		Étant donné l'émission « Journal », demain à midi
+		Quand la route d'un plugin demande l'agenda à partir de demain
+		Alors l'agenda a « Journal »
+
 	Plan du Scénario: Les fichiers statiques d'un plugin, par type
 		Quand je demande à l'API « GET /plugins/horloge/static/<fichier> », sans jeton
 		Alors l'API répond 200, de type « <type> »

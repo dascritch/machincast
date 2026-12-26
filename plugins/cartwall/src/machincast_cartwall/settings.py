@@ -9,9 +9,7 @@ aussitôt, au rôle machincast_interface ; la page du cartouchier le montre à s
 
 import re
 from collections.abc import Callable
-from typing import Any
 
-import psycopg
 from PySide6.QtWidgets import (
 	QComboBox,
 	QFormLayout,
@@ -24,39 +22,33 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast.configuration import Configuration
-from machincast.database import Role, open_connection
 from machincast.interface import intents
-from machincast_cartwall import queries
-from machincast_cartwall.buttons import ACTIONS, BLANKS, DEFAULT_COLOUR, INSERTIONS, Button, action_label, target_kind
+from machincast.plugins.repository import Opener, Unreachable
+from machincast_cartwall.buttons import (
+	ACTIONS,
+	BLANKS,
+	DEFAULT_COLOUR,
+	INSERTIONS,
+	Button,
+	Fields,
+	action_label,
+	target_kind,
+)
+from machincast_cartwall.buttons_repository import ButtonsRepository
 from machincast_cartwall.texts import t
 
 COLOUR = re.compile(r"^#[0-9a-f]{6}$")
 LABEL = 128
 """La longueur d'un intitulé, celle de cartwall__buttons.label : assez pour l'action et sa cible qu'il propose."""
 
-Connect = Callable[[], queries.Connection]
-
-
-def connector(configuration: Configuration) -> Connect:
-	"""La connexion à la base de production, au rôle de l'interface."""
-
-	def connect() -> queries.Connection:
-		settings = configuration.database
-		return open_connection(settings.socket, settings.production, Role.INTERFACE)
-
-	return connect
-
 
 class ButtonsSettings(QWidget):
 	"""Les boutons de chaque compte de l'API."""
 
-	def __init__(
-		self, configuration: Configuration, parent: QWidget | None = None, connect: Connect | None = None
-	) -> None:
+	def __init__(self, open_buttons: Opener[ButtonsRepository], parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setObjectName("cartwall")
-		self.open_base = (connect) or (connector(configuration))
+		self.open_buttons = open_buttons
 		self.reachable = True
 		self.buttons: list[Button] = []
 		self.message = QLabel(t("The buttons of each account of the API, in the cartwall of Machin webserver."), self)
@@ -127,18 +119,18 @@ class ButtonsSettings(QWidget):
 		self.reachable = False
 		self.message.setText(t("The buttons cannot be read or saved: {error}").format(error=error))
 
-	def _base[T](self, action: Callable[[queries.Connection], T], default: T) -> T:
-		"""Une action sur la base, dans sa connexion, fermée après ; default si la base échoue, et le message le dit."""
+	def _base[T](self, action: Callable[[ButtonsRepository], T], default: T) -> T:
+		"""Une action sur le dépôt, le temps d'une transaction ; default si la base échoue, et le message le dit."""
 		try:
-			with self.open_base() as connection:
-				return action(connection)
-		except psycopg.Error as error:
+			with self.open_buttons() as repository:
+				return action(repository)
+		except Unreachable as error:
 			self._failed(error)
 			return default
 
 	def _accounts(self) -> None:
 		empty: list[tuple[int, str]] = []
-		found = self._base(queries.accounts, empty)
+		found = self._base(lambda repository: repository.accounts(), empty)
 		for identifier, name in found:
 			self.account.addItem(name, identifier)
 		if (found == []) and (self.reachable):
@@ -159,7 +151,7 @@ class ButtonsSettings(QWidget):
 			self._enable()
 			return
 		empty: list[Button] = []
-		self.buttons = self._base(lambda connection: queries.buttons_of_account(connection, account), empty)
+		self.buttons = self._base(lambda repository: repository.buttons_of_account(account), empty)
 		for button in self.buttons:
 			self.list.addItem(f"{button.label} — {self._summary(button)}")
 		for row, button in enumerate(self.buttons):
@@ -207,7 +199,7 @@ class ButtonsSettings(QWidget):
 		if kind is None:
 			return
 		empty: list[tuple[int, str]] = []
-		for identifier, name in self._base(lambda connection: queries.targets(connection, kind), empty):
+		for identifier, name in self._base(lambda repository: repository.targets(kind), empty):
 			self.target.addItem(name, identifier)
 
 	def _suggest(self) -> None:
@@ -223,7 +215,7 @@ class ButtonsSettings(QWidget):
 		# Coupé à la longueur de l'intitulé, il reste reconnu comme proposé.
 		self.suggested = self.label.text()
 
-	def _fields(self) -> queries.Fields | None:
+	def _fields(self) -> Fields | None:
 		"""Le bouton du formulaire ; None s'il est incomplet, et le message dit pourquoi."""
 		label = self.label.text().strip()
 		colour = self.colour.text().strip().lower()
@@ -243,16 +235,17 @@ class ButtonsSettings(QWidget):
 		blank = None
 		if action in INSERTIONS:
 			blank = self.blank.currentData()
-		return queries.Fields(label, colour, action, target, blank)
+		return Fields(label, colour, action, target, blank)
 
-	def _change(self, change: Callable[[queries.Connection], Any]) -> None:
-		"""Enregistre le changement, puis relit les boutons ; une base en échec le dit."""
+	def _change(self, change: Callable[[ButtonsRepository], int | None], selected: int | None = None) -> None:
+		"""Enregistre le changement, puis relit les boutons, et montre celui qu'il rend, un nouveau, sinon selected ; une
+		base en échec le dit."""
 		self.reachable = True
-		selected = self._base(change, None)
+		created = self._base(change, None)
 		if not self.reachable:
 			return
 		self.message.setText(t("The buttons of each account of the API, in the cartwall of Machin webserver."))
-		self._read(selected)
+		self._read((created) or (selected))
 
 	def _current(self) -> Button | None:
 		row = self.list.currentRow()
@@ -265,36 +258,23 @@ class ButtonsSettings(QWidget):
 		account = self._chosen_account()
 		if (fields is None) or (account is None):
 			return
-		self._change(lambda connection: queries.add(connection, account, fields))
+		self._change(lambda repository: repository.add(account, fields))
 
 	def _replace(self) -> None:
 		fields = self._fields()
 		button = self._current()
 		if (fields is None) or (button is None):
 			return
-		chosen = button.id
-
-		def replace(connection: queries.Connection) -> int:
-			queries.replace(connection, chosen, fields)
-			return chosen
-
-		self._change(replace)
+		self._change(lambda repository: repository.replace(button.id, fields), button.id)
 
 	def _remove(self) -> None:
 		button = self._current()
 		if button is None:
 			return
-		chosen = button.id
-		self._change(lambda connection: queries.remove(connection, chosen))
+		self._change(lambda repository: repository.remove(button.id))
 
 	def _move(self, offset: int) -> None:
 		button = self._current()
 		if button is None:
 			return
-		chosen = button.id
-
-		def move(connection: queries.Connection) -> int:
-			queries.move(connection, chosen, offset)
-			return chosen
-
-		self._change(move)
+		self._change(lambda repository: repository.move(button.id, offset), button.id)

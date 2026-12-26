@@ -1,32 +1,22 @@
 """Scénarios des boutons du cartouchier, réglés dans Machin interface (https://github.com/dascritch/machincast/issues/512).
 
-La fenêtre du plugin se connecte à la base de test, au rôle machincast_interface.
+La fenêtre du plugin règle des boutons en mémoire, ou, pour le dernier scénario, dans la base de test, au rôle
+machincast_interface.
 """
 
 import re
 from collections.abc import Iterator
 
-import psycopg
 import pytest
+from machincast_cartwall.buttons import Button
 from machincast_cartwall.settings import ButtonsSettings
 from PySide6.QtWidgets import QComboBox, QPushButton
 from pytest_bdd import parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-from tests.database_fixtures import configuration_test, sample_database_parameters
 
-from conftest import PLUGIN, Connection, stored
-from machincast.database import Role, open_connection
+from conftest import PLUGIN, Stage
 
 scenarios(str(PLUGIN / "tests" / "features" / "settings.feature"))
-
-
-def _connect() -> psycopg.Connection[tuple[object, ...]]:
-	socket, database = sample_database_parameters()
-	return open_connection(socket, database, Role.INTERFACE)
-
-
-def _unreachable() -> psycopg.Connection[tuple[object, ...]]:
-	raise psycopg.OperationalError("connexion refusée")
 
 
 class Opened:
@@ -47,11 +37,9 @@ def _window(opened: Opened) -> ButtonsSettings:
 
 
 @when(parsers.re(r"j'ouvre les réglages du cartouchier(?P<without>, sans base)?$"))
-def open_settings(opened: Opened, qtbot: QtBot, base: Connection, without: str | None) -> None:
-	connect = _connect
-	if without is not None:
-		connect = _unreachable
-	opened.window = ButtonsSettings(configuration_test(), None, connect)
+def open_settings(opened: Opened, qtbot: QtBot, stage: Stage, without: str | None) -> None:
+	stage.memory.reachable = without is None
+	opened.window = ButtonsSettings(stage.opener("Machin_interface"))
 	qtbot.addWidget(opened.window)
 
 
@@ -154,14 +142,19 @@ def click(opened: Opened, text: str) -> None:
 
 
 @then(parsers.parse("les boutons de « {user} » sont :"))
-def saved(base: Connection, user: str, datatable: list[list[str]]) -> None:
+def saved(stage: Stage, user: str, datatable: list[list[str]]) -> None:
 	expected = []
 	for row in datatable[1:]:
 		cells = []
 		for cell in row:
 			cells.append(cell.strip())
 		expected.append(cells)
-	assert stored(base, user) == expected
+	with stage.opener("Machin_webserver")() as repository:
+		assert [_cells(button) for button in repository.buttons_of(user)] == expected
+
+
+def _cells(button: Button) -> list[str]:
+	return [button.label, button.colour, button.action, (button.target_name) or (""), (button.blank) or ("")]
 
 
 @then(parsers.parse("la fenêtre dit « {text} »"))

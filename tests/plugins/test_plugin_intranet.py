@@ -6,11 +6,14 @@ Le plugin « horloge » est imité par un abonné au point « intranet.extension
 base de test, au rôle machincast_webserver, comme celles de tests/intranet/test_intranet_api.py, dont les étapes servent ici.
 """
 
+import asyncio
 import json
 import logging
 import re
+import threading
 from collections.abc import Mapping
-from datetime import datetime
+from contextlib import nullcontext
+from datetime import date, datetime, time, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -27,6 +30,7 @@ from machincast.webserver.app import Intranet, Request
 from machincast.webserver.extensions import POINT, Endpoint, Extension, Extensions, HomeSection, Page, Tools
 from machincast.webserver.pages import Pages
 from machincast.webserver.portal import Portal
+from machincast.webserver.sessions import Session
 from tests.asgi_client import call
 from tests.intranet.test_intranet_api import (
 	Api,
@@ -248,3 +252,45 @@ def home_sections(api: Api, sections: str) -> None:
 	assert found == re.findall(r"« ([^»]+) »", sections), found
 	for each in found:
 		assert text.index('id="direct"') < text.index(f'<section id="{each}">')
+
+
+# ─── Les outils d'une route ────────────────────────────────
+
+
+def _tools(connection: Any = None) -> Tools:
+	grid_of = partial(PostgresGrid, points=Points())
+	return Tools(Session(1, "regie", "actions", "valid", None), connection, Path("absente"), grid_of)
+
+
+@when("la route d'un plugin lit son dépôt", target_fixture="read_in")
+def reads_repository() -> tuple[str, int]:
+	"""Ce que rend le dépôt, et le fil qui l'a lu."""
+	return asyncio.run(
+		_tools().repository(lambda: nullcontext("les alarmes"), lambda found: (found, threading.get_ident()))
+	)
+
+
+@then("elle reçoit ce qu'il rend, lu hors du fil du serveur")
+def read_apart(read_in: tuple[str, int]) -> None:
+	assert read_in[0] == "les alarmes"
+	assert read_in[1] != threading.get_ident()
+
+
+@given(parsers.parse("l'émission « {name} », demain à midi"), target_fixture="tomorrow")
+def show_tomorrow(empty_database: Any, name: str) -> date:
+	noon = datetime.combine(date.today() + timedelta(days=1), time(12)).astimezone()
+	empty_database.execute(
+		"INSERT INTO events (internal_name, priority, starts_at, ends_at) VALUES (%s, 'show', %s, %s)",
+		(name, noon, noon + timedelta(hours=1)),
+	)
+	return noon.date()
+
+
+@when("la route d'un plugin demande l'agenda à partir de demain", target_fixture="agenda")
+def asks_agenda(tomorrow: date) -> list[dict[str, Any]]:
+	return asyncio.run(_tools(connect).agenda(tomorrow))
+
+
+@then(parsers.parse("l'agenda a « {name} »"))
+def agenda_has(agenda: list[dict[str, Any]], name: str) -> None:
+	assert name in str(agenda)
