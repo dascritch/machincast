@@ -13,7 +13,7 @@ from pytestqt.qtbot import QtBot
 
 from machincast.interface import key_hints
 from machincast.interface.lists import List
-from tests.interface_steps import NAME, Context, actions, named_menu, tab_title, window
+from tests.interface_steps import NAME, Context, named_menu, tab_title, window
 
 scenarios("tab_shortcuts.feature")
 
@@ -83,13 +83,9 @@ def enter_filter(interface: Context, qtbot: QtBot, text: str, title: str) -> Non
 
 def submenu(interface: Context, title: str, menu: str) -> QMenu:
 	"""Le sous-menu, ouvert comme sous la souris : son menu le relit, puis lui-même (aboutToShow)."""
-	named_menu(interface, menu).aboutToShow.emit()
-	found_list = []
-	for action in actions(interface, menu):
-		under_menu = action.menu()
-		if (isinstance(under_menu, QMenu)) and (action.text() == title):
-			found_list.append(under_menu)
-	(found,) = found_list
+	opened = named_menu(interface, menu)
+	opened.aboutToShow.emit()
+	(found,) = [under for under in opened.findChildren(QMenu) if under.menuAction().text() == title]
 	found.aboutToShow.emit()
 	return found
 
@@ -157,6 +153,14 @@ def interrupted(interface: Context, qtbot: QtBot, monkeypatch: pytest.MonkeyPatc
 	_press(interface, qtbot, Qt.Key.Key_Control)
 	qtbot.keyPress(window(interface), Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
 	qtbot.waitUntil(lambda: not window(interface).key_hints.waiting(), timeout=5000)
+
+
+@then("le menu « Onglets », ouvert, a une entrée par onglet")
+def tabs_menu(interface: Context) -> None:
+	opened = window(interface)
+	opened.tabs_menu.aboutToShow.emit()
+	listed = [action for action in opened.tabs_menu.actions() if action.isCheckable()]
+	assert len(listed) == opened.ui.tabs.count()
 
 
 def _on_button(hint: key_hints.Hint) -> str:

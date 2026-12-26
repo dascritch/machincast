@@ -8,11 +8,10 @@ menus. Relâcher la touche, en presser une autre, ou quitter la fenêtre les cac
 Ce qui est montré se calcule à part de son affichage (hints, menu_hints), pour que les scénarios le vérifient.
 """
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 
 from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
-from PySide6.QtGui import QAction, QKeyEvent, QKeySequence
+from PySide6.QtGui import QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QMainWindow, QMenu, QWidget
 
 HOLD_DELAY = 1000
@@ -85,23 +84,16 @@ def hints(window: QWidget, modifier: Qt.KeyboardModifier) -> list[Hint]:
 	return hint_list
 
 
-def _actions(menu: QMenu) -> Iterable[QAction]:
-	for action in menu.actions():
-		under = action.menu()
-		if isinstance(under, QMenu):
-			yield from _actions(under)
-		else:
-			yield action
-
-
 def menu_hints(window: QMainWindow, modifier: Qt.KeyboardModifier) -> list[Hint]:
-	"""Les entrées actives des menus de la fenêtre dont le raccourci commence par cette touche."""
+	"""Les entrées actives des menus de la fenêtre, sous-menus compris, dont le raccourci commence par cette touche.
+
+	Jamais par action.menu() : PySide6 fait alors du menu l'enfant de l'action, et l'invalide dès que Python la lâche ;
+	l'interface ne pouvait plus se servir de ses menus (https://github.com/dascritch/machincast/issues/735)."""
 	hint_list = []
 	for menu in window.menuBar().findChildren(QMenu):
-		if menu.parent() is window.menuBar():
-			for action in _actions(menu):
-				if (action.isEnabled()) and (_starts_with(action.shortcut(), modifier)):
-					hint_list.append(Hint(_text(action.shortcut()), None, action.text().replace("&", "")))
+		for action in menu.actions():
+			if (action.isEnabled()) and (_starts_with(action.shortcut(), modifier)):
+				hint_list.append(Hint(_text(action.shortcut()), None, action.text().replace("&", "")))
 	return hint_list
 
 

@@ -303,6 +303,24 @@ Fonctionnalité: Raccourcis des onglets
 		Alors les raccourcis en surimpression comptent « Alt+P » pour « Moniteur de l'antenne »
 		Et les raccourcis en surimpression ne comptent aucun raccourci de Ctrl
 
+	Plan du scénario: Après avoir tenu Ctrl ou Alt, les onglets se ferment et les menus se remplissent encore
+		https://github.com/dascritch/machincast/issues/735 : lire les raccourcis rendait les menus inutilisables à
+		l'interface ; elle ne fermait plus ses onglets, et le menu « Onglets » restait vide.
+
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la séquence « Un »
+		Et je tiens la touche <touche>
+		Et je relâche la touche <touche>
+		Et j'appuie sur « Ctrl+W »
+		Alors la fenêtre a les onglets « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »
+		Et le sous-menu « Onglets fermés récemment » du menu « Affichage » propose « Séquence : Un »
+		Et le menu « Onglets », ouvert, a une entrée par onglet
+
+		Exemples:
+			| touche |
+			| Ctrl   |
+			| Alt    |
+
 	Scénario: Une autre touche pressée avant la fin de l'attente ne montre rien
 		Quand la fenêtre de l'interface s'ouvre
 		Et je presse Ctrl puis F avant la fin de l'attente
