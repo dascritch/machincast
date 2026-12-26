@@ -33,6 +33,37 @@ Fonctionnalité: Une seule interface ouverte (https://github.com/dascritch/machi
 		Quand je relance l'interface avec la configuration « essai.toml »
 		Alors le second lancement ouvre une fenêtre
 
+	Plan du scénario: Chaque écran a son interface
+		Sur le poste, une session Wayland ; depuis un autre, une connexion ssh -X, dont l'écran est celui de l'autre poste.
+
+		Étant donné une interface ouverte avec la configuration « ecrans.toml », sur l'écran <première>
+		Quand je relance l'interface avec la configuration « ecrans.toml », sur l'écran <seconde>
+		Alors le second lancement <suite>
+
+		Exemples:
+			| première                              | seconde                               | suite                 |
+			| WAYLAND_DISPLAY=wayland-0 DISPLAY=:1  | DISPLAY=localhost:10.0                | ouvre une fenêtre     |
+			| DISPLAY=localhost:10.0                | WAYLAND_DISPLAY=wayland-0 DISPLAY=:1  | ouvre une fenêtre     |
+			| DISPLAY=localhost:10.0                | DISPLAY=localhost:11.0                | ouvre une fenêtre     |
+			| DISPLAY=localhost:10.0                | DISPLAY=localhost:10.0                | n'ouvre pas de fenêtre |
+			| WAYLAND_DISPLAY=wayland-0 DISPLAY=:1  | WAYLAND_DISPLAY=wayland-0             | n'ouvre pas de fenêtre |
+
+	Scénario: Sans l'instance unique, un second lancement ouvre une autre fenêtre
+		Quand je relance l'interface avec la configuration « antenne.toml », sans instance unique
+		Alors le second lancement ouvre une fenêtre
+
+	Scénario: L'option, cochée par défaut, se règle dans les préférences de l'interface, page « Interface »
+		Quand les préférences de l'interface s'ouvrent
+		Alors leur page « Interface » a la case cochée « Instance unique de l'interface (évite de l'ouvrir deux fois) »
+		Quand je la décoche et enregistre
+		Alors le fichier de configuration règle « interface.single_instance » à faux
+
+	Scénario: Décochée, elle le reste quand on enregistre un autre réglage
+		Étant donné l'horloge de l'interface au « 2026-12-26 10:00:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'enregistre dans les préférences une seule interface à faux, puis le voyant « Saturation » masqué
+		Alors la configuration de l'interface n'a ni instance unique ni voyant
+
 	Scénario: Deux lancements presque ensemble n'ouvrent qu'une fenêtre
 		Le bureau peut en lancer deux à la connexion : le second attend que la première ait fini de s'ouvrir.
 

@@ -11804,6 +11804,18 @@ msgstr ""
 "poste"
 
 #: machincast/interface/ui/preferences.ui
+msgid ""
+"Launched again on the same screen, the interface already open comes back to "
+"the front. Applies from the next launch."
+msgstr ""
+"Relancée sur le même écran, l'interface déjà ouverte revient au premier "
+"plan. Vaut dès le prochain lancement."
+
+#: machincast/interface/ui/preferences.ui
+msgid "Single instance of the interface (avoids opening it twice)"
+msgstr "Instance unique de l'interface (évite de l'ouvrir deux fois)"
+
+#: machincast/interface/ui/preferences.ui
 msgid "Duration settings"
 msgstr "Réglages de durées"
 

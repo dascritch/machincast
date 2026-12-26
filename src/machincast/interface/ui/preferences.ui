@@ -755,6 +755,16 @@
         </widget>
        </item>
        <item>
+        <widget class="QCheckBox" name="single_instance">
+         <property name="toolTip">
+          <string>Launched again on the same screen, the interface already open comes back to the front. Applies from the next launch.</string>
+         </property>
+         <property name="text">
+          <string>Single instance of the interface (avoids opening it twice)</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="durations_group">
          <property name="title">
           <string>Duration settings</string>

@@ -504,6 +504,11 @@ class Ui_PreferencesWindow(object):
 
         self.interface_layout.addWidget(self.autostart)
 
+        self.single_instance = QCheckBox(self.page_interface)
+        self.single_instance.setObjectName(u"single_instance")
+
+        self.interface_layout.addWidget(self.single_instance)
+
         self.durations_group = QGroupBox(self.page_interface)
         self.durations_group.setObjectName(u"durations_group")
         self.durations_form = QFormLayout(self.durations_group)
@@ -794,6 +799,10 @@ class Ui_PreferencesWindow(object):
         self.pages.setTabText(self.pages.indexOf(self.intranet_page), QCoreApplication.translate("PreferencesWindow", u"Intranet", None))
         self.pages.setTabText(self.pages.indexOf(self.local_page), QCoreApplication.translate("PreferencesWindow", u"Local preferences", None))
         self.autostart.setText(QCoreApplication.translate("PreferencesWindow", u"Start the graphical interface when this user logs in on this computer", None))
+#if QT_CONFIG(tooltip)
+        self.single_instance.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Launched again on the same screen, the interface already open comes back to the front. Applies from the next launch.", None))
+#endif // QT_CONFIG(tooltip)
+        self.single_instance.setText(QCoreApplication.translate("PreferencesWindow", u"Single instance of the interface (avoids opening it twice)", None))
         self.durations_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Duration settings", None))
         self.granularity_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Precision of the settings", None))
 #if QT_CONFIG(tooltip)

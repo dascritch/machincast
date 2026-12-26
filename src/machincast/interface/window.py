@@ -1590,6 +1590,7 @@ class MainWindow(QMainWindow):
 			next_countdown=self.home.next_countdown,
 			language=preferences.service_language(self.configuration),
 			autostart=autostart.enabled(),
+			single_instance=installation_notes.settings(self.configuration).single_instance,
 		)
 		# Les plugins proposés, dans les paramètres du service (https://github.com/dascritch/machincast/issues/587).
 		offered: list[plugins_page.Offered] = []

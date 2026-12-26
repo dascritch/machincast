@@ -217,6 +217,9 @@ class Settings:
 	autostart: bool = False
 	"""L'interface démarre à la connexion de ce compte : hors du fichier de configuration, dans son raccourci
 	(machincast.autostart, https://github.com/dascritch/machincast/issues/1104)."""
+	single_instance: bool = True
+	"""interface.single_instance : un second lancement ramène l'interface déjà ouverte
+	(https://github.com/dascritch/machincast/issues/1111)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -546,6 +549,7 @@ def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None
 	section_interface = document["interface"]
 	assert isinstance(section_interface, tomlkit.items.Table)
 	section_interface["clipping"] = settings.clipping
+	section_interface["single_instance"] = settings.single_instance
 	# Le décompte du prochain sonore (https://github.com/dascritch/machincast/issues/793) : par défaut, il ne s'écrit
 	# pas dans une section qui ne le donne pas.
 	countdown: int | str = ALWAYS
@@ -747,6 +751,7 @@ class PreferencesWindow(QDialog):
 		self._show_notes(all_)
 		ui.clipping.setChecked(all_.clipping)
 		ui.autostart.setChecked(all_.autostart)
+		ui.single_instance.setChecked(all_.single_instance)
 		self._show_countdown(all_.next_countdown)
 		ui.table_rows.setMinimum(MINIMUM_TABLE_ROWS)
 		ui.table_rows.setValue(all_.table_rows)
@@ -1150,6 +1155,7 @@ class PreferencesWindow(QDialog):
 			self._next_countdown(),
 			self.language_group.chosen(),
 			ui.autostart.isChecked(),
+			ui.single_instance.isChecked(),
 		)
 
 	def _show_countdown(self, countdown: int | None) -> None:

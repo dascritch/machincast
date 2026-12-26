@@ -1,5 +1,8 @@
-"""Une seule interface ouverte, par compte et par fichier de configuration
-(https://github.com/dascritch/machincast/issues/1111).
+"""Une seule interface ouverte, par compte, par écran et par fichier de configuration
+(https://github.com/dascritch/machincast/issues/1111), sauf réglage contraire (interface.single_instance).
+
+L'écran est celui où l'interface s'affiche : une session Wayland, et une connexion ssh -X d'un autre poste, ont chacune
+la leur.
 
 La première prend un nom à elle, claim() : l'adresse d'une socket abstraite de Linux, que le noyau n'accorde qu'une fois,
 qui n'est pas un fichier, et qu'il rend dès que le programme s'arrête, même tué. Un second lancement trouve le nom pris :
@@ -31,30 +34,34 @@ TOKEN = "XDG_ACTIVATION_TOKEN"
 """La variable où le bureau donne le jeton d'activation, et où Qt le lit."""
 LONGEST_TOKEN = 4096
 ANSWER = b"1"
+ANYWHERE = ""
+"""Une adresse libre, que choisit le noyau."""
 
 log = logging.getLogger("machincast.interface")
 
 
 def _name(configuration: Path) -> str:
-	"""Le même pour un lien et sa cible, et pour ce compte seulement ; l'octet nul en fait une adresse abstraite."""
-	digest = hashlib.sha256(str(configuration.resolve()).encode()).hexdigest()
+	"""Le même pour un lien et sa cible, sur cet écran et pour ce compte seulement ; l'octet nul en fait une adresse
+	abstraite. Une session Wayland a aussi un DISPLAY, pour les programmes X11 : son écran reste celui de Wayland."""
+	screen = (os.environ.get("WAYLAND_DISPLAY")) or (os.environ.get("DISPLAY", ""))
+	digest = hashlib.sha256(f"{screen}\n{configuration.resolve()}".encode()).hexdigest()
 	return f"\0machincast-interface-{os.getuid()}-{digest}"
 
 
-def claim(configuration: Path) -> socket.socket | None:
+def claim(configuration: Path, *, single: bool = True) -> socket.socket | None:
 	"""La place de l'interface de cette configuration, à garder ouverte et à donner à Recall ; None si une autre l'a, et a
-	ramené sa fenêtre."""
+	ramené sa fenêtre. Sans instance unique (single), une place que personne ne cherche."""
 	place = socket.socket(socket.AF_UNIX)
+	name = {True: _name(configuration), False: ANYWHERE}[single]
 	try:
-		place.bind(_name(configuration))
+		place.bind(name)
 	except OSError:
-		if _recalled(_name(configuration)):
+		if _recalled(name):
 			place.close()
 			log.info(_("interface already open with this configuration: its window comes back to the front"))
 			return None
 		log.warning(_("the interface already open does not answer: another one opens"))
-		# Une adresse libre, que choisit le noyau.
-		place.bind("")
+		place.bind(ANYWHERE)
 	place.listen()
 	return place
 

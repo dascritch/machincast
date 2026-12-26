@@ -283,6 +283,9 @@ class Interface:
 	waveform_cache: int = WAVEFORM_CACHE
 	"""Mo que le cache disque des formes d'onde prend au plus ; 0 : pas de cache
 	(https://github.com/dascritch/machincast/issues/945)."""
+	single_instance: bool = True
+	"""Un second lancement sur le même écran ramène l'interface déjà ouverte, au lieu d'en ouvrir une autre
+	(https://github.com/dascritch/machincast/issues/1111)."""
 
 
 DAY_STARTS = week.DAY_STARTS
@@ -471,7 +474,17 @@ KEYS: dict[str, frozenset[str]] = {
 	"silences": frozenset({"threshold"}),
 	"dead_air": frozenset({"duration", "threshold", "fallback"}),
 	"interface": frozenset(
-		{"clipping", "suggestions", "icon", "table_rows", "notes", "team_link", "next_countdown", "waveform_cache"}
+		{
+			"clipping",
+			"suggestions",
+			"icon",
+			"table_rows",
+			"notes",
+			"team_link",
+			"next_countdown",
+			"waveform_cache",
+			"single_instance",
+		}
 	),
 	"schedule": frozenset({"daily"}),
 	"grid": frozenset({"first_day", "day_start"}),
@@ -1173,6 +1186,7 @@ def load(path: Path | None = None) -> Configuration:
 		dead_air=reader.dead_air(),
 		interface=Interface(
 			clipping=reader.optional_boolean("interface", "clipping", default=True),
+			single_instance=reader.optional_boolean("interface", "single_instance", default=True),
 			icon=reader.icon(),
 			table_rows=reader.rows("interface", "table_rows", TABLE_ROWS),
 			notes=reader.optional_path("interface", "notes"),

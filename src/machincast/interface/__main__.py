@@ -83,7 +83,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		from machincast.interface import only_window
 
 		# Avant d'ouvrir la fenêtre : deux lancements presque ensemble n'en ouvrent qu'une.
-		place = only_window.claim(configuration.path)
+		place = only_window.claim(configuration.path, single=configuration.interface.single_instance)
 		if place is None:
 			return 0
 		# Les paramètres de machincast.toml plus récents que la base (https://github.com/dascritch/machincast/issues/123).
