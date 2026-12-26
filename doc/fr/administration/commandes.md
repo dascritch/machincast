@@ -11,6 +11,7 @@
 - [Lecture par le service de diffusion : Machin grant-read](#lecture-par-le-service-de-diffusion--machin-grant-read)
 - [État de la station : Machin status](#état-de-la-station--machin-status)
 - [Serveur intranet : Machin webserver](#serveur-intranet--machin-webserver)
+- [Essayer sans le service : Machin demo](#essayer-sans-le-service--machin-demo)
 - [Prise en main d'une installation : Machin prepare](#prise-en-main-dune-installation--machin-prepare)
 - [Bannière : Machin banner](#bannière--machin-banner)
 - [Suivre le journal : Machin logs](#suivre-le-journal--machin-logs)
@@ -41,6 +42,7 @@ Machin --help                         # aide complète
 | `Machin status` | [État de la station](#état-de-la-station--machin-status) en une ligne, pour un script : Machin player, serveur, radio, événement actuel et suivant. |
 | `Machin webserver` | [Serveur intranet](#serveur-intranet--machin-webserver) et son API, pour les autres postes de la radio, en HTTPS seulement ; éteint par défaut. |
 | `Machin prepare` | [Prise en main](#prise-en-main-dune-installation--machin-prepare) : les premiers réglages d'une installation neuve, en fenêtres graphiques. |
+| `Machin demo` | [Démonstration](#essayer-sans-le-service--machin-demo) : la diffusion, le serveur intranet et l'interface ensemble, dans un seul terminal, sur un poste sans le service. |
 | `Machin banner` | [Bannière de MachinCast](#bannière--machin-banner), avec à sa droite la version et l'état de la station. |
 | `Machin logs` | Suivi en direct du journal du service de diffusion. |
 | `Machin tasks` | [Tâches régulières](#tâches-régulières--machin-tasks) : ce qui est dû, lancé tous les quarts d'heure par le minuteur du service. |
@@ -62,13 +64,14 @@ Machin --help                         # aide complète
 | `--version` | Version de MachinCast, par exemple `Machin_indexer (MachinCast) 0.9.4`. |
 | `--config FICHIER` | Fichier de configuration à lire. |
 
-**Autocomplétion.** Dans un terminal bash, la touche Tab complète les noms des programmes et `logs`, les options de `Machin`, les fichiers après `--config`, les options de chaque programme (lues dans son aide) et les options courantes de `journalctl` après `logs`. Elle demande le paquet `bash-completion`, qu'installe `install.sh`. Sans installation, `source bash-completion/Machin` la charge dans le terminal courant.
+**Autocomplétion.** Dans un terminal bash, la touche Tab complète les noms des programmes, `demo` et `logs`, les options de `Machin`, les fichiers après `--config`, les options de chaque programme (lues dans son aide) et les options courantes de `journalctl` après `logs`. Elle demande le paquet `bash-completion`, qu'installe `install.sh`. Sans installation, `source bash-completion/Machin` la charge dans le terminal courant.
 
 ## Interface graphique : Machin interface
 
 `Machin interface` ouvre l'interface graphique de l'équipe de l'antenne ; son usage est décrit dans le [guide de l'antenne](../utilisateur/README.md), que son menu **Aide → Documentation** ouvre dans le navigateur web.
 
 - **Une seule à la fois** ([#1111](https://github.com/dascritch/machincast/issues/1111)), par compte, par écran et par fichier de configuration : un second lancement ramène la première au premier plan et se termine avec le code 0. Si la première ne répond pas en 15 secondes, une autre s'ouvre, et le journal le dit. Avec un autre `--config`, ou depuis un autre poste par `ssh -X`, elle s'ouvre à côté. `interface.single_instance = false`, ou la case **Instance unique de l'interface** des préférences, laisse en ouvrir plusieurs.
+- **Arrêt** ([#1117](https://github.com/dascritch/machincast/issues/1117)) : `Ctrl-C` dans son terminal, ou `SIGTERM`, la ferme comme sa croix, avec le code 0 : une fiche modifiée demande d'abord quoi faire de ses modifications. Si une boîte de dialogue est ouverte, y répondre d'abord ; le message `arrêt demandé : l'interface attend la réponse à la boîte de dialogue ouverte` le rappelle.
 - **Base** : elle se connecte à la base de production (`database.production`), avec le rôle `machincast_interface` ([Droits de chaque programme dans la base](configuration.md#droits-de-chaque-programme-dans-la-base)). Sans base, elle ouvre une fenêtre d'erreur, « MachinCast : base de données injoignable », qui renvoie à [En cas de problème](../../../INSTALL.fr.md#en-cas-de-problème) et donne l'erreur de PostgreSQL dans ses détails ; à sa fermeture, `Machin interface` s'arrête avec le code 1. Le message `base de données injoignable` (ou `erreur de base de données`, pour un compte sans droit) s'affiche aussi sur la sortie d'erreur. Sans affichage graphique, dans une session SSH par exemple, seul ce message s'affiche.
 - **Même compte et même configuration que la diffusion** : l'onglet Antenne suit la diffusion par sa socket d'état, que n'ouvrent, avec le service de diffusion, que les comptes du groupe `machincast`, et, sans lui, que le compte qui diffuse ([État de la diffusion pour l'interface](diffusion.md#état-de-la-diffusion-pour-linterface)). Le menu **Diffusion** pilote le service de diffusion, avec l'authentification de la règle polkit du service ([Service de diffusion](../../../INSTALL.fr.md#service-de-diffusion)), ou, sans service, une diffusion d'essai lancée dans un terminal.
 - **Réglages** : **Fichier → Préférences de l'interface…** et **Fichier → Paramètres du service…** écrivent dans `machincast.toml` ([qui règle quoi](configuration.md#sections-et-pages-de-linterface)), qui garde ses commentaires et ses autres réglages ; Machin prepare écrit `service.language`, `metadata.public_text`, `plugins.enabled`, `audio.output`, `audio.device` et `audio.preview`. Un fichier qui ne peut pas être écrit laisse les réglages tels quels, et la barre d'état dit pourquoi. Une nouvelle icône de l'application (`interface.icon`, [#111](https://github.com/dascritch/machincast/issues/111)) réécrit aussi les raccourcis `machincast.desktop` déjà installés, dans `~/.local/share/applications` et sur le bureau, sans en créer ; l'image elle-même n'est ni copiée ni modifiée.
@@ -226,6 +229,24 @@ Machin status && echo "à l'antenne : $(Machin status event)"
 - **Calendrier et documentation** ([#542](https://github.com/dascritch/machincast/issues/542)) : la page **Calendrier** montre une semaine en grille horaire, comme le calendrier de l'interface ([#580](https://github.com/dascritch/machincast/issues/580)), ses jours commençant à l'heure de `grid.day_start`, minuit par défaut ([#787](https://github.com/dascritch/machincast/issues/787)), avec la précédente et la suivante, un seul jour sur un écran étroit, avec « Jour précédent » et « Jour suivant », « Toute la semaine » les empilant, et à toute largeur en cliquant le nom d'un jour ([#758](https://github.com/dascritch/machincast/issues/758), [#887](https://github.com/dascritch/machincast/issues/887)), même les émissions couvertes par un spécial, estompées et barrées ; chaque bloc ne dit que le nom de l'émission, et **Montrer les heures et les priorités** y ajoute ses heures et sa priorité ([#717](https://github.com/dascritch/machincast/issues/717)) ; **Documentation** mène au guide de l'antenne et à la spécification de l'intranet, à la version installée.
 - **API** ([#540](https://github.com/dascritch/machincast/issues/540)) : les mêmes sessions lisent l'API, sous `/api/v1`, en JSON : `live` (l'antenne : sonore en cours, 5 suivants, 5 derniers, événements précédent, en cours et suivant), `calendar` (le calendrier, en JSON ou en HTML hCalendar avec `?format=html`), `incidents`, et les listes et fiches `events`, `sequences`, `banks` et `sounds`. Par exemple, avec le jeton d'une session générée dans l'onglet **API** : `curl --cacert certificate.pem -H "Authorization: Bearer <jeton>" https://10.0.0.12:8443/api/v1/live`.
 - Le pare-feu du poste, s'il y en a un, doit laisser entrer le port choisi (8443 par défaut) depuis le réseau local seulement : l'intranet n'a pas à être joignable d'Internet.
+
+## Essayer sans le service : Machin demo
+
+`Machin demo` ([#1117](https://github.com/dascritch/machincast/issues/1117)) lance ensemble `Machin player`, `Machin webserver` et `Machin interface`, dans un seul terminal, pour essayer MachinCast sur un poste où le service de diffusion n'est pas installé.
+
+```bash
+Machin demo                          # avec machincast.toml
+Machin --config essai.toml demo      # avec une autre configuration, pour les trois
+```
+
+- **Base et son** : ce sont les vrais programmes, avec la base de production et la carte son de la configuration. L'antenne joue pour de bon, et ses passages entrent dans l'airplay. Pour un essai à part, donner un autre fichier de configuration.
+- **Messages** : ceux des trois programmes s'affichent dans le terminal, chacun après son nom, comme `player    │ diffusion sur la sortie pipewire…`.
+- **Arrêt** : fermer l'interface, ou `Ctrl-C`, arrête les trois. Une fiche modifiée demande d'abord quoi faire de ses modifications ; **Continuer l'édition** garde tout en marche.
+- **Un programme qui s'arrête seul** est annoncé avec son code, et les autres continuent. `webserver │ arrêté, code 4` : l'intranet est éteint, comme il l'est par défaut ([Serveur intranet](#serveur-intranet--machin-webserver)). `player    │ arrêté, code 2` : le plus souvent, la carte son de l'antenne n'est pas encore choisie.
+- **Interface déjà ouverte** avec cette configuration : sa fenêtre revient au premier plan, et `Machin demo` s'arrête, avec les programmes qu'il a lancés. La fermer d'abord.
+- **Avec le service de diffusion installé**, `Machin demo` refuse, avec le code 1, et ne lance rien : une seconde diffusion jouerait à côté de celle du service.
+
+Le code de sortie est celui de l'interface.
 
 ## Prise en main d'une installation : Machin prepare
 

@@ -6,6 +6,7 @@ Script bash `Machin` ([#6](https://github.com/dascritch/machincast/issues/6)) :
 Machin [--config FICHIER] BINAIRE [OPTIONS…]
 Machin logs [OPTIONS DE journalctl…]
 Machin [--config FICHIER] tasks
+Machin [--config FICHIER] demo
 Machin dev | dev-test [--failed | [--coverage] [--scenarios NOM…]] | dev-screenshots [REPERTOIRE]
 Machin -h | --help | --binaries
 ```
@@ -104,6 +105,12 @@ Machin -h | --help | --binaries
 	Les couleurs ne viennent que sur un terminal, jamais avec `NO_COLOR` ; `install.sh --service` installe `/etc/profile.d/machincast.sh` (`machincast.installation profile`), qui le lance à chaque nouveau shell interactif sur un terminal, et `--remove-service` le retire.
 	Le même script met, dans bash, l'état de Machin player en tête de l'invite ([#707](https://github.com/dascritch/machincast/issues/707)) : « [ON AIR] » s'il joue, « [stopped] » sinon, entre crochets compris en blanc brillant gras sur fond rouge, sans couleur avec `NO_COLOR`.
 	Il se relit avant chaque invite (`PROMPT_COMMAND`, un seul appel à `systemctl show`) et ne change pas le reste de l'invite, que le `~/.bashrc` du compte règle après lui ; sans l'unité installée, l'invite reste celle du compte.
+- `Machin demo` ([#1117](https://github.com/dascritch/machincast/issues/1117)) lance ensemble `Machin player`, `Machin webserver` et `Machin interface`, avec la même configuration, dans un seul terminal, pour essayer MachinCast sans son service.
+	Il refuse, code 1, sans rien lancer, quand systemd connaît l'unité `machincast.service`, qu'elle tourne ou non.
+	Chaque message est précédé du nom de son programme (« player │ … »), et la fin de chacun est dite avec son code (« arrêté, code 4 »).
+	Le player ou le webserver qui s'arrête seul n'arrête pas les autres : l'intranet éteint, son défaut, ou la carte de l'antenne non choisie laissent essayer le reste.
+	Fermer l'interface arrête les deux autres, par SIGTERM ; le code de sortie est le sien.
+	`Ctrl-C`, SIGTERM ou la fermeture du terminal ne vont qu'au wrapper, qui demande à l'interface de se fermer : une fiche modifiée pose sa question, et la garder ouverte laisse tout en marche.
 - `Machin status` ([#518](https://github.com/dascritch/machincast/issues/518), `machincast.status`) répond par une ligne sur la sortie standard, pour un script, une barre d'état ou une supervision.
 	`Machin status`, seul, ou `Machin status player`, dit l'état de Machin player : « running » quand une diffusion tourne, sous un compte quelconque, « stopped » sinon ; une simulation n'est pas une diffusion.
 	Le code de sortie est 0 s'il tourne, 1 sinon.
@@ -118,7 +125,7 @@ Machin -h | --help | --binaries
 	Les événements viennent de la grille de la base de production, lue avec le rôle `machincast_interface` : une session sautée est sautée, mais un événement avancé ou terminé à la main, que seul le service de lecture connaît, ne l'est pas.
 	Sans événement, rien n'est écrit et le code de sortie est 1 ; 3 si la base est injoignable ; 2 pour un appel incorrect.
 
-Autocomplétion bash (`bash-completion/Machin`) : binaires, `logs`, `dev` et `dev-test`, `--failed`, `--coverage` et `--scenarios` après `dev-test`, puis, après `--scenarios`, les fonctionnalités de `tests/features` et `wrapper`, options du wrapper, fichiers après `--config`, options d'un binaire lues dans son aide, options courantes de `journalctl` après `logs`.
+Autocomplétion bash (`bash-completion/Machin`) : binaires, `logs`, `demo`, `dev` et `dev-test`, `--failed`, `--coverage` et `--scenarios` après `dev-test`, puis, après `--scenarios`, les fonctionnalités de `tests/features` et `wrapper`, options du wrapper, fichiers après `--config`, options d'un binaire lues dans son aide, options courantes de `journalctl` après `logs`.
 
 Le wrapper n'est pas copié dans le venv : en développement, il s'appelle par `bin/Machin`.
 `install.sh` installe le wrapper et l'autocomplétion pour tout le système (voir [§ 10](10-installation.md)).

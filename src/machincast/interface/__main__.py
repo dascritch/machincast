@@ -91,6 +91,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		from machincast.interface.application import application
 		from machincast.interface.indexer import indexing_command
 		from machincast.interface.sound_gstreamer import gstreamer_sound_ports
+		from machincast.interface.stop_signals import heeded
 		from machincast.interface.window import MainWindow
 
 		qt = application(EXECUTABLE)
@@ -113,11 +114,12 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			repository=PostgresGrid(connection, plugins.active().points),
 			sound_ports=gstreamer_sound_ports(),
 		)
-		window.show()
-		only_window.Recall(place, window)
-		window.offer_to_launching()
-		plugins.active().points.collect("interface.launched", {"parent": window})
-		code = qt.exec()
+		with heeded(window):
+			window.show()
+			only_window.Recall(place, window)
+			window.offer_to_launching()
+			plugins.active().points.collect("interface.launched", {"parent": window})
+			code = qt.exec()
 		# Sa place est libre aussitôt, même si ses dernières tâches durent.
 		place.close()
 		return code
