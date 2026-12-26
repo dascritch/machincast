@@ -5,6 +5,9 @@ Dans un événement coché, avant chaque sonore choisi dans sa liste : si la rè
 le demande, d'après le dernier passage de la banque des station ID ou d'un autre identifiant de la station, prévus compris, la
 banque des station ID ; sinon rien. Un candidat fourni par l'une de ces banques passe tel quel : il est lui-même un
 station ID. Une banque introuvable est consignée une fois.
+
+Le point donne encore la connexion : seul ce module en construit l'adaptateur lui-même, jusqu'à
+https://github.com/dascritch/machincast/issues/848.
 """
 
 import logging
@@ -14,8 +17,8 @@ from typing import Any
 
 import psycopg
 
-from machincast_timely_station_id import queries
 from machincast_timely_station_id.rule import Current, due
+from machincast_timely_station_id.station_postgres import Connection, PostgresStation
 from machincast_timely_station_id.texts import t
 
 log = logging.getLogger(__name__)
@@ -31,12 +34,13 @@ class Station:
 		settings = self.current.settings
 		if settings is None:
 			return None
-		connection: queries.Connection = data["connection"]
+		connection: Connection = data["connection"]
+		repository = PostgresStation(connection)
 		try:
 			with connection.transaction():
-				if not queries.chosen(connection, int(data["event"])):
+				if not repository.regular(int(data["event"])):
 					return None
-				identifiers = queries.banks(connection, settings.banks())
+				identifiers = repository.banks(settings.banks())
 		except psycopg.Error as error:
 			log.error(f"timely_station_id: {error}")
 			return None

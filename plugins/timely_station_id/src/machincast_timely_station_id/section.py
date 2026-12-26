@@ -11,8 +11,8 @@ from PySide6.QtWidgets import QCheckBox, QFormLayout, QVBoxLayout, QWidget
 
 from machincast.interface.card import CardSection
 from machincast.interface.event_card import EventCard
-from machincast_timely_station_id import queries
 from machincast_timely_station_id.rule import Current, Settings
+from machincast_timely_station_id.station_repository import StationRepository
 from machincast_timely_station_id.texts import t
 
 
@@ -40,14 +40,14 @@ def explanation(settings: Settings | None) -> str:
 class RegularSection(CardSection):
 	def __init__(
 		self,
-		connection: queries.Connection,
+		repository: StationRepository,
 		current: Current,
 		parent: QWidget | None = None,
 		card: EventCard | None = None,
 	) -> None:
 		super().__init__(parent)
 		self.setObjectName("timely_station_id")
-		self.connection = connection
+		self.repository = repository
 		self._loading = False
 		self.regular = QCheckBox(t("Regular station ID"), self)
 		self.regular.setObjectName("regular_station_id")
@@ -70,9 +70,9 @@ class RegularSection(CardSection):
 		self._loading = True
 		chosen = False
 		if identifier is not None:
-			chosen = queries.chosen(self.connection, identifier)
+			chosen = self.repository.regular(identifier)
 		self.regular.setChecked(chosen)
 		self._loading = False
 
 	def write(self, identifier: int) -> None:
-		queries.write_chosen(self.connection, identifier, regular=self.regular.isChecked())
+		self.repository.write_regular(identifier, regular=self.regular.isChecked())

@@ -8,11 +8,9 @@ la section [plugins.timely_station_id] du fichier de configuration, qui garde se
 la prochaine simulation et la fiche d'un événement les prennent aussitôt, Machin player à son prochain démarrage.
 """
 
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import psycopg
 import tomlkit
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -29,10 +27,9 @@ from PySide6.QtWidgets import (
 )
 
 from machincast import created_files
-from machincast.configuration import Configuration
-from machincast.database import Role, open_connection
-from machincast_timely_station_id import queries
+from machincast.plugins.repository import Opener, Unreachable
 from machincast_timely_station_id.rule import AFTER, BEFORE, Current, Settings, as_section, read_settings
+from machincast_timely_station_id.station_repository import StationRepository
 from machincast_timely_station_id.texts import t
 
 NAME = "timely_station_id"
@@ -43,18 +40,6 @@ PLACEMENTS = (
 	(AFTER, "After the maximum, without moving any song forward"),
 )
 DEFAULT = Settings("")
-
-Connect = Callable[[], queries.Connection]
-
-
-def connector(configuration: Configuration) -> Connect:
-	"""La connexion à la base de production, au rôle de l'interface."""
-
-	def connect() -> queries.Connection:
-		settings = configuration.database
-		return open_connection(settings.socket, settings.production, Role.INTERFACE)
-
-	return connect
 
 
 def write_section(path: Path, section: dict[str, Any]) -> None:
@@ -78,16 +63,17 @@ def _minutes(value: int | float) -> int:
 class StationSettings(QWidget):
 	def __init__(
 		self,
-		configuration: Configuration,
+		path: Path,
 		current: Current,
+		open_station: Opener[StationRepository],
 		parent: QWidget | None = None,
-		connect: Connect | None = None,
 	) -> None:
+		"""path est le fichier de configuration, où s'écrivent les réglages."""
 		super().__init__(parent)
 		self.setObjectName(NAME)
-		self.path = configuration.path
+		self.path = path
 		self.current = current
-		self.open_base = (connect) or (connector(configuration))
+		self.open_station = open_station
 		self.message = QLabel(
 			t(
 				"A station ID at regular intervals, in the events whose box “Regular station ID” is ticked. Machin player"
@@ -158,9 +144,9 @@ class StationSettings(QWidget):
 		settings = (self.current.settings) or (DEFAULT)
 		names: list[str] = []
 		try:
-			with self.open_base() as connection:
-				names = queries.bank_names(connection)
-		except psycopg.Error as error:
+			with self.open_station() as stored:
+				names = stored.bank_names()
+		except Unreachable as error:
 			self.message.setText(t("The banks cannot be read: {error}").format(error=error))
 		known = list(names)
 		for name in settings.banks():

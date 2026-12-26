@@ -19,6 +19,7 @@ from typing import Any
 from machincast.plugins import Plugin
 from machincast_timely_station_id.rule import Current, read_settings
 from machincast_timely_station_id.station import Station
+from machincast_timely_station_id.station_postgres import PostgresStation
 from machincast_timely_station_id.texts import t
 
 log = logging.getLogger(__name__)
@@ -39,13 +40,14 @@ def register(plugin: Plugin) -> None:
 	if plugin.context.executable == "Machin_interface":
 		from machincast_timely_station_id import section, settings
 
-		configuration = plugin.context.configuration
+		path = plugin.context.configuration.path
+		open_station = plugin.repository(PostgresStation)
 
 		def card_section(data: Any) -> object:
-			return section.RegularSection(data["connection"], current, data["parent"], data.get("card"))
+			return section.RegularSection(data["repository"], current, data["parent"], data.get("card"))
 
 		def window(data: Any) -> object:
-			return settings.StationSettings(configuration, current, data.get("parent"))
+			return settings.StationSettings(path, current, open_station, data.get("parent"))
 
 		plugin.on("interface.event_card", card_section)
 		plugin.on("interface.plugin_window", window)
