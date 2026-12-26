@@ -25,7 +25,7 @@ suivant ou après cette séquence ; « Insérer après ce sonore » une séquenc
 sous-menus des séquences et des banques ; « Couper » cet événement par un fil musical, ou par un secours.
 
 Les plugins ajoutent leurs entrées au sous-menu « Couper » (https://github.com/dascritch/machincast/issues/473) : le
-point CUT_MENU_POINT, demandé à chaque construction du sous-menu, avec « menu », « connection », « parent »,
+point CUT_MENU_POINT, demandé à chaque construction du sous-menu, avec « menu », « repository », « parent »,
 « modified_grid », qui fait relire la grille à Machin player, « announce », qui écrit dans la barre d'état, et
 « preview », qui ouvre la pré-écoute d'un sonore.
 """

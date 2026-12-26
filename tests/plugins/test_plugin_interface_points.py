@@ -85,8 +85,9 @@ def _bank(database: Connection, name: str) -> int | None:
 @given("le plugin « remarque », qui ajoute sa section à la fiche d'une banque")
 def remark_plugin() -> None:
 	def section(data: Mapping[str, Any]) -> CardSection:
-		return Remark(data["connection"], data["parent"])
+		return Remark(data["repository"], data["parent"])
 
+	plugins.active().points.repository("remarque", lambda connection: connection)
 	plugins.active().points.subscribe("remarque", "interface.bank_card", section)
 
 

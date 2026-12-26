@@ -653,8 +653,8 @@ Le plugin `color_the_shows` en donne le modèle ([#913](https://github.com/dascr
 
 Les noms des fichiers de `tests/` sont propres au plugin, `genre_doubles.py` et non `doubles.py` : la CI joue les suites de contrat de tous les plugins ensemble.
 
-Un plugin qui ne déclare pas encore de dépôt reçoit la connexion sous la clé `connection` ; elle disparaîtra avec le dernier d'entre eux.
-Les points de Machin player (`player.before_choice`, `player.sound_gain`, `player.sound_effects`) la donnent encore, jusqu'à [#848](https://github.com/dascritch/machincast/issues/848).
+Un plugin qui ne déclare pas de dépôt ne reçoit rien de la base : ni `repository`, ni connexion.
+Seuls les points de Machin player `player.before_choice`, `player.sound_gain` et `player.sound_effects` donnent encore la connexion, sous la clé `connection`, jusqu'à [#848](https://github.com/dascritch/machincast/issues/848).
 
 ## Ses tables et son install.sh
 

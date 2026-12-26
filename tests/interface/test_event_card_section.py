@@ -114,16 +114,18 @@ def properties_set(empty_database: Connection, name: str, properties: str) -> No
 @given("le plugin « note », qui ajoute sa section à la fiche d'un événement")
 def note_plugin() -> None:
 	def section(data: Any) -> CardSection:
-		return Note(data["connection"], data["parent"])
+		return Note(data["repository"], data["parent"])
 
+	plugins.active().points.repository("note", lambda connection: connection)
 	plugins.active().points.subscribe("note", POINT, section)
 
 
 @given("le plugin « fixée », qui fixe les réglages de l'événement")
 def fixed_plugin() -> None:
 	def section(data: Any) -> CardSection:
-		return Fixed(data["connection"], data["parent"])
+		return Fixed(data["repository"], data["parent"])
 
+	plugins.active().points.repository("fixée", lambda connection: connection)
 	plugins.active().points.subscribe("fixée", POINT, section)
 
 
