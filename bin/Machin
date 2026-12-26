@@ -4,6 +4,7 @@
 #   Machin [--config FICHIER] BINAIRE [OPTIONS…]   appelle Machin_BINAIRE en lui transmettant les options
 #   Machin logs [OPTIONS DE journalctl…]           suit en direct le journal du service de lecture
 #   Machin banner                                   bannière, version, état du service
+#   Machin [--config FICHIER] demo                  le player, le webserver et l'interface, dans ce terminal
 #   Machin dev                                      sous-shell de développement, venv activé
 #   Machin dev-test [--coverage] [--scenarios NOM…]  lance les outils de vérification, avec un bilan
 #   Machin dev-screenshots [REPERTOIRE]                refait les captures d'écran du guide de l'antenne et des plugins
@@ -31,7 +32,7 @@ CODE_INTROUVABLE=127
 aide_minimale() {
 	local liste
 	liste="$(printf '%s, ' "${BINAIRES[@]}")"
-	tf 'Usage: Machin [--config FILE] BINARY [OPTIONS…]  or  Machin logs|tasks|banner|dev|dev-test|dev-screenshots
+	tf 'Usage: Machin [--config FILE] BINARY [OPTIONS…]  or  Machin logs|tasks|banner|demo|dev|dev-test|dev-screenshots
 Binaries: %s. Full help: Machin --help
 ' "${liste%, }"
 }
@@ -44,6 +45,7 @@ Usage:
   Machin logs [journalctl OPTIONS…]
   Machin [--config FILE] tasks
   Machin banner
+  Machin [--config FILE] demo
   Machin dev | dev-test [--failed | [--coverage] [--scenarios NAME…]] | dev-screenshots [DIRECTORY]
   Machin -h | --help | --binaries
 
@@ -97,6 +99,12 @@ Banner (https://github.com/dascritch/machincast/issues/517):
                current and the next events (those of Machin status summary);
                install.sh --service has every new shell do the same
 
+Demonstration (https://github.com/dascritch/machincast/issues/1117):
+  demo         runs player, webserver and interface together in this terminal, each
+               message after the name of its program, to try MachinCast without its
+               service: refused when the broadcast service is installed. Closing the
+               interface, or Ctrl-C, stops all three
+
 Development (computer installed by ./install.sh --dev):
   dev          opens a subshell in the MachinCast directory, venv activated, with
                the prompt “(MachinCast dev)”; exit leaves it
@@ -144,6 +152,7 @@ Examples:
 Exit codes:
   the one of the called binary, of journalctl for logs, or of the subshell for dev;
   the one of the first failed task for tasks (an audit already in progress is not one);
+  the one of the interface for demo, 1 when the broadcast service is installed;
   1            dev-test: at least one tool failed or is missing;
   %s            incorrect call of the wrapper (unknown binary or option);
   %s          binary, journalctl or venv not found.
@@ -229,6 +238,12 @@ version_du_projet() {
 	printf '?\n'
 }
 
+# Le service de diffusion est-il installé ? Son unité est connue de systemd, qu'il tourne ou non.
+service_installe() {
+	command -v systemctl >/dev/null \
+		&& [[ "$(systemctl show "${UNITE_LECTURE}" --property=LoadState --value 2>/dev/null)" == loaded ]]
+}
+
 # La bannière (https://github.com/dascritch/machincast/issues/517) : le losange en orange, le numéro de version à
 # droite, puis, si le service de diffusion est installé, son état. Lancée par install.sh et, à chaque nouveau shell
 # interactif, par /etc/profile.d/machincast.sh quand le service est installé.
@@ -281,8 +296,7 @@ afficher_banniere() {
 		  \/   |_|  |_|\__,_|\___|_| |_|_|_| |_|\____\__,_|___/\__|
 	FIN
 	# Sans Machin status, l'état du service se lit à son unité.
-	if [[ -z "${reponses[player]:-}" ]] && command -v systemctl >/dev/null \
-		&& [[ "$(systemctl show "${UNITE_LECTURE}" --property=LoadState --value 2>/dev/null)" == loaded ]]; then
+	if [[ -z "${reponses[player]:-}" ]] && service_installe; then
 		if systemctl is-active --quiet "${UNITE_LECTURE}"; then
 			tf 'Machin player: running\n'
 		else
@@ -584,6 +598,14 @@ achever_rapports() {
 	"${python}" -m machincast.crash "${programme}" "$@" || true
 }
 
+# Chemin de Machin_$1, ou le code 127 et la façon de l'installer.
+exiger_binaire() {
+	trouver_binaire "$1" && return 0
+	tf 'Machin: Machin_%s not found in %s nor in the PATH.\n' "$1" "$(venv_du_projet)" >&2
+	tf '         Create the venv from the root of the project: python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"\n' >&2
+	return "${CODE_INTROUVABLE}"
+}
+
 # Lance Machin_$1 avec les options qui suivent, sans exec, et rend son code ; 127 s'il est introuvable. Un binaire
 # mort d'un signal (code 128 + n, kill -9 compris) laisse un rapport de crash en cours, que le wrapper fait achever
 # aussitôt (https://github.com/dascritch/machincast/issues/413). Ctrl-C et SIGTERM vont au binaire, par le groupe du
@@ -595,11 +617,7 @@ lancer_binaire() {
 	if [[ "${1:-}" == --config ]]; then
 		configuration=(--config "$2")
 	fi
-	if ! chemin="$(trouver_binaire "${binaire}")"; then
-		tf 'Machin: Machin_%s not found in %s nor in the PATH.\n' "${binaire}" "$(venv_du_projet)" >&2
-		tf '         Create the venv from the root of the project: python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"\n' >&2
-		return "${CODE_INTROUVABLE}"
-	fi
+	chemin="$(exiger_binaire "${binaire}")" || return $?
 	trap ':' INT TERM HUP
 	"${chemin}" "$@" || code=$?
 	trap - INT TERM HUP
@@ -613,6 +631,67 @@ executer_binaire() {
 	local code=0
 	lancer_binaire "$@" || code=$?
 	exit "${code}"
+}
+
+# Démonstration (https://github.com/dascritch/machincast/issues/1117) : le player, le webserver et l'interface dans ce
+# terminal, sans le service. Chacun a son propre groupe de processus (set -m) : Ctrl-C n'arrive qu'au wrapper, qui demande
+# à l'interface de se fermer. Une fiche modifiée peut refuser : rien ne s'arrête alors. L'interface finie, les deux
+# autres s'arrêtent, et le code est le sien. Les options sont celles de la configuration (--config FICHIER).
+lancer_demo() {
+	local binaire player webserver interface code=0
+	if service_installe; then
+		tf 'Machin: the broadcast service is installed on this computer: demo would run a second broadcast next to it\n' >&2
+		exit 1
+	fi
+	for binaire in player webserver interface; do
+		exiger_binaire "${binaire}" >/dev/null || exit $?
+	done
+	tf 'Demonstration: closing the interface, or Ctrl-C, stops all three programs.\n'
+	set -m
+	lancer_pour_demo player "$@" </dev/null > >(nommer_les_messages player) 2>&1 &
+	player=$!
+	lancer_pour_demo webserver "$@" </dev/null > >(nommer_les_messages webserver) 2>&1 &
+	webserver=$!
+	lancer_pour_demo interface "$@" </dev/null > >(nommer_les_messages interface) 2>&1 &
+	interface=$!
+	# shellcheck disable=SC2064
+	trap "arreter_groupe ${interface}" INT TERM HUP
+	attendre_la_fin "${interface}" || code=$?
+	arreter_groupe "${player}"
+	arreter_groupe "${webserver}"
+	attendre_la_fin "${player}" || true
+	attendre_la_fin "${webserver}" || true
+	# Les derniers messages s'affichent avant l'invite du terminal.
+	sleep 0.2
+	exit "${code}"
+}
+
+lancer_pour_demo() {
+	local code=0
+	lancer_binaire "$@" || code=$?
+	tf 'stopped, exit code %s\n' "${code}"
+	return "${code}"
+}
+
+# Chaque ligne reçue, après le nom du programme $1. Il survit à l'arrêt de son groupe, pour en montrer les derniers messages.
+nommer_les_messages() {
+	local ligne
+	trap '' INT TERM HUP
+	while IFS= read -r ligne || [[ -n "${ligne}" ]]; do
+		printf '%-9s │ %s\n' "$1" "${ligne}"
+	done
+}
+
+arreter_groupe() {
+	kill -TERM -- "-$1" 2>/dev/null || true
+}
+
+# Attend la fin du processus $1 et rend son code : un signal reçu par le wrapper interrompt wait, pas l'attente.
+attendre_la_fin() {
+	while kill -0 "$1" 2>/dev/null; do
+		wait "$1" || true
+	done
+	wait "$1"
 }
 
 # Tâches régulières (https://github.com/dascritch/machincast/issues/455), lancées tous les quarts d'heure par le
@@ -715,6 +794,11 @@ principal() {
 		(($# == 0)) || erreur_usage "$(tf '%s takes no argument' banner)"
 		afficher_banniere
 		exit 0
+	fi
+
+	if [[ "${binaire}" == demo ]]; then
+		(($# == 0)) || erreur_usage "$(tf '%s takes no argument' demo)"
+		lancer_demo "${configuration[@]}"
 	fi
 
 	if [[ "${binaire}" == tasks ]]; then
