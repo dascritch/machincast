@@ -157,7 +157,7 @@ jobs:
           cache: pip
           cache-dependency-path: constraints.txt
       - name: Installer les dépendances de la suite
-        run: pip install -c constraints.txt "psycopg[binary]" yoyo-migrations pytest "testcontainers[postgres]"
+        run: pip install -c constraints.txt "psycopg[binary]" yoyo-migrations pytest "testcontainers[postgres]" jinja2 cryptography
       - name: Lancer la suite de contrat
         env:
           PYTHONPATH: src

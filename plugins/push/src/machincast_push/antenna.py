@@ -4,7 +4,7 @@ Une Antenna donne les événements et les titres par rang : 0 pour celui en cour
 d'après…, 1 pour le précédent, 2 pour celui d'avant… Un rang inconnu donne un Item vide, dont chaque champ est None,
 que le template rend vide.
 
-build la lit comme Machin player l'annonce : le sonore en cours et les sonores passés de l'airplay, avec le texte de la
+build la tire du dépôt (machincast_push.push_repository.AirRepository) comme Machin player l'annonce : le sonore en cours et les sonores passés de l'airplay, avec le texte de la
 page publique, masquage appliqué ; le prochain sonore, ceux qui le suivent et l'événement suivant, de l'état que publie
 la socket d'état (Context.playing dans Machin player, sa première ligne dans Machin interface) ; les événements passés,
 de l'airplay. sample est l'antenne d'exemple de « Tester le fichier » et de « Tester l'envoi ».
@@ -15,24 +15,18 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-import psycopg
-from psycopg.rows import TupleRow
-
 from machincast.configuration import Metadata
 from machincast.conversion import text_or_none
 from machincast.i18n import current, short_date
-from machincast.player.outputs import first_public_name, hides, public_text, read_plays
+from machincast.player.outputs import first_public_name, hides, public_text
 from machincast.shared import week as first_day
 from machincast.shared.colours import event_colour, readable_text
-from machincast.shared.grid import Priority, plan
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid import Planned, Priority, plan
 from machincast.shared.metadata import Values, event_metadata
 from machincast.shared.metadata import fields as metadata_fields
 from machincast.webserver import hour_grid
-from machincast_push import queries
+from machincast_push.push_repository import AirRepository, References
 from machincast_push.texts import t
-
-Connection = psycopg.Connection[TupleRow]
 
 PREVIOUS = 5
 """Le nombre de titres et d'événements passés que l'antenne connaît."""
@@ -291,56 +285,48 @@ def _artist_and_title(artist: str | None, title: str | None) -> str | None:
 
 @dataclass
 class _Reader:
-	connection: Connection
+	repository: AirRepository
 	metadata: Metadata
-	names: dict[int, tuple[str | None, str | None]] = field(default_factory=dict)
+	names: dict[int, tuple[str, str | None]] = field(default_factory=dict)
 
 	def event(self, identifier: int | None, start: datetime | None = None, end: datetime | None = None) -> Item:
 		"""L'événement, sous son nom public, sinon son nom interne."""
 		if identifier is None:
 			return EMPTY
 		if identifier not in self.names:
-			with self.connection.transaction():
-				row = queries.event_names(self.connection, identifier)
-			self.names[identifier] = (None, None)
-			if row is not None:
-				self.names[identifier] = (text_or_none(row[0]), text_or_none(row[1]))
-		internal, public = self.names[identifier]
+			self.names.update(self.repository.event_names([identifier]))
+		internal, public = self.names.get(identifier, (None, None))
 		return Item((public) or (internal), public, internal, start=start, end=end, metadata=event_metadata(identifier))
 
 	def coming_title(self, sound: Mapping[str, Any]) -> Item:
 		"""Un sonore annoncé par la socket d'état, masqué comme la page publique le masquerait."""
 		artist = text_or_none(sound.get("artist"))
 		title = text_or_none(sound.get("title"))
-		references = (
-			(_identifier(sound.get("lender_id"))) or (_identifier(sound.get("event_id"))),
-			_identifier(sound.get("sequence_id")),
-			_identifier(sound.get("bank_id")),
-			_identifier(sound.get("sound_id")),
+		masks = self.repository.masks(
+			References(
+				event=(_identifier(sound.get("lender_id"))) or (_identifier(sound.get("event_id"))),
+				sequence=_identifier(sound.get("sequence_id")),
+				bank=_identifier(sound.get("bank_id")),
+				sound=_identifier(sound.get("sound_id")),
+			)
 		)
-		with self.connection.transaction():
-			row = queries.masks(self.connection, references)
-		hidings: tuple[bool | None, ...] = (None, None, None, None)
-		names: tuple[object, ...] = (None, None, None)
-		if row is not None:
-			hidings = (row[0], row[1], row[2], row[3])
-			names = (row[4], row[5], row[6])
+		public_name = first_public_name(*masks.names)
 		duration = _number(sound.get("duration"))
 		end = _moment(sound.get("estimated_end"))
 		start = None
 		if (end is not None) and (duration is not None):
 			start = end - timedelta(seconds=duration)
-		if hides(hidings, default=self.metadata.hide):
-			public = (first_public_name(*names)) or (self.metadata.public_text)
+		if hides(masks.hidings, default=self.metadata.hide):
+			public = (public_name) or (self.metadata.public_text)
 			return Item(public, start=start, end=end, duration=duration)
-		name = (_artist_and_title(artist, title)) or (first_public_name(*names)) or (self.metadata.public_text)
+		name = (_artist_and_title(artist, title)) or (public_name) or (self.metadata.public_text)
 		return Item(name, artist=artist, title=title, start=start, end=end, duration=duration)
 
 
 def _titles_from_airplay(reader: _Reader) -> dict[int, Item]:
 	"""Le titre en cours, au rang 0, et les passés, de l'airplay, masquage appliqué."""
 	titles: dict[int, Item] = {}
-	lines = read_plays(reader.connection, PREVIOUS + 1)
+	lines = reader.repository.plays(PREVIOUS + 1)
 	rank = 1
 	if (lines != []) and (lines[0].end is None):
 		rank = 0
@@ -367,18 +353,15 @@ def _titles_from_airplay(reader: _Reader) -> dict[int, Item]:
 def _past_events(reader: _Reader, current: int | None) -> dict[int, Item]:
 	"""Les événements passés, de l'airplay : chaque suite de passages d'un autre événement que celui en cours, du plus
 	récent au plus ancien, de son premier passage au début du suivant."""
-	with reader.connection.transaction():
-		rows = queries.recent_events(reader.connection)
 	runs: list[tuple[int | None, datetime, datetime | None]] = []
-	for identifier, started in rows:
-		known = _identifier(identifier)
-		if (runs != []) and (runs[-1][0] == known):
-			runs[-1] = (known, started, runs[-1][2])
+	for identifier, started in reader.repository.recent_events():
+		if (runs != []) and (runs[-1][0] == identifier):
+			runs[-1] = (identifier, started, runs[-1][2])
 		else:
 			end = None
 			if runs != []:
 				end = runs[-1][1]
-			runs.append((known, started, end))
+			runs.append((identifier, started, end))
 	events: dict[int, Item] = {}
 	rank = 1
 	for identifier, start, end in runs:
@@ -397,18 +380,14 @@ def _current_event(reader: _Reader, state: Mapping[str, Any] | None) -> tuple[in
 		return identifier, reader.event(
 			identifier, _moment(current.get("event_start")), _moment(current.get("event_end"))
 		)
-	with reader.connection.transaction():
-		row = queries.ongoing_event(reader.connection)
-	if row is None:
-		return None, EMPTY
-	identifier = _identifier(row[0])
+	identifier = reader.repository.ongoing_event()
 	return identifier, reader.event(identifier)
 
 
-def build(connection: Connection, state: Mapping[str, Any] | None, metadata: Metadata, now: datetime) -> Antenna:
-	"""L'antenne du moment, de la base et du dernier état publié (None s'il n'est pas connu : sans prochain titre ni
+def build(repository: AirRepository, state: Mapping[str, Any] | None, metadata: Metadata, now: datetime) -> Antenna:
+	"""L'antenne du moment, du dépôt et du dernier état publié (None s'il n'est pas connu : sans prochain titre ni
 	prochain événement, l'événement en cours étant celui du passage en cours)."""
-	reader = _Reader(connection, metadata)
+	reader = _Reader(repository, metadata)
 	current, current_item = _current_event(reader, state)
 	events = _past_events(reader, current)
 	events[0] = current_item
@@ -433,11 +412,11 @@ def build(connection: Connection, state: Mapping[str, Any] | None, metadata: Met
 	return Antenna(now=now, events=events, titles=titles)
 
 
-def grid_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> tuple[Show, ...]:
+def grid_shows(repository: AirRepository, now: datetime, days: int = GRID_DAYS) -> tuple[Show, ...]:
 	"""Les émissions et les spéciaux de la grille, du premier jour de la semaine en cours, ce qui a déjà été diffusé compris
 	(https://github.com/dascritch/machincast/issues/760), au dernier de tant de jours à venir, sans les sessions
 	annulées, telles que le calendrier de l'interface les montre (https://github.com/dascritch/machincast/issues/303)."""
-	return _shows(connection, weeks_bounds(now, days)[0], grid_end(now, days))
+	return _shows(repository, weeks_bounds(now, days)[0], grid_end(now, days))
 
 
 def weeks_bounds(now: datetime, days: int) -> tuple[datetime, datetime]:
@@ -453,62 +432,58 @@ def weeks_bounds(now: datetime, days: int) -> tuple[datetime, datetime]:
 	return start, end
 
 
-def week_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> tuple[Show, ...]:
+def week_shows(repository: AirRepository, now: datetime, days: int = GRID_DAYS) -> tuple[Show, ...]:
 	"""Les émissions et les spéciaux des semaines entières de la grille horaire, du premier jour de la semaine en cours au
 	dimanche de celle du dernier jour publié, jours passés compris, comme grid_shows
 	(https://github.com/dascritch/machincast/issues/760)."""
 	start, end = weeks_bounds(now, days)
-	return _shows(connection, start, end)
+	return _shows(repository, start, end)
 
 
-def _shows(connection: Connection, start: datetime, end: datetime) -> tuple[Show, ...]:
+def _shows(repository: AirRepository, start: datetime, end: datetime) -> tuple[Show, ...]:
 	"""Les émissions et les spéciaux de la grille qui touchent la période [start, end[ : ceux qui commencent avant end,
 	et finissent après start ; plan remonte des jours avant start, pour une occurrence qui la toucherait encore."""
-	with connection.transaction():
-		planned = plan(current_grid(connection).grid(), start, end, first_day.day_start())
-	names: dict[int, tuple[str | None, str | None]] = {}
-	found = []
-	for session in planned:
-		event = session.occurrence.event
-		begins_at = session.occurrence.start
-		if (
-			(event.priority in PUBLISHED)
-			and (not session.skipped)
-			and (begins_at is not None)
-			and (begins_at.astimezone() < end)
-			and (session.end.astimezone() > start)
-		):
-			if event.id not in names:
-				with connection.transaction():
-					row = queries.event_names(connection, event.id)
-				names[event.id] = (None, None)
-				if row is not None:
-					names[event.id] = (text_or_none(row[0]), text_or_none(row[1]))
-			internal, public = names[event.id]
-			begins = begins_at.astimezone()
-			colour = event_colour(event.id, str(event.priority))
-			rerun = None
-			replayed = event.replaying
-			if (replayed is not None) and (replayed.start is not None):
-				rerun = replayed.start.astimezone()
-			found.append(
-				Show(
-					name=(public) or (internal) or (event.name),
-					public_name=public,
-					internal_name=(internal) or (event.name),
-					priority=str(event.priority),
-					start=begins,
-					end=session.end.astimezone(),
-					event=event.id,
-					uid=f"{event.id}-{begins.astimezone(UTC):%Y%m%dT%H%M%SZ}@machincast",
-					colour=colour,
-					text_colour=_text_colour(colour),
-					rerun=rerun,
-					metadata=event_metadata(event.id),
-				)
-			)
-	found.sort(key=_show_order)
-	return tuple(found)
+	planned = plan(repository.grid(), start, end, first_day.day_start())
+	sessions = [session for session in planned if _published(session, start, end)]
+	names = repository.event_names({session.occurrence.event.id for session in sessions})
+	return tuple(sorted((_show(session, names) for session in sessions), key=_show_order))
+
+
+def _published(session: Planned, start: datetime, end: datetime) -> bool:
+	begins = session.occurrence.start
+	return (
+		(session.occurrence.event.priority in PUBLISHED)
+		and (not session.skipped)
+		and (begins is not None)
+		and (begins.astimezone() < end)
+		and (session.end.astimezone() > start)
+	)
+
+
+def _show(session: Planned, names: Mapping[int, tuple[str, str | None]]) -> Show:
+	event = session.occurrence.event
+	assert session.occurrence.start is not None
+	begins = session.occurrence.start.astimezone()
+	internal, public = names.get(event.id, (event.name, None))
+	colour = event_colour(event.id, str(event.priority))
+	rerun = None
+	replayed = event.replaying
+	if (replayed is not None) and (replayed.start is not None):
+		rerun = replayed.start.astimezone()
+	return Show(
+		name=(public) or (internal),
+		public_name=public,
+		internal_name=internal,
+		priority=str(event.priority),
+		start=begins,
+		end=session.end.astimezone(),
+		event=event.id,
+		uid=f"{event.id}-{begins.astimezone(UTC):%Y%m%dT%H%M%SZ}@machincast",
+		colour=colour,
+		text_colour=_text_colour(colour),
+		rerun=rerun,
+		metadata=event_metadata(event.id),
+	)
 
 
 def grid_end(now: datetime, days: int) -> datetime:

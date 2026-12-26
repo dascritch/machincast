@@ -21,6 +21,7 @@ from machincast_alternation import rotation
 from machincast_alternation.alternations_postgres import PostgresAlternations
 from machincast_alternation.section import AlternationSection
 from machincast_push.antenna import Show, grid_shows
+from machincast_push.push_postgres import PostgresPush
 from machincast_rerun import notes, replay
 from machincast_rerun.reruns_postgres import PostgresReruns
 from machincast_rerun.reruns_repository import RerunsRepository
@@ -306,7 +307,7 @@ def public_name(empty_database: Connection, name: str, public: str) -> None:
 @when(parsers.parse("le calendrier exporté est lu, le « {moment} »"), target_fixture="exported")
 def exported(empty_database: Connection, moment: str) -> tuple[Show, ...]:
 	"""La grille que publie le plugin « push » (https://github.com/dascritch/machincast/issues/303)."""
-	return grid_shows(empty_database, datetime.fromisoformat(moment).astimezone())
+	return grid_shows(PostgresPush(empty_database), datetime.fromisoformat(moment).astimezone())
 
 
 @then(

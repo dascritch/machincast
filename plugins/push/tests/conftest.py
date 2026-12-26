@@ -1,7 +1,7 @@
 """Les fixtures des scénarios du plugin « push » (https://github.com/dascritch/machincast/issues/123).
 
-Ils reprennent celles de MachinCast (tests/conftest.py), sur la même base de test : le plugin n'a ni table ni
-colonne : ses canaux sont des paramètres de la table parameters du cœur.
+Ils reprennent celles de MachinCast (tests/conftest.py), et, pour ceux du plugin dans MachinCast, la même base de test : le
+plugin n'a ni table ni colonne, ses destinations et ses publications sont des paramètres de la table parameters du cœur.
 """
 
 import sys

@@ -32,20 +32,17 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
-import psycopg
-from psycopg.rows import TupleRow
-
 from machincast.clock import Clock
+from machincast.plugins.repository import Opener, Unreachable
 from machincast.shared.parameters import WrongSecretKey
 from machincast_push import model, rendering, sending
 from machincast_push.antenna import Antenna, Show, weeks_within, within
 from machincast_push.model import Destination, Publication
+from machincast_push.push_repository import AirRepository, PushRepository
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
 
 log = logging.getLogger(__name__)
-
-Connection = psycopg.Connection[TupleRow]
 
 SETTLE = 2.0
 """L'attente après un changement, en secondes, avant de lire l'antenne : Machin player publie son état au pas suivant."""
@@ -154,18 +151,18 @@ class Worker:
 
 @dataclass
 class Pusher:
-	"""Les envois de Machin player : connect ouvre une connexion au rôle de la lecture, antenna lit l'antenne du
-	moment, key est la clé des secrets."""
+	"""Les envois de Machin player : open_push ouvre le dépôt au rôle de la lecture, antenna en tire l'antenne
+	du moment, key est la clé des secrets."""
 
-	connect: Callable[[], Connection]
-	antenna: Callable[[Connection], Antenna]
+	open_push: Opener[PushRepository]
+	antenna: Callable[[AirRepository], Antenna]
 	key: str | None
 	clock: Clock
 	incidents: Incidents
-	grid: Callable[[Connection, int], tuple[Show, ...]] | None = None
+	grid: Callable[[AirRepository, int], tuple[Show, ...]] | None = None
 	"""La grille, du premier jour de la semaine en cours au dernier de tant de jours à venir, pour les publications de la grille
 	(https://github.com/dascritch/machincast/issues/303, https://github.com/dascritch/machincast/issues/760)."""
-	weeks: Callable[[Connection, int], tuple[Show, ...]] | None = None
+	weeks: Callable[[AirRepository, int], tuple[Show, ...]] | None = None
 	"""Les semaines entières de la grille horaire, pour tant de jours publiés : du premier jour de la semaine en cours au
 	dimanche de celle du dernier jour (https://github.com/dascritch/machincast/issues/760)."""
 	settle: float = SETTLE
@@ -222,22 +219,20 @@ class Pusher:
 	def push(self, trigger: str = model.ON_AIR) -> None:
 		"""Rend les documents de chaque publication active de ce déclencheur, et confie à chacune de ses destinations
 		ceux qui ont changé."""
-		with self.connect() as connection:
-			try:
-				with connection.transaction():
-					destinations = model.read_destinations(connection, self.key)
-					publications = model.read_publications(connection)
-			except WrongSecretKey as error:
-				log.error(str(error))
-				return
-			antenna = self._read(connection, trigger, publications)
+		try:
+			with self.open_push() as repository:
+				destinations, publications = repository.destinations(self.key), repository.publications()
+				antenna = self._read(repository, trigger, publications)
+		except WrongSecretKey as error:
+			log.error(str(error))
+			return
 		if antenna is None:
 			return
 		for publication in publications.values():
 			if (publication.enabled) and (publication.trigger == trigger):
 				self._publish(publication, destinations, antenna)
 
-	def _read(self, connection: Connection, trigger: str, publications: dict[str, Publication]) -> Antenna | None:
+	def _read(self, repository: AirRepository, trigger: str, publications: dict[str, Publication]) -> Antenna | None:
 		"""L'antenne, ou la grille, selon le déclencheur ; None sans publication à rendre."""
 		wanted = False
 		days = 1
@@ -250,12 +245,12 @@ class Pusher:
 		if trigger == model.GRID:
 			shows: tuple[Show, ...] = ()
 			if self.grid is not None:
-				shows = self.grid(connection, days)
+				shows = self.grid(repository, days)
 			weeks = None
 			if self.weeks is not None:
-				weeks = self.weeks(connection, days)
+				weeks = self.weeks(repository, days)
 			return Antenna(now=self.clock.now(), shows=shows, week_shows=weeks)
-		return self.antenna(connection)
+		return self.antenna(repository)
 
 	def _render(self, publication: Publication, antenna: Antenna) -> list[Rendered]:
 		found = []
@@ -297,9 +292,9 @@ class Pusher:
 		"""La destination telle qu'elle est enregistrée maintenant, secrets compris ; None si elle a été supprimée ; celle
 		de l'envoi si la base, ou ses secrets, ne se lisent pas (https://github.com/dascritch/machincast/issues/788)."""
 		try:
-			with self.connect() as connection, connection.transaction():
-				return model.read_destinations(connection, self.key).get(destination.name)
-		except (psycopg.Error, WrongSecretKey) as error:
+			with self.open_push() as repository:
+				return repository.destinations(self.key).get(destination.name)
+		except (Unreachable, WrongSecretKey) as error:
 			log.warning(
 				t("push: the destination “{name}” is not read again: {error}").format(
 					name=destination.name, error=error

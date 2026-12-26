@@ -8,7 +8,6 @@ a donné. Les envois d'essai partent dans des fils, sans figer la fenêtre : leu
 
 import json
 import socket
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +17,8 @@ from PySide6.QtWidgets import QLabel, QMessageBox, QVBoxLayout, QWidget
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration, InvalidConfiguration, load
 from machincast.interface.tab_widget import TabWidget
-from machincast_push.pushing import Connection
+from machincast.plugins.repository import Opener
+from machincast_push.push_repository import PushRepository
 from machincast_push.texts import t
 
 NAME = "push"
@@ -59,20 +59,20 @@ class Answers(QObject):
 
 
 class Shared:
-	"""Ce que les deux onglets partagent : la configuration, la base, l'horloge, la clé des secrets, et la ligne de
+	"""Ce que les deux onglets partagent : la configuration, le dépôt, l'horloge, la clé des secrets, et la ligne de
 	résultat."""
 
 	def __init__(
 		self,
 		configuration: Configuration,
-		connect: Callable[[], Connection],
+		open_push: Opener[PushRepository],
 		clock: Clock,
 		result: QLabel,
 		*,
 		popups: bool = True,
 	) -> None:
 		self.configuration = configuration
-		self.open_base = connect
+		self.open_push = open_push
 		self.clock = clock
 		self.key = configuration.parameters.key
 		self.result = result
@@ -114,7 +114,7 @@ class PushWindow(QWidget):
 	def __init__(
 		self,
 		configuration: Configuration,
-		connect: Callable[[], Connection],
+		open_push: Opener[PushRepository],
 		parent: QWidget | None = None,
 		clock: Clock | None = None,
 		*,
@@ -138,7 +138,7 @@ class PushWindow(QWidget):
 		self.result = QLabel(self)
 		self.result.setObjectName("result")
 		self.result.setWordWrap(True)
-		self.shared = Shared(configuration, connect, (clock) or (SystemClock()), self.result, popups=popups)
+		self.shared = Shared(configuration, open_push, (clock) or (SystemClock()), self.result, popups=popups)
 		self.tabs = TabWidget(self)
 		self.destinations = DestinationsTab(self.shared, self.tabs)
 		self.publications = PublicationsTab(self.shared, self.tabs)
