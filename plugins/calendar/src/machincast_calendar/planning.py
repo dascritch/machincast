@@ -21,23 +21,18 @@ spéciaux de la grille, du premier jour au dernier, comme le calendrier de l'int
 
 Les dates possibles vont du lendemain du jour le plus ancien que la base garde, la purge effaçant ce qui a plus de
 database.retention jours, au jour qui en est autant après aujourd'hui (bounds).
+
+Ce module ne lit pas la base : la fenêtre lui donne ce que rend le port (machincast_calendar.planning_repository).
 """
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 
-import psycopg
-from psycopg.rows import TupleRow
-
-from machincast.interface.calendar import typical_blocks
 from machincast.shared import week as first_day
 from machincast.shared.colours import event_colour, readable_text
-from machincast.shared.grid import Priority, plan, wall_hour
-from machincast.shared.grid_postgres import current_grid
+from machincast.shared.grid import Event, Planned, Priority, plan, wall_hour
 from machincast.shared.metadata import Values, event_metadata
-
-Connection = psycopg.Connection[TupleRow]
 
 PRINTED = (Priority.SHOW, Priority.SPECIAL)
 """Les émissions et les spéciaux : ni le fil musical, ni le secours."""
@@ -103,6 +98,18 @@ class Session:
 		return self.internal_name
 
 
+@dataclass(frozen=True)
+class TypicalBlock:
+	"""Un bloc de la semaine type, telle que l'interface l'arrange."""
+
+	event: Event
+	start: datetime
+	end: datetime
+	public_name: str | None
+	rhythm: str | None = None
+	share: float | None = None
+
+
 TYPICAL_DAY = date(2001, 1, 1)
 """Un jour de la semaine que dessine la semaine type, qui n'a pas de dates : seuls comptent les jours de la semaine."""
 
@@ -129,102 +136,65 @@ def default_dates(today: date) -> tuple[date, date]:
 	return first, first + timedelta(weeks=DEFAULT_WEEKS) - timedelta(days=1)
 
 
-def _names(connection: Connection, identifiers: list[int]) -> dict[int, tuple[str, str | None]]:
-	found: dict[int, tuple[str, str | None]] = {}
-	for identifier, internal, public in connection.execute(
-		"SELECT id, internal_name, public_name FROM events WHERE id = ANY(%s)", (identifiers,)
-	).fetchall():
-		public_name = None
-		if public is not None:
-			public_name = str(public)
-		found[int(str(identifier))] = (str(internal), public_name)
-	return found
-
-
-def sessions(connection: Connection, first: date, last: date, *, cancelled: bool = False) -> list[Session]:
-	"""Les sessions des émissions et des spéciaux qui commencent du premier jour au dernier, compris, par début ; les
-	sessions annulées, avec cancelled. Celles d'un événement supprimé depuis, d'avant sa suppression, comprises. Un jour
-	commence à l'heure réglée par [grid] day_start (https://github.com/dascritch/machincast/issues/817) : à 4 h, une
-	session de 2 h le lundi est du dimanche."""
-	with connection.transaction():
-		planned = plan(
-			current_grid(connection).grid_with_deleted(),
-			first_day.opening(first),
-			first_day.opening(last + timedelta(days=1)),
-			first_day.day_start(),
-		)
-	kept = []
-	for session in planned:
-		start = session.occurrence.start
-		event = session.occurrence.event
-		if (event.priority in PRINTED) and (start is not None) and ((cancelled) or (not session.skipped)):
-			kept.append(session)
-	identifiers = []
-	for session in kept:
-		identifiers.append(session.occurrence.event.id)
-	with connection.transaction():
-		names = _names(connection, identifiers)
+def sessions(
+	events: Iterable[Event], public_names: Mapping[int, str | None], first: date, last: date, *, cancelled: bool = False
+) -> list[Session]:
+	"""Les sessions des émissions et des spéciaux de cette grille qui commencent du premier jour au dernier, compris, par
+	début ; les sessions annulées, avec cancelled. Celles d'un événement supprimé depuis, d'avant sa suppression,
+	comprises. Un jour commence à l'heure réglée par [grid] day_start (https://github.com/dascritch/machincast/issues/817) :
+	à 4 h, une session de 2 h le lundi est du dimanche."""
+	opening, closing = first_day.opening(first), first_day.opening(last + timedelta(days=1))
 	found = []
-	for session in kept:
-		event = session.occurrence.event
-		start = session.occurrence.start
-		assert start is not None
-		if first <= first_day.grid_day(wall_hour(start)) <= last:
-			internal, public = names.get(event.id, (event.name, None))
-			colour = event_colour(event.id, str(event.priority))
-			text_colour = None
-			if colour is not None:
-				text_colour = readable_text(colour)
-			rerun = None
-			if (event.replaying is not None) and (event.replaying.start is not None):
-				rerun = event.replaying.start
-			found.append(
-				Session(
-					event=event.id,
-					start=wall_hour(start),
-					end=wall_hour(session.end),
-					internal_name=internal,
-					public_name=public,
-					priority=str(event.priority),
-					cancelled=session.skipped,
-					rerun=rerun,
-					colour=colour,
-					text_colour=text_colour,
-					metadata=event_metadata(event.id),
-				)
-			)
-	found.sort(key=_order)
-	return found
+	for planned in plan(events, opening, closing, first_day.day_start()):
+		start = planned.occurrence.start
+		if (_printed(planned, cancelled=cancelled)) and (start is not None):
+			event = planned.occurrence.event
+			if first <= first_day.grid_day(wall_hour(start)) <= last:
+				session = _session(event, wall_hour(start), wall_hour(planned.end), public_names.get(event.id))
+				found.append(replace(session, cancelled=planned.skipped, rerun=_replayed(event)))
+	return sorted(found, key=_order)
 
 
-def typical_sessions(connection: Connection) -> list[Session]:
+def typical_sessions(blocks: Iterable[TypicalBlock]) -> list[Session]:
 	"""Les sessions de la semaine type, comme l'interface la montre (machincast.interface.typical_week,
 	https://github.com/dascritch/machincast/issues/757) : chaque émission et chaque spécial récurrents à leurs jours,
-	avec leur récurrence, sur les jours de typical_days (https://github.com/dascritch/machincast/issues/817)."""
+	avec leur récurrence (https://github.com/dascritch/machincast/issues/817)."""
 	found = []
-	for block in typical_blocks(connection, current_grid(connection), typical_days()):
-		event = block.event
-		if event.priority in PRINTED:
-			colour = event_colour(event.id, str(event.priority))
-			text_colour = None
-			if colour is not None:
-				text_colour = readable_text(colour)
-			found.append(
-				Session(
-					event=event.id,
-					start=block.start,
-					end=block.end,
-					internal_name=event.name,
-					public_name=block.public_name,
-					priority=str(event.priority),
-					colour=colour,
-					text_colour=text_colour,
-					metadata=event_metadata(event.id),
-					rhythm=block.rhythm,
-					share=block.share,
-				)
-			)
+	for block in blocks:
+		if block.event.priority in PRINTED:
+			session = _session(block.event, block.start, block.end, block.public_name)
+			found.append(replace(session, rhythm=block.rhythm, share=block.share))
 	return found
+
+
+def _printed(planned: Planned, *, cancelled: bool) -> bool:
+	return (planned.occurrence.event.priority in PRINTED) and ((cancelled) or (not planned.skipped))
+
+
+def _replayed(event: Event) -> datetime | None:
+	"""Pour une rediffusion, le début de la session qu'elle rejoue."""
+	if event.replaying is None:
+		return None
+	return event.replaying.start
+
+
+def _session(event: Event, start: datetime, end: datetime, public_name: str | None) -> Session:
+	"""La session, avec la couleur et les métadonnées que les plugins donnent à l'événement."""
+	colour = event_colour(event.id, str(event.priority))
+	text_colour = None
+	if colour is not None:
+		text_colour = readable_text(colour)
+	return Session(
+		event=event.id,
+		start=start,
+		end=end,
+		internal_name=event.name,
+		public_name=public_name,
+		priority=str(event.priority),
+		colour=colour,
+		text_colour=text_colour,
+		metadata=event_metadata(event.id),
+	)
 
 
 def _order(session: Session) -> tuple[datetime, str]:

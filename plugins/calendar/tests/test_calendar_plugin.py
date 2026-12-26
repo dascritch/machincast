@@ -1,54 +1,73 @@
-"""Scénarios du calendrier (https://github.com/dascritch/machincast/issues/662).
+"""Scénarios du calendrier (https://github.com/dascritch/machincast/issues/662), et de ses règles
+(https://github.com/dascritch/machincast/issues/911).
 
-Les événements sont en base de test ; les plugins « alternation » et « rerun » s'abonnent au point
-« grid.substitutions » des plugins du binaire, que tests/conftest.py remet à vide après chaque scénario. La fenêtre
-du plugin est ouverte seule, à une heure fixe, au rôle machincast_interface ; les fichiers s'écrivent dans le
-répertoire du scénario.
+Ceux des règles (calendar_rules.feature) se jouent sur une grille en mémoire, sans PostgreSQL ; pour les autres, les
+événements sont en base de test, et la fenêtre ouvre le dépôt au rôle machincast_interface. Les plugins « alternation » et
+« rerun » s'abonnent au point « grid.substitutions » des plugins du binaire, que tests/conftest.py remet à vide après
+chaque scénario. La fenêtre du plugin est ouverte seule, à une heure fixe ; les fichiers s'écrivent dans le répertoire du
+scénario.
 """
 
-import dataclasses
-import json
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
 import machincast_calendar
 import psycopg
 import pytest
+from calendar_doubles import Base, InMemoryPlanning, Scene
 from machincast_alternation import rotation
 from machincast_calendar import planning, rendering
+from machincast_calendar.planning_postgres import PostgresPlanning
+from machincast_calendar.planning_repository import PlanningRepository
 from machincast_calendar.window import CalendarWindow
 from machincast_rerun import replay
 from PySide6.QtCore import QDate
 from PySide6.QtWidgets import QCheckBox, QComboBox
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-from tests.database_fixtures import configuration_test, sample_database_parameters
+from tests.database_fixtures import configuration_test
 from tests.interface_steps import date_or_none
 
 from conftest import PLUGIN
 from machincast import created_files, plugins
 from machincast.clock import FixedClock
-from machincast.database import Role, open_connection
+from machincast.configuration import Configuration
+from machincast.plugins.manifest import read
+from machincast.plugins.points import Points
+from machincast.plugins.repository import Opener, Unreachable
+from machincast.shared import grid
 from machincast.shared.colours import EVENT_COLOUR
 from machincast.shared.metadata import EVENT_METADATA
 
-scenarios(str(PLUGIN / "tests" / "features" / "calendar.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "calendar.feature"),
+	str(PLUGIN / "tests" / "features" / "calendar_rules.feature"),
+)
 
 Connection = psycopg.Connection[tuple[object, ...]]
 FOREIGN = "un tableau à garder\n"
-DAYS = {"lundi": "monday", "mardi": "tuesday", "mercredi": "wednesday"}
+DAYS = ("lundi", "mardi", "mercredi")
 
 
 @dataclass
 class Context:
 	window: CalendarWindow | None = None
 	directory: Path | None = None
-	points: list[str] = field(default_factory=list)
-	"""Les points auxquels le plugin s'abonne."""
+	memory: InMemoryPlanning = field(default_factory=InMemoryPlanning)
+	base: Base | None = None
+	"""La base de test, pour les scénarios dans MachinCast ; sans elle, le scénario se joue en mémoire."""
+	opened: Opener[PlanningRepository] | None = None
+	"""De quoi ouvrir le dépôt, s'il n'est pas celui du scénario."""
+	points: Points = field(default_factory=Points)
+	"""Les points où le plugin s'abonne."""
+
+	@property
+	def scene(self) -> Scene:
+		return (self.base) or (self.memory)
 
 
 @pytest.fixture
@@ -56,10 +75,17 @@ def context(tmp_path: Path) -> Iterator[Context]:
 	yield Context(directory=tmp_path)
 
 
-def _identifier(connection: Connection, name: str) -> int:
-	found = connection.execute("SELECT id FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None, name
-	return int(str(found[0]))
+def _configuration() -> Configuration:
+	"""Celle des tests, sur la base de test à la place de celle de production, qui garde trente jours."""
+	configuration = configuration_test()
+	database = replace(configuration.database, production=configuration.database.test, retention=30)
+	return replace(configuration, database=database)
+
+
+def _plugin(context: Context, executable: str) -> plugins.Plugin:
+	"""Le plugin, tel que ce binaire le charge."""
+	binary = plugins.Context("0.9", executable, _configuration(), {}, {}, plugins.Live())
+	return plugins.Plugin(read(PLUGIN), PLUGIN, binary, context.points)
 
 
 def _names(text: str) -> list[str]:
@@ -79,44 +105,68 @@ def _path(context: Context, name: str) -> Path:
 # ─── Étant donné ───────────────────────────────────────────
 
 
+@given("la base de test")
+def database(empty_database: Connection, context: Context) -> None:
+	context.base = Base(empty_database)
+	context.opened = _plugin(context, "Machin_interface").repository(PostgresPlanning)
+
+
+@given("une base injoignable")
+def unreachable(context: Context) -> None:
+	context.memory.reachable = False
+
+
+@given("une base qui ne garde pas les réglages")
+def refusing(context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	def refuse(_kept: object) -> None:
+		raise Unreachable("droit refusé")
+
+	monkeypatch.setattr(context.memory, "keep", refuse)
+
+
 @given("les événements :")
-def events(empty_database: Connection, datatable: list[list[str]]) -> None:
+def events(context: Context, datatable: list[list[str]]) -> None:
 	for name, public, priority, start, end, days in datatable[1:]:
-		day_list = []
-		if days.strip():
-			day_list.append(days.strip())
-		empty_database.execute(
-			"INSERT INTO events (internal_name, public_name, priority, starts_at, ends_at, recurrence_days)"
-			" VALUES (%s, %s, %s, %s, %s, %s::weekday[])",
-			(
-				name.strip(),
-				(public.strip()) or (None),
-				priority.strip(),
-				date_or_none(start.strip()),
-				date_or_none(end.strip()),
-				day_list,
-			),
+		event = grid.Event(
+			0,
+			name.strip(),
+			grid.Priority(priority.strip()),
+			date_or_none(start.strip()),
+			date_or_none(end.strip()),
+			frozenset(grid.DAYS.index(day) for day in days.split()),
+			grid.NEVER,
+		)
+		context.scene.add(event, (public.strip()) or (None))
+
+
+@given("la semaine type du cœur :")
+def typical_week(context: Context, datatable: list[list[str]]) -> None:
+	for name, public, priority, day, start, end, rhythm in datatable[1:]:
+		date_of_day = planning.typical_days()[DAYS.index(day)]
+		event = grid.Event(1, name, grid.Priority(priority), None, None, frozenset(), grid.NEVER)
+		starts, ends = date_or_none(f"{date_of_day} {start}"), date_or_none(f"{date_of_day} {end}")
+		assert (starts is not None) and (ends is not None)
+		context.memory.blocks.append(
+			planning.TypicalBlock(event, grid.wall_hour(starts), grid.wall_hour(ends), (public) or (None), rhythm)
 		)
 
 
-def _properties(connection: Connection, name: str, value: dict[str, Any]) -> None:
-	connection.execute(
-		"UPDATE events SET properties = properties || %s::jsonb WHERE internal_name = %s", (json.dumps(value), name)
-	)
+@given(parsers.parse("« {name} » est supprimé le « {moment} »"))
+def deleted(context: Context, name: str, moment: str) -> None:
+	context.memory.delete(name, datetime.fromisoformat(moment).astimezone())
 
 
 @given(parsers.re(r"l'alternance de « (?P<meta>[^»]+) » : (?P<ranks>«.+»)$"))
-def alternation(empty_database: Connection, meta: str, ranks: str) -> None:
+def alternation(context: Context, meta: str, ranks: str) -> None:
 	candidates: list[int] = []
 	rotation_ranks = {}
 	for rank, name in enumerate(_names(ranks), start=1):
-		identifier = _identifier(empty_database, name)
+		identifier = context.scene.find(name)
 		if identifier not in candidates:
 			candidates.append(identifier)
 		rotation_ranks[str(rank)] = identifier
-	_properties(
-		empty_database, meta, {"alternation": {"mode": "monthly", "candidates": candidates, "rotation": rotation_ranks}}
-	)
+	stored = {"mode": "monthly", "candidates": candidates, "rotation": rotation_ranks}
+	context.scene.store(meta, {"alternation": stored})
 
 
 @given(
@@ -125,30 +175,27 @@ def alternation(empty_database: Connection, meta: str, ranks: str) -> None:
 		r" (?P<start>\d\d:\d\d) à (?P<end>\d\d:\d\d)$"
 	)
 )
-def rerun_event(
-	empty_database: Connection, name: str, source: str, offset: str, day: str, start: str, end: str
-) -> None:
-	weekday = list(DAYS.values()).index(DAYS[day])
+def rerun_event(context: Context, name: str, source: str, offset: str, day: str, start: str, end: str) -> None:
+	weekday = DAYS.index(day)
 	first = date(2026, 11, 30) + timedelta(days=weekday)
-	stored = {"source": _identifier(empty_database, source), "offset": int(offset), "sounds": True}
-	empty_database.execute(
-		"INSERT INTO events (internal_name, priority, starts_at, ends_at, recurrence_days, properties)"
-		" VALUES (%s, 'show', %s, %s, %s::weekday[], %s::jsonb)",
-		(
+	stored = {"source": context.scene.find(source), "offset": int(offset), "sounds": True}
+	context.scene.add(
+		grid.Event(
+			0,
 			name,
+			grid.Priority.SHOW,
 			date_or_none(f"{first} {start}"),
 			date_or_none(f"{first} {end}"),
-			[DAYS[day]],
-			json.dumps({"rerun": stored}),
-		),
+			frozenset({weekday}),
+			grid.NEVER,
+			properties={"rerun": stored},
+		)
 	)
 
 
 @given(parsers.parse("la session du « {day} » de « {name} » est annulée"))
-def cancelled(empty_database: Connection, day: str, name: str) -> None:
-	empty_database.execute(
-		"INSERT INTO event_skips (event_id, day) VALUES (%s, %s)", (_identifier(empty_database, name), day)
-	)
+def cancelled(context: Context, day: str, name: str) -> None:
+	context.scene.skip(name, date.fromisoformat(day))
 
 
 @given("les plugins des émissions en alternance et des rediffusions, chargés")
@@ -159,9 +206,9 @@ def loaded() -> None:
 
 
 @given(parsers.parse("un plugin qui colore « {name} » en « {colour} »"))
-def colouring(empty_database: Connection, name: str, colour: str) -> None:
+def colouring(context: Context, name: str, colour: str) -> None:
 	"""Le plugin des couleurs des émissions, imité (https://github.com/dascritch/machincast/issues/628)."""
-	coloured = _identifier(empty_database, name)
+	coloured = context.scene.find(name)
 
 	def answer(data: Any) -> str | None:
 		if data.get("event") == coloured:
@@ -176,9 +223,9 @@ def colouring(empty_database: Connection, name: str, colour: str) -> None:
 		r"un plugin qui donne les métadonnées (?P<names>(?:« [^»]+ »(?:, )?)+), avec (?P<values>.+) pour « (?P<name>[^»]+) »$"
 	)
 )
-def giving_metadata(empty_database: Connection, names: str, values: str, name: str) -> None:
+def giving_metadata(context: Context, names: str, values: str, name: str) -> None:
 	"""Le plugin des métadonnées, imité (https://github.com/dascritch/machincast/issues/649)."""
-	given_to = _identifier(empty_database, name)
+	given_to = context.scene.find(name)
 	fields = {}
 	for field_name in re.findall(r"« ([^»]+) »", names):
 		fields[field_name] = ""
@@ -197,15 +244,8 @@ def giving_metadata(empty_database: Connection, names: str, values: str, name: s
 @given(parsers.parse("la fenêtre du calendrier, ouverte le « {moment} »"))
 @when(parsers.parse("la fenêtre du calendrier se rouvre, le « {moment} »"))
 def opened(context: Context, qtbot: QtBot, moment: str) -> None:
-	configuration = configuration_test()
-	configuration = dataclasses.replace(
-		configuration, database=dataclasses.replace(configuration.database, retention=30)
-	)
-
-	def connect() -> psycopg.Connection[Any]:
-		return open_connection(*sample_database_parameters(), Role.INTERFACE)
-
-	window = CalendarWindow(configuration, connect, None, FixedClock(datetime.fromisoformat(moment).astimezone()))
+	clock = FixedClock(datetime.fromisoformat(moment).astimezone())
+	window = CalendarWindow(_configuration(), (context.opened) or (context.memory.opened), None, clock)
 	qtbot.addWidget(window)
 	context.window = window
 
@@ -266,24 +306,9 @@ def export(context: Context, name: str) -> None:
 	_window(context).export_to(_path(context, name))
 
 
-@dataclass
-class _PluginContext:
-	executable: str
-	configuration: Any = None
-
-
-@dataclass
-class _Plugin:
-	context: _PluginContext
-	registered: list[str]
-
-	def on(self, point: str, _function: Any) -> None:
-		self.registered.append(point)
-
-
 @when(parsers.parse("le plugin du calendrier s'enregistre dans « {executable} »"))
 def register(context: Context, executable: str) -> None:
-	machincast_calendar.register(_Plugin(_PluginContext(executable), context.points))  # type: ignore[arg-type]
+	machincast_calendar.register(_plugin(context, executable))
 
 
 # ─── Alors ─────────────────────────────────────────────────
@@ -316,6 +341,11 @@ def contains(context: Context, name: str, text: str) -> None:
 @then(parsers.parse("le fichier « {name} » ne contient pas « {text} »"))
 def lacks(context: Context, name: str, text: str) -> None:
 	assert text not in _path(context, name).read_text(encoding="utf-8")
+
+
+@then(parsers.parse("le fichier « {name} » n'existe pas"))
+def absent(context: Context, name: str) -> None:
+	assert not _path(context, name).exists()
 
 
 @then(parsers.parse("le fichier « {name} » est un PDF"))
@@ -359,7 +389,8 @@ def no_layout(context: Context) -> None:
 
 @then(parsers.re(r"il s'abonne seulement à (?P<points>.+)"))
 def subscribed(context: Context, points: str) -> None:
-	assert context.points == _names(points)
+	found = [point for point in context.points.declared() if context.points.subscribers(point) != []]
+	assert found == _names(points)
 
 
 @then(
@@ -412,20 +443,12 @@ def box_tooltip(context: Context, label: str, tooltip: str) -> None:
 )
 def typical_exported(slow: str, weekly: str) -> str:
 	days = planning.typical_days()
-	sessions = []
+	blocks = []
 	for rank, (name, share) in enumerate(((slow, 0.5), (weekly, None))):
-		day = days[rank]
-		sessions.append(
-			planning.Session(
-				event=rank + 1,
-				start=datetime(day.year, day.month, day.day, 7).astimezone(),
-				end=datetime(day.year, day.month, day.day, 9).astimezone(),
-				internal_name=name,
-				public_name=None,
-				priority="show",
-				share=share,
-			)
-		)
+		event = grid.Event(rank + 1, name, grid.Priority.SHOW, None, None, frozenset(), grid.NEVER)
+		start = datetime.combine(days[rank], time(7))
+		blocks.append(planning.TypicalBlock(event, start, start + timedelta(hours=2), None, share=share))
+	sessions = planning.typical_sessions(blocks)
 	options = planning.Options(first=days[0], last=days[-1], layout=planning.TYPICAL, format=planning.HTML)
 	return rendering.typical_document(sessions, options)
 

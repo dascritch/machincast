@@ -8,18 +8,8 @@ plugins : l'émission d'un créneau en alternance, la session que rejoue une red
 
 from typing import Any
 
-from machincast.configuration import Configuration
-from machincast.database import Role, open_connection
 from machincast.plugins import Plugin
-from machincast_calendar.planning import Connection
-
-
-def _connector(configuration: Configuration) -> Any:
-	def connect() -> Connection:
-		database = configuration.database
-		return open_connection(database.socket, database.production, Role.INTERFACE)
-
-	return connect
+from machincast_calendar.planning_postgres import PostgresPlanning
 
 
 def register(plugin: Plugin) -> None:
@@ -28,9 +18,9 @@ def register(plugin: Plugin) -> None:
 		return
 	from machincast_calendar import window
 
-	configuration = plugin.context.configuration
+	open_planning = plugin.repository(PostgresPlanning)
 
 	def open_window(data: Any) -> object:
-		return window.CalendarWindow(configuration, _connector(configuration), data.get("parent"))
+		return window.CalendarWindow(plugin.context.configuration, open_planning, data.get("parent"))
 
 	plugin.on("interface.plugin_window", open_window)

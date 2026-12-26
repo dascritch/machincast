@@ -1,6 +1,5 @@
-"""Les réglages du dernier export, gardés pour les suivants (https://github.com/dascritch/machincast/issues/662) : un
-paramètre de la table parameters du cœur (machincast.shared.parameters), portée SCOPE, sans secret, partagé par les
-postes de la station.
+"""Les réglages du dernier export, gardés pour les suivants (https://github.com/dascritch/machincast/issues/662), partagés
+par les postes de la station.
 
 La présentation, les noms, les sessions annulées, les rediffusions, les couleurs, les champs de métadonnées, le format,
 et la durée du planning,
@@ -12,10 +11,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from machincast.shared import parameters
-from machincast_calendar.planning import DEFAULT_WEEKS, FORMATS, LAYOUTS, NAMES, PDF, PUBLIC, WEEK, Connection
+from machincast_calendar.planning import DEFAULT_WEEKS, FORMATS, LAYOUTS, NAMES, PDF, PUBLIC, WEEK
 
-SCOPE, NAME = "calendar", "export"
 LONGEST = 366
 """La plus longue durée gardée, en jours."""
 
@@ -96,17 +93,3 @@ def _names(value: object) -> tuple[str, ...]:
 			if isinstance(name, str):
 				found.append(name)
 	return tuple(found)
-
-
-def read(connection: Connection) -> Kept:
-	"""Les réglages gardés, ou ceux par défaut."""
-	found = parameters.read(connection, SCOPE, NAME, None)
-	if found is None:
-		return Kept()
-	return from_stored(found.public)
-
-
-def write(connection: Connection, kept: Kept) -> None:
-	"""Garde les réglages de cet export, ou seulement le refus de les garder."""
-	with connection.transaction():
-		parameters.write(connection, (SCOPE, NAME), kept.stored(), {}, None)

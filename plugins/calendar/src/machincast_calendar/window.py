@@ -8,11 +8,9 @@ la fenêtre les reprend à son ouverture. « Exporter… » demande où écrire 
 existe hors de la liste n'est pas remplacé.
 """
 
-from collections.abc import Callable
 from datetime import date, timedelta
 from pathlib import Path
 
-import psycopg
 from PySide6.QtCore import QDate
 from PySide6.QtWidgets import (
 	QCheckBox,
@@ -30,11 +28,13 @@ from PySide6.QtWidgets import (
 from machincast import created_files
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration
+from machincast.plugins.repository import Opener, Unreachable
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
 from machincast.shared.metadata import fields as metadata_fields
 from machincast_calendar import planning, rendering, settings
-from machincast_calendar.planning import CSV, DAY, FORMATS, INTERNAL, PUBLIC, TYPICAL, WEEK, Connection, Options
+from machincast_calendar.planning import CSV, DAY, FORMATS, INTERNAL, PUBLIC, TYPICAL, WEEK, Options
+from machincast_calendar.planning_repository import PlanningRepository
 from machincast_calendar.texts import t
 
 LAYOUT_LABELS = ((WEEK, "By week"), (DAY, "By day"), (TYPICAL, "Typical week"))
@@ -55,14 +55,14 @@ class CalendarWindow(QWidget):
 	def __init__(
 		self,
 		configuration: Configuration,
-		connect: Callable[[], Connection],
+		open_planning: Opener[PlanningRepository],
 		parent: QWidget | None = None,
 		clock: Clock | None = None,
 	) -> None:
 		super().__init__(parent)
 		self.setObjectName("calendar")
 		self.configuration = configuration
-		self.open_base = connect
+		self.open_planning = open_planning
 		self.clock = (clock) or (SystemClock())
 		today = self.clock.now().date()
 		lowest, highest = planning.bounds(today, configuration.database.retention)
@@ -158,9 +158,9 @@ class CalendarWindow(QWidget):
 	def _read_kept(self) -> settings.Kept:
 		"""Les réglages gardés ; ceux par défaut si la base ne les donne pas."""
 		try:
-			with self.open_base() as connection:
-				return settings.read(connection)
-		except psycopg.Error:
+			with self.open_planning() as repository:
+				return repository.kept()
+		except Unreachable:
 			return settings.Kept()
 
 	def _show_kept(self, kept: settings.Kept) -> None:
@@ -246,21 +246,24 @@ class CalendarWindow(QWidget):
 		if path.suffix.lower() != f".{options.format}":
 			path = path.with_name(f"{path.name}.{options.format}")
 		try:
-			with self.open_base() as connection:
-				if self._typical(options):
-					found = planning.typical_sessions(connection)
-				else:
-					found = planning.sessions(connection, options.first, options.last, cancelled=options.cancelled)
+			found = self._sessions(options)
 			data = rendering.exported(found, options, self.configuration.metadata.public_text)
 			created_files.check(path)
 			path.write_bytes(data)
 			created_files.record([path])
-		except (OSError, psycopg.Error) as error:
+		except (OSError, Unreachable) as error:
 			self.result.setText(t("The schedule cannot be exported: {error}").format(error=error))
 			return False
 		self.result.setText(t("{count} sessions exported to {path}.").format(count=len(found), path=path))
 		self._keep_settings()
 		return True
+
+	def _sessions(self, options: Options) -> list[planning.Session]:
+		with self.open_planning() as repository:
+			if self._typical(options):
+				return planning.typical_sessions(repository.typical_week(planning.typical_days()))
+			events, names = repository.grid_with_deleted(), repository.public_names()
+		return planning.sessions(events, names, options.first, options.last, cancelled=options.cancelled)
 
 	def _typical(self, options: Options) -> bool:
 		"""La semaine type, qui n'a ni dates ni CSV (https://github.com/dascritch/machincast/issues/817)."""
@@ -269,7 +272,7 @@ class CalendarWindow(QWidget):
 	def _keep_settings(self) -> None:
 		"""Les réglages de l'export réussi, gardés ; une base qui les refuse ne change rien à l'export."""
 		try:
-			with self.open_base() as connection:
-				settings.write(connection, self.kept())
-		except psycopg.Error as error:
+			with self.open_planning() as repository:
+				repository.keep(self.kept())
+		except Unreachable as error:
 			self.result.setText(self.result.text() + " " + t("The settings are not kept: {error}").format(error=error))
