@@ -287,9 +287,11 @@ class Broadcast:
 	"""La voie muette du prochain sonore, un stream de feed, qui se charge avant de prendre l'antenne
 	(https://github.com/dascritch/machincast/issues/351)."""
 	_publication: tuple[str, datetime | None] = field(default=("", None), init=False)
+	"""Dernier état publié sur la socket, sans ce qui change à chaque pas, et heure de sa publication."""
 	_unpublished: str | None = field(default=None, init=False)
 	"""Pourquoi le dernier état n'a pas pu être publié ; None s'il l'a été."""
-	"""Dernier état publié sur la socket, sans ce qui change à chaque pas, et heure de sa publication."""
+	_grid_reread: datetime | None = field(default=None, init=False)
+	"""La dernière demande de relire la grille, que publie l'état (https://github.com/dascritch/machincast/issues/1121)."""
 	_reserved_details: tuple[Reserve, dict[str, Any]] | None = field(default=None, init=False)
 	_public_context: dict[tuple[int, int | None, int | None, int], tuple[str | None, tuple[bool | None, ...]]] = field(
 		default_factory=dict, init=False
@@ -1397,9 +1399,10 @@ class Broadcast:
 			return
 		if asks.command == REREAD_GRID:
 			self.reread_grid()
+			self._grid_reread = self.clock.now()
 			# Un nom, un nom public ou une session ont pu changer, hors de l'empreinte de la grille : les plugins qui
 			# la publient la relisent (https://github.com/dascritch/machincast/issues/303).
-			self._tell(plugin_points.GRID_REREAD, {"instant": iso(self.clock.now())})
+			self._tell(plugin_points.GRID_REREAD, {"instant": iso(self._grid_reread)})
 			return
 		if asks.command == ADVANCE:
 			self.interruptions.advance(asks.event)
@@ -1558,6 +1561,7 @@ class Broadcast:
 			"next": next_,
 			"upcoming": upcoming,
 			"next_event": following,
+			"grid_reread": iso(self._grid_reread),
 		}
 
 	def _note_on_air(self, choice: Choice | None, instant: datetime) -> None:

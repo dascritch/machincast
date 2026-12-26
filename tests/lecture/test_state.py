@@ -10,7 +10,7 @@ import stat
 import threading
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -103,6 +103,20 @@ def last_playback_in_incident(empty_database: Connection, name: str) -> None:
 @when("un client lit la socket d'état")
 def read(bench: Bench, client: Client) -> None:
 	client.message = last_state(bench_socket(bench).path, DELAY)
+
+
+@then("le message ne dit aucune relecture de la grille")
+def never_reread(client: Client) -> None:
+	assert value_of(message(client), "grid_reread_at") is None
+
+
+@then("le message dit que la grille vient d'être relue")
+def just_reread(client: Client) -> None:
+	read_ = message(client)
+	reread = local(value_of(read_, "grid_reread_at"))
+	published = local(read_.published_at)
+	assert (reread is not None) and (published is not None)
+	assert timedelta(0) <= published - reread <= timedelta(seconds=1)
 
 
 @when("je compte les lectures de la grille et des banques", target_fixture="reads")
