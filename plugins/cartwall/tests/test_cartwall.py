@@ -20,6 +20,7 @@ from typing import Any
 
 import machincast_cartwall
 import pytest
+from google.protobuf import json_format
 from machincast_cartwall import intranet
 from pytest_bdd import given, parsers, scenarios, then, when
 from tests.asgi_client import call
@@ -45,6 +46,8 @@ from machincast.plugins import schema
 from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
 from machincast.shared.grid_postgres import PostgresGrid
+from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.framing import Frames
 from machincast.webserver.app import Intranet, Request
 from machincast.webserver.extensions import POINT, Extensions, Tools
 from machincast.webserver.pages import Pages
@@ -81,7 +84,7 @@ class FakePlayer:
 	path: Path
 	state: dict[str, Any]
 	refusal: str | None = None
-	received: list[dict[str, Any]] = field(default_factory=list)
+	received: list[contract.Request] = field(default_factory=list)
 	server: socket.socket | None = None
 
 	def start(self) -> None:
@@ -103,20 +106,21 @@ class FakePlayer:
 	def _talk(self, client: socket.socket) -> None:
 		client.sendall((json.dumps(self.state) + "\n").encode())
 		client.settimeout(0.3)
-		received = b""
+		frames = Frames(4096)
+		found: list[bytes] = []
 		try:
-			while b"\n" not in received:
+			while found == []:
 				chunk = client.recv(65536)
 				if chunk == b"":
 					return
-				received += chunk
+				found = list(frames.feed(chunk))
 		except OSError:
 			return
-		asked = json.loads(received.split(b"\n", 1)[0])
+		asked = contract.Request.FromString(found[0])
 		self.received.append(asked)
-		reply: dict[str, Any] = {"version": 3, "reply": asked["id"], "done": True}
+		reply: dict[str, Any] = {"version": 3, "reply": asked.id, "done": True}
 		if self.refusal is not None:
-			reply = {"version": 3, "reply": asked["id"], "done": False, "reason": self.refusal}
+			reply = {"version": 3, "reply": asked.id, "done": False, "reason": self.refusal}
 		client.sendall((json.dumps(reply) + "\n").encode())
 
 	def stop(self) -> None:
@@ -319,11 +323,11 @@ def done(api: Api) -> None:
 
 @then(parsers.parse("Machin player a reçu, de « {user} », la demande « {request} »"))
 def received(player: FakePlayer, user: str, request: str) -> None:
-	assert len(player.received) == 1, player.received
-	asked = dict(player.received[0])
-	assert asked.pop("user") == user
-	asked.pop("id")
-	assert asked == json.loads(request)
+	(asked,) = player.received
+	assert asked.user == user
+	asked.ClearField("user")
+	asked.ClearField("id")
+	assert asked == json_format.Parse(request, contract.Request())
 
 
 @then("Machin player n'a reçu aucune demande")

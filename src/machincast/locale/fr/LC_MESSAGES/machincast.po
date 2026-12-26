@@ -9166,48 +9166,25 @@ msgstr ""
 "l'identifiant d'une demande : de 1 à 64 lettres, chiffres, « _ » ou « - »"
 
 #: machincast/player/state.py
-msgid "a request is a JSON object"
-msgstr "une demande est un objet JSON"
+msgid "the identifier of what the request aims at is missing"
+msgstr "il manque l'identifiant de ce que vise la demande"
 
 #: machincast/player/state.py
-msgid "the blank of an insertion is “before”, “after” or “both”"
-msgstr "le blanc d'une insertion est « before », « after » ou « both »"
+msgid "the blank of an insertion is before, after or both"
+msgstr "le blanc d'une insertion est avant, après, ou les deux"
 
 #: machincast/player/state.py
 msgid "the user of a request is given only on the socket of the intranet"
 msgstr "le compte d'une demande ne se donne que sur la socket de l'intranet"
 
 #: machincast/player/state.py
-msgid "an advance names the identifier of the next event, and nothing else"
-msgstr ""
-"une avance nomme l'identifiant de l'événement suivant, et rien d'autre"
-
-#: machincast/player/state.py
-#, python-brace-format
-msgid ""
-"the request “{message}” names an identifier, “{key}”, and nothing else"
-msgstr ""
-"la demande « {message} » nomme un identifiant, « {key} », et rien d'autre"
-
-#: machincast/player/state.py
-#, python-brace-format
-msgid "unknown command: {command}"
-msgstr "commande inconnue : {command}"
+msgid "the request does not say what to do"
+msgstr "la demande ne dit pas quoi faire"
 
 #: machincast/player/state.py
 #, python-brace-format
 msgid "nothing of that kind to interrupt: {item}"
 msgstr "rien à interrompre de tel : {item}"
-
-#: machincast/player/state.py
-#, python-brace-format
-msgid "unreadable: {error}"
-msgstr "illisible : {error}"
-
-#: machincast/player/state.py
-#, python-brace-format
-msgid "{ignored_request}: more than {maximal_size} bytes"
-msgstr "{ignored_request} : plus de {maximal_size} octets"
 
 #: machincast/player/state.py
 #, python-brace-format
@@ -10193,6 +10170,15 @@ msgid ""
 msgstr ""
 "la clé parameters.key de machincast.toml ne déchiffre pas les secrets de « "
 "{scope} » : ce n'est pas la clé qui les a chiffrés"
+
+#: machincast/shared/protocol/framing.py
+msgid "a message whose length cannot be read"
+msgstr "un message dont la longueur est illisible"
+
+#: machincast/shared/protocol/framing.py
+#, python-brace-format
+msgid "a message of more than {longest} bytes"
+msgstr "un message de plus de {longest} octets"
 
 #: machincast/shortcut.py
 msgid "Automated radio broadcasting"

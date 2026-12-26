@@ -532,6 +532,7 @@ Un plugin qui s'accroche à `Machin_webserver` y ajoute ses pages, ses routes d'
 ```python
 from pathlib import Path
 
+from machincast.shared.protocol import player_pb2 as contract
 from machincast.webserver.extensions import Endpoint, Extension, HomeSection, Page
 
 STATIC = Path(__file__).parent / "static"
@@ -546,7 +547,7 @@ async def cadran_accueil(tools, request):
 
 
 async def sonner(tools, request):
-	answer = await tools.ask({"command": "insert", "sequence": 12})
+	answer = await tools.ask(contract.Request(insert=contract.Insert(sequence_id=12)))
 	return 200, {"done": answer.done, "reason": answer.reason}
 
 
@@ -569,7 +570,7 @@ def register(plugin):
 - Le rôle demandé (`role`) est `consult`, par défaut, ou `actions` ; sans session, une page mène à la connexion et une route répond 401 ; un rôle insuffisant reçoit 403.
 - Les fichiers statiques sont ceux d'un seul répertoire (`static`), servis sous `/plugins/<nom>/static/`, aux types `.css`, `.js`, `.svg`, `.png`, `.woff2` et `.json`.
 	L'intranet refuse les styles et les scripts écrits dans la page : ils vont dans ces fichiers, que la page charge par `assets`.
-- `tools` donne la session (`tools.session.user`, `tools.session.role`), [le dépôt du plugin](#son-dépôt-en-base), ouvert au rôle `machincast_webserver` dans un fil à part (`await tools.repository(open_genres, fonction)`, avec ce que rend `plugin.repository`), le dernier état de l'antenne (`await tools.state()`) et les demandes à Machin player, au nom du compte, avec leur réponse (`await tools.ask(demande)`).
+- `tools` donne la session (`tools.session.user`, `tools.session.role`), [le dépôt du plugin](#son-dépôt-en-base), ouvert au rôle `machincast_webserver` dans un fil à part (`await tools.repository(open_genres, fonction)`, avec ce que rend `plugin.repository`), le dernier état de l'antenne (`await tools.state()`) et les demandes à Machin player, au nom du compte, avec leur réponse (`await tools.ask(demande)`), des messages du [contrat](contrat-player.md).
 
 Détails : [spécification, § 14.3](../spec/14-plugins/14.3-pages-et-routes-intranet.md).
 

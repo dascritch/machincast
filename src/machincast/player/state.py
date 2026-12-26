@@ -14,30 +14,18 @@ binaire arrêté brutalement est remplacée.
 
 Chaque client a son fil : un client lent ou qui se déconnecte ne bloque jamais la diffusion.
 
-Dans l'autre sens, un client peut envoyer des demandes, une ligne JSON par demande
-(https://github.com/dascritch/machincast/issues/104) : {"command": "interrupt", "item": E}, où E est
-« sound », « sequence » ou « event », ou, pour revenir au début du sonore ou de l'événement à l'antenne,
-« restart_sound » ou « restart_event » (INTERRUPTIONS, https://github.com/dascritch/machincast/issues/366), ou
-« restart_sequence », pour recommencer la séquence à l'antenne (https://github.com/dascritch/machincast/issues/530) ; {"command": "insert",
-"sequence": N} ou {"command": "insert", "bank": N}, pour jouer après le sonore en cours la séquence N, ou un sonore
-de la banque N (https://github.com/dascritch/machincast/issues/530), avec, s'il le faut, "blank": "before", "after" ou
-"both", un blanc de 5 secondes avant, après, ou avant et après ce qui est inséré
-(https://github.com/dascritch/machincast/issues/594) ; {"command": "reread_grid"}, après un changement de la
-grille qui doit valoir aussitôt, comme une session sautée (https://github.com/dascritch/machincast/issues/273) ;
-{"command": "regenerate"}, pour refaire le tirage du prochain sonore et des sonores à venir, même sans
-changement de la grille (https://github.com/dascritch/machincast/issues/858) ;
-{"command": "advance", "event": N}, pour que l'événement suivant annoncé, d'identifiant N, commence aussitôt
-(https://github.com/dascritch/machincast/issues/257) ; {"command": "cut_by_fallback", "event": N}, pour
-couper l'antenne par l'événement de secours N, et {"command": "cut_by_feed", "feed": N}, par le stream qui
-suit le feed N (https://github.com/dascritch/machincast/issues/323). Un fil
-par client les lit, et les garde jusqu'au pas suivant
-de la diffusion (demandes). Une demande illisible, inconnue, ou plus longue que MAXIMAL_SIZE, est ignorée et
-signalée dans le journal du binaire. Une demande de l'intranet peut donner un identifiant (ID) : le binaire lui
-répond, sur la même connexion, entre deux états, faite ou refusée avec sa raison (Request.respond,
-https://github.com/dascritch/machincast/issues/593). Seul le compte qui diffuse peut ouvrir la socket : il n'y a rien d'autre à
-vérifier.
+Dans l'autre sens, un client peut envoyer des demandes (https://github.com/dascritch/machincast/issues/104) : des
+messages Request du contrat protobuf, machincast/shared/protocol/player.proto, qui les décrit une à une, chacun précédé
+de sa longueur (https://github.com/dascritch/machincast/issues/1089). Un fil par client les lit, vérifie ce que
+protobuf ne vérifie pas (read_request), et les garde jusqu'au pas suivant de la diffusion (requests). Une demande
+illisible ou incomplète est ignorée, et signalée dans le journal du binaire ; une demande plus longue que MAXIMAL_SIZE
+ferme la connexion : la suite des octets n'a plus de sens. Une demande de l'intranet peut donner un identifiant : le
+binaire lui répond, sur la même connexion, entre deux états, faite ou refusée avec sa raison (Request.respond,
+https://github.com/dascritch/machincast/issues/593). Seul le compte qui diffuse peut ouvrir la socket : il n'y a rien
+d'autre à vérifier.
 """
 
+import contextlib
 import dataclasses
 import functools
 import json
@@ -55,9 +43,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from google.protobuf.message import DecodeError
+
 from machincast import service
 from machincast.i18n import _
 from machincast.protection import check_writing
+from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.framing import Frames, TooLong
 
 if TYPE_CHECKING:
 	from machincast.player.sound_repository import SoundHealth
@@ -80,26 +72,32 @@ CUT_BY_FALLBACK = "cut_by_fallback"
 CUT_BY_FEED = "cut_by_feed"
 INSERT = "insert"
 """Jouer après le sonore en cours une séquence, ou un sonore d'une banque (https://github.com/dascritch/machincast/issues/530)."""
-BLANKS = ("before", "after", "both")
+INSERTION_BLANKS: dict[contract.InsertionBlank, str | None] = {
+	contract.INSERTION_BLANK_UNSPECIFIED: None,
+	contract.INSERTION_BLANK_BEFORE: "before",
+	contract.INSERTION_BLANK_AFTER: "after",
+	contract.INSERTION_BLANK_BOTH: "both",
+}
 """Où une insertion demande un blanc (https://github.com/dascritch/machincast/issues/594) : avant ce qui est inséré,
 après, ou les deux."""
-"""Couper l'antenne par un événement de secours, ou par un feed (https://github.com/dascritch/machincast/issues/323)."""
-INTERRUPTIONS = ("sound", "sequence", "event", "restart_sound", "restart_event", "restart_sequence")
+INTERRUPTIONS: dict[contract.Interruption, str] = {
+	contract.INTERRUPTION_SOUND: "sound",
+	contract.INTERRUPTION_SEQUENCE: "sequence",
+	contract.INTERRUPTION_EVENT: "event",
+	contract.INTERRUPTION_RESTART_SOUND: "restart_sound",
+	contract.INTERRUPTION_RESTART_EVENT: "restart_event",
+	contract.INTERRUPTION_RESTART_SEQUENCE: "restart_sequence",
+}
 """Ce qu'une demande peut interrompre (https://github.com/dascritch/machincast/issues/104) ; revenir au début du sonore
 ou de l'événement à l'antenne (https://github.com/dascritch/machincast/issues/366)."""
 MAXIMAL_SIZE = 4096
-"""Octets d'une demande, au plus : au-delà, ce qui a été reçu est ignoré."""
+"""Octets d'une demande, au plus : au-delà, la connexion est fermée."""
 INTERFACE = "interface"
 INTRANET = "intranet"
 """D'où vient une demande : de la socket d'état, que lisent l'interface et le compte de MachinCast, ou de celle de
 l'intranet, que seul le serveur intranet joint (https://github.com/dascritch/machincast/issues/549)."""
-USER = "user"
-"""Le champ du compte de l'API qui fait la demande, sur la socket de l'intranet seulement."""
 USER_NAME = re.compile(r"^[A-Za-z0-9._-]{1,255}$")
 """Un nom de compte de l'API, comme api_users.name l'accepte."""
-ID = "id"
-"""Le champ de l'identifiant d'une demande de l'intranet, que reprend la réponse
-(https://github.com/dascritch/machincast/issues/593)."""
 REPLY = "reply"
 """Le champ d'une réponse qui reprend l'identifiant de sa demande : elle dit si la demande a été faite (done), ou la
 raison de son refus (reason)."""
@@ -126,7 +124,7 @@ class Request:
 	"""Pour une insertion : le sonore à jouer après le sonore en cours
 	(https://github.com/dascritch/machincast/issues/675)."""
 	blank: str | None = None
-	"""Pour une insertion : où elle demande un blanc, parmi BLANKS ; None, sans blanc."""
+	"""Pour une insertion : où elle demande un blanc, parmi INSERTION_BLANKS ; None, sans blanc."""
 	origin: str = INTERFACE
 	"""La socket qui l'a reçue : INTERFACE ou INTRANET (https://github.com/dascritch/machincast/issues/549)."""
 	user: str | None = None
@@ -147,148 +145,79 @@ class Request:
 		self.answer({REPLY: self.reply, "done": False, "reason": refusal})
 
 
-def interruption_request(item: str) -> str:
-	"""La ligne qu'un client envoie pour demander l'interruption de l'élément."""
-	return json.dumps({"command": INTERRUPT, "item": item}) + "\n"
-
-
-def request_reread_grid() -> str:
-	"""La ligne qu'un client envoie après un changement de la grille qui doit valoir aussitôt."""
-	return json.dumps({"command": REREAD_GRID}) + "\n"
-
-
-def request_regenerate() -> str:
-	"""La ligne qu'un client envoie pour que Machin player refasse le tirage des prochains sonores, même sans
-	changement de la grille (https://github.com/dascritch/machincast/issues/858)."""
-	return json.dumps({"command": REGENERATE}) + "\n"
-
-
-def advance_request(event: int) -> str:
-	"""La ligne qu'un client envoie pour avancer l'événement suivant, qu'il a lu dans l'état publié
-	(https://github.com/dascritch/machincast/issues/257)."""
-	return json.dumps({"command": ADVANCE, "event": event}) + "\n"
-
-
-def cutoff_request_by_fallback(event: int) -> str:
-	"""La ligne qu'un client envoie pour couper l'antenne par cet événement de secours
-	(https://github.com/dascritch/machincast/issues/323)."""
-	return json.dumps({"command": CUT_BY_FALLBACK, "event": event}) + "\n"
-
-
-def cutoff_request_by_feed(feed: int) -> str:
-	"""La ligne qu'un client envoie pour couper l'antenne par le stream qui suit ce feed."""
-	return json.dumps({"command": CUT_BY_FEED, "feed": feed}) + "\n"
-
-
-def insertion_request(
-	*, sequence: int | None = None, bank: int | None = None, blank: str | None = None, sound: int | None = None
-) -> str:
-	"""La ligne qu'un client envoie pour jouer, après le sonore en cours, cette séquence, un sonore de cette banque
-	(https://github.com/dascritch/machincast/issues/530) ou ce sonore (https://github.com/dascritch/machincast/issues/675),
-	avec un blanc, s'il le demande (https://github.com/dascritch/machincast/issues/594)."""
-	message: dict[str, Any] = {"command": INSERT, "bank": bank}
-	if sequence is not None:
-		message = {"command": INSERT, "sequence": sequence}
-	if sound is not None:
-		message = {"command": INSERT, "sound": sound}
-	if blank is not None:
-		message["blank"] = blank
-	return json.dumps(message) + "\n"
-
-
-def _identifier(message: dict[str, Any], key: str) -> int:
-	"""L'identifiant que nomme la demande, et rien d'autre que sa commande ; ValueError sinon."""
-	value = message.get(key)
-	# Un booléen est un entier pour Python : il n'est pas un identifiant.
-	if (set(message) != {"command", key}) or (not isinstance(value, int)) or (isinstance(value, bool)):
-		raise ValueError(
-			_("the request “{message}” names an identifier, “{key}”, and nothing else").format(
-				message=message.get("command"), key=key
-			)
-		)
-	return value
-
-
-def from_user(line: str, user: str) -> str:
-	"""La ligne d'une demande, avec le compte de l'API qui la fait : ce qu'envoie le serveur intranet."""
-	return json.dumps({**json.loads(line), USER: user}) + "\n"
-
-
-def _user(message: dict[str, Any], origin: str) -> str | None:
-	"""Le compte de l'API d'une demande, retiré du message : obligatoire de l'intranet, refusé d'ailleurs, où rien ne
-	dit qui l'a écrit."""
-	if origin != INTRANET:
-		if USER in message:
-			raise ValueError(_("the user of a request is given only on the socket of the intranet"))
-		return None
-	user = message.pop(USER, None)
-	if (not isinstance(user, str)) or (USER_NAME.fullmatch(user) is None):
-		raise ValueError(_("a request of the intranet names the user who makes it"))
-	return user
-
-
-def _reply(message: dict[str, Any], origin: str) -> str | None:
-	"""L'identifiant d'une demande, retiré du message : facultatif, et seulement de l'intranet."""
-	if ID not in message:
-		return None
-	if origin != INTRANET:
-		raise ValueError(_("the identifier of a request is given only on the socket of the intranet"))
-	reply = message.pop(ID)
-	if (not isinstance(reply, str)) or (REQUEST_ID.fullmatch(reply) is None):
-		raise ValueError(_("the identifier of a request: 1 to 64 letters, digits, “_” or “-”"))
-	return reply
-
-
-def read_request(line: bytes, origin: str = INTERFACE) -> Request:
-	"""Une demande reçue de la socket d'origin ; ValueError si elle est illisible ou inconnue."""
-	try:
-		message = json.loads(line.decode())
-	except (UnicodeDecodeError, json.JSONDecodeError) as error:
-		raise ValueError(_("unreadable: {error}").format(error=error)) from error
-	if not isinstance(message, dict):
-		raise ValueError(_("a request is a JSON object"))
+def read_request(message: contract.Request, origin: str = INTERFACE) -> Request:
+	"""La demande que dit un message reçu de la socket d'origin ; ValueError si elle est incomplète ou inconnue. protobuf a
+	vérifié les types ; un champ oublié, lui, se lit comme zéro ou vide."""
 	user = _user(message, origin)
 	reply = _reply(message, origin)
 	return dataclasses.replace(_command(message), origin=origin, user=user, reply=reply)
 
 
-def _command(message: dict[str, Any]) -> Request:
+def _user(message: contract.Request, origin: str) -> str | None:
+	"""Le compte de l'API d'une demande : obligatoire de l'intranet, refusé d'ailleurs, où rien ne dit qui l'a écrit."""
+	if origin != INTRANET:
+		if message.HasField("user"):
+			raise ValueError(_("the user of a request is given only on the socket of the intranet"))
+		return None
+	if USER_NAME.fullmatch(message.user) is None:
+		raise ValueError(_("a request of the intranet names the user who makes it"))
+	return message.user
+
+
+def _reply(message: contract.Request, origin: str) -> str | None:
+	"""L'identifiant d'une demande : facultatif, et seulement de l'intranet."""
+	if not message.HasField("id"):
+		return None
+	if origin != INTRANET:
+		raise ValueError(_("the identifier of a request is given only on the socket of the intranet"))
+	if REQUEST_ID.fullmatch(message.id) is None:
+		raise ValueError(_("the identifier of a request: 1 to 64 letters, digits, “_” or “-”"))
+	return message.id
+
+
+def _command(message: contract.Request) -> Request:
 	"""La demande que dit le message, sans son origine."""
-	command = message.get("command")
-	item = message.get("item")
-	if (command == REREAD_GRID) and (set(message) == {"command"}):
-		return Request(command=REREAD_GRID)
-	if (command == REGENERATE) and (set(message) == {"command"}):
-		return Request(command=REGENERATE)
-	if command == ADVANCE:
-		event = message.get("event")
-		# Un booléen est un entier pour Python : il n'est pas un identifiant.
-		if (set(message) != {"command", "event"}) or (not isinstance(event, int)) or (isinstance(event, bool)):
-			raise ValueError(_("an advance names the identifier of the next event, and nothing else"))
-		return Request(command=ADVANCE, event=event)
-	if command == CUT_BY_FALLBACK:
-		return Request(command=CUT_BY_FALLBACK, event=_identifier(message, "event"))
-	if command == CUT_BY_FEED:
-		return Request(command=CUT_BY_FEED, feed=_identifier(message, "feed"))
-	if command == INSERT:
-		return _insertion(message)
-	if command != INTERRUPT:
-		raise ValueError(_("unknown command: {command}").format(command=command))
-	if item not in INTERRUPTIONS:
-		raise ValueError(_("nothing of that kind to interrupt: {item}").format(item=item))
-	return Request(str(item))
+	match message.WhichOneof("command"):
+		case "interrupt":
+			item = INTERRUPTIONS.get(message.interrupt.item)
+			if item is None:
+				raise ValueError(_("nothing of that kind to interrupt: {item}").format(item=message.interrupt.item))
+			return Request(item)
+		case "insert":
+			return _insertion(message.insert)
+		case "advance":
+			return Request(command=ADVANCE, event=_identifier(message.advance.event_id))
+		case "cut_by_fallback":
+			return Request(command=CUT_BY_FALLBACK, event=_identifier(message.cut_by_fallback.event_id))
+		case "cut_by_feed":
+			return Request(command=CUT_BY_FEED, feed=_identifier(message.cut_by_feed.feed_id))
+		case "reread_grid":
+			return Request(command=REREAD_GRID)
+		case "regenerate":
+			return Request(command=REGENERATE)
+		case _:
+			raise ValueError(_("the request does not say what to do"))
 
 
-def _insertion(message: dict[str, Any]) -> Request:
-	"""Une demande d'insertion : sa séquence ou sa banque, et le blanc qu'elle demande, s'il y en a un."""
-	blank = message.pop("blank", None)
-	if (blank is not None) and (blank not in BLANKS):
-		raise ValueError(_("the blank of an insertion is “before”, “after” or “both”"))
-	if "sequence" in message:
-		return Request(command=INSERT, sequence=_identifier(message, "sequence"), blank=blank)
-	if "sound" in message:
-		return Request(command=INSERT, sound=_identifier(message, "sound"), blank=blank)
-	return Request(command=INSERT, bank=_identifier(message, "bank"), blank=blank)
+def _identifier(value: int) -> int:
+	"""L'identifiant que donne la demande ; ValueError s'il manque, protobuf le lisant alors comme zéro."""
+	if value <= 0:
+		raise ValueError(_("the identifier of what the request aims at is missing"))
+	return value
+
+
+def _insertion(insert: contract.Insert) -> Request:
+	"""Une demande d'insertion : sa séquence, sa banque ou son sonore, et le blanc qu'elle demande, s'il y en a un."""
+	if insert.blank not in INSERTION_BLANKS:
+		raise ValueError(_("the blank of an insertion is before, after or both"))
+	request = Request(command=INSERT, blank=INSERTION_BLANKS[insert.blank])
+	match insert.WhichOneof("target"):
+		case "sequence_id":
+			return dataclasses.replace(request, sequence=_identifier(insert.sequence_id))
+		case "bank_id":
+			return dataclasses.replace(request, bank=_identifier(insert.bank_id))
+		case _:
+			return dataclasses.replace(request, sound=_identifier(insert.sound_id))
 
 
 class BusyStateSocket(Exception):
@@ -490,47 +419,40 @@ class StateSocket:
 	def _listen(self, client: socket.socket, origin: str = INTERFACE, writing: LockType | None = None) -> None:
 		"""Les demandes du client, jusqu'à sa déconnexion ou la fermeture de la socket."""
 		answer = functools.partial(_answer, client, (writing) or (threading.Lock()))
-		buffer = b""
+		frames = Frames(MAXIMAL_SIZE)
 		while not self._closed:
 			try:
 				received = client.recv(MAXIMAL_SIZE)
+				if received == b"":
+					return
+				for frame in frames.feed(received):
+					self._receive(frame, origin, answer)
 			except TimeoutError:
 				# Le délai d'attente laisse voir la fermeture de la socket.
-				received = None
+				pass
+			except TooLong as error:
+				log.warning(_("{ignored_request}: {error}").format(ignored_request=IGNORED_REQUEST, error=error))
+				_hang_up(client)
+				return
 			except OSError:
 				return
-			if received == b"":
-				return
-			if received is not None:
-				buffer = self._receive_lines(buffer + received, origin, answer)
 
-	def _receive_lines(
-		self, buffer: bytes, origin: str = INTERFACE, answer: Callable[[dict[str, Any]], None] | None = None
-	) -> bytes:
-		"""Les demandes complètes du tampon sont reçues ; le reste, une demande commencée, est rendu, ou oublié s'il
-		est trop long."""
-		*lines, rest = buffer.split(b"\n")
-		if len(rest) > MAXIMAL_SIZE:
-			log.warning(
-				_("{ignored_request}: more than {maximal_size} bytes").format(
-					ignored_request=IGNORED_REQUEST, maximal_size=MAXIMAL_SIZE
-				)
-			)
-			rest = b""
-		for line in lines:
-			self._receive(line, origin, answer)
-		return rest
-
-	def _receive(
-		self, line: bytes, origin: str = INTERFACE, answer: Callable[[dict[str, Any]], None] | None = None
-	) -> None:
-		if line.strip() == b"":
-			return
+	def _receive(self, frame: bytes, origin: str, answer: Callable[[dict[str, Any]], None]) -> None:
+		"""Une demande reçue attend le pas suivant de la diffusion ; illisible ou incomplète, elle est ignorée."""
+		message = contract.Request()
 		try:
-			self._requests.put(dataclasses.replace(read_request(line, origin), answer=answer))
-		except ValueError as error:
+			message.ParseFromString(frame)
+			self._requests.put(dataclasses.replace(read_request(message, origin), answer=answer))
+		except (DecodeError, ValueError) as error:
 			log.warning(_("{ignored_request}: {error}").format(ignored_request=IGNORED_REQUEST, error=error))
-			_refuse_unreadable(line, origin, answer, str(error))
+			if (origin == INTRANET) and (REQUEST_ID.fullmatch(message.id) is not None):
+				answer({REPLY: message.id, "done": False, "reason": str(error)})
+
+
+def _hang_up(client: socket.socket) -> None:
+	"""Ferme la connexion des deux côtés : le fil qui publie les états s'arrête à son prochain envoi."""
+	with contextlib.suppress(OSError):
+		client.shutdown(socket.SHUT_RDWR)
 
 
 def _answer(client: socket.socket, writing: threading.Lock, message: dict[str, Any]) -> None:
@@ -541,18 +463,3 @@ def _answer(client: socket.socket, writing: threading.Lock, message: dict[str, A
 			client.sendall(line.encode())
 	except OSError:
 		return
-
-
-def _refuse_unreadable(line: bytes, origin: str, answer: Callable[[dict[str, Any]], None] | None, reason: str) -> None:
-	"""Une demande de l'intranet illisible ou inconnue, mais qui donne un identifiant valide, reçoit son refus."""
-	if (origin != INTRANET) or (answer is None):
-		return
-	try:
-		message = json.loads(line.decode())
-	except (UnicodeDecodeError, json.JSONDecodeError):
-		return
-	if not isinstance(message, dict):
-		return
-	reply = message.get(ID)
-	if (isinstance(reply, str)) and (REQUEST_ID.fullmatch(reply) is not None):
-		answer({REPLY: reply, "done": False, "reason": reason})

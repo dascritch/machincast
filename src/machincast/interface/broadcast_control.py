@@ -19,15 +19,7 @@ from machincast.i18n import _
 from machincast.interface import control, dialogs, interruption, lost, preferences
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR
-from machincast.player.state import (
-	advance_request,
-	cutoff_request_by_fallback,
-	cutoff_request_by_feed,
-	insertion_request,
-	interruption_request,
-	request_regenerate,
-	request_reread_grid,
-)
+from machincast.shared.protocol import player_pb2 as contract
 
 INCOMPLETE_SERVICE, INSTALLED_SERVICE = "🟩", "🟥"
 """Le témoin du service de diffusion, devant le titre de l'onglet Antenne : pas complètement installé, ou installé."""
@@ -94,14 +86,16 @@ class BroadcastControl(QObject):
 	def cut_by_fallback(self, fallback: interruption.Fallback) -> None:
 		"""Demande à Machin player de couper l'antenne par ce secours, sans question."""
 		announces = interruption.CUTOFF_WITHOUT_PLAYBACK
-		if self.window.home.client.send(cutoff_request_by_fallback(fallback.identifier)):
+		if self.window.home.client.send(
+			contract.Request(cut_by_fallback=contract.CutByFallback(event_id=fallback.identifier))
+		):
 			announces = interruption.fallback_announcement(fallback.name)
 		self.window.ui.state_bar.showMessage(announces)
 
 	def cut_by_feed(self, feed: int, name: str) -> None:
 		"""Demande à Machin player de couper l'antenne par le stream de ce feed, sans question."""
 		announces = interruption.CUTOFF_WITHOUT_PLAYBACK
-		if self.window.home.client.send(cutoff_request_by_feed(feed)):
+		if self.window.home.client.send(contract.Request(cut_by_feed=contract.CutByFeed(feed_id=feed))):
 			announces = interruption.feed_announcement(name)
 		self.window.ui.state_bar.showMessage(announces)
 
@@ -115,21 +109,22 @@ class BroadcastControl(QObject):
 		supprimée ou restaurée (https://github.com/dascritch/machincast/issues/266) valent aussitôt à l'antenne :
 		Machin player relit la grille, s'il diffuse ; sinon, il la lira à son démarrage. Les événements de secours
 		ont pu changer."""
-		self.window.home.client.send(request_reread_grid())
+		self.window.home.client.send(contract.Request(reread_grid=contract.RereadGrid()))
 		self.reread_fallback()
 
 	def regenerate(self) -> None:
 		"""Demande à Machin player de refaire le tirage du prochain sonore et des sonores à venir, sans question
 		(https://github.com/dascritch/machincast/issues/858) : la grille, elle, ne change pas."""
 		announces = interruption.WITHOUT_PLAYBACK
-		if self.window.home.client.send(request_regenerate()):
+		if self.window.home.client.send(contract.Request(regenerate=contract.Regenerate())):
 			announces = REGENERATED
 		self.window.ui.state_bar.showMessage(announces)
 
 	def interrupt(self, item: str) -> None:
 		"""Demande à Machin player d'interrompre l'élément, sans question : l'antenne n'attend pas."""
 		announces = interruption.WITHOUT_PLAYBACK
-		if self.window.home.client.send(interruption_request(item)):
+		asked = contract.Interrupt(item=f"INTERRUPTION_{item.upper()}")
+		if self.window.home.client.send(contract.Request(interrupt=asked)):
 			announces = interruption.ANNOUNCEMENTS[item]
 		self.window.ui.state_bar.showMessage(announces)
 
@@ -137,13 +132,13 @@ class BroadcastControl(QObject):
 		"""Demande à Machin player de jouer, après le sonore en cours, cette séquence ou un sonore de cette banque, sans
 		question (https://github.com/dascritch/machincast/issues/530), ou ce sonore, depuis la recherche
 		(https://github.com/dascritch/machincast/issues/675)."""
-		request = insertion_request(bank=identifier)
+		inserted = contract.Insert(bank_id=identifier)
 		if category == "sequence":
-			request = insertion_request(sequence=identifier)
+			inserted = contract.Insert(sequence_id=identifier)
 		if category == "sound":
-			request = insertion_request(sound=identifier)
+			inserted = contract.Insert(sound_id=identifier)
 		announces = interruption.INSERTION_WITHOUT_PLAYBACK
-		if self.window.home.client.send(request):
+		if self.window.home.client.send(contract.Request(insert=inserted)):
 			announces = interruption.insertion_announcement(category, name)
 		self.window.ui.state_bar.showMessage(announces)
 
@@ -155,7 +150,7 @@ class BroadcastControl(QObject):
 		"""Demande à Machin player d'avancer l'événement suivant qu'il a annoncé, sans question
 		(https://github.com/dascritch/machincast/issues/257)."""
 		announces = interruption.ADVANCE_WITHOUT_PLAYBACK
-		if self.window.home.client.send(advance_request(event)):
+		if self.window.home.client.send(contract.Request(advance=contract.Advance(event_id=event))):
 			announces = interruption.advance_announcement(name)
 		self.window.ui.state_bar.showMessage(announces)
 

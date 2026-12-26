@@ -16,15 +16,15 @@ from typing import Any
 
 import psycopg
 import pytest
+from google.protobuf import json_format
 from pytest_bdd import parsers, scenarios, then, when
 
 from machincast.player.interruptions import ADVANCED_EVENT, MANUAL_INSERTION, MANUAL_INTERRUPTION
 from machincast.player.state import (
 	IGNORED_REQUEST,
-	advance_request,
-	cutoff_request_by_fallback,
-	from_user,
 )
+from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.framing import framed
 from machincast.webserver import live
 from tests.broadcast_steps import Bench, broadcast, clock
 from tests.log_texts import shown
@@ -76,13 +76,13 @@ def advance_event(bench: Bench, empty_database: Connection, name: str) -> None:
 
 @when(parsers.parse("un client de la socket d'état demande d'avancer l'événement « {name} »"))
 def ask_advance(bench: Bench, empty_database: Connection, caplog: pytest.LogCaptureFixture, name: str) -> None:
-	ask(bench, caplog, advance_request(identifier(empty_database, name)).strip())
+	ask(bench, caplog, contract.Request(advance=contract.Advance(event_id=identifier(empty_database, name))))
 
 
 @when(parsers.parse("un client de la socket d'état demande de couper l'antenne par le secours « {name} »"))
 def ask_fallback(bench: Bench, empty_database: Connection, caplog: pytest.LogCaptureFixture, name: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/323"""
-	ask(bench, caplog, cutoff_request_by_fallback(identifier(empty_database, name)).strip())
+	ask(bench, caplog, _by_fallback(empty_database, name))
 
 
 @when(
@@ -93,20 +93,35 @@ def ask_fallback(bench: Bench, empty_database: Connection, caplog: pytest.LogCap
 def intranet_asks_fallback(
 	bench: Bench, empty_database: Connection, caplog: pytest.LogCaptureFixture, user: str, name: str
 ) -> None:
-	line = from_user(cutoff_request_by_fallback(identifier(empty_database, name)), user)
-	_send(bench, caplog, line.strip(), intranet=True)
+	_send(bench, caplog, framed(_by_fallback(empty_database, name, user=user)), intranet=True)
 
 
 @when(parsers.re(r"un client de la socket (?P<which>de l'intranet|d'état) demande « (?P<asks>.+) »$"))
 def ask_on(bench: Bench, caplog: pytest.LogCaptureFixture, which: str, asks: str) -> None:
-	_send(bench, caplog, asks, intranet=which == "de l'intranet")
+	sent = ILLEGIBLE
+	if asks != "des octets illisibles":
+		sent = framed(_request(asks))
+	_send(bench, caplog, sent, intranet=which == "de l'intranet")
 
 
-def ask(bench: Bench, caplog: pytest.LogCaptureFixture, asks: str) -> None:
-	_send(bench, caplog, asks, intranet=False)
+ILLEGIBLE = b"\x02\xff\xff"
+"""Une longueur, 2, puis deux octets qui ne sont pas un message."""
 
 
-def _send(bench: Bench, caplog: pytest.LogCaptureFixture, asks: str, *, intranet: bool) -> None:
+def _request(text: str) -> contract.Request:
+	"""La demande qu'un scénario écrit dans le JSON de protobuf, plus lisible que ses octets."""
+	return json_format.Parse(text, contract.Request())
+
+
+def _by_fallback(database: Connection, name: str, **sender: str) -> contract.Request:
+	return contract.Request(cut_by_fallback=contract.CutByFallback(event_id=identifier(database, name)), **sender)
+
+
+def ask(bench: Bench, caplog: pytest.LogCaptureFixture, asks: contract.Request) -> None:
+	_send(bench, caplog, framed(asks), intranet=False)
+
+
+def _send(bench: Bench, caplog: pytest.LogCaptureFixture, sent: bytes, *, intranet: bool) -> None:
 	"""La demande est envoyée, puis le scénario attend qu'elle arrive, ou que le journal du binaire dise qu'elle est
 	ignorée : jamais la fin d'un délai (https://github.com/dascritch/machincast/issues/280)."""
 	state = bench.state
@@ -121,7 +136,7 @@ def _send(bench: Bench, caplog: pytest.LogCaptureFixture, asks: str, *, intranet
 
 	with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 		client.connect(str(path))
-		client.sendall(f"{asks}\n".encode())
+		client.sendall(sent)
 		# Le message d'état qu'envoie la socket à la connexion montre qu'elle sert ce client.
 		client.settimeout(WAITING)
 		client.recv(1)
@@ -141,7 +156,7 @@ def intranet_client() -> Iterator[dict[str, Any]]:
 		client.close()
 
 
-def _keep(bench: Bench, intranet_client: dict[str, Any], line: str) -> None:
+def _keep(bench: Bench, intranet_client: dict[str, Any], request: contract.Request) -> None:
 	"""Envoie la demande sur une connexion gardée, puis attend qu'elle arrive, ou qu'elle soit refusée."""
 	state = bench.state
 	assert (state is not None) and (state.intranet is not None)
@@ -149,7 +164,7 @@ def _keep(bench: Bench, intranet_client: dict[str, Any], line: str) -> None:
 	client.connect(str(state.intranet))
 	client.settimeout(WAITING)
 	intranet_client["client"] = client
-	client.sendall(f"{line}\n".encode())
+	client.sendall(framed(request))
 	# Le premier état reçu montre que la socket sert ce client ; il est gardé pour la lecture des réponses.
 	intranet_client["buffer"] = client.recv(65536)
 	limit = time.monotonic() + WAITING
@@ -175,13 +190,12 @@ def intranet_asks_with_identifier(
 	reply: str,
 	name: str,
 ) -> None:
-	message = json.loads(from_user(cutoff_request_by_fallback(identifier(empty_database, name)), user))
-	_keep(bench, intranet_client, json.dumps({**message, "id": reply}))
+	_keep(bench, intranet_client, _by_fallback(empty_database, name, user=user, id=reply))
 
 
 @when(parsers.parse("le serveur intranet envoie « {line} »"))
 def intranet_sends(bench: Bench, intranet_client: dict[str, Any], line: str) -> None:
-	_keep(bench, intranet_client, line)
+	_keep(bench, intranet_client, _request(line))
 
 
 def _lines(intranet_client: dict[str, Any]) -> list[dict[str, Any]]:
@@ -239,7 +253,7 @@ def intranet_waits(bench: Bench, waiting: dict[str, Any], line: str, user: str) 
 	path = state.intranet
 
 	def asking() -> None:
-		waiting["answer"] = live.ask(path, json.loads(line), user, timeout=WAITING)
+		waiting["answer"] = live.ask(path, _request(line), user, timeout=WAITING)
 
 	thread = threading.Thread(target=asking)
 	thread.start()
@@ -370,7 +384,7 @@ def intranet_sends_sequence(
 ) -> None:
 	found = empty_database.execute("SELECT id FROM sequences WHERE internal_name = %s", (name,)).fetchone()
 	assert found is not None
-	_keep(bench, intranet_client, line.replace("SEQUENCE", str(found[0])))
+	_keep(bench, intranet_client, _request(line.replace("SEQUENCE", str(found[0]))))
 
 
 @when(parsers.parse("le serveur intranet envoie, pour le sonore « {title} », « {line} »"))
@@ -380,7 +394,7 @@ def intranet_sends_sound(
 	"""https://github.com/dascritch/machincast/issues/675"""
 	found = empty_database.execute("SELECT id FROM sounds WHERE title = %s", (title,)).fetchone()
 	assert found is not None
-	_keep(bench, intranet_client, line.replace("SOUND", str(found[0])))
+	_keep(bench, intranet_client, _request(line.replace(": SOUND", f": {found[0]}")))
 
 
 def _published(bench: Bench) -> dict[str, Any]:

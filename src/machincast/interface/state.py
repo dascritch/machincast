@@ -21,6 +21,8 @@ from PySide6.QtNetwork import QLocalSocket
 
 from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
 from machincast.i18n import _
+from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.framing import framed
 
 log = logging.getLogger(__name__)
 
@@ -243,11 +245,11 @@ class StateClient(QObject):
 		pid, _uid, _gid = struct.unpack("3i", identity)
 		return int(pid)
 
-	def send(self, line: str) -> bool:
-		"""Envoie une ligne au binaire lecture ; False sans connexion."""
+	def send(self, request: contract.Request) -> bool:
+		"""Envoie une demande au binaire lecture ; False sans connexion."""
 		if self._socket.state() != QLocalSocket.LocalSocketState.ConnectedState:
 			return False
-		self._socket.write(line.encode())
+		self._socket.write(framed(request))
 		self._socket.flush()
 		return True
 

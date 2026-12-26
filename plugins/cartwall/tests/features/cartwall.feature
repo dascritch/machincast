@@ -76,7 +76,7 @@ Fonctionnalité: Le cartouchier : des boutons tactiles dans Machin webserver qui
 	Scénario: Un bouton demande son action à Machin player, au nom du compte
 		Quand j'appuie sur le bouton « Jingle », avec le jeton « jeton-de-regie »
 		Alors l'API répond 200, faite
-		Et Machin player a reçu, de « regie », la demande « {"command": "insert", "bank": 1, "blank": "after"} »
+		Et Machin player a reçu, de « regie », la demande « {"insert": {"bank_id": 1, "blank": "INSERTION_BLANK_AFTER"}} »
 
 	Scénario: Un compte n'appuie que sur ses propres boutons
 		Quand j'appuie sur le bouton « Suivant » de « invite », avec le jeton « jeton-de-regie »
