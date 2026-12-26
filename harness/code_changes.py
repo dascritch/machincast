@@ -10,7 +10,6 @@ sorties du job (`$GITHUB_OUTPUT`). Les portées :
   module étend la portée sans autre changement. Les fichiers non Python de `src/` (migrations, gabarits, traductions)
   en font partie, par prudence. Un plugin qui a une suite de contrat (`plugins/<nom>/tests/contrat/`) la rejoue quand
   son code, ses migrations ou ses tests changent (https://github.com/dascritch/machincast/issues/913) ;
-- `harnais` : `harness/` ;
 - `metriques` : le Python de `src/machincast`, que les métriques mesurent, et `harness/` ;
 - `qualite` : tout fichier Python du dépôt, que ruff et mypy lisent.
 
@@ -157,10 +156,6 @@ def _metrics_scope(path: str) -> bool:
 	return _under(path, "src/machincast") and path.endswith(".py")
 
 
-def _harness_scope(path: str) -> bool:
-	return path in COMMON or path == METRICS_WORKFLOW or _under(path, "harness")
-
-
 def _quality_scope(path: str) -> bool:
 	return path in COMMON or path == METRICS_WORKFLOW or PurePosixPath(path).suffix in {".py", ".pyi"}
 
@@ -170,7 +165,6 @@ def scopes(root: Path = ROOT) -> dict[str, Callable[[str], bool]]:
 	return {
 		"decodage": _test_scope("decodage", root),
 		"contrat": _test_scope("contrat", root),
-		"harnais": _harness_scope,
 		"metriques": _metrics_scope,
 		"qualite": _quality_scope,
 	}

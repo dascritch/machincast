@@ -135,3 +135,11 @@ def test_les_scenarios_de_la_documentation_se_jouent_a_chaque_pr() -> None:
 	assert "tests/socle/test_documentation.py" in bloc
 	assert GARDE not in bloc
 	assert "\n    if:" not in bloc
+
+
+def test_les_tests_du_harnais_se_jouent_a_chaque_pr() -> None:
+	"""https://github.com/dascritch/machincast/issues/1080 : ils lisent le dépôt, une PR en casse un sans toucher au harnais."""
+	bloc = _blocks_of_jobs(METRIQUES.read_text(encoding="utf-8"))["harnais"]
+	assert "pytest --noconftest harness/tests" in bloc
+	assert GARDE not in bloc
+	assert "\n    if:" not in bloc
