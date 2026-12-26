@@ -140,11 +140,25 @@ Fonctionnalité: Fichier de configuration
 			| audio.device | dummy    | sans périphérique              | active     |
 			| audio.preview    | pipewire | sur le périphérique « antenne » | désactivée |
 
-	Scénario: L'antenne et la pré-écoute ne sont pas toutes deux sur la sortie factice
-		Étant donné une configuration valide où la clé "audio.device" vaut "dummy"
+	Scénario: Sans carte virtuelle, l'antenne et la pré-écoute ne sont pas toutes deux sur la sortie factice
+		Étant donné une configuration valide où la clé "audio.output" vaut "alsa"
+		Et la clé "audio.device" vaut "dummy"
 		Et la clé "audio.preview" vaut "dummy"
 		Quand je charge la configuration
 		Alors le chargement échoue avec un message qui mentionne "audio.preview"
+
+	Plan du scénario: L'antenne en sortie virtuelle va avec une pré-écoute désactivée (https://github.com/dascritch/machincast/issues/1103)
+		Étant donné une configuration valide où la clé "audio.output" vaut "<sortie>"
+		Et la clé "audio.device" vaut "dummy"
+		Et la clé "audio.preview" vaut "dummy"
+		Quand je charge la configuration
+		Alors la configuration est chargée sans erreur
+		Et la pré-écoute est désactivée
+
+		Exemples:
+			| sortie     |
+			| pipewire   |
+			| pulseaudio |
 
 	# ─── Entrées audio (https://github.com/dascritch/machincast/issues/622) ─────────────────────────
 

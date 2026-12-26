@@ -1456,14 +1456,20 @@ msgid "another full audit is running on this database"
 msgstr "un autre audit complet est en cours sur cette base"
 
 #: machincast/input_reservation.py
+msgid "no on-air card reserved for the broadcast service"
+msgstr "aucune carte de l'antenne réservée au service de diffusion"
+
+#: machincast/input_reservation.py
 msgid "no audio input reserved for the broadcast service"
 msgstr "aucune entrée audio réservée au service de diffusion"
 
 #: machincast/input_reservation.py
 msgid ""
-"Reserves the audio inputs of the configuration for the broadcast service."
+"Reserves the on-air card and the audio inputs of the configuration for the "
+"broadcast service."
 msgstr ""
-"Réserve au service de diffusion les entrées audio de la configuration."
+"Réserve au service de diffusion la carte de l'antenne et les entrées audio "
+"de la configuration."
 
 #: machincast/input_reservation.py
 msgid "configuration of the broadcast service"
@@ -1476,13 +1482,18 @@ msgstr "racine du système, / par défaut"
 
 #: machincast/input_reservation.py
 #, python-brace-format
+msgid "on-air card reserved for the broadcast service: {card}"
+msgstr "carte de l'antenne réservée au service de diffusion : {card}"
+
+#: machincast/input_reservation.py
+#, python-brace-format
 msgid "audio inputs reserved for the broadcast service: {names}"
 msgstr "entrées audio réservées au service de diffusion : {names}"
 
 #: machincast/input_reservation.py
 #, python-brace-format
-msgid "audio inputs not reserved: {error}"
-msgstr "entrées audio non réservées : {error}"
+msgid "sound cards not shared out: {error}"
+msgstr "cartes son non réparties : {error}"
 
 #: machincast/installation.py
 msgid "MachinCast installation steps, called by install.sh."
@@ -2057,31 +2068,32 @@ msgid "The pre-listen output is the dummy output: nothing to hear."
 msgstr "La sortie de pré-écoute est la sortie factice : rien à entendre."
 
 #: machincast/interface/audio_inputs.py
-msgid "Audio inputs reserved for the broadcast service."
-msgstr "Entrées audio réservées au service de diffusion."
+msgid ""
+"Sound cards shared out between the broadcast service and this session."
+msgstr "Cartes son réparties entre le service de diffusion et cette session."
 
 #: machincast/interface/audio_inputs.py
-msgid "Audio inputs not reserved: authentication refused."
-msgstr "Entrées audio non réservées : authentification refusée."
+msgid "Sound cards not shared out: authentication refused."
+msgstr "Cartes son non réparties : authentification refusée."
 
 #: machincast/interface/audio_inputs.py
 #, python-brace-format
-msgid "Audio inputs not reserved: {error}"
-msgstr "Entrées audio non réservées : {error}"
+msgid "Sound cards not shared out: {error}"
+msgstr "Cartes son non réparties : {error}"
 
 #: machincast/interface/audio_inputs.py
 msgid ""
-"Audio inputs not reserved: pkexec missing, install the pkexec package."
+"Sound cards not shared out: pkexec missing, install the pkexec package."
 msgstr ""
-"Entrées audio non réservées : pkexec manque, installer le paquet pkexec."
+"Cartes son non réparties : pkexec absent, installer le paquet pkexec."
 
 #: machincast/interface/audio_inputs.py
 #, python-brace-format
 msgid ""
-"Audio inputs reserved for the broadcast service; the WirePlumber of this "
+"Sound cards of the broadcast service reserved; the WirePlumber of this "
 "session did not restart: {error}"
 msgstr ""
-"Entrées audio réservées au service de diffusion ; le WirePlumber de cette "
+"Cartes son du service de diffusion réservées ; le WirePlumber de cette "
 "session n'a pas redémarré : {error}"
 
 #: machincast/interface/audio_inputs.py

@@ -8,7 +8,8 @@ ticket enfant de https://github.com/dascritch/machincast/issues/513).
   montre sa modulation tant que le bloc est affiché (machincast.interface.monitor.InputMonitor) ; une entrée
   introuvable le dit à sa place. « Pré-écoute » écoute l'entrée choisie sur la sortie de pré-écoute, jamais à
   l'antenne. Service installé, l'un et l'autre l'écoutent par le PipeWire du service, comme le moniteur de l'antenne.
-- InputReservation : le service installé, des entrées changées se réservent aussitôt au PipeWire du service, sans
+- InputReservation : le service installé, des entrées changées, ou une autre carte de l'antenne
+  (https://github.com/dascritch/machincast/issues/1103), se réservent aussitôt au PipeWire du service, sans
   relancer install.sh --service : pkexec lance python -m machincast.input_reservation, avec l'authentification d'un
   administrateur, qui réécrit le fragment WirePlumber des sessions du poste et relance le WirePlumber du service ;
   puis l'interface relance celui de sa session (systemctl --user restart wireplumber.service), qui les lâche.
@@ -69,12 +70,12 @@ WITHOUT_PRE_LISTEN = _("The pre-listen output is the dummy output: nothing to he
 PRE_LISTEN_READING = 100
 """Millisecondes entre deux relèves de la pré-écoute."""
 
-RESERVED = _("Audio inputs reserved for the broadcast service.")
-REFUSED = _("Audio inputs not reserved: authentication refused.")
-FAILED = _("Audio inputs not reserved: {error}")
-WITHOUT_PKEXEC = _("Audio inputs not reserved: pkexec missing, install the pkexec package.")
+RESERVED = _("Sound cards shared out between the broadcast service and this session.")
+REFUSED = _("Sound cards not shared out: authentication refused.")
+FAILED = _("Sound cards not shared out: {error}")
+WITHOUT_PKEXEC = _("Sound cards not shared out: pkexec missing, install the pkexec package.")
 SESSION_NOT_RESTARTED = _(
-	"Audio inputs reserved for the broadcast service; the WirePlumber of this session did not restart: {error}"
+	"Sound cards of the broadcast service reserved; the WirePlumber of this session did not restart: {error}"
 )
 REFUSED_CODES = (126, 127)
 """Les codes de pkexec : authentification refusée ou annulée, ou autorisation impossible à demander."""
@@ -407,7 +408,7 @@ class InputPreview(QObject):
 
 
 class InputReservation(QObject):
-	"""Réserve aussitôt les entrées de la configuration au service, par pkexec ; announced dit ce qu'il en est."""
+	"""Réserve aussitôt au service la carte de l'antenne et les entrées de la configuration, par pkexec ; announced dit ce qu'il en est."""
 
 	announced = Signal(str)
 

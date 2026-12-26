@@ -77,6 +77,7 @@ from machincast.configuration import (
 	load,
 )
 from machincast.i18n import _, counted
+from machincast.installation import hidden_nodes
 from machincast.interface import (
 	broadcast_status,
 	columns,
@@ -1621,7 +1622,8 @@ class MainWindow(QMainWindow):
 			)
 		if preferences.inputs_changed(shown_list, settings):
 			text = " ".join([text, *self._input_feeds(settings.inputs)]).strip()
-			self._reserve_inputs()
+		if hidden_nodes(audio) != hidden_nodes(self.audio):
+			self._reserve_cards()
 		if preferences.intranet_changed(shown_list, settings):
 			# Le serveur intranet prend ses réglages (https://github.com/dascritch/machincast/issues/538).
 			chosen = settings.intranet
@@ -1648,10 +1650,11 @@ class MainWindow(QMainWindow):
 		self.broadcast.modified_grid()
 		return said
 
-	def _reserve_inputs(self) -> None:
-		"""Le service installé, les entrées audio enregistrées se réservent aussitôt à son PipeWire ; la barre d'état dira
-		ce qu'il en est (https://github.com/dascritch/machincast/issues/622). Sans service, elles restent dans la
-		session."""
+	def _reserve_cards(self) -> None:
+		"""Le service installé, la carte de l'antenne et les entrées audio enregistrées se réservent aussitôt à son
+		PipeWire, et celles qu'il n'a plus reviennent à la session ; la barre d'état dira ce qu'il en est
+		(https://github.com/dascritch/machincast/issues/622, https://github.com/dascritch/machincast/issues/1103). Sans
+		service, elles restent dans la session."""
 		assert self.configuration is not None
 		self.broadcast.reread_service()
 		if self.broadcast.service.installed:

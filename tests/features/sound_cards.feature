@@ -99,6 +99,23 @@ Fonctionnalité: Choix des cartes son de l'antenne et de la pré-écoute
 			| Carte 1        | inactive |
 			| Sortie factice | active   |
 
+	Scénario: Avec une seule carte son, l'antenne passe en sortie virtuelle, puis la pré-écoute prend la carte
+		https://github.com/dascritch/machincast/issues/1103 : la pré-écoute, désactivée faute de carte, ne grise pas la
+		sortie virtuelle de l'antenne, qui n'est pas une carte non plus.
+
+		Quand le bloc des cartes son s'ouvre sur la sortie « pipewire », l'antenne « carte-1 » et la pré-écoute « dummy », service de diffusion à l'arrêt, avec la sortie virtuelle du plugin « streaming »
+		Alors son choix de l'antenne propose :
+			| carte                         | état     |
+			| Carte 1                       | active   |
+			| Casque USB                    | active   |
+			| Sortie virtuelle (streaming)  | active   |
+		Quand j'y choisis pour l'antenne « Sortie virtuelle (streaming) »
+		Alors il donne la sortie « pipewire », l'antenne « dummy » et la pré-écoute « dummy »
+		Et ses choix peuvent s'enregistrer
+		Quand j'y choisis pour la pré-écoute « Carte 1 »
+		Alors il donne la sortie « pipewire », l'antenne « dummy » et la pré-écoute « carte-1 »
+		Et ses choix peuvent s'enregistrer
+
 	Scénario: Service de diffusion installé, l'antenne ne prend plus la sortie factice ; la pré-écoute, si
 		Quand le bloc des cartes son s'ouvre sur la sortie « pipewire », l'antenne « carte-1 » et la pré-écoute « casque-usb », service de diffusion à l'arrêt
 		Alors son choix de l'antenne propose :
