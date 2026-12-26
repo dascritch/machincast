@@ -11,7 +11,7 @@ Machin dev | dev-test [--failed | [--coverage] [--scenarios NOM…]] | dev-scree
 Machin -h | --help | --binaries
 ```
 
-- `Machin BINAIRE` appelle `Machin_BINAIRE` (`player`, `indexer`, `interface`, `maintenance-db`, `backup-db`, `restore-db`, `purge`, `grant-read`, `status`, `webserver` ou `prepare` ; noms anglais depuis [#356](https://github.com/dascritch/machincast/issues/356), sans compatibilité avec `lecture` ni `indexation`, ni avec `intranet`, devenu `webserver` depuis [#654](https://github.com/dascritch/machincast/issues/654)) en lui transmettant toutes les options qui suivent, intactes, et se termine avec son code de sortie.
+- `Machin BINAIRE` appelle `Machin_BINAIRE` (`player`, `cast`, `indexer`, `interface`, `maintenance-db`, `backup-db`, `restore-db`, `purge`, `grant-read`, `status`, `webserver` ou `prepare` ; noms anglais depuis [#356](https://github.com/dascritch/machincast/issues/356), sans compatibilité avec `lecture` ni `indexation`, ni avec `intranet`, devenu `webserver` depuis [#654](https://github.com/dascritch/machincast/issues/654)) en lui transmettant toutes les options qui suivent, intactes, et se termine avec son code de sortie.
 	Le binaire est cherché d'abord dans le venv du projet (`.venv`, à côté du répertoire `bin/` du wrapper, même appelé par un lien symbolique), puis dans le `PATH` : le wrapper prépare ainsi l'environnement, sans qu'il soit besoin d'activer le venv.
 - `--config FICHIER` (ou `--config=FICHIER`), placé avant le binaire, lui est transmis, notamment pour les tests.
 	Placé après le binaire, il est transmis tel quel.

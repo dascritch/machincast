@@ -295,6 +295,25 @@ msgstr "erreur de base de données : {error}"
 msgid "table {table} missing"
 msgstr "table {table} absente"
 
+#: machincast/cast/__init__.py
+msgid "another Machin cast already follows this antenna"
+msgstr "un autre Machin cast suit déjà cette antenne"
+
+#: machincast/cast/__init__.py
+#, python-brace-format
+msgid "following the antenna on {path}, stop with Ctrl-C or SIGTERM"
+msgstr "suit l'antenne sur {path}, arrêt par Ctrl-C ou SIGTERM"
+
+#: machincast/cast/__main__.py
+msgid ""
+"Follows the antenna, and tells it to the plugins that send it elsewhere."
+msgstr "Suit l'antenne, et la raconte aux plugins qui l'envoient ailleurs."
+
+#: machincast/cast/link.py
+#, python-brace-format
+msgid "the state of Machin player cannot be read: {error}"
+msgstr "l'état de Machin player ne se lit pas : {error}"
+
 #: machincast/cli.py
 #: machincast/crash.py
 msgid "FILE"
@@ -12429,6 +12448,10 @@ msgid ""
 "taken from the .venv venv of the project, without it being activated, or "
 "else from the PATH):\n"
 "  player       on-air broadcast, normally launched as a systemd service\n"
+"  cast         follows the broadcast of Machin player, and tells it to the "
+"plugins that send\n"
+"               it elsewhere; no plugin uses it yet\n"
+"               (https://github.com/dascritch/machincast/issues/1120)\n"
 "  indexer      check of the sound files and update of the database\n"
 "  interface    graphical programming interface\n"
 "  maintenance-db\n"
@@ -12606,6 +12629,10 @@ msgstr ""
 "le PATH) :\n"
 "  player       diffusion de l'antenne, normalement lancée comme service "
 "systemd\n"
+"  cast         suit la diffusion de Machin player, et la raconte aux "
+"plugins qui\n"
+"               l'envoient ailleurs ; aucun plugin ne s'en sert encore\n"
+"               (https://github.com/dascritch/machincast/issues/1120)\n"
 "  indexer      vérification des fichiers sonores et mise à jour de la base\n"
 "  interface    interface graphique de programmation\n"
 "  maintenance-db\n"

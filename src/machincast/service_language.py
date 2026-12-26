@@ -1,6 +1,6 @@
 """La langue des services (https://github.com/dascritch/machincast/issues/855).
 
-Machin player et Machin webserver tournent sous des comptes de service, dont la session a pu être installée dans une autre
+Machin player, Machin cast et Machin webserver tournent sous des comptes de service, dont la session a pu être installée dans une autre
 langue que celle de la radio : le technicien n'a pas toujours les compétences pour la changer. La clé service.language de
 la configuration, réglée dans « Paramètres du service… » de l'interface, donne la leur. Les textes traduits à l'import
 des modules se lisent avant la configuration, dont le chemin ne se connaît qu'après l'analyse des options : le service se
@@ -17,7 +17,7 @@ from collections.abc import Callable, Mapping, Sequence
 from machincast import i18n
 from machincast.configuration import SYSTEM_LANGUAGE
 
-SERVICES = frozenset({"Machin_player", "Machin_webserver"})
+SERVICES = frozenset({"Machin_player", "Machin_cast", "Machin_webserver"})
 """Les binaires qui suivent service.language."""
 
 

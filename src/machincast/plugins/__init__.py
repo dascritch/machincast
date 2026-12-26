@@ -51,6 +51,7 @@ DIRECTORY = PROJECT_DIRECTORY / "plugins"
 CHECK = "check.py"
 ROLES = {
 	"Machin_player": database.Role.PLAYBACK,
+	"Machin_cast": database.Role.PLAYBACK,
 	"Machin_indexer": database.Role.INDEXING,
 	"Machin_interface": database.Role.INTERFACE,
 	"Machin_webserver": database.Role.INTRANET,

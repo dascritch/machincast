@@ -1,0 +1,109 @@
+# language: fr
+Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://github.com/dascritch/machincast/issues/1120)
+	En tant que mainteneur,
+	je veux un programme qui suit l'antenne sans en faire partie, et la raconte aux plugins,
+	afin d'y déplacer les envois sans risque pour la diffusion.
+
+	Contexte:
+		Étant donné un plugin abonné à chaque point de Machin cast
+
+	# ─── Ce que l'antenne devient ──────────────────────────────
+
+	Scénario: Le début de l'antenne, l'événement et le sonore se disent dès le premier état
+		Machin cast peut démarrer au milieu d'un sonore : il le raconte aussitôt.
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Alors le plugin a reçu, dans l'ordre :
+			| point            | dit          |
+			| cast.air_start   |              |
+			| cast.event_start | Matinale     |
+			| cast.sound_start | Radio Thune  |
+
+	Scénario: Le même sonore qui avance ne se redit pas
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et 10 secondes passent, le sonore continue
+		Alors le plugin a reçu « cast.sound_start » 1 fois
+		Et le plugin a reçu « cast.event_start » 1 fois
+
+	Scénario: Le sonore suivant du même événement ne redit pas l'événement
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et 200 secondes passent
+		Et Machin player joue « Matin clair » de l'événement « Matinale », avec le texte public « Aube »
+		Alors le plugin a reçu « cast.sound_start » 2 fois
+		Et le plugin a reçu « cast.event_start » 1 fois
+
+	Scénario: Le même sonore joué deux fois de suite commence deux fois
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et 200 secondes passent
+		Et Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Alors le plugin a reçu « cast.sound_start » 2 fois
+
+	Scénario: Un événement qui prête son nom pendant un sonore est un changement d'événement
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et 10 secondes passent, l'événement « Nuit blanche » prête son nom
+		Alors le plugin a reçu « cast.event_start » 2 fois
+		Et le plugin a reçu « cast.sound_start » 1 fois
+
+	Scénario: Un blanc n'est pas la fin de l'antenne
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et 200 secondes passent
+		Et Machin player n'a rien à diffuser
+		Alors le plugin a reçu « cast.air_stop » 0 fois
+
+	# ─── Machin player s'arrête, ou se relance ─────────────────
+
+	Plan du scénario: Machin player relancé avant 30 secondes n'est pas une fin d'antenne
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et Machin player <fin>
+		Et 29 secondes passent, sans lui
+		Et Machin player joue « Matin clair » de l'événement « Matinale », avec le texte public « Aube »
+		Alors le plugin a reçu « cast.air_stop » 0 fois
+		Et le plugin a reçu « cast.air_start » 1 fois
+		Et le plugin a reçu « cast.sound_start » 2 fois
+
+		Exemples:
+			| fin        |
+			| s'arrête   |
+			| disparaît  |
+
+	Scénario: Absent plus longtemps, l'antenne est finie, et son retour la recommence
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et Machin player s'arrête
+		Et 30 secondes passent, sans lui
+		Alors le plugin a reçu « cast.air_stop » 1 fois
+		Quand 60 secondes passent, sans lui
+		Alors le plugin a reçu « cast.air_stop » 1 fois
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Alors le plugin a reçu « cast.air_start » 2 fois
+		Et le plugin a reçu « cast.event_start » 2 fois
+
+	# ─── Le programme ──────────────────────────────────────────
+
+	Scénario: Lancé avant Machin player, Machin cast l'attend, puis suit l'antenne jusqu'à son propre arrêt
+		Étant donné Machin cast est lancé
+		Quand Machin player ouvre l'antenne, et joue « Café à minuit »
+		Alors le plugin reçoit « cast.sound_start »
+		Quand Machin cast est arrêté
+		Alors le plugin a reçu « cast.air_stop » 1 fois
+		Et Machin cast rend le code 0
+
+	Scénario: Machin player relancé, Machin cast le retrouve
+		Étant donné Machin player ouvre l'antenne, et joue « Café à minuit »
+		Et Machin cast est lancé
+		Et le plugin reçoit « cast.sound_start »
+		Quand Machin player ferme l'antenne
+		Et Machin player ouvre l'antenne, et joue « Matin clair »
+		Alors le plugin reçoit « cast.sound_start » une deuxième fois
+		Et le plugin a reçu « cast.air_stop » 0 fois
+
+	Scénario: Un second Machin cast sur la même antenne refuse de démarrer
+		Deux programmes enverraient chacun leur stream et leurs publications.
+		Étant donné Machin cast est lancé
+		Quand un second Machin cast est lancé sur la même antenne
+		Alors le second rend le code 1
+		Et le journal dit « un autre Machin cast suit déjà cette antenne »
+
+	Scénario: Un état illisible se dit une fois au journal, et n'arrête pas Machin cast
+		Étant donné une socket d'état qui n'envoie que des octets illisibles
+		Et Machin cast est lancé
+		Quand Machin cast s'y est connecté 2 fois
+		Alors le journal dit 1 fois que l'état de Machin player ne se lit pas

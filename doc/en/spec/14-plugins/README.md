@@ -29,3 +29,4 @@ Developer guide: [Writing a plugin](../../developpement/plugins.md).
 - [14.22 The virtual plugin « web_space »](14.22-web-space.md)
 - [14.23 The virtual plugin « simulation »](14.23-simulation.md)
 - [14.24 The virtual plugin « public_title »](14.24-public-title.md)
+- [14.25 The extension points of Machin cast](14.25-points-extension-cast.md)

@@ -1,0 +1,294 @@
+"""Scénarios de Machin cast (https://github.com/dascritch/machincast/issues/1120).
+
+Ce que l'antenne devient se vérifie sans socket ni attente : les états du contrat, et une horloge que le scénario avance.
+Le programme se vérifie dans un fil, sur une vraie socket d'état de Machin player.
+"""
+
+import logging
+import socket
+import threading
+import time
+from collections.abc import Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pytest_bdd import given, parsers, scenarios, then, when
+
+from machincast.cast import follow, link
+from machincast.cast.antenna import Antenna
+from machincast.clock import FixedClock
+from machincast.configuration import Configuration, load
+from machincast.player.state import StateSocket
+from machincast.plugins import Live
+from machincast.plugins.points import Points
+from machincast.shared.protocol import player_pb2 as contract
+from tests.database_fixtures import CONFIGURATION_TEST
+from tests.plugin_steps import Recorder, core_points
+
+scenarios("cast.feature")
+
+WAITING = 5.0
+"""Secondes laissées au programme."""
+NOON = datetime(2026, 12, 26, 12, tzinfo=UTC)
+SOUNDS = {"Café à minuit": 12, "Matin clair": 13}
+
+
+@dataclass
+class Air:
+	"""L'antenne que le scénario raconte à Machin cast."""
+
+	recorder: Recorder
+	points: Points
+	directory: Path
+	clock: FixedClock = field(default_factory=lambda: FixedClock(NOON))
+	state: contract.State = field(default_factory=contract.State)
+	player: StateSocket | None = None
+	stopping: threading.Event = field(default_factory=threading.Event)
+	running: Future[int] | None = None
+	code: int | None = None
+
+	def __post_init__(self) -> None:
+		self.antenna = Antenna(self.points.notify)
+
+	def follow(self) -> None:
+		self.antenna.follow(self.state, self.clock.now())
+		_settle(self.points)
+
+	@property
+	def socket_path(self) -> Path:
+		return self.directory / "etat.sock"
+
+	def configuration(self) -> Configuration:
+		found = load(CONFIGURATION_TEST)
+		return replace(found, player=replace(found.player, state_socket=self.socket_path))
+
+
+def _settle(points: Points) -> None:
+	"""Les notifications en cours sont reçues."""
+	points.close()
+
+
+@pytest.fixture
+def threads() -> Iterator[ThreadPoolExecutor]:
+	with ThreadPoolExecutor(2) as found:
+		yield found
+
+
+@pytest.fixture
+def air(
+	recorder: Recorder, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, threads: ThreadPoolExecutor
+) -> Iterator[Air]:
+	"""Son arrêt vient avant celui des fils, qui attendraient sans fin Machin cast."""
+	monkeypatch.setattr(link, "RETRY", 0.05)
+	monkeypatch.setattr(link, "PAUSE", 0.05)
+	found = Air(recorder, Points(), tmp_path)
+	yield found
+	found.stopping.set()
+	if found.running is not None:
+		found.running.result(WAITING)
+	if found.player is not None:
+		found.player.shut_down()
+
+
+def _playing(title: str, event: str, public_text: str, start: datetime) -> contract.State:
+	return contract.State(
+		published_at=start,
+		status=contract.STATUS_PLAYING,
+		current=contract.PlayingSound(
+			start=start,
+			sound=contract.Sound(
+				id=SOUNDS[title],
+				type=contract.SOUND_TYPE_FILE,
+				title=title,
+				public_text=public_text,
+				event=contract.Occurrence(id=3, name=event, priority=contract.PRIORITY_SHOW),
+			),
+		),
+	)
+
+
+# ─── Étant donné ───────────────────────────────────────────
+
+
+@given("un plugin abonné à chaque point de Machin cast")
+def subscribed(air: Air) -> None:
+	names = core_points("cast.")
+	assert names != []
+	air.recorder.subscribe(air.points, "témoin", names)
+
+
+@given("Machin cast est lancé")
+def launched(air: Air, threads: ThreadPoolExecutor, caplog: pytest.LogCaptureFixture) -> None:
+	caplog.set_level(logging.INFO)
+	air.running = threads.submit(follow, air.configuration(), air.points, Live(), air.stopping)
+
+
+@given("une socket d'état qui n'envoie que des octets illisibles", target_fixture="connections")
+def unreadable(air: Air, request: pytest.FixtureRequest) -> list[int]:
+	connections: list[int] = []
+	server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+	server.bind(str(air.socket_path))
+	server.listen()
+	request.addfinalizer(server.close)
+
+	def serve() -> None:
+		while True:
+			try:
+				client, _address = server.accept()
+			except OSError:
+				return
+			with client:
+				client.sendall(b"\x02\xff\xff")
+			connections.append(1)
+
+	threading.Thread(target=serve, daemon=True).start()
+	return connections
+
+
+# ─── Quand ─────────────────────────────────────────────────
+
+
+@when(
+	parsers.parse("Machin player joue « {title} » de l'événement « {event} », avec le texte public « {public_text} »")
+)
+def plays(air: Air, title: str, event: str, public_text: str) -> None:
+	air.state = _playing(title, event, public_text, air.clock.now())
+	air.follow()
+
+
+@when(parsers.re(r"(?P<seconds>\d+) secondes passent$"))
+def pass_(air: Air, seconds: str) -> None:
+	air.clock.advance(timedelta(seconds=int(seconds)))
+
+
+@when(parsers.parse("{seconds:d} secondes passent, le sonore continue"))
+def goes_on(air: Air, seconds: int) -> None:
+	for _second in range(seconds):
+		air.clock.advance(timedelta(seconds=1))
+		air.state.current.position_seconds += 1
+		air.follow()
+
+
+@when(parsers.parse("{seconds:d} secondes passent, l'événement « {lender} » prête son nom"))
+def lends(air: Air, seconds: int, lender: str) -> None:
+	air.clock.advance(timedelta(seconds=seconds))
+	air.state.current.sound.lender.CopyFrom(contract.Reference(id=9, name=lender))
+	air.follow()
+
+
+@when("Machin player n'a rien à diffuser")
+def dead_air(air: Air) -> None:
+	air.state = contract.State(status=contract.STATUS_DEAD_AIR)
+	air.follow()
+
+
+@when("Machin player s'arrête")
+def stops(air: Air) -> None:
+	air.state = contract.State(status=contract.STATUS_STOPPED)
+	air.follow()
+
+
+@when("Machin player disparaît")
+def disappears(air: Air) -> None:
+	air.antenna.leave(air.clock.now())
+
+
+@when(parsers.parse("{seconds:d} secondes passent, sans lui"))
+def without_it(air: Air, seconds: int) -> None:
+	for _second in range(seconds):
+		air.clock.advance(timedelta(seconds=1))
+		air.antenna.leave(air.clock.now())
+	_settle(air.points)
+
+
+@given(parsers.parse("Machin player ouvre l'antenne, et joue « {title} »"))
+@when(parsers.parse("Machin player ouvre l'antenne, et joue « {title} »"))
+def opens(air: Air, title: str) -> None:
+	air.player = StateSocket(air.socket_path)
+	air.player.open_()
+	air.player.publish(_playing(title, "Matinale", title, datetime.now().astimezone()))
+
+
+@when("Machin player ferme l'antenne")
+def closes(air: Air) -> None:
+	assert air.player is not None
+	air.player.publish(contract.State(status=contract.STATUS_STOPPED))
+	air.player.shut_down()
+
+
+@when("Machin cast est arrêté")
+def halted(air: Air) -> None:
+	assert air.running is not None
+	air.stopping.set()
+	air.code = air.running.result(WAITING)
+	_settle(air.points)
+
+
+@when("un second Machin cast est lancé sur la même antenne", target_fixture="second")
+def second(air: Air) -> int:
+	_wait(lambda: link.busy(air.socket_path))
+	return follow(air.configuration(), Points(), Live(), threading.Event())
+
+
+@when(parsers.parse("Machin cast s'y est connecté {times:d} fois"))
+def connected(connections: list[int], times: int) -> None:
+	_wait(lambda: len(connections) > times)
+
+
+# ─── Alors ─────────────────────────────────────────────────
+
+
+def _wait(condition: Any) -> None:
+	limit = datetime.now() + timedelta(seconds=WAITING)
+	while (not condition()) and (datetime.now() < limit):
+		time.sleep(0.02)
+	assert condition()
+
+
+def _said(point: str, data: dict[str, Any]) -> str:
+	if point == "cast.event_start":
+		return str(data["event"].name)
+	if point == "cast.sound_start":
+		return str(data["playing"].sound.public_text)
+	return ""
+
+
+@then("le plugin a reçu, dans l'ordre :")
+def in_order(air: Air, datatable: list[list[str]]) -> None:
+	assert [[point, _said(point, data)] for point, data in air.recorder.received] == datatable[1:]
+
+
+@then(parsers.parse("le plugin a reçu « {point} » {times:d} fois"))
+def received(air: Air, point: str, times: int) -> None:
+	assert len(air.recorder.of(point)) == times
+
+
+@given(parsers.re(r"le plugin reçoit « (?P<point>[^»]+) »$"))
+@then(parsers.re(r"le plugin reçoit « (?P<point>[^»]+) »$"))
+def receives(air: Air, point: str) -> None:
+	_wait(lambda: len(air.recorder.of(point)) >= 1)
+
+
+@then(parsers.parse("le plugin reçoit « {point} » une deuxième fois"))
+def receives_again(air: Air, point: str) -> None:
+	_wait(lambda: len(air.recorder.of(point)) == 2)
+
+
+@then("Machin cast rend le code 0")
+def stopped_well(air: Air) -> None:
+	assert air.code == 0
+
+
+@then("le second rend le code 1")
+def refused(second: int) -> None:
+	assert second == 1
+
+
+@then("le journal dit 1 fois que l'état de Machin player ne se lit pas")
+def told_once(caplog: pytest.LogCaptureFixture) -> None:
+	told = [record for record in caplog.records if "l'état de Machin player ne se lit pas" in record.getMessage()]
+	assert len(told) == 1

@@ -74,7 +74,7 @@ Les captures des plugins livrés se refont avec celles du guide de l'antenne, pa
 | `version` | Sa version, au format [PEP 440](https://peps.python.org/pep-0440/) : `1.2.0`. |
 | `description` | Sa description courte, en anglais, 200 caractères au plus. |
 | `machincast` | Les versions de MachinCast où il fonctionne, un spécificateur PEP 440 ; sans elle, toutes. |
-| `binaries` | Les binaires où il s'accroche : `Machin_player`, `Machin_indexer`, `Machin_interface`, `Machin_webserver`. Il n'est chargé que dans ceux-là. |
+| `binaries` | Les binaires où il s'accroche : `Machin_player`, `Machin_cast`, `Machin_indexer`, `Machin_interface`, `Machin_webserver`. Il n'est chargé que dans ceux-là. |
 | `requires` | Tout est facultatif : les plugins demandés et leurs versions, les modules Python importables, les programmes du `PATH`, les tables de la base. |
 | `l10n` | Le nom et la description dans chaque langue de MachinCast. Sans nom anglais, l'interface en anglais montre l'identifiant, `name`. Les guides citent le plugin sous ce nom. |
 | `virtual_output` | Facultatif, faux par défaut : vrai si le plugin fait quelque chose de l'antenne sans carte son, comme un stream. Activé, il autorise l'entrée « Sortie virtuelle (nom du plugin) » de l'antenne, même avec le service de diffusion ([#822](https://github.com/dascritch/machincast/issues/822)). |
@@ -199,6 +199,20 @@ En simulation, aucun de ces points n'est appelé.
 
 Dans Machin player, `plugin.context.playing` est le dernier état publié, un `State` du [contrat](contrat-player.md), tel que la socket d'état le donne ([spécification, § 5.4](../spec/5-binaire-lecture.md#54-socket-détat)) : le sonore en cours, le prochain, les sonores à venir et l'événement suivant ([#123](https://github.com/dascritch/machincast/issues/123)).
 Un plugin prévenu d'un changement le lit un instant plus tard : Machin player publie son nouvel état au pas suivant.
+
+## Suivre l'antenne hors de Machin player
+
+Un plugin qui envoie l'antenne ailleurs, vers un relais ou un partenaire, n'a rien à faire dans Machin player : sa panne arrêterait la diffusion.
+Il s'accroche à `Machin_cast` ([#1120](https://github.com/dascritch/machincast/issues/1120)), un programme à part qui suit l'antenne par la socket d'état :
+
+```python
+def register(plugin: Plugin) -> None:
+	if plugin.context.executable == "Machin_cast":
+		plugin.on("cast.sound_start", lambda data: publier(data["playing"].sound.public_text))
+```
+
+Ses points sont décrits au [§ 14.25](../spec/14-plugins/14.25-points-extension-cast.md) de la spécification. Leurs données sont des messages du [contrat](contrat-player.md), et non des dictionnaires.
+Un plugin qui agit sur la diffusion, son gain, ses effets ou le choix d'un sonore, reste dans Machin player.
 
 ## Ses paramètres et ses secrets en base
 

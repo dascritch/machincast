@@ -158,6 +158,23 @@ CORE: dict[str, str] = {
 		"notified by Machin player when a sound ends, with the data of its start, “instant”, “start”, “played” and "
 		"“end_position” in seconds, “cut” and “error” (https://github.com/dascritch/machincast/issues/589)"
 	),
+	"cast.air_start": (
+		"notified by Machin cast when it finds Machin player on air, with “instant” "
+		"(https://github.com/dascritch/machincast/issues/1120)"
+	),
+	"cast.air_stop": (
+		"notified by Machin cast when Machin player has been stopped or out of reach for 30 seconds, or when Machin cast "
+		"itself stops, with “instant” (https://github.com/dascritch/machincast/issues/1120)"
+	),
+	"cast.event_start": (
+		"notified by Machin cast when the event on air changes, or the one that lends it its name, with “instant”, "
+		"“event”, an Occurrence of the contract of Machin player, and “lender”, a Reference, whose id is 0 without one "
+		"(https://github.com/dascritch/machincast/issues/1120)"
+	),
+	"cast.sound_start": (
+		"notified by Machin cast when a sound starts, with “instant” and “playing”, a PlayingSound of the contract of "
+		"Machin player, its public text included (https://github.com/dascritch/machincast/issues/1120)"
+	),
 	"indexer.sound_spotted": (
 		"notified by Machin indexer when it registers a new file, in preview, with “sound”, “location”, “bank” and "
 		"“bank_name”, the bank whose directory it was found in (https://github.com/dascritch/machincast/issues/590)"

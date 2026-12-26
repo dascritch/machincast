@@ -32,6 +32,7 @@ Machin --help                         # aide complète
 | Commande | Rôle |
 | --- | --- |
 | `Machin player` | Diffusion de l'antenne, normalement lancée comme service ([Service de diffusion](../../../INSTALL.fr.md#service-de-diffusion)). |
+| `Machin cast` | Suit l'antenne de `Machin player`, pour les plugins qui l'envoient ailleurs. Aucun ne s'en sert encore : il n'y a pas à le lancer. |
 | `Machin indexer` | Enregistrement des fichiers déposés dans les répertoires des banques, vérification des fichiers sonores et mise à jour de la base. |
 | `Machin interface` | [Interface graphique](#interface-graphique--machin-interface) de supervision et de programmation : l'antenne, la grille, les [listes](../utilisateur/listes.md#listes) et les fiches, la simulation, l'airplay et les incidents ([guide de l'antenne](../utilisateur/README.md)). |
 | `Machin maintenance-db` | [Maintenance de la base de production](#maintenance-de-la-base--machin-maintenance-db) : sauvegarde, vérification du schéma et des rôles, optimisation. |
