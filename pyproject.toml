@@ -80,7 +80,7 @@ Machin_prepare = "machincast.prepare.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-machincast = ["py.typed", "shared/protocol/*.proto", "shared/protocol/*.pyi", "templates/*.md", "migrations/*.sql", "locale/*/LC_MESSAGES/*.po", "interface/*.png", "interface/news.md", "interface/news.*.md", "interface/icons/*.svg", "webserver/static/*", "fonts/*", "webserver/templates/*.jinja", "templates/*.jinja"]
+machincast = ["py.typed", "shared/protocol/*.proto", "shared/protocol/*.pyi", "templates/*.md", "migrations/*.sql", "locale/*/LC_MESSAGES/*.po", "interface/*.png", "interface/news.md", "pipewire/*.conf", "interface/news.*.md", "interface/icons/*.svg", "webserver/static/*", "fonts/*", "webserver/templates/*.jinja", "templates/*.jinja"]
 
 # ─── Qualité ───────────────────────────────────────────────
 

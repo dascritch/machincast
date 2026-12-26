@@ -99,3 +99,26 @@ Fonctionnalité: Chaque programme de MachinCast se présente au serveur audio so
 
 	Scénario: install.sh installe l'icône de MachinCast dans le thème d'icônes du compte, sous le nom qu'annoncent les sorties
 		Alors install.sh installe l'icône de MachinCast en « icons/hicolor/512x512/apps/machincast.png » du compte
+
+	Plan du scénario: Le réglage du son du poste, déjà ouvert, voit <binaire> sous son nom dès sa connexion
+		https://github.com/dascritch/machincast/issues/1113. PipeWire nomme d'abord un client d'après son exécutable,
+		« python3.14 », et n'annonce pas qu'il change de nom : Plasma gardait le premier.
+
+		Étant donné un vrai PipeWire, avec la sortie « antenne »
+		Et un programme déjà connecté, qui note le nom de chaque client à son arrivée
+		Quand <binaire> y joue un son
+		Alors il a noté « <nom> », et jamais le nom de l'interpréteur
+
+		Exemples:
+			| binaire          | nom                  |
+			| Machin_player    | MachinCast lecteur   |
+			| Machin_interface | MachinCast interface |
+
+	Plan du scénario: La configuration PipeWire de <binaire> garde tout ce que charge celle du système
+		Étant donné la configuration des clients de PipeWire du système
+		Alors celle de <binaire> charge les mêmes modules et les mêmes greffons, sous le nom « <nom> »
+
+		Exemples:
+			| binaire          | nom                  |
+			| Machin_player    | MachinCast lecteur   |
+			| Machin_interface | MachinCast interface |

@@ -10,11 +10,13 @@ Verrouillé, le flux attend son périphérique, sans son, et WirePlumber le reli
 """
 
 import logging
+import os
 import re
 import socket
 import unicodedata
 from dataclasses import dataclass
 from datetime import timedelta
+from pathlib import Path
 
 import gi
 
@@ -268,13 +270,21 @@ STREAMING = Presentation("MachinCast lecteur", _("Stream"))
 """L'écoute de l'antenne que Machin player envoie en stream (https://github.com/dascritch/machincast/issues/386)."""
 
 
+def client_configuration(binary: str) -> Path:
+	"""La configuration de PipeWire pour ce binaire : celle du système, avec le nom du programme."""
+	return Path(__file__).parent / "pipewire" / f"{binary}.conf"
+
+
 def identify(presentation: Presentation, binary: str) -> None:
 	"""Nomme le processus auprès de GLib : le nom de l'application, et le binaire comme nom du programme
 	(https://github.com/dascritch/machincast/issues/343). Un client du serveur audio que MachinCast ne présente pas
 	lui-même, comme celui qui liste les périphériques, prend ce nom plutôt que celui de l'interpréteur, « python3.14 ».
 	GLib n'accepte qu'un nom d'application par processus, et avertit à chaque nouvel essai : le premier reste, sans
-	avertissement (https://github.com/dascritch/machincast/issues/619)."""
+	avertissement (https://github.com/dascritch/machincast/issues/619).
+	PipeWire, lui, lit ce nom dans la configuration du client, dès sa connexion : le réglage du son de Plasma, déjà
+	ouvert, ne voit jamais un nom changé après (https://github.com/dascritch/machincast/issues/1113)."""
 	GLib.set_prgname(binary)
+	os.environ["PIPEWIRE_CONFIG_NAME"] = str(client_configuration(binary))
 	if not _named:
 		GLib.set_application_name(presentation.program)
 		_named.append(presentation.program)
