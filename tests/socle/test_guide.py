@@ -2,7 +2,7 @@
 https://github.com/dascritch/machincast/issues/128).
 
 Le guide utilisateur est doc/fr/utilisateur, le guide d'administration doc/fr/administration, celui du développement
-doc/fr/developpement ; chacun a son sommaire, README.md. doc/fr/utilisation.md n'est plus qu'un index.
+doc/fr/developpement ; chacun a son sommaire, README.md. doc/fr/utilisation.md est un index.
 """
 
 import re

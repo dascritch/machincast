@@ -80,7 +80,7 @@ Machin --help                         # full help
 `Machin maintenance-db` ([#127](https://github.com/dascritch/machincast/issues/127)) maintains the production database (`database.production`), in three steps, in order:
 
 1. **Backup**: `pg_dump` copies the database into a new dated file, `<database>-<YYYY-MM-DDTHH-MM-SS>.sql`, in text SQL ([#922](https://github.com/dascritch/machincast/issues/922)): `psql` replays it, and a human can edit it before importing it again. It is written to the backup directory, `backup.directory`, the account's home directory by default ([#347](https://github.com/dascritch/machincast/issues/347)), or to that of `--backups`, created if needed. No backup is erased: old ones are deleted by hand. **A failed backup stops the maintenance**, without changing anything.
-2. **Schema**: the missing migrations are applied, as `install.sh` does. A database that had received the fifteen old migrations, merged since into the single schema, keeps its data, and the maintenance announces it; a database left at an old intermediate migration is left as it is, with `schema impossible to update: …`, after its backup ([#314](https://github.com/dascritch/machincast/issues/314), [Updating](../../../INSTALL.md#updating)). Then each of the four MachinCast roles must be assumable by the account. A missing or unauthorised role is reported, with the two commands an administrator runs to authorise it.
+2. **Schema**: the missing migrations are applied, as `install.sh` does. A database that cannot receive them is left as it is, with `schema impossible to update: …`, after its backup ([#314](https://github.com/dascritch/machincast/issues/314), [Updating](../../../INSTALL.md#updating)). Then each of the four MachinCast roles must be assumable by the account. A missing or unauthorised role is reported, with the two commands an administrator runs to authorise it.
 3. **Optimisation**: `VACUUM (ANALYZE)` recovers the space of erased rows and updates the statistics that guide PostgreSQL. The broadcast can go on meanwhile.
 
 The account that launches it must be that of MachinCast, owner of the database: it needs no particular right on the server. It is also launched from the interface, **Maintenance → Database maintenance…** menu. The interface first asks for confirmation, giving the directory where the backup will be saved (the backup directory of its configuration), which the « Choose the location… » button can change. It then opens it in a terminal window, with the configuration of the interface and this directory (`--backups`); the window stays open at the end, until it is closed.
@@ -119,11 +119,11 @@ Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.sql
 
 `Machin restore-db FILE` first checks the backup, and refuses:
 
-- a file not found, or that is not a MachinCast backup: the MachinCast tables and the register of its migrations are missing from its script (an old `.dump` backup, in the PostgreSQL custom format, is no longer read);
+- a file not found, or that is not a MachinCast backup: the MachinCast tables and the register of its migrations are missing from its script;
 - a backup of a newer version of MachinCast, some of whose migrations are unknown to the installed one: `… comes from a newer version of MachinCast (unknown migrations: …): update MachinCast first`;
 - a production database that is not empty: **a database is never overwritten**. To start again from a backup on a computer already installed, the database is first deleted, after a last backup (`sudo -u postgres dropdb machincast`, with the name of `database.production`); `./install.sh` recreates it, then offers the reimport.
 
-Then `psql` replays it in a single transaction: a failure leaves the database empty. A backup from before the renaming of Machin intranet into Machin webserver ([#654](https://github.com/dascritch/machincast/issues/654)) is reimported too: its rights, given to the former `machincast_intranet` role, go to `machincast_webserver`, and its data stay as they are. Its tables come back to the account that reimports it, with the rights of the MachinCast roles, which `./install.sh` has created on the server. A backup of an older version finally receives the migrations it lacks. Code 0 if everything is done, 1 otherwise; `Machin backup-db` likewise. The sound files are not in the backup: they are copied separately, to the same paths.
+Then `psql` replays it in a single transaction: a failure leaves the database empty. Its tables come back to the account that reimports it, with the rights of the MachinCast roles, which `./install.sh` has created on the server. A backup of an older version finally receives the migrations it lacks. Code 0 if everything is done, 1 otherwise; `Machin backup-db` likewise. The sound files are not in the backup: they are copied separately, to the same paths.
 
 ## Database purge: Machin purge
 
@@ -263,7 +263,7 @@ Reading this journal requires belonging to the `systemd-journal` group, which `i
 
 ## Messages and exit codes
 
-Each message starts with its time, in ISO 8601, to the second, with the computer's time offset, for instance `2026-10-23T07:55:19+02:00 on air: Frédéric Galliano – Multiples Un (Fil musical)` ([#253](https://github.com/dascritch/machincast/issues/253)); it replaces the name of the program, which preceded it. The service journal (`Machin logs`) adds its own time in front. Information, such as the summary of an indexing, goes to the standard output; anomalies and errors, to the error output. A script can thus keep them separately.
+Each message starts with its time, in ISO 8601, to the second, with the computer's time offset, for instance `2026-10-23T07:55:19+02:00 on air: Frédéric Galliano – Multiples Un (Fil musical)` ([#253](https://github.com/dascritch/machincast/issues/253)). The service journal (`Machin logs`) adds its own time in front. Information, such as the summary of an indexing, goes to the standard output; anomalies and errors, to the error output. A script can thus keep them separately.
 
 | Code | Meaning |
 | --- | --- |

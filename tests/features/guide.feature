@@ -7,8 +7,8 @@ Fonctionnalité: Documentation par public
 	https://github.com/dascritch/machincast/issues/74, https://github.com/dascritch/machincast/issues/128. Trois
 	dossiers, un par public : doc/fr/utilisateur, le métier de l'antenne et l'interface graphique, que le menu
 	« Aide → Documentation » ouvre ; doc/fr/administration, avec INSTALL.md, les commandes, la configuration et la
-	maintenance ; doc/fr/developpement, la spécification, les règles et le poste de développement. doc/fr/utilisation.md,
-	l'ancien guide, n'est plus qu'un index qui renvoie à chacun. Ces scénarios vérifient que chaque guide couvre ce
+	maintenance ; doc/fr/developpement, la spécification, les règles et le poste de développement. doc/fr/utilisation.md
+	est un index qui renvoie à chacun. Ces scénarios vérifient que chaque guide couvre ce
 	que les programmes exposent : un ajout au code sans documentation les fait échouer.
 
 	# ─── Organisation ──────────────────────────────────────────
@@ -23,7 +23,7 @@ Fonctionnalité: Documentation par public
 		Et README.md contient un lien vers doc/en/developpement/README.md
 		Et INSTALL.md contient un lien vers doc/en/administration/README.md
 
-	Scénario: L'ancien guide d'utilisation renvoie à chaque public
+	Scénario: Le guide d'utilisation renvoie à chaque public
 		Alors doc/fr/utilisation.md contient un lien vers utilisateur/README.md
 		Et doc/fr/utilisation.md contient un lien vers administration/README.md
 		Et doc/fr/utilisation.md contient un lien vers developpement/README.md
