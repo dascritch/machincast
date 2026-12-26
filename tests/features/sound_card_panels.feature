@@ -212,6 +212,25 @@ Fonctionnalité: Encarts dépliables et vérification complète dans la fiche d'
 		Et la vérification complète se termine
 		Alors la question après la vérification a dit « Déjà audité au seuil de -40 dB, fichier inchangé : Neige, actif. Rafraîchir la fiche ? »
 
+	Plan du scénario: Une vérification complète réussie rend jouable un sonore défectueux, même au fichier inchangé
+		https://github.com/dascritch/machincast/issues/1018 : l'indexeur peut avoir écarté à tort un fichier
+		sain, sur un disque réseau lent par exemple. Personne ne peut plus le remettre à « actif » à la main.
+
+		Étant donné le sonore « Neige » déjà audité au seuil de -40 dB, son fichier inchangé depuis
+		Et le sonore « Neige » écarté à l'état « <défaut> », sa diffusion commençant <début>
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche du sonore « Neige »
+		Et je clique sur « Vérification complète »
+		Et la vérification complète se termine
+		Alors le sonore du fichier « …/jingles/neige.flac » est à l'état « <état> »
+
+		Exemples:
+			| défaut      | début             | état      |
+			| corrupt     | sans date         | active    |
+			| unsupported | sans date         | active    |
+			| missing     | sans date         | active    |
+			| corrupt     | dans une semaine  | scheduled |
+
 	Scénario: Refuser de rafraîchir laisse la fiche telle quelle
 		Étant donné la vérification complète retenue par le scénario
 		Et le refus de rafraîchir la fiche après la vérification

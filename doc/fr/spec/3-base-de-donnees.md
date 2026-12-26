@@ -46,10 +46,11 @@ Le schéma est géré par migrations **yoyo-migrations**, appliquées aux deux b
 | `preview` | aperçu | indexeur, interface | nouveau fichier, enregistré sans être décodé ([#69](https://github.com/dascritch/machincast/issues/69)) ; pas jouable | par l'indexeur, au premier décodage d'un fichier sain |
 | `scheduled` | programmé | interface, indexeur | sa date de début de diffusion est ultérieure ([#962](https://github.com/dascritch/machincast/issues/962)) ; pas jouable avant sa date | automatique, par le binaire lecture, à sa date de début, ou par l'interface |
 | `active` | actif | interface, indexeur | jouable, sous réserve de sa période de diffusion et de son maximum de lectures | — |
-| `disabled` | désactivé | interface | choix humain | par l'interface seulement |
-| `expired` | expiré | binaire lecture | maximum de lectures atteint ou fin de la période de diffusion ([§ 4.5](4-ordonnancement.md#45-sonore-jouable)) | par l'interface seulement |
-| `corrupt` | erroné | indexeur | fichier illisible ou endommagé | automatique, par l'indexeur, quand le fichier redevient sain |
-| `missing` | introuvable | indexeur | fichier introuvable (supprimé ou déplacé) | automatique, par l'indexeur, quand le fichier revient sain ([#563](https://github.com/dascritch/machincast/issues/563)) ; un fichier déplacé est réindexé comme nouveau sonore |
+| `disabled` | désactivé | interface | choix humain | par l'interface seulement, qui fait aussitôt vérifier son fichier ([#1018](https://github.com/dascritch/machincast/issues/1018)) |
+| `expired` | expiré | binaire lecture | maximum de lectures atteint ou fin de la période de diffusion ([§ 4.5](4-ordonnancement.md#45-sonore-jouable)) | par l'interface seulement, qui fait aussitôt vérifier son fichier ([#1018](https://github.com/dascritch/machincast/issues/1018)) |
+| `corrupt` | erroné | indexeur | fichier illisible ou endommagé | automatique, par l'indexeur seul, quand le fichier redevient sain |
+| `unsupported` | non supporté | indexeur | fichier qui n'est pas du son ([#121](https://github.com/dascritch/machincast/issues/121)) | automatique, par l'indexeur seul, quand le fichier est remplacé par un son |
+| `missing` | introuvable | indexeur | fichier introuvable (supprimé ou déplacé) | automatique, par l'indexeur seul, quand le fichier revient sain ([#563](https://github.com/dascritch/machincast/issues/563)) ; un fichier déplacé est réindexé comme nouveau sonore |
 
 **Le fichier d'un sonore n'est jamais supprimé, renommé, déplacé, remplacé ni écrit par MachinCast** ([#96](https://github.com/dascritch/machincast/issues/96)), quels que soient les changements de son entrée : état, emplacement, tags, ou suppression de la ligne.
 L'état `missing` constate qu'un fichier a disparu, il ne le fait pas disparaître.
@@ -59,6 +60,8 @@ L'indexeur ne change l'état que d'un sonore `preview`, `scheduled`, `active`, `
 Un fichier sain rend son sonore `scheduled` avant sa date de début de diffusion, `active` ensuite : un sonore programmé dont le fichier est défectueux prend l'état de son défaut, garde sa date, et redevient `scheduled` si son fichier est réparé avant elle ([#962](https://github.com/dascritch/machincast/issues/962)).
 Un fichier ajouté à la main depuis l'interface commence aussi à l'état `preview` ; un stream, jamais vérifié, commence à l'état `active`.
 Un sonore `disabled` ou `expired` garde son état, même si son fichier est défectueux ; l'anomalie est quand même signalée.
+C'est pourquoi l'interface, quand elle le réactive, demande son audit et oublie le dernier (`audit_requested`, `audited_at`, `audit_threshold`, `queries.groups.ask_recheck`) : son fichier est relu aussitôt, même inchangé, et prend l'état de son défaut s'il en a un ; si l'interface se ferme avant, l'indexation suivante le fait ([#1018](https://github.com/dascritch/machincast/issues/1018)).
+L'interface ne rend jamais `active` ni `scheduled` un sonore `corrupt`, `unsupported` ou `missing` ; elle peut le désactiver ([#1018](https://github.com/dascritch/machincast/issues/1018)).
 Les sonores d'un répertoire de banque absent, comme un disque ou un partage pas encore monté, ne sont pas vérifiés : ils gardent leur état, et le journal le dit une fois par répertoire ([#563](https://github.com/dascritch/machincast/issues/563)).
 
 Contraintes :

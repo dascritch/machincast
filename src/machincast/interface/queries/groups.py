@@ -10,20 +10,53 @@ from psycopg.rows import TupleRow
 Connection = psycopg.Connection[TupleRow]
 
 
-def change_state(connection: Connection, state: str, sounds: list[int]) -> list[TupleRow]:
-	"""Change l'état des sonores qui ne sont ni en aperçu, ni déjà dans cet état ; rend ceux qui changent."""
+CAN_BE_ENABLED = "state IN ('scheduled', 'active', 'disabled', 'expired')"
+"""Ce que l'interface peut activer : ni un sonore en aperçu, ni un sonore défectueux, que seul l'indexeur rend jouable
+(https://github.com/dascritch/machincast/issues/1018)."""
+
+
+def enable(connection: Connection, sounds: list[int]) -> list[TupleRow]:
+	"""Active ceux de ces sonores qui peuvent l'être, et ne le sont pas déjà ; rend ceux qui changent."""
 	return connection.execute(
-		"UPDATE sounds SET state = %s WHERE id = ANY(%s) AND state NOT IN ('preview', %s) RETURNING id",
-		(state, sounds, state),
+		f"UPDATE sounds SET state = 'active' WHERE id = ANY(%s) AND {CAN_BE_ENABLED} AND state <> 'active' RETURNING id",
+		(sounds,),
 	).fetchall()
 
 
+def disable(connection: Connection, sounds: list[int]) -> list[TupleRow]:
+	"""Désactive ceux de ces sonores qui ne sont ni en aperçu, ni déjà désactivés ; rend ceux qui changent."""
+	return connection.execute(
+		"UPDATE sounds SET state = 'disabled' WHERE id = ANY(%s) AND state NOT IN ('preview', 'disabled') RETURNING id",
+		(sounds,),
+	).fetchall()
+
+
+def defective(connection: Connection, sounds: list[int]) -> int:
+	"""Combien de ces sonores l'indexeur a écartés."""
+	((count,),) = connection.execute(
+		"SELECT count(*) FROM sounds WHERE id = ANY(%s) AND state IN ('corrupt', 'unsupported', 'missing')", (sounds,)
+	).fetchall()
+	return int(str(count))
+
+
+def ask_recheck(connection: Connection, sounds: list[int]) -> list[int]:
+	"""Parmi ces sonores, à appeler avant de les activer, les fichiers désactivés ou expirés : l'indexeur n'a pas changé
+	leur état pendant ce temps, même devenus défectueux. Leur audit est demandé, et le dernier oublié, pour que même un
+	fichier inchangé soit relu, par cette interface ou par l'indexation suivante (https://github.com/dascritch/machincast/issues/1018)."""
+	rows = connection.execute(
+		"UPDATE sounds SET audit_requested = true, audited_at = NULL, audit_threshold = NULL"
+		" WHERE id = ANY(%s) AND type = 'file' AND state IN ('disabled', 'expired') RETURNING id",
+		(sounds,),
+	).fetchall()
+	return sorted(int(str(row[0])) for row in rows)
+
+
 def later_among(connection: Connection, sounds: list[int], instant: datetime) -> list[int]:
-	"""Parmi ces sonores à activer, donc sans ceux en aperçu, ceux dont la diffusion ne commence qu'après cet instant,
+	"""Parmi ces sonores à activer, sans ceux qui ne peuvent pas l'être, ceux dont la diffusion ne commence qu'après cet instant,
 	s'ils sont au milieu d'autres (https://github.com/dascritch/machincast/issues/962) ; aucun sinon."""
 	(line,) = connection.execute(
 		"WITH enabled AS (SELECT id, COALESCE(broadcast_start > %s, false) AS later FROM sounds"
-		" WHERE id = ANY(%s) AND state <> 'preview')"
+		f" WHERE id = ANY(%s) AND {CAN_BE_ENABLED})"
 		" SELECT ARRAY(SELECT id FROM enabled WHERE later AND EXISTS (SELECT 1 FROM enabled WHERE NOT later) ORDER BY id)",
 		(instant, sounds),
 	).fetchall()
@@ -44,7 +77,7 @@ def start_now(connection: Connection, sounds: list[int], instant: datetime) -> N
 		f"UPDATE sounds SET {KEEP_BEFORE_ENABLING},"
 		" broadcast_start = CASE WHEN broadcast_start > instant THEN instant ELSE broadcast_start END"
 		" FROM (SELECT %s::timestamptz AS instant) AS action"
-		" WHERE id = ANY(%s) AND state <> 'preview' AND (state <> 'active' OR broadcast_start > instant)",
+		f" WHERE id = ANY(%s) AND {CAN_BE_ENABLED} AND (state <> 'active' OR broadcast_start > instant)",
 		(instant, sounds),
 	)
 
@@ -56,7 +89,7 @@ def start_later(connection: Connection, sounds: list[int], instant: datetime) ->
 		f"UPDATE sounds SET {KEEP_BEFORE_ENABLING},"
 		" state = CASE WHEN broadcast_start > instant THEN 'scheduled'::sound_state ELSE 'active' END"
 		" FROM (SELECT %s::timestamptz AS instant) AS action"
-		" WHERE id = ANY(%s) AND state NOT IN ('preview', 'scheduled')",
+		f" WHERE id = ANY(%s) AND {CAN_BE_ENABLED} AND state <> 'scheduled'",
 		(instant, sounds),
 	)
 

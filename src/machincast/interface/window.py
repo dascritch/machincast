@@ -396,7 +396,7 @@ class MainWindow(QMainWindow):
 		# (https://github.com/dascritch/machincast/issues/531).
 		self.home.ui.monitor.setIcon(icons.icon("preview"))
 		self.home.ui.monitor.clicked.connect(self._switch_listening)
-		self.checker = Checker(connection, self)
+		self.checker = Checker(connection, clock, self)
 		self.checker.finished.connect(self._finished_check)
 		self.full_check = FullCheck(connection, clock, self)
 		"""L'audit complet d'un sonore, demandé depuis sa fiche (https://github.com/dascritch/machincast/issues/190)."""
@@ -950,6 +950,8 @@ class MainWindow(QMainWindow):
 		# ce qui règle l'antenne a changé. Un sonore ou une banque supprimé quitte les listes des événements.
 		card.saved.connect(self.broadcast.modified_grid)
 		card.deleted.connect(self.broadcast.modified_grid)
+		# Un fichier réactivé se vérifie aussitôt (https://github.com/dascritch/machincast/issues/1018).
+		card.saved.connect(lambda _identifier: self.checker.recheck(card.reenabled, self.silence_threshold))
 		self.tab_manager.add_tab(card, card.title())
 		# Elle vient de se lire : passer au premier plan ne la relit pas (https://github.com/dascritch/machincast/issues/305).
 		self._fetched_just = card
@@ -1360,9 +1362,12 @@ class MainWindow(QMainWindow):
 			return None
 		enabled = sorted(set(sounds) - set(waiting))
 		with self.connection.transaction():
+			reenabled = group_queries.ask_recheck(self.connection, sounds)
 			group_queries.start_later(self.connection, waiting, now)
 			group_queries.start_now(self.connection, enabled, now)
-			return action.run(self.connection, enabled, [])
+			announcement = action.run(self.connection, enabled, [])
+		self.checker.recheck(reenabled, self.silence_threshold)
+		return announcement
 
 	def _offer_undoing(self, list_: List, menu: QMenu, sound: int, name: str) -> None:
 		"""Au clic droit sur un sonore qu'« Activer maintenant » a activé, ou laissé en attente, « Annuler l'activation »

@@ -76,7 +76,8 @@ def slow_states(
 ) -> None:
 	"""Le changement d'état d'une tranche vide ne prend pas de temps."""
 	monkeypatch.setattr(progress, "SLICE", count)
-	monkeypatch.setattr(groups, "change_state", _slowed(interface, duration, groups.change_state))
+	monkeypatch.setattr(groups, "enable", _slowed(interface, duration, groups.enable))
+	monkeypatch.setattr(groups, "disable", _slowed(interface, duration, groups.disable))
 
 
 @given(parsers.parse("un événement s'écrit en {duration} seconde"))

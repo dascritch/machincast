@@ -292,6 +292,8 @@ class Card(QWidget):
 		self.identifier = identifier
 		self.clock = clock
 		self.modified = False
+		self.reenabled: list[int] = []
+		"""Les fichiers que le dernier enregistrement a réactivés, à vérifier (https://github.com/dascritch/machincast/issues/1018)."""
 		self.progress = SavingProgress(self, clock)
 		self.section_area = QVBoxLayout()
 		"""La place des sections des plugins : sous le reste de la fiche, au-dessus de ses boutons."""
@@ -442,6 +444,7 @@ class Card(QWidget):
 			self.setEnabled(True)
 
 	def _save(self) -> bool:
+		self.reenabled = []
 		try:
 			with self.connection.transaction():
 				identifier = self._write()

@@ -66,7 +66,7 @@ Dans les listes **Sonores** et **Banques**, plusieurs lignes se sélectionnent �
 
 | Liste | Action | Effet |
 | --- | --- | --- |
-| Sonores | **Activer maintenant** | Les sonores choisis deviennent `actif`. La diffusion d'un sonore `programmé` commence aussitôt : sa date de début devient l'heure de l'action. Un sonore en aperçu le reste, jusqu'à sa vérification. |
+| Sonores | **Activer maintenant** | Les sonores choisis deviennent `actif`. La diffusion d'un sonore `programmé` commence aussitôt : sa date de début devient l'heure de l'action. Un sonore en aperçu le reste, jusqu'à sa vérification. Un sonore `erroné`, `non supporté` ou `introuvable` est laissé de côté, et la barre d'état les compte : seule une vérification réussie de son fichier le rend `actif`. Le fichier d'un sonore qui était `désactivé` ou `expiré` est vérifié aussitôt. |
 | Sonores | **Désactiver** | Les sonores choisis deviennent `désactivé`, et ne passent plus. Un sonore en aperçu le reste. |
 | Sonores | **➕ Ajouter à des banques…** | Chaque sonore s'ajoute à la fin de chaque banque choisie, s'il n'y est pas déjà. |
 | Sonores | **➖ Retirer de banques…** | Les sonores sont retirés des banques choisies. Un sonore dont le fichier est dans un répertoire de la banque y reviendra à la prochaine indexation. |

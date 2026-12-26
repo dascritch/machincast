@@ -56,7 +56,7 @@ def decodings() -> Decodings:
 
 @given("une vérification des fichiers ajoutés qui attend")
 def check_who_waiting(monkeypatch: pytest.MonkeyPatch, resumption: threading.Event, decodings: Decodings) -> None:
-	def decode(path: Path) -> Check:
+	def decode(path: Path, *, silence_threshold: float | None = None) -> Check:
 		with decodings.lock:
 			decodings.ongoing += 1
 			decodings.done += 1
@@ -64,7 +64,7 @@ def check_who_waiting(monkeypatch: pytest.MonkeyPatch, resumption: threading.Eve
 		decodings.started.set()
 		try:
 			assert resumption.wait(WAITING / 1000), "la vérification attendue n'a jamais repris"
-			return check_file(path)
+			return check_file(path, silence_threshold=silence_threshold)
 		finally:
 			with decodings.lock:
 				decodings.ongoing -= 1
@@ -102,10 +102,10 @@ def asked_while_ending(monkeypatch: pytest.MonkeyPatch, late: Late) -> None:
 	termine, une seconde demande arrive ; jamais l'attente d'un délai."""
 	original_check, original_work, original_run = check.Checker.check, check.Checker._work, check.Checker._check
 
-	def asks(self: check.Checker, identifiers: list[int]) -> None:
+	def asks(self: check.Checker, identifiers: list[int], silence_threshold: float = -40.0) -> None:
 		if late.identifiers == []:
 			late.identifiers = list(identifiers)
-		original_check(self, identifiers)
+		original_check(self, identifiers, silence_threshold)
 
 	def works(self: check.Checker) -> None:
 		original_work(self)
@@ -114,9 +114,9 @@ def asked_while_ending(monkeypatch: pytest.MonkeyPatch, late: Late) -> None:
 			late.asked = True
 			self.check(late.identifiers)
 
-	def runs(self: check.Checker, identifiers: list[int]) -> str:
+	def runs(self: check.Checker, identifiers: list[int], silence_threshold: float) -> str:
 		late.done += 1
-		return original_run(self, identifiers)
+		return original_run(self, identifiers, silence_threshold)
 
 	monkeypatch.setattr(check.Checker, "check", asks)
 	monkeypatch.setattr(check.Checker, "_work", works)
@@ -132,7 +132,7 @@ def both_done(interface: Context, qtbot: QtBot, late: Late) -> None:
 
 @given("un indexeur qui ne sait pas décoder les fichiers")
 def without_decoder(monkeypatch: pytest.MonkeyPatch) -> None:
-	def decode(_path: Path) -> Check:
+	def decode(_path: Path, *, silence_threshold: float | None = None) -> Check:
 		raise UnavailableDecoder("aucun décodeur pour ce format")
 
 	monkeypatch.setattr(check, "check_file", decode)

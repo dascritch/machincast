@@ -516,6 +516,14 @@ def states(interface: Context, states: str) -> None:
 	assert (obtained_list, choice.isEnabled()) == (expected_list, len(expected_list) > 1)
 
 
+@then(parsers.re(r"l'infobulle de l'état du sonore, et celle de son choix « actif », sont « ?(?P<text>.*?) ?»$"))
+def state_tooltips(interface: Context, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1018"""
+	choice = card(interface).ui.state
+	entry = choice.itemData(choice.findData("active"), Qt.ItemDataRole.ToolTipRole)
+	assert (choice.toolTip(), (entry) or ("")) == (text, text)
+
+
 @then(parsers.re(r"les feeds proposés sont (?P<names>.+)"))
 def offered_marks(interface: Context, names: str) -> None:
 	name_list = []

@@ -61,6 +61,7 @@ from machincast.database import Role, open_connection
 from machincast.i18n import date_and_hour
 from machincast.interface import dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
+from machincast.interface.check import Checker
 from machincast.interface.dialogs import Closing, Removal
 from machincast.interface.lists import List
 from machincast.interface.preferences import Settings
@@ -126,6 +127,8 @@ class Context:
 	action_buttons: list[str | None] = field(default_factory=list)
 	"""Le bouton qui confirme chaque action groupée, s'il n'est pas son titre (https://github.com/dascritch/machincast/issues/294)."""
 	"""Questions posées par les fenêtres de dialogue, dans l'ordre."""
+	rechecked: list[list[int]] = field(default_factory=list)
+	"""Les vérifications demandées pour des sonores réactivés (tests/recheck_steps.py)."""
 	closing: Closing = Closing.ABANDON
 	"""Réponse à la question de fermeture d'une fiche modifiée."""
 	removal: Removal = Removal.CANCEL
@@ -303,6 +306,7 @@ def interface(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sound_ports: Soun
 	end = tmp_path / "fin-des-indexeurs"
 	command = [sys.executable, "-c", IMITATED_INDEXER, str(tmp_path / LAUNCHED_INDEXERS), str(end)]
 	monkeypatch.setattr(indexer, "indexing_command", lambda _configuration: command)
+	monkeypatch.setattr(Checker, "recheck", lambda _checker, sounds, _threshold: interface.rechecked.append(sounds))
 	yield interface
 	end.touch()
 	if interface.held is not None:

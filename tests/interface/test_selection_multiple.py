@@ -92,6 +92,13 @@ def later_start(empty_database: Connection, title: str, start: str) -> None:
 	empty_database.execute("UPDATE sounds SET broadcast_start = %s WHERE title = %s", (date_or_none(start), title))
 
 
+@given(parsers.parse("le sonore « {title} » écarté par l'indexeur, à l'état « {state} »"))
+@when(parsers.parse("l'indexeur écarte le sonore « {title} », à l'état « {state} »"))
+def set_aside(empty_database: Connection, title: str, state: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1018"""
+	empty_database.execute("UPDATE sounds SET state = %s WHERE title = %s", (state, title))
+
+
 @given(parsers.parse("le sonore « {title} » est expiré"))
 def expired(empty_database: Connection, title: str) -> None:
 	empty_database.execute("UPDATE sounds SET state = 'expired' WHERE title = %s", (title,))

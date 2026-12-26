@@ -6,9 +6,11 @@ sélection ; la fenêtre (machincast.interface.window) fait choisir des banques 
 (dialogs.confirm_action), puis exécute l'action dans une transaction, avec le rôle de l'interface.
 
 - Activer maintenant, désactiver : l'état des sonores choisis ; un sonore en aperçu reste en aperçu, jusqu'à sa
-  vérification. La diffusion d'un sonore activé qui devait commencer plus tard commence aussitôt, sauf s'il est laissé
-  en attente de sa date (dialogs.left_waiting, https://github.com/dascritch/machincast/issues/962). Ce qu'il était est
-  gardé, et la fenêtre propose d'annuler l'activation au clic droit (MainWindow._offer_undoing).
+  vérification. Un sonore défectueux ne s'active pas, et la barre d'état le dit : seul l'indexeur le rend jouable
+  (https://github.com/dascritch/machincast/issues/1018). La diffusion d'un sonore activé qui devait commencer plus tard
+  commence aussitôt, sauf s'il est laissé en attente de sa date (dialogs.left_waiting,
+  https://github.com/dascritch/machincast/issues/962). Ce qu'il était est gardé, et la fenêtre propose d'annuler
+  l'activation au clic droit (MainWindow._offer_undoing).
 - Ajouter à des banques : chaque sonore à la fin de chaque banque choisie, sauf s'il y est déjà.
 - Retirer de banques : parmi les banques où figure l'un des sonores ; les positions restantes se resserrent. Un
   sonore dont le fichier est dans un répertoire de la banque y reviendra à la prochaine indexation.
@@ -96,12 +98,25 @@ class Action:
 # ─── Sonores ───────────────────────────────────────────────
 
 
-def _change_state(state: str, done: Callable[[int], str]) -> Callable[[Connection, list[int], list[int]], str]:
-	def run(connection: Connection, sounds: list[int], _banks: list[int]) -> str:
-		changes = queries.change_state(connection, state, sounds)
-		return done(len(changes))
+def left_aside(count: int) -> str:
+	"""Les sonores défectueux qu'une activation laisse de côté ; rien sans eux."""
+	if count == 0:
+		return ""
+	return counted(
+		"{count} faulty sound left aside: only a successful full check of its file enables it.",
+		"{count} faulty sounds left aside: only a successful full check of their files enables them.",
+		count,
+	)
 
-	return run
+
+def _enable(connection: Connection, sounds: list[int], _banks: list[int]) -> str:
+	aside = left_aside(queries.defective(connection, sounds))
+	enabled = len(queries.enable(connection, sounds))
+	return " ".join([counted("{count} sound enabled.", "{count} sounds enabled.", enabled), aside]).strip()
+
+
+def _disable(connection: Connection, sounds: list[int], _banks: list[int]) -> str:
+	return counted("{count} sound disabled.", "{count} sounds disabled.", len(queries.disable(connection, sounds)))
 
 
 def _state_question(text: str) -> Callable[[int, list[str]], str]:
@@ -176,17 +191,17 @@ SOUNDS: tuple[Action, ...] = (
 		_("Enable now"),
 		_state_question(
 			_(
-				"Enable {sounds} now? A sound in preview stays in preview; a scheduled sound starts its broadcast "
-				"at once."
+				"Enable {sounds} now? A sound in preview or faulty keeps its state; a scheduled sound starts its "
+				"broadcast at once."
 			)
 		),
-		_change_state("active", lambda n: counted("{count} sound enabled.", "{count} sounds enabled.", n)),
+		_enable,
 	),
 	Action(
 		"desactiver",
 		_("Disable"),
 		_state_question(_("Disable {sounds}? A sound in preview stays in preview.")),
-		_change_state("disabled", lambda n: counted("{count} sound disabled.", "{count} sounds disabled.", n)),
+		_disable,
 	),
 	Action(
 		"ajouter",
