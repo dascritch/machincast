@@ -26,6 +26,9 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| api_sessions     | non  | non     | non      | non       |
 			| api_browsers     | non  | non     | non      | non       |
 			| parameters       | oui  | oui     | oui      | non       |
+			| tag_types        | oui  | non     | non      | non       |
+			| tags             | oui  | non     | non      | non       |
+			| sound_tags       | oui  | non     | non      | non       |
 
 	Scénario: Droits du binaire indexation
 		https://github.com/dascritch/machincast/issues/195 : l'indexation retire d'une banque les sonores hors de ses durées.
@@ -49,6 +52,9 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| api_sessions     | non  | non     | non      | non       |
 			| api_browsers     | non  | non     | non      | non       |
 			| parameters       | non  | non     | non      | non       |
+			| tag_types        | oui  | non     | non      | non       |
+			| tags             | oui  | oui     | non      | non       |
+			| sound_tags       | oui  | oui     | non      | oui       |
 
 	Scénario: Droits du serveur intranet
 		https://github.com/dascritch/machincast/issues/537 : il ne fait que lire les comptes.
@@ -73,6 +79,9 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| api_sessions     | oui  | oui     | oui      | non       |
 			| api_browsers     | oui  | oui     | oui      | non       |
 			| parameters       | non  | non     | non      | non       |
+			| tag_types        | oui  | non     | non      | non       |
+			| tags             | oui  | non     | non      | non       |
+			| sound_tags       | oui  | non     | non      | non       |
 
 	Plan du scénario: Seule l'interface accepte une connexion à distance, au pupitre
 		https://github.com/dascritch/machincast/issues/547 : le serveur intranet, exposé au réseau, ne modifie que les
@@ -105,6 +114,9 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| api_sessions     | oui  | oui     | oui      | non       |
 			| api_browsers     | oui  | non     | non      | oui       |
 			| parameters       | oui  | oui     | oui      | oui       |
+			| tag_types        | oui  | oui     | oui      | oui       |
+			| tags             | oui  | oui     | oui      | oui       |
+			| sound_tags       | oui  | oui     | non      | oui       |
 
 	Scénario: Une vue se lit par les rôles qui lisent toutes ses tables, et ne s'écrit par aucun
 		https://github.com/dascritch/machincast/issues/780

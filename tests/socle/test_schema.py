@@ -213,6 +213,15 @@ def bank_second(context: Context) -> None:
 	)
 
 
+@given("les étiquettes « calme », de type « Ambiance », et « Été », de type « Saison »")
+def tags(context: Context) -> None:
+	r = context.references
+	r["ambiance"] = insert(context, "tag_types", {"name": "'Ambiance'"})
+	r["saison"] = insert(context, "tag_types", {"name": "'Saison'"})
+	r["calme"] = insert(context, "tags", {"name": "'calme'", "tag_type_id": str(r["ambiance"])})
+	r["ete"] = insert(context, "tags", {"name": "'Été'", "tag_type_id": str(r["saison"])})
+
+
 @given("un passage du sonore de référence dans l'airplay")
 def play(context: Context) -> None:
 	insert(
@@ -436,6 +445,16 @@ def event_without_item(context: Context) -> None:
 @when("je supprime cet élément de l'événement")
 def delete_item(context: Context) -> None:
 	context.connection.execute("DELETE FROM event_items WHERE id = %s", (context.references["element"],))
+
+
+@when(parsers.parse('je supprime de "{table}" la ligne {{{reference}}}'))
+def delete_line(context: Context, table: str, reference: str) -> None:
+	try:
+		context.connection.execute(
+			sql.SQL("DELETE FROM {} WHERE id = %s").format(sql.Identifier(table)), (context.references[reference],)
+		)
+	except psycopg.Error as error:
+		context.error = error
 
 
 @when("je supprime le sonore de référence")

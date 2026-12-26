@@ -262,6 +262,25 @@ Les sessions de l'intranet et de l'API ([#539](https://github.com/dascritch/mach
 
 Une session à valider a sa limite de validation, une session valide sa limite et plus de code (`CHECK`).
 
+### `tag_types`, `tags` et `sound_tags`
+
+Les étiquettes que le programmateur musical pose aux sonores ([#385](https://github.com/dascritch/machincast/issues/385), migration `0021.tags`) : « rockabilly », « calme », « 120bpm »…
+Elles sont dans le schéma général, et non dans celui d'un plugin, parce que plusieurs fonctions s'en serviront.
+Aucun écran ne les montre encore : les tables sont là ([#1095](https://github.com/dascritch/machincast/issues/1095)), leurs usages viennent avec les autres tickets de [#385](https://github.com/dascritch/machincast/issues/385).
+
+| Table | Champ | Description |
+| --- | --- | --- |
+| `tag_types` | `id`, `name` | Un type d'étiquettes : « Genre », « Ambiance », « Tempo »… |
+| `tag_types` | `plugin` | Le plugin qui se sert de ces étiquettes, par le nom de son répertoire, « tags » par exemple ; vide si aucun ne s'en sert en particulier. |
+| `tags` | `id`, `name` | Une étiquette. |
+| `tags` | `tag_type_id` | Son type, obligatoire. |
+| `sound_tags` | `sound_id`, `tag_id` | Liaison. Un sonore porte plusieurs étiquettes, chacune une seule fois. |
+
+`tag_types` et `tags` ont une colonne `properties`, comme les autres éléments.
+Un nom est unique parmi les étiquettes d'un même type, et parmi les types, sans tenir compte des majuscules : « Calme » et « calme » sont la même étiquette.
+Supprimer une étiquette ou un sonore de la base retire leur liaison.
+Un type qui a encore des étiquettes ne se supprime pas.
+
 ### `parameters`
 
 Les paramètres des plugins ([#123](https://github.com/dascritch/machincast/issues/123), migration `0014.parameters`, `machincast.shared.parameters`) : une ligne par portée, le plugin, et par nom, ce qu'il règle, comme la destination « rds » du plugin « push », portée `push_destination`.
@@ -305,7 +324,7 @@ Les migrations `0002` à `0007` l'ont rejointe, MachinCast étant encore en alph
 	Leur ordre de déclaration permet les comparaisons : `fallback < background_programming < show < special < breaking`, `monday < … < sunday`.
 - `recurrence_days` : tableau de `weekday`.
 	La récurrence est calculée en heure locale par le binaire lecture.
-- `properties` ([#607](https://github.com/dascritch/machincast/issues/607), migration `0012.properties`) : une colonne `jsonb` de `events`, `banks`, `sounds`, `sequences`, `feeds`, `api_users` et `api_sessions`, toujours un objet, vide par défaut, pour les propriétés propres à un élément, sans étendre le schéma.
+- `properties` ([#607](https://github.com/dascritch/machincast/issues/607), migration `0012.properties`) : une colonne `jsonb` de `events`, `banks`, `sounds`, `sequences`, `feeds`, `api_users`, `api_sessions`, `tag_types` et `tags`, toujours un objet, vide par défaut, pour les propriétés propres à un élément, sans étendre le schéma.
 	Un plugin range les siennes sous la clé de son nom, jamais ailleurs.
 	Les secours d'un événement y sont, `end_fallback_event` et `stream_fallback_event`, des identifiants d'événement : un déclencheur vérifie qu'ils désignent un événement de priorité `fallback`, un autre les efface quand cet événement est supprimé, comme le faisait leur clé étrangère, et un index sur chacun permet de retrouver les événements qui le désignent.
 	La fiche d'un événement de l'API garde `end_fallback_event_id` et `stream_fallback_event_id`, et ajoute `properties`.
@@ -356,6 +375,9 @@ Ils sont créés par la migration `0001.initial-schema` ([#4](https://github.com
 | `api_sessions` | — | — | lire, insérer, modifier | lire, insérer, modifier |
 | `api_browsers` | — | — | lire, supprimer | lire, insérer, modifier `used_at` |
 | `parameters` | lire ; insérer, modifier, à son démarrage ([#123](https://github.com/dascritch/machincast/issues/123), migration `0015.parameters-player-import`) | — | lire, insérer, modifier, supprimer | — |
+| `tag_types` | lire | lire | lire, insérer, modifier, supprimer | lire |
+| `tags` | lire | lire, insérer | lire, insérer, modifier, supprimer | lire |
+| `sound_tags` | lire | lire, insérer, supprimer | lire, insérer, supprimer | lire |
 | `_yoyo_migration`, les migrations appliquées | lire, pour vérifier qu'un plugin est installé ([#759](https://github.com/dascritch/machincast/issues/759), migration `0016.migrations-read`) | lire | lire | lire |
 
 Une vue lit ses tables avec les droits de qui l'interroge (`security_invoker`), et n'est ouverte, en lecture seule, qu'aux rôles qui lisent toutes ses tables ([#780](https://github.com/dascritch/machincast/issues/780)) : la lecture, l'interface et l'intranet pour `targets`, `located_sounds`, `unfolded_items` et `named_plays` ; l'indexation, l'interface et l'intranet pour `indexed_directories`.

@@ -39,6 +39,9 @@ TABLES: tuple[str, ...] = (
 	"api_browsers",
 	"api_sessions",
 	"parameters",
+	"tag_types",
+	"tags",
+	"sound_tags",
 )
 """Tables créées par les migrations, dans l'ordre de doc/fr/spec/3-base-de-donnees.md § 3.1 ; api_users depuis
 https://github.com/dascritch/machincast/issues/537, api_browsers depuis https://github.com/dascritch/machincast/issues/601,

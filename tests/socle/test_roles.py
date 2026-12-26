@@ -39,6 +39,9 @@ INSERTIONS: dict[str, str] = {
 	),
 	"api_browsers": "INSERT INTO api_browsers (user_id, token_hash) VALUES ({compte}, repeat('b', 64))",
 	"parameters": "INSERT INTO parameters (scope, name) VALUES ('push', 'rds_fm')",
+	"tag_types": "INSERT INTO tag_types (name) VALUES ('Essai')",
+	"tags": "INSERT INTO tags (name, tag_type_id) VALUES ('essai', {type})",
+	"sound_tags": "INSERT INTO sound_tags (sound_id, tag_id) VALUES ({sonore}, {etiquette})",
 }
 CHANGES: dict[str, str] = {
 	"sounds": "title = NULL",
@@ -57,6 +60,9 @@ CHANGES: dict[str, str] = {
 	"api_sessions": "attempts = 1",
 	"api_browsers": "used_at = clock_timestamp()",
 	"parameters": "updated_at = clock_timestamp()",
+	"tag_types": "name = 'Autre'",
+	"tags": "name = 'autre'",
+	"sound_tags": "tag_id = 2",
 }
 
 
@@ -111,6 +117,8 @@ def database(context: Context) -> None:
 	)
 	r["sequence"] = insert(context, "INSERT INTO sequences (internal_name) VALUES ('Passage publicitaire')")
 	r["compte"] = insert(context, "INSERT INTO api_users (name, password_hash) VALUES ('regie', 'scrypt$regie')")
+	r["type"] = insert(context, "INSERT INTO tag_types (name) VALUES ('Ambiance')")
+	r["etiquette"] = insert(context, f"INSERT INTO tags (name, tag_type_id) VALUES ('calme', {r['type']})")
 
 
 @given("un passage du sonore de référence dans l'airplay")
