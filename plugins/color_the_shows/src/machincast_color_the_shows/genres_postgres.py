@@ -4,36 +4,13 @@ Les genres et les couleurs des priorités sont dans les tables du plugin ; le ge
 properties, sous la clé du plugin, sans toucher aux autres clés.
 """
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Any
 
 import psycopg
 
-from machincast.configuration import Database
-from machincast.database import Role, open_connection
-from machincast_color_the_shows.genres_repository import GenresRepository, Opener, Unreachable
-
 Connection = psycopg.Connection[Any]
 KEY = "color_the_shows"
 """La clé du plugin, dans la colonne properties des événements."""
-ROLES = {"Machin_interface": Role.INTERFACE, "Machin_webserver": Role.INTRANET, "Machin_player": Role.PLAYBACK}
-"""Les binaires qui montrent les couleurs, et leur rôle en base."""
-
-
-def opener(database: Database, executable: str) -> Opener:
-	"""De quoi ouvrir le dépôt sur la base de production, au rôle de ce binaire ; à sa fermeture, la connexion valide ce qui
-	est écrit, ou l'annule sur une erreur."""
-
-	@contextmanager
-	def opened() -> Iterator[GenresRepository]:
-		try:
-			with open_connection(database.socket, database.production, ROLES[executable]) as connection:
-				yield PostgresGenres(connection)
-		except psycopg.Error as error:
-			raise Unreachable(str(error)) from error
-
-	return opened
 
 
 class PostgresGenres:

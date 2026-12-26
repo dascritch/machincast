@@ -173,9 +173,9 @@ def framed(window: QWidget, zone: QRect) -> QPixmap:
 def fill(connection: screenshots.Connection, demonstration: Demonstration) -> None:
 	"""Des réglages d'exemple, dans la base de test : des genres, des champs, des boutons, des destinations."""
 	from machincast_cartwall import queries as cartwall
-	from machincast_color_the_shows import queries as colours
+	from machincast_color_the_shows.genres_postgres import PostgresGenres
 	from machincast_metadata import fields
-	from machincast_metadata import queries as values
+	from machincast_metadata.metadata_postgres import PostgresMetadata
 	from machincast_streaming.destinations import OGG, Destination, write_destinations
 
 	events = demonstration.events
@@ -190,19 +190,21 @@ def fill(connection: screenshots.Connection, demonstration: Demonstration) -> No
 			" VALUES (%s, 'show', '2026-10-07 20:00', '2026-10-07 21:00', '{wednesday}') RETURNING id",
 			(local("Mercredi soir"),),
 		)
-		genres = {name: identifier for identifier, name, _colour in colours.genres(connection)}
+		colours = PostgresGenres(connection)
+		genres = {name: identifier for identifier, name, _colour in colours.genres()}
 		for event, genre in (("matinale", "talk"), ("journal", "jazz"), ("marche", "reggae")):
-			colours.write_genre(connection, events[event], genres[genre])
-		fields.write_fields(
-			connection,
+			colours.write_genre(events[event], genres[genre])
+		metadata = PostgresMetadata(connection)
+		metadata.save(
 			[
 				fields.Field(local("presentation")),
 				fields.Field("site", fields.URL, True, local("https://radio-exemple.test")),
 				fields.Field("contact", fields.EMAIL, True, local("antenne@radio-exemple.test")),
 			],
+			None,
 		)
 		described = {local("presentation"): local("Une matinale musicale et locale")}
-		values.write_values(connection, events["matinale"], described)
+		metadata.write_values(events["matinale"], described)
 		write_destinations(
 			connection,
 			[

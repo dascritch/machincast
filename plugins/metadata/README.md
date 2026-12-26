@@ -34,14 +34,15 @@ path = "/srv/machincast/documents"   # où les images sont copiées
 | Chemin | Rôle |
 | --- | --- |
 | `manifest.json` | S'accroche à `Machin_interface` et à `Machin_player`. |
-| `src/machincast_metadata/fields.py` | Les champs, leurs types, la valeur de la radio, et le répertoire des documents. |
+| `src/machincast_metadata/fields.py` | Les champs, leurs types, la valeur de la radio, et ce qu'ils refusent. |
 | `src/machincast_metadata/catalogue.py` | Sa réponse au point « grid.event_metadata », de mémoire, relue au plus toutes les 30 secondes. |
 | `src/machincast_metadata/section.py` | L'encadré « Métadonnées » de la fiche d'un événement, par le point « interface.event_card ». |
 | `src/machincast_metadata/settings.py` | La fenêtre du plugin, menu « Plugins » : les champs et le répertoire des documents. |
 | `src/machincast_metadata/documents.py` | La copie des images dans le répertoire des documents. |
-| `src/machincast_metadata/queries.py` | Ses requêtes, et l'écriture de `properties`, sous la seule clé du plugin. |
+| `src/machincast_metadata/metadata_repository.py` | Le port par lequel le plugin lit et règle les champs, le répertoire et les valeurs. |
+| `src/machincast_metadata/metadata_postgres.py` | Ses requêtes, et l'écriture de `properties`, sous la seule clé du plugin. |
 | `src/machincast_metadata/texts.py` | Ses textes, et leur traduction. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : ses règles en mémoire (`metadata_rules.feature`), le plugin dans MachinCast (`metadata.feature`), et la suite de contrat de son port (`contrat/`). |
 
 ## Ses données
 

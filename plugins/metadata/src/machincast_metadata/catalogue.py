@@ -17,10 +17,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-import psycopg
-
-from machincast_metadata import queries
-from machincast_metadata.fields import Field, read_fields
+from machincast.plugins.repository import Opener, Unreachable
+from machincast_metadata.fields import Field
+from machincast_metadata.metadata_repository import MetadataRepository
 from machincast_metadata.texts import t
 
 log = logging.getLogger(__name__)
@@ -36,19 +35,9 @@ class Known:
 	"""Les valeurs de chaque émission ou spécial, par nom de champ."""
 
 
-def texts(value: object) -> dict[str, str]:
-	"""Les valeurs, en texte, d'un objet lu en base ; le reste est ignoré."""
-	found: dict[str, str] = {}
-	if isinstance(value, Mapping):
-		for name, text in value.items():
-			if (isinstance(name, str)) and (isinstance(text, str)) and (text != ""):
-				found[name] = text
-	return found
-
-
 class Catalogue:
-	def __init__(self, connect: Callable[[], queries.Connection], clock: Callable[[], float] = time.monotonic) -> None:
-		self.connect = connect
+	def __init__(self, open_metadata: Opener[MetadataRepository], clock: Callable[[], float] = time.monotonic) -> None:
+		self.open_metadata = open_metadata
 		self.clock = clock
 		self.known = Known()
 		self._read_at: float | None = None
@@ -59,16 +48,11 @@ class Catalogue:
 		with self._lock:
 			self._read_at = self.clock()
 			try:
-				with self.connect() as connection, connection.transaction():
-					fields = tuple(read_fields(connection))
-					events = {}
-					for event, _priority, values in queries.event_values(connection):
-						events[int(event)] = texts(values)
-			except psycopg.Error as error:
+				with self.open_metadata() as metadata:
+					self.known = Known(tuple(metadata.fields()), metadata.event_values())
+			except Unreachable as error:
 				log.error(t("metadata: unreadable: {error}").format(error=error))
 				self._read_at = None
-				return
-			self.known = Known(fields, events)
 
 	def forget(self) -> None:
 		"""La prochaine réponse relit la base : un événement, ou les réglages, viennent d'être enregistrés."""

@@ -42,3 +42,15 @@ Fonctionnalité: Le dépôt d'un plugin, construit par le cœur
 		Quand la fiche d'un événement s'ouvre sur la connexion « fiche »
 		Alors « cassé » n'est pas appelé
 		Et « genres » reçoit le dépôt « genres sur fiche »
+
+	Scénario: Hors d'une fiche ou d'une liste, un plugin ouvre son dépôt sur sa propre connexion, au rôle du binaire
+		Sa fenêtre, ou ce qu'il garde en mémoire et relit de temps en temps.
+
+		Étant donné le plugin « genres », chargé dans « Machin_player », qui déclare son dépôt
+		Quand « genres » ouvre son dépôt
+		Alors il obtient le dépôt « genres sur machincast_player »
+
+	Scénario: Une base injoignable se dit au plugin sans exception de PostgreSQL
+		Étant donné le plugin « genres », chargé dans « Machin_player », qui déclare son dépôt
+		Et une base injoignable
+		Alors « genres » apprend que la base est injoignable en ouvrant son dépôt

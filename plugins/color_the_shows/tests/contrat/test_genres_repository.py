@@ -18,10 +18,9 @@ sys.path.insert(0, str(PLUGIN / "src"))
 sys.path.insert(0, str(PLUGIN / "tests"))
 
 from genre_doubles import GENRES, PRIORITIES, InMemoryGenres  # noqa: E402
-from machincast_color_the_shows.genres_postgres import PostgresGenres, opener  # noqa: E402
-from machincast_color_the_shows.genres_repository import GenresRepository, Unreachable  # noqa: E402
+from machincast_color_the_shows.genres_postgres import PostgresGenres  # noqa: E402
+from machincast_color_the_shows.genres_repository import GenresRepository  # noqa: E402
 
-from machincast.configuration import Database  # noqa: E402
 from machincast.database import apply_migrations  # noqa: E402
 from machincast.plugins import schema  # noqa: E402
 
@@ -201,8 +200,3 @@ def test_l_intranet_et_l_antenne_lisent_sans_pouvoir_regler(connection: psycopg.
 	assert (len(repository.genres()), repository.event_genres()) == (len(GENRES), {})
 	with pytest.raises(psycopg.errors.InsufficientPrivilege):
 		repository.save([], {})
-
-
-def test_une_base_injoignable_se_dit_sans_exception_de_postgresql(tmp_path: Path) -> None:
-	with pytest.raises(Unreachable), opener(Database(tmp_path, "absente", "absente"), "Machin_player")():
-		pass

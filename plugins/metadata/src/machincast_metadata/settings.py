@@ -5,14 +5,13 @@
 Le tableau des champs, chacun avec son nom interne, son type, s'il prend la valeur de la radio quand une émission n'a
 pas la sienne, et la valeur de la radio, qui s'écrit, ou, pour une image, se choisit ; puis le répertoire où les images
 sont copiées. « Enregistrer » vérifie les noms et les valeurs, copie les images choisies, puis écrit le tout dans une
-transaction, au rôle machincast_interface : un champ retiré quitte les événements qui l'avaient.
+transaction : un champ retiré quitte les événements qui l'avaient.
 """
 
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import psycopg
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
 	QAbstractItemView,
@@ -30,25 +29,21 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast.configuration import Configuration
 from machincast.created_files import NotCreatedByMachinCast
-from machincast.database import Role, open_connection
 from machincast.interface import intents
 from machincast.interface.columns import Columns
+from machincast.plugins.repository import Opener, Unreachable
 from machincast.protection import ProtectedSoundFile
-from machincast_metadata import documents, queries, section
+from machincast_metadata import documents, section
 from machincast_metadata.fields import (
 	IMAGE,
 	KINDS,
 	NAME,
 	TEXT,
 	Field,
-	read_directory,
-	read_fields,
 	refusal,
-	write_directory,
-	write_fields,
 )
+from machincast_metadata.metadata_repository import MetadataRepository
 from machincast_metadata.texts import t
 
 NAME_COLUMN = 0
@@ -59,18 +54,6 @@ CHOSEN = Qt.ItemDataRole.UserRole
 """Sur la cellule de la valeur d'une image, l'image choisie, à copier à l'enregistrement."""
 VIEW = "metadata-fields"
 """Le nom sous lequel les colonnes du tableau sont gardées (machincast.interface.columns)."""
-
-Connect = Callable[[], queries.Connection]
-
-
-def connector(configuration: Configuration) -> Connect:
-	"""La connexion à la base de production, au rôle de l'interface."""
-
-	def connect() -> queries.Connection:
-		settings = configuration.database
-		return open_connection(settings.socket, settings.production, Role.INTERFACE)
-
-	return connect
 
 
 def choose_directory(parent: QWidget, departure: str) -> Path | None:
@@ -90,17 +73,13 @@ class MetadataSettings(QWidget):
 
 	def __init__(
 		self,
-		configuration: Configuration | None,
+		open_metadata: Opener[MetadataRepository],
 		parent: QWidget | None = None,
-		connect: Connect | None = None,
 		saved: Callable[[], Any] | None = None,
 	) -> None:
 		super().__init__(parent)
 		self.setObjectName("metadata")
-		if connect is None:
-			assert configuration is not None
-			connect = connector(configuration)
-		self.open_base = connect
+		self.open_metadata = open_metadata
 		self.saved = saved
 		self.message = QLabel(
 			t(
@@ -164,10 +143,10 @@ class MetadataSettings(QWidget):
 
 	def _read(self) -> None:
 		try:
-			with self.open_base() as connection, connection.transaction():
-				fields = read_fields(connection)
-				directory = read_directory(connection)
-		except psycopg.Error as error:
+			with self.open_metadata() as metadata:
+				fields = metadata.fields()
+				directory = metadata.directory()
+		except Unreachable as error:
 			self.message.setText(t("Without database: {error}").format(error=error))
 			self._enable()
 			self.commands["save"].setEnabled(False)
@@ -309,13 +288,12 @@ class MetadataSettings(QWidget):
 			fields = []
 			for field, chosen in self.fields():
 				fields.append(self._copied(field, chosen, directory))
-			with self.open_base() as connection, connection.transaction():
-				write_directory(connection, directory)
-				write_fields(connection, fields)
+			with self.open_metadata() as metadata:
+				metadata.save(fields, directory)
 		except Refused as refused:
 			self.message.setText(str(refused))
 			return False
-		except psycopg.Error as error:
+		except Unreachable as error:
 			self.message.setText(t("Without database: {error}").format(error=error))
 			return False
 		self.message.setText(t("Saved."))

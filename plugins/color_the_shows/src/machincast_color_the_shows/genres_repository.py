@@ -5,13 +5,7 @@ GenresRepository, jamais une connexion. PostgresGenres (machincast_color_the_sho
 de contrat (tests/contrat) vérifie aussi la doublure en mémoire, InMemoryGenres.
 """
 
-from collections.abc import Callable
-from contextlib import AbstractContextManager
 from typing import Protocol
-
-
-class Unreachable(Exception):
-	"""La base ne répond pas, ou refuse une lecture ou un enregistrement."""
 
 
 class GenresRepository(Protocol):
@@ -40,7 +34,3 @@ class GenresRepository(Protocol):
 		partent, et les événements qui les avaient perdent leur genre. Puis la couleur de chaque priorité donnée. À
 		appeler dans une transaction."""
 		...
-
-
-Opener = Callable[[], AbstractContextManager[GenresRepository]]
-"""Ouvre le dépôt sur sa propre connexion, le temps d'une transaction ; lève Unreachable si la base ne suit pas."""

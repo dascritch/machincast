@@ -25,7 +25,8 @@ import logging
 import shutil
 import sys
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
@@ -38,7 +39,8 @@ from machincast.configuration import PROJECT_DIRECTORY, Configuration
 from machincast.i18n import _
 from machincast.plugins import incidents, queries
 from machincast.plugins.manifest import InvalidManifest, Manifest, read
-from machincast.plugins.points import Points, RepositoryFactory, Subscriber
+from machincast.plugins.points import Points, Subscriber
+from machincast.plugins.repository import Opener, Unreachable
 
 log = logging.getLogger(__name__)
 
@@ -51,7 +53,7 @@ ROLES = {
 	"Machin_interface": database.Role.INTERFACE,
 	"Machin_webserver": database.Role.INTRANET,
 }
-"""Le rôle sous lequel chaque binaire vérifie les tables d'un plugin."""
+"""Le rôle sous lequel chaque binaire vérifie les tables d'un plugin, et ouvre son dépôt."""
 
 
 class Live:
@@ -95,6 +97,23 @@ class Context:
 		return self.live.get()
 
 
+def opener[R](context: Context, build: Callable[[Any], R]) -> Opener[R]:
+	"""De quoi ouvrir un dépôt sur la base de production, au rôle du binaire de ce contexte."""
+
+	@contextmanager
+	def opened() -> Iterator[R]:
+		settings = context.configuration.database
+		try:
+			with database.open_connection(
+				settings.socket, settings.production, ROLES[context.executable]
+			) as connection:
+				yield build(connection)
+		except psycopg.Error as error:
+			raise Unreachable(str(error)) from error
+
+	return opened
+
+
 @dataclass
 class Plugin:
 	"""Un plugin chargé, tel que son register le reçoit."""
@@ -113,10 +132,12 @@ class Plugin:
 		"""S'abonne à un point d'extension, du cœur ou d'un plugin demandé."""
 		self.points.subscribe(self.name, point, function)
 
-	def repository(self, factory: RepositoryFactory) -> None:
+	def repository[R](self, build: Callable[[Any], R]) -> Opener[R]:
 		"""Dit comment construire le dépôt du plugin : les points qui touchent à la base le lui donnent, sous la clé
-		« repository », construit sur leur connexion (https://github.com/dascritch/machincast/issues/925)."""
-		self.points.repository(self.name, factory)
+		« repository », construit sur leur connexion (https://github.com/dascritch/machincast/issues/925). Rend de quoi
+		l'ouvrir ailleurs, sur sa propre connexion, au rôle du binaire."""
+		self.points.repository(self.name, build)
+		return opener(self.context, build)
 
 	def declare(self, point: str, description: str) -> None:
 		"""Déclare un point d'extension du plugin, « <nom>.… », pour les plugins qui le demandent."""
