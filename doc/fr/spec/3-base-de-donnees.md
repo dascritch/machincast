@@ -271,6 +271,7 @@ Aucun écran ne les montre encore : les tables sont là ([#1095](https://github.
 | Table | Champ | Description |
 | --- | --- | --- |
 | `tag_types` | `id`, `name` | Un type d'étiquettes : « Genre », « Ambiance », « Tempo »… |
+| `tag_types` | `plugin` | Le plugin qui se sert de ces étiquettes, par le nom de son répertoire, « tags » par exemple ; vide si aucun ne s'en sert en particulier. |
 | `tags` | `id`, `name` | Une étiquette. |
 | `tags` | `tag_type_id` | Son type, obligatoire. |
 | `sound_tags` | `sound_id`, `tag_id` | Liaison. Un sonore porte plusieurs étiquettes, chacune une seule fois. |

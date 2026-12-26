@@ -774,6 +774,19 @@ Fonctionnalité: Schéma de la base de données
 			| tag_types | name = 'ambiance'                        | refuse  |
 			| tag_types | name = 'Tempo'                           | accepte |
 
+	Plan du scénario: Un type d'étiquettes dit quel plugin s'en sert, ou qu'il n'est à aucun
+		Étant donné les éléments de référence en base
+		Quand j'enregistre dans "tag_types" : name = 'Quota'<plugin>
+		Alors la base <verdict> l'enregistrement
+
+		Exemples:
+			| plugin                 | verdict |
+			|                        | accepte |
+			| , plugin = 'tags'      | accepte |
+			| , plugin = 'quota_fr'  | accepte |
+			| , plugin = ''          | refuse  |
+			| , plugin = 'mon quota' | refuse  |
+
 	Scénario: Une étiquette a toujours un type
 		Étant donné les éléments de référence en base
 		Quand j'enregistre dans "tags" : name = 'calme'

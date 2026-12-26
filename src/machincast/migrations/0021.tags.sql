@@ -7,6 +7,8 @@
 CREATE TABLE tag_types (
 	id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 	name varchar(255) NOT NULL,
+	-- Le plugin qui se sert de ces étiquettes, par le nom de son répertoire ; NULL : aucun en particulier.
+	plugin varchar(255) CONSTRAINT tag_types_plugin_name CHECK (plugin ~ '^[-_a-zA-Z0-9]+$'),
 	properties jsonb NOT NULL DEFAULT '{}'
 		CONSTRAINT tag_types_properties_object CHECK (jsonb_typeof(properties) = 'object')
 );
@@ -14,6 +16,7 @@ CREATE TABLE tag_types (
 CREATE UNIQUE INDEX tag_types_name_key ON tag_types (lower(name));
 
 COMMENT ON TABLE tag_types IS 'Types d''étiquettes : « Ambiance », « Tempo »…';
+COMMENT ON COLUMN tag_types.plugin IS 'Plugin qui se sert de ces étiquettes ; NULL : aucun en particulier.';
 
 CREATE TABLE tags (
 	id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
