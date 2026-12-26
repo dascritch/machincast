@@ -59,8 +59,9 @@ def test_un_module_hors_des_imports_du_contrat_ne_le_rejoue_pas() -> None:
 	assert {"metriques", "qualite"} <= running
 
 
-def test_un_plugin_ne_rejoue_que_la_qualite() -> None:
-	assert _running("plugins/push/src/machincast_push/model.py") == {"qualite"}
+def test_un_plugin_sans_contrat_ne_rejoue_que_la_qualite() -> None:
+	"""spectrum_wave n'a pas de base, donc ni port ni suite de contrat."""
+	assert _running("plugins/spectrum_wave/src/machincast_spectrum_wave/colours.py") == {"qualite"}
 
 
 @pytest.mark.parametrize(
