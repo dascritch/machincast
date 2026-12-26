@@ -21,9 +21,9 @@ from machincast.created_files import NotCreatedByMachinCast
 from machincast.interface.card import CardSection, Refusal
 from machincast.interface.event_card import BREAKING, PRIORITIES, EventCard
 from machincast.protection import ProtectedSoundFile
-from machincast_metadata import documents, queries
-from machincast_metadata.catalogue import texts
-from machincast_metadata.fields import IMAGE, Field, read_directory, read_fields, refusal
+from machincast_metadata import documents
+from machincast_metadata.fields import IMAGE, Field, refusal
+from machincast_metadata.metadata_repository import MetadataRepository
 from machincast_metadata.texts import t
 
 WITH_METADATA = ("show", "special")
@@ -66,7 +66,7 @@ class Row:
 class MetadataSection(CardSection):
 	def __init__(
 		self,
-		connection: queries.Connection,
+		repository: MetadataRepository,
 		parent: QWidget | None = None,
 		written: Callable[[], Any] | None = None,
 		card: EventCard | None = None,
@@ -75,7 +75,7 @@ class MetadataSection(CardSection):
 		card, la fiche qui reçoit l'encadré ; sans elle, la section le garde."""
 		super().__init__(parent)
 		self.setObjectName("metadata")
-		self.connection = connection
+		self.repository = repository
 		self.written = written
 		self._loading = False
 		self.rows: list[Row] = []
@@ -112,8 +112,8 @@ class MetadataSection(CardSection):
 		self.rows = []
 		values: dict[str, str] = {}
 		if identifier is not None:
-			values = texts(queries.values_of(self.connection, identifier))
-		for field in read_fields(self.connection):
+			values = self.repository.values(identifier)
+		for field in self.repository.fields():
 			self.rows.append(self._row(field, values.get(field.name, "")))
 		self._follow_priority()
 		self._loading = False
@@ -158,13 +158,13 @@ class MetadataSection(CardSection):
 				value = self._copied(row, identifier)
 			if value != "":
 				values[row.field.name] = value
-		queries.write_values(self.connection, identifier, values)
+		self.repository.write_values(identifier, values)
 		if self.written is not None:
 			self.written()
 
 	def _copied(self, row: Row, identifier: int) -> str:
 		"""La copie de l'image choisie, dans le répertoire des documents ; l'ancienne copie de MachinCast part."""
-		directory = read_directory(self.connection)
+		directory = self.repository.directory()
 		chosen = row.chosen
 		if (directory is None) or (chosen is None):
 			raise Refusal(

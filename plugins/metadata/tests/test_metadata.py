@@ -1,7 +1,9 @@
-"""Scénarios des métadonnées des émissions et de la radio (https://github.com/dascritch/machincast/issues/649).
+"""Scénarios des métadonnées des émissions et de la radio (https://github.com/dascritch/machincast/issues/649), et de
+leurs règles (https://github.com/dascritch/machincast/issues/915).
 
-Les connexions du plugin vont à la base de test (fixture test_database) ; les images se choisissent dans le répertoire
-du scénario, le sélecteur remplacé ; la liste des fichiers créés est celle du scénario (fixture created_files_list).
+Ceux des règles (metadata_rules.feature) se jouent sur des métadonnées en mémoire, sans PostgreSQL. Pour les autres, les
+connexions du plugin vont à la base de test (fixture test_database). Les images se choisissent dans le répertoire du
+scénario, le sélecteur remplacé ; la liste des fichiers créés est celle du scénario (fixture created_files_list).
 """
 
 import json
@@ -17,25 +19,32 @@ from zoneinfo import ZoneInfo
 import machincast_metadata
 import pytest
 from machincast_metadata import section, settings
-from machincast_metadata.fields import Field, read_directory, read_fields, write_directory, write_fields
-from machincast_metadata.queries import write_values
+from machincast_metadata.catalogue import LIFETIME, Catalogue
+from machincast_metadata.fields import Field
+from machincast_metadata.metadata_postgres import PostgresMetadata
+from machincast_metadata.metadata_repository import MetadataRepository
 from machincast_metadata.section import MetadataSection
 from machincast_metadata.settings import NAME_COLUMN, VALUE_COLUMN, MetadataSettings
+from metadata_doubles import InMemoryMetadata, unreachable
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QGroupBox
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test, sample_database_parameters
 
 from conftest import PLUGIN
-from machincast import created_files, plugins
+from machincast import created_files, database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
+from machincast.plugins.repository import Opener
 from machincast.shared import metadata
 from machincast.shared.grid_postgres import PostgresGrid
 
-scenarios(str(PLUGIN / "tests" / "features" / "metadata.feature"))
+scenarios(
+	str(PLUGIN / "tests" / "features" / "metadata.feature"),
+	str(PLUGIN / "tests" / "features" / "metadata_rules.feature"),
+)
 
 Connection = Any
 KINDS = {"url": "url", "text": "text", "image": "image", "email": "email"}
@@ -52,12 +61,28 @@ def _connect() -> Connection:
 
 
 def _connect_as(role: Role) -> Connection:
-	socket, database = sample_database_parameters()
-	return open_connection(socket, database, role)
+	socket, name = sample_database_parameters()
+	return open_connection(socket, name, role)
+
+
+@dataclass
+class Clock:
+	now: float = 1000.0
+
+	def __call__(self) -> float:
+		return self.now
 
 
 @dataclass
 class Context:
+	stored: MetadataRepository = field(default_factory=InMemoryMetadata)
+	"""Les métadonnées du scénario : en mémoire, ou dans la base de test."""
+	open_metadata: Opener[MetadataRepository] = unreachable
+	"""De quoi les ouvrir, comme le font le catalogue et la fenêtre."""
+	events: dict[str, int] = field(default_factory=dict)
+	"""L'identifiant de chaque événement, par nom."""
+	catalogue: Catalogue | None = None
+	clock: Clock = field(default_factory=Clock)
 	section: MetadataSection | None = None
 	connection: Connection | None = None
 	changes: list[None] = field(default_factory=list)
@@ -95,6 +120,10 @@ class _Plugin:
 			return
 		plugins.active().points.subscribe("metadata", point, function)
 
+	def repository(self, build: Any) -> Any:
+		plugins.active().points.repository("metadata", build)
+		return plugins.opener(self.context, build)  # type: ignore[arg-type]
+
 
 @pytest.fixture
 def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -103,24 +132,11 @@ def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
 	def opened(_socket: object, _database: object, role: Role) -> Connection:
 		return _connect_as(role)
 
-	monkeypatch.setattr(machincast_metadata, "open_connection", opened)
-	monkeypatch.setattr(settings, "open_connection", opened)
+	monkeypatch.setattr(database, "open_connection", opened)
 
 
 def _names(text: str) -> list[str]:
 	return re.findall(r"« ([^»]*) »", text)
-
-
-def _event(connection: Connection, name: str) -> int:
-	found = connection.execute("SELECT id FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None, name
-	return int(found[0])
-
-
-def _properties(connection: Connection, name: str) -> object:
-	found = connection.execute("SELECT properties FROM events WHERE internal_name = %s", (name,)).fetchone()
-	assert found is not None, name
-	return found[0]
 
 
 def _section(context: Context) -> MetadataSection:
@@ -148,31 +164,45 @@ def _choosing(monkeypatch: pytest.MonkeyPatch, chosen: Path) -> None:
 # ─── Étant donné ───────────────────────────────────────────
 
 
+@given("des métadonnées en mémoire")
+def in_memory(context: Context) -> None:
+	stored = InMemoryMetadata()
+	context.stored, context.open_metadata = stored, stored.opened
+
+
+@given("les événements en mémoire :")
+def events_in_memory(context: Context, datatable: list[list[str]]) -> None:
+	assert isinstance(context.stored, InMemoryMetadata)
+	for number, (name, priority) in enumerate(datatable[1:], start=1):
+		context.events[name.strip()] = number
+		if priority.strip() == "show":
+			context.stored.add_show(number)
+
+
 @given("les événements :")
-def events(empty_database: Connection, datatable: list[list[str]]) -> None:
+def events(empty_database: Connection, context: Context, datatable: list[list[str]]) -> None:
+	context.stored = PostgresMetadata(empty_database)
 	for name, priority in datatable[1:]:
 		empty_database.execute(
 			"INSERT INTO events (internal_name, priority, starts_at, ends_at) VALUES (%s, %s, %s, %s)",
 			(name.strip(), priority.strip(), "2026-11-23 10:00+01", "2026-11-23 11:00+01"),
 		)
+	for identifier, name in empty_database.execute("SELECT id, internal_name FROM events").fetchall():
+		context.events[str(name)] = int(identifier)
 
 
 @given("les champs :")
-def fields_given(empty_database: Connection, datatable: list[list[str]]) -> None:
+def fields_given(context: Context, datatable: list[list[str]]) -> None:
 	found = []
 	for name, kind, inherit, value in datatable[1:]:
 		found.append(Field(name.strip(), KINDS[kind.strip()], YES[inherit.strip()], value.strip()))
-	write_fields(empty_database, found)
+	context.stored.save(found, None)
 
 
 @given(parsers.parse("les métadonnées de « {name} » : {values}"))
-def values_given(empty_database: Connection, name: str, values: str) -> None:
-	write_values(empty_database, _event(empty_database, name), json.loads(values))
-
-
-@given(parsers.parse("les propriétés de « {name} » : {properties}"))
-def properties_given(empty_database: Connection, name: str, properties: str) -> None:
-	empty_database.execute("UPDATE events SET properties = %s::jsonb WHERE internal_name = %s", (properties, name))
+@when(parsers.parse("les métadonnées de « {name} » deviennent {values}"))
+def values_given(context: Context, name: str, values: str) -> None:
+	context.stored.write_values(context.events[name], json.loads(values))
 
 
 @given(parsers.parse("le plugin des métadonnées, chargé dans « {executable} »"))
@@ -181,9 +211,9 @@ def loaded(test_database: None, executable: str) -> None:
 
 
 @given("le répertoire des documents réglé")
-def directory_set(empty_database: Connection, context: Context, tmp_path: Path) -> None:
+def directory_set(context: Context, tmp_path: Path) -> None:
 	context.documents = tmp_path / "documents"
-	write_directory(empty_database, context.documents)
+	context.stored.save(context.stored.fields(), context.documents)
 
 
 @given("la liste des fichiers créés par MachinCast")
@@ -199,15 +229,45 @@ def register(context: Context, executable: str) -> None:
 	machincast_metadata.register(_Plugin(executable, context.points))  # type: ignore[arg-type]
 
 
+@when("le catalogue est lu")
+def catalogue_read(context: Context) -> None:
+	context.catalogue = Catalogue(context.open_metadata, context.clock)
+	context.catalogue.answer({})
+
+
+def _catalogue(context: Context) -> Catalogue:
+	assert context.catalogue is not None
+	return context.catalogue
+
+
+@when(parsers.parse("{seconds:d} secondes passent"))
+def elapse(context: Context, seconds: int) -> None:
+	context.clock.now += seconds
+
+
+@when("le catalogue apprend un enregistrement")
+def forget(context: Context) -> None:
+	_catalogue(context).forget()
+
+
+@when("la base devient injoignable et que 30 secondes passent")
+def base_lost(context: Context) -> None:
+	_catalogue(context).open_metadata = unreachable
+	context.clock.now += LIFETIME
+
+
+@when("la base répond de nouveau")
+def base_back(context: Context) -> None:
+	_catalogue(context).open_metadata = context.open_metadata
+
+
 @when(parsers.parse("l'encadré « Métadonnées » de « {name} » s'ouvre"))
-def open_section(empty_database: Connection, context: Context, qtbot: QtBot, name: str) -> None:
-	context.connection = _connect()
-	context.section = MetadataSection(context.connection)
+def open_section(context: Context, qtbot: QtBot, name: str) -> None:
+	context.section = MetadataSection(context.stored)
 	qtbot.addWidget(context.section)
 	context.section.changed.connect(lambda: context.changes.append(None))
-	identifier = _event(empty_database, name)
-	with context.connection.transaction():
-		context.section.read(identifier)
+	identifier = context.events[name]
+	context.section.read(identifier)
 	context.section.setProperty("event", identifier)
 
 
@@ -234,10 +294,8 @@ def choose_for_event(context: Context, monkeypatch: pytest.MonkeyPatch, tmp_path
 
 
 def _write(context: Context) -> None:
-	assert context.connection is not None
-	identifier = _section(context).property("event")
-	with context.connection.transaction():
-		_section(context).write(int(identifier))
+	section_widget = _section(context)
+	section_widget.write(int(section_widget.property("event")))
 
 
 @when("l'encadré s'enregistre")
@@ -246,20 +304,32 @@ def write_section(context: Context) -> None:
 
 
 @when(parsers.parse("j'ouvre la fiche de l'événement « {name} »"))
-def open_card(empty_database: Connection, context: Context, qtbot: QtBot, name: str) -> None:
+def open_card(context: Context, qtbot: QtBot, name: str) -> None:
 	context.connection = _connect()
 	clock = FixedClock(datetime(2026, 11, 24, 10, tzinfo=ZoneInfo("Europe/Paris")))
 	context.card = EventCard(
-		context.connection, _event(empty_database, name), clock, repository=PostgresGrid(context.connection, None)
+		context.connection, context.events[name], clock, repository=PostgresGrid(context.connection, None)
 	)
 	qtbot.addWidget(context.card)
 	context.card.load()
 	context.card.show()
+	context.section = _card_section(context)
 
 
 def _card(context: Context) -> EventCard:
 	assert context.card is not None
 	return context.card
+
+
+def _card_section(context: Context) -> MetadataSection:
+	found = _card(context).findChild(MetadataSection, "metadata")
+	assert isinstance(found, MetadataSection)
+	return found
+
+
+@when("j'enregistre la fiche de l'événement")
+def save_card(context: Context) -> None:
+	assert _card(context).save()
 
 
 @when(parsers.parse("je choisis la priorité « {text} » dans la fiche"))
@@ -270,11 +340,12 @@ def choose_priority(context: Context, text: str) -> None:
 	box.setCurrentIndex(index)
 
 
-@when(parsers.re(r"j'ouvre la fenêtre des métadonnées(?P<loaded> du plugin chargé)?$"))
-def open_window(empty_database: Connection, context: Context, qtbot: QtBot, loaded: str | None) -> None:
-	if loaded is None:
-		context.window = MetadataSettings(None, None, _connect)
-	else:
+@when(parsers.re(r"j'ouvre la fenêtre des métadonnées(?P<how>, sans base| du plugin chargé)?$"))
+def open_window(context: Context, qtbot: QtBot, how: str | None) -> None:
+	if how == ", sans base":
+		context.open_metadata = unreachable
+	context.window = MetadataSettings(context.open_metadata)
+	if how == " du plugin chargé":
 		answers = plugins.active().points.collect("interface.plugin_window", {"parent": None})
 		assert len(answers) == 1, answers
 		window = answers[0][1]
@@ -343,6 +414,11 @@ def save_state(context: Context, state: str) -> None:
 	assert _window(context).commands["save"].isEnabled() == (state == "disponible")
 
 
+@when("la fenêtre des métadonnées perd la base")
+def window_loses_base(context: Context) -> None:
+	_window(context).open_metadata = unreachable
+
+
 @when("j'enregistre la fenêtre des métadonnées")
 def save_window(context: Context) -> None:
 	_window(context).save()
@@ -357,8 +433,9 @@ def subscribed(context: Context, points: str) -> None:
 
 
 @then(parsers.parse("les métadonnées de « {name} » sont {expected}"))
-def event_metadata(empty_database: Connection, name: str, expected: str) -> None:
-	assert metadata.event_metadata(_event(empty_database, name)) == json.loads(expected)
+@given(parsers.parse("les métadonnées de « {name} » sont {expected}"))
+def event_metadata(context: Context, name: str, expected: str) -> None:
+	assert metadata.event_metadata(context.events[name]) == json.loads(expected)
 
 
 @then(parsers.parse("les champs de métadonnées sont {expected}"))
@@ -380,32 +457,49 @@ def placeholder(context: Context, name: str, text: str) -> None:
 	assert (editor.text(), editor.placeholderText()) == ("", text)
 
 
+@then(parsers.parse("« {name} » contient « {text} »"))
+def contains(context: Context, name: str, text: str) -> None:
+	assert _row(context, name).editor.text() == text
+
+
+@then("la fiche n'est pas modifiée")
+def unmodified(context: Context) -> None:
+	assert context.changes == []
+
+
 @then("la fiche est modifiée")
 def modified(context: Context) -> None:
 	assert context.changes != []
 
 
-@then(parsers.parse("les propriétés de « {name} » sont {expected}"))
-def properties(empty_database: Connection, name: str, expected: str) -> None:
-	assert _properties(empty_database, name) == json.loads(expected)
+@then(parsers.parse("les valeurs de « {name} » sont {expected}"))
+def values_are(context: Context, name: str, expected: str) -> None:
+	assert context.stored.values(context.events[name]) == json.loads(expected)
+
+
+@then(parsers.parse("le catalogue donne à « {name} » {expected}"))
+def catalogue_answers(context: Context, name: str, expected: str) -> None:
+	assert _catalogue(context).answer({"event": context.events[name]}) == json.loads(expected)
+
+
+@then(parsers.parse("le catalogue donne, sans événement, {expected}"))
+def catalogue_fields(context: Context, expected: str) -> None:
+	assert _catalogue(context).answer({"event": None}) == json.loads(expected)
 
 
 @then(parsers.parse("l'encadré refuse l'enregistrement : « {message} »"))
 def refused(context: Context, message: str) -> None:
-	assert context.connection is not None
 	with pytest.raises(Refusal) as refusal:
 		_write(context)
 	assert str(refusal.value) == message
 
 
 @then(parsers.parse("« {name} » a pour « {field_name} » la copie « {copy} » du répertoire des documents"))
-def copied(empty_database: Connection, context: Context, name: str, field_name: str, copy: str) -> None:
+def copied(context: Context, name: str, field_name: str, copy: str) -> None:
 	assert context.documents is not None
-	identifier = _event(empty_database, name)
+	identifier = context.events[name]
 	expected = context.documents / copy.replace(f"<{name}>", str(identifier))
-	found = _properties(empty_database, name)
-	assert isinstance(found, dict)
-	assert found["metadata"][field_name] == str(expected)
+	assert context.stored.values(identifier)[field_name] == str(expected)
 	context.copy = expected
 
 
@@ -435,12 +529,6 @@ def card_row(context: Context, title: str) -> None:
 	assert (group.title(), group.isHidden()) == (title, False)
 
 
-def _card_section(context: Context) -> MetadataSection:
-	found = _card(context).findChild(MetadataSection, "metadata")
-	assert isinstance(found, MetadataSection)
-	return found
-
-
 @then("la section du plugin est cachée : la liste de lecture n'est pas décalée")
 def section_hidden(context: Context) -> None:
 	card = _card(context)
@@ -460,32 +548,32 @@ def says(context: Context, message: str) -> None:
 	assert _window(context).message.text() == message
 
 
-@then("les champs en base sont :")
-def fields_in_database(empty_database: Connection, datatable: list[list[str]]) -> None:
+@then("les champs enregistrés sont :")
+def fields_saved(context: Context, datatable: list[list[str]]) -> None:
 	expected = []
 	for name, kind, inherit, value in datatable[1:]:
 		expected.append((name.strip(), KINDS[kind.strip()], YES[inherit.strip()], value.strip()))
 	found = []
-	for stored in read_fields(empty_database):
+	for stored in context.stored.fields():
 		found.append((stored.name, stored.kind, stored.inherit, stored.value))
 	assert found == expected
 
 
-@then("le répertoire des documents est en base")
-def directory_in_database(empty_database: Connection, context: Context) -> None:
-	assert read_directory(empty_database) == context.documents
+@then("le répertoire des documents est enregistré")
+def directory_saved(context: Context) -> None:
+	assert context.stored.directory() == context.documents
 
 
-@then("aucun champ n'est en base")
-def no_field(empty_database: Connection) -> None:
-	assert read_fields(empty_database) == []
+@then("aucun champ n'est enregistré")
+def no_field(context: Context) -> None:
+	assert context.stored.fields() == []
 
 
 @then(parsers.parse("le champ « {name} » a pour valeur de la radio la copie « {copy} » du répertoire des documents"))
-def station_copy(empty_database: Connection, context: Context, name: str, copy: str) -> None:
+def station_copy(context: Context, name: str, copy: str) -> None:
 	assert context.documents is not None
 	found = {}
-	for stored in read_fields(empty_database):
+	for stored in context.stored.fields():
 		found[stored.name] = stored.value
 	assert found[name] == str(context.documents / copy)
 	assert (context.documents / copy).read_bytes() == PICTURE
