@@ -10,8 +10,8 @@ from collections.abc import Callable, Iterator
 import pytest
 
 from machincast.configuration import Audio
-from machincast.interface.level_port import LevelPort, Listening
-from machincast.interface.level_reading import Reading
+from machincast.listening.level_port import LevelPort, Listening
+from machincast.listening.level_reading import Reading
 from machincast.unavailable import WITHOUT_ALSA, WITHOUT_ON_AIR, Unavailable
 from tests.doubles.levels import InMemoryLevels
 
@@ -31,7 +31,7 @@ def _gstreamer() -> LevelPort:
 	"""L'adaptateur ; sans GStreamer, comme dans le job « Contrat » de la CI, sa moitié est sautée : le job « Décodage
 	GStreamer » la joue."""
 	pytest.importorskip("gi")
-	from machincast.interface.level_gstreamer import GStreamerLevels
+	from machincast.listening.level_gstreamer import GStreamerLevels
 
 	return GStreamerLevels()
 

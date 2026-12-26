@@ -269,6 +269,8 @@ INPUT_MONITORING = Presentation("MachinCast interface", _("Audio input monitorin
 STREAMING = Presentation("MachinCast envois", _("Stream"))
 """L'écoute de l'antenne que Machin cast envoie en stream (https://github.com/dascritch/machincast/issues/386,
 https://github.com/dascritch/machincast/issues/1123)."""
+SILENCE_WATCH = Presentation("MachinCast envois", _("Silence watch"))
+"""L'écoute de l'antenne où Machin cast guette un blanc (https://github.com/dascritch/machincast/issues/1133)."""
 
 
 def client_configuration(binary: str) -> Path:

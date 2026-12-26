@@ -43,7 +43,7 @@ L'interface règle presque tout, dans **Fichier → Préférences de l'interface
 | `[player]` | Les [sockets](securite.md#les-sockets-de-machin-player) de Machin player | — |
 | `[crossfades]` | Les fondus : durées, position, seuil de crête, granularité | Paramètres du service, « Ajustements de sonores » ; la granularité, « Précision des réglages » des préférences, « Interface » |
 | `[silences]` | Le seuil de la [détection de silence](indexation.md#détection-de-silence) | Paramètres du service, « Ajustements de sonores » |
-| `[dead_air]` | Le blanc dans un sonore, à l'antenne | Paramètres du service, « Audio » |
+| `[dead_air]` | Le blanc dans un sonore, et le blanc entendu à l'antenne | Paramètres du service, « Audio » |
 | `[interface]` | L'onglet Antenne (voyant de saturation, décompte), l'instance unique, l'icône, le document et le lien de l'équipe, les lignes chargées ; le [cache des formes d'onde](#cache-des-formes-donde), dans le fichier seulement | Préférences, « Interface » ; le voyant de saturation, « Audio » |
 | `[blank_cards]` | Les [fiches vierges](#fiches-vierges) | Préférences, « Réglages par défaut » |
 | `[grid]` | Le [premier jour de la semaine](#premier-jour-de-la-semaine) et le début d'un jour | Paramètres du service, « Préférences locales » |

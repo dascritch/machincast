@@ -10,7 +10,6 @@ from collections.abc import Callable, Iterator
 import pytest
 
 from machincast.configuration import Audio
-from machincast.interface.level_reading import Reading
 from machincast.interface.playback_port import (
 	Destination,
 	End,
@@ -21,6 +20,7 @@ from machincast.interface.playback_port import (
 	PlaybackPort,
 	Tags,
 )
+from machincast.listening.level_reading import Reading
 from machincast.unavailable import WITHOUT_ALSA, WITHOUT_ON_AIR, Unavailable
 from tests.doubles.playback import InMemoryPlaybacks
 from tests.stream import SOUND_FILES, StreamServer

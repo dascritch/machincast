@@ -40,11 +40,11 @@ from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput
 from machincast.i18n import _
 from machincast.interface import intents, row_hover
 from machincast.interface.device_choice import DeviceChoice
-from machincast.interface.level_port import LevelPort
 from machincast.interface.monitor import InputMonitor
 from machincast.interface.playback_port import Destination, End, Playback, PlaybackFailure, PlaybackPort
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.vu_meter import VuMeter
+from machincast.listening.level_port import LevelPort
 from machincast.unavailable import Unavailable
 
 TITLE = _("Audio inputs")

@@ -170,7 +170,7 @@ Full screens: [spec § 8](../spec/8-interface-graphique/README.md).
 	The scenarios replace `pw-link` by a script that notes its calls (`binding.COMMAND`).
 - A long work (test of a stream) never blocks the interface: GStreamer works in its threads, and a Qt timer polls its bus (`machincast.interface.stream_trial`).
 - The state of a GStreamer pipeline is never changed in the thread of the interface: opening or closing a device can wait for the audio server, without limit.
-	Only `machincast.interface.states.Pilot` calls `set_state`, in the thread of its own pipeline; a scenario of [`blocked_devices.feature`](../../../tests/features/blocked_devices.feature) checks it ([#259](https://github.com/dascritch/machincast/issues/259)).
+	Only `machincast.listening.states.Pilot` calls `set_state`, in the thread of its own pipeline; a scenario of [`blocked_devices.feature`](../../../tests/features/blocked_devices.feature) checks it ([#259](https://github.com/dascritch/machincast/issues/259)).
 	What must follow a change of state waits for it through `Pilot.wait`, never without a timeout.
 - A stream offers its fallback event among the events of `fallback` priority only, or none (the background programming); a fallback event is entered neither with dates, nor with days, and does not appear in the calendar view ([#16](https://github.com/dascritch/machincast/issues/16)).
 - The card of a sound reads its file (size, dates), without ever opening it for writing ([#125](https://github.com/dascritch/machincast/issues/125), [#96](https://github.com/dascritch/machincast/issues/96)): `stat`, and `stat --format=%W` for the creation date, which Python does not give under Linux.

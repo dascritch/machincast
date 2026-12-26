@@ -158,6 +158,17 @@ def ended(database: Database, program: str, code: int, role: Role | None) -> Non
 		log.warning(_("{program}: end not logged in the database: {error}").format(program=program, error=error))
 
 
+def note(database: Database, role: Role, level: str, kind: str, message: str, instant: datetime) -> None:
+	"""Note une ligne au log, sur sa propre connexion ; base injoignable, le journal la garde
+	(https://github.com/dascritch/machincast/issues/1133)."""
+	try:
+		with _connect(database, role) as connection:
+			record(connection, level, kind, message, instant)
+	except psycopg.Error as error:
+		log.warning(_("{kind}: {message}").format(kind=logged(kind), message=logged(message)))
+		log.warning(_("not logged in the database: {error}").format(error=error))
+
+
 def _exit_code(exit: SystemExit) -> int:
 	if exit.code is None:
 		return 0

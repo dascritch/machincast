@@ -1,4 +1,4 @@
-"""Doublure en mémoire du port des niveaux (machincast.interface.level_port), pour tester les écrans et les règles du
+"""Doublure en mémoire du port des niveaux (machincast.listening.level_port), pour tester les écrans et les règles du
 moniteur sans GStreamer (https://github.com/dascritch/machincast/issues/1015)."""
 
 from __future__ import annotations
@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from machincast.configuration import Audio
-from machincast.interface.level_reading import Reading
+from machincast.listening.level_reading import Reading
 from machincast.unavailable import INPUT_NOT_FOUND, Unavailable, check
 
 SOUND = Reading([-20.0, -20.0], [-17.0, -17.0])

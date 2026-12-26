@@ -26,14 +26,15 @@ from pytestqt.qtbot import QtBot
 from machincast import antenna_port
 from machincast.antenna_port import monitor_source
 from machincast.configuration import Audio
-from machincast.interface import binding, icons, level_gstreamer, monitor, playback_gstreamer, screen_saver, states
-from machincast.interface.level_gstreamer import GStreamerLevels, GStreamerListening
-from machincast.interface.level_reading import Reading, reading
+from machincast.interface import binding, icons, monitor, playback_gstreamer, screen_saver
 from machincast.interface.monitor import Monitor
 from machincast.interface.playback_gstreamer import GStreamerPlayback, GStreamerPlaybacks
 from machincast.interface.playback_port import Destination
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.vu_meter import VuMeter
+from machincast.listening import level_gstreamer, states
+from machincast.listening.level_gstreamer import GStreamerLevels, GStreamerListening
+from machincast.listening.level_reading import Reading, reading
 from tests.doubles.levels import InMemoryLevels
 from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import Context, actions, window

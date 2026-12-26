@@ -156,6 +156,10 @@ msgid "Stream"
 msgstr "Stream"
 
 #: machincast/audio.py
+msgid "Silence watch"
+msgstr "Guet des blancs"
+
+#: machincast/audio.py
 msgid ""
 "audiotestsrc or audioconvert not found, install gstreamer1.0-plugins-base"
 msgstr ""
@@ -317,6 +321,49 @@ msgstr "Suit l'antenne, et la raconte aux plugins qui l'envoient ailleurs."
 #, python-brace-format
 msgid "the state of Machin player cannot be read: {error}"
 msgstr "l'état de Machin player ne se lit pas : {error}"
+
+#: machincast/cast/silence.py
+msgid "silence on the antenna"
+msgstr "blanc entendu à l'antenne"
+
+#: machincast/cast/silence.py
+msgid "sound back on the antenna"
+msgstr "retour du son à l'antenne"
+
+#: machincast/cast/silence.py
+msgid "the monitoring port gives nothing"
+msgstr "le port de monitoring ne donne rien"
+
+#: machincast/cast/silence.py
+#, python-brace-format
+msgid "nothing above {threshold} dB heard for {seconds} s"
+msgstr "rien au-dessus de {threshold} dB entendu depuis {seconds} s"
+
+#: machincast/cast/silence.py
+#, python-brace-format
+msgid "the sound came back after {seconds} s of silence"
+msgstr "le son est revenu après {seconds} s de blanc"
+
+#: machincast/cast/silence.py
+msgid "the previous monitoring port has not closed yet"
+msgstr "le port de monitoring précédent n'est pas encore fermé"
+
+#: machincast/cast/silence.py
+#, python-brace-format
+msgid "nothing heard for {seconds} s: {reason}"
+msgstr "rien entendu depuis {seconds} s : {reason}"
+
+#: machincast/cast/silence.py
+#: machincast/player/outputs.py
+#: machincast/runs.py
+#, python-brace-format
+msgid "{kind}: {message}"
+msgstr "{kind} : {message}"
+
+#: machincast/cast/silence.py
+#, python-brace-format
+msgid "the antenna is not watched for silences: {reason}"
+msgstr "les blancs de l'antenne ne sont pas surveillés : {reason}"
 
 #: machincast/cli.py
 #: machincast/crash.py
@@ -5978,19 +6025,6 @@ msgstr "Langue"
 msgid "Language of the services"
 msgstr "Langue des services"
 
-#: machincast/interface/level_gstreamer.py
-msgid "Unavailable: the monitoring port does not open."
-msgstr "Indisponible : le port de monitoring ne s'ouvre pas."
-
-#: machincast/interface/level_gstreamer.py
-#, python-brace-format
-msgid "Unavailable: {text}"
-msgstr "Indisponible : {text}"
-
-#: machincast/interface/level_gstreamer.py
-msgid "the monitoring port has closed."
-msgstr "le port de monitoring s'est fermé."
-
 #: machincast/interface/lists.py
 msgid ""
 "Empty sequence: it plays nothing, and an event that calls it moves on to "
@@ -7384,11 +7418,6 @@ msgstr "socket d'état {path} : {error}"
 msgid "state socket {path}: unreadable message ignored: {error}"
 msgstr "socket d'état {path} : message illisible ignoré : {error}"
 
-#: machincast/interface/states.py
-#, python-brace-format
-msgid "pipeline {get_name}: switch to state {value_nick} impossible"
-msgstr "pipeline {get_name} : passage à l'état {value_nick} impossible"
-
 #: machincast/interface/stop_signals.py
 msgid ""
 "stop requested: the interface waits for the answer to the open dialog box"
@@ -8231,6 +8260,24 @@ msgid ""
 "database"
 msgstr ""
 "fiche {card_type} {identifier} oubliée : l'élément n'est plus en base"
+
+#: machincast/listening/level_gstreamer.py
+msgid "Unavailable: the monitoring port does not open."
+msgstr "Indisponible : le port de monitoring ne s'ouvre pas."
+
+#: machincast/listening/level_gstreamer.py
+#, python-brace-format
+msgid "Unavailable: {text}"
+msgstr "Indisponible : {text}"
+
+#: machincast/listening/level_gstreamer.py
+msgid "the monitoring port has closed."
+msgstr "le port de monitoring s'est fermé."
+
+#: machincast/listening/states.py
+#, python-brace-format
+msgid "pipeline {get_name}: switch to state {value_nick} impossible"
+msgstr "pipeline {get_name} : passage à l'état {value_nick} impossible"
 
 #: machincast/maintenance.py
 msgid "Backs up, checks and optimises the MachinCast database."
@@ -9095,12 +9142,6 @@ msgstr "aucun stream actif ne suit le feed « {name} »"
 #: machincast/player/outputs.py
 msgid "inaccessible output"
 msgstr "sortie inaccessible"
-
-#: machincast/player/outputs.py
-#: machincast/runs.py
-#, python-brace-format
-msgid "{kind}: {message}"
-msgstr "{kind} : {message}"
 
 #: machincast/player/outputs.py
 #, python-brace-format
@@ -10114,6 +10155,11 @@ msgstr "{program} : démarrage non noté dans la base : {error}"
 #, python-brace-format
 msgid "{program}: end not logged in the database: {error}"
 msgstr "{program} : fin non notée dans la base : {error}"
+
+#: machincast/runs.py
+#, python-brace-format
+msgid "not logged in the database: {error}"
+msgstr "pas noté dans la base : {error}"
 
 #: machincast/schedule.py
 msgid "Claims the daily tasks, once a day from the set hour."

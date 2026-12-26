@@ -20,9 +20,9 @@ from pytestqt.qtbot import QtBot
 gi.require_version("Gst", "1.0")
 from gi.repository import GLib, Gst  # noqa: E402
 
-from machincast.interface.level_gstreamer import GStreamerLevels  # noqa: E402
 from machincast.interface.playback_gstreamer import GStreamerPlaybacks  # noqa: E402
 from machincast.interface.sound_ports import SoundPorts  # noqa: E402
+from machincast.listening.level_gstreamer import GStreamerLevels  # noqa: E402
 from tests.doubles.sound_ports import in_memory_sound_ports  # noqa: E402
 from tests.interface_steps import Context  # noqa: E402
 from tests.preview_steps import DELAY, home, preview_pipeline  # noqa: E402
@@ -141,10 +141,10 @@ def retries(interface: Context, qtbot: QtBot, server: AudioServer) -> None:
 	assert home(interface).monitor.active()
 
 
-@then("aucun autre module de l'interface n'appelle set_state")
+@then("aucun autre module de l'interface ni de l'écoute n'appelle set_state")
 def only_states() -> None:
 	faults = []
-	for path in sorted(INTERFACE.rglob("*.py")):
+	for path in sorted([*INTERFACE.rglob("*.py"), *(INTERFACE.parent / "listening").glob("*.py")]):
 		if (path.name != "states.py") and (SET_STATE.search(path.read_text(encoding="utf-8"))):
-			faults.append(str(path.relative_to(INTERFACE)))
+			faults.append(str(path.relative_to(INTERFACE.parent)))
 	assert faults == [], faults

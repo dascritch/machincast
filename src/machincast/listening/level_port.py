@@ -7,7 +7,7 @@ saturation, port gelé ou ralenti (machincast.interface.monitor).
 from typing import Protocol
 
 from machincast.configuration import Audio
-from machincast.interface.level_reading import Reading
+from machincast.listening.level_reading import Reading
 
 INTERVAL = 0.05
 """Secondes entre deux relevés d'une écoute."""

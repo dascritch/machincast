@@ -12,8 +12,8 @@ gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
 
 from machincast.i18n import _  # noqa: E402
-from machincast.interface import states  # noqa: E402
 from machincast.interface.stream_port import Heard, StreamFailure, StreamListening  # noqa: E402
+from machincast.listening import states  # noqa: E402
 
 
 class GStreamerStream:

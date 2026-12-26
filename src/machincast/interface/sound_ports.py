@@ -5,11 +5,11 @@ Un composant ne reçoit que celui dont il se sert ; un écran qui en a plusieurs
 
 from dataclasses import dataclass
 
-from machincast.interface.level_port import LevelPort
 from machincast.interface.playback_port import PlaybackPort
 from machincast.interface.sound_cards_port import SoundCardsPort
 from machincast.interface.stream_port import StreamPort
 from machincast.interface.wave_port import WavePort
+from machincast.listening.level_port import LevelPort
 
 
 @dataclass(frozen=True)

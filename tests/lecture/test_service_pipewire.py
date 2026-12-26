@@ -358,7 +358,7 @@ def page_hidden(context: SimpleNamespace) -> None:
 
 
 IMPORT_THEN_INIT = """
-import machincast.interface.level_gstreamer
+import machincast.listening.level_gstreamer
 import gi
 gi.require_version("Gst", "1.0")
 from gi.repository import Gst

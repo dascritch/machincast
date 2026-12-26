@@ -1,4 +1,5 @@
-"""États des pipelines de GStreamer de l'interface, hors de son fil (https://github.com/dascritch/machincast/issues/259).
+"""États des pipelines de GStreamer de l'interface et de l'écoute de l'antenne, hors du fil qui les demande
+(https://github.com/dascritch/machincast/issues/259).
 
 Lancer, mettre en pause ou arrêter un pipeline ouvre ou ferme son périphérique audio : le serveur audio du poste peut
 tarder à répondre, ou ne plus répondre, par exemple au retour d'un écran verrouillé. Demandé dans le fil de
@@ -8,7 +9,7 @@ par son fil, qui s'achève ensuite ; un pipeline qui ne répond plus n'immobilis
 libéré son périphérique, pour ne pas en ouvrir d'autre tant qu'il le retient
 (https://github.com/dascritch/machincast/issues/346).
 
-Ce module est le seul de l'interface à appeler set_state (blocked_devices.feature).
+Ce module est le seul de l'interface et de l'écoute à appeler set_state (blocked_devices.feature).
 """
 
 import logging

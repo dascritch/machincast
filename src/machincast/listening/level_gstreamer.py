@@ -1,7 +1,7 @@
 """Adaptateur GStreamer du port des niveaux (https://github.com/dascritch/machincast/issues/1015).
 
 Le pipeline (source ! audioconvert ! level ! fakesink) ne joue rien. Son pilote change son état hors du fil de
-l'interface (machincast.interface.states), et son bus se relève sans attendre.
+l'interface (machincast.listening.states), et son bus se relève sans attendre.
 """
 
 import gi
@@ -10,24 +10,25 @@ gi.require_version("Gst", "1.0")
 from gi.repository import Gst  # noqa: E402
 
 from machincast.antenna_port import input_source, monitor_source  # noqa: E402
+from machincast.audio import MONITORING, Presentation  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
 from machincast.i18n import _  # noqa: E402
-from machincast.interface import states  # noqa: E402
-from machincast.interface.level_port import INTERVAL, Listening  # noqa: E402
-from machincast.interface.level_reading import Reading, reading  # noqa: E402
+from machincast.listening import states  # noqa: E402
+from machincast.listening.level_port import INTERVAL, Listening  # noqa: E402
+from machincast.listening.level_reading import Reading, reading  # noqa: E402
 from machincast.unavailable import Unavailable  # noqa: E402
 
 
 class GStreamerListening:
 	"""L'écoute d'une source de GStreamer."""
 
-	def __init__(self, source: Gst.Element) -> None:
+	def __init__(self, source: Gst.Element, interval: float = INTERVAL) -> None:
 		self.pipeline = Gst.Pipeline.new("moniteur-antenne")
 		conversion = Gst.ElementFactory.make("audioconvert", None)
 		level = Gst.ElementFactory.make("level", None)
 		sink = Gst.ElementFactory.make("fakesink", None)
 		assert (conversion is not None) and (level is not None) and (sink is not None)
-		level.set_property("interval", round(INTERVAL * Gst.SECOND))
+		level.set_property("interval", round(interval * Gst.SECOND))
 		level.set_property("post-messages", True)
 		sink.set_property("sync", False)
 		for item in (source, conversion, level, sink):
@@ -68,8 +69,13 @@ class GStreamerListening:
 class GStreamerLevels:
 	"""Adaptateur GStreamer pour LevelPort."""
 
+	def __init__(self, presentation: Presentation = MONITORING, interval: float = INTERVAL) -> None:
+		"""Ce que l'écoute de l'antenne dit d'elle au serveur audio, et les secondes entre deux relevés."""
+		self.presentation = presentation
+		self.interval = interval
+
 	def on_air(self, audio: Audio) -> Listening:
-		return GStreamerListening(monitor_source(audio))
+		return GStreamerListening(monitor_source(audio, self.presentation), self.interval)
 
 	def input(self, audio: Audio, device: str) -> Listening:
 		return GStreamerListening(input_source(audio, device))

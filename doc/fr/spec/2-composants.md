@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Wrapper | `Machin` | Point d'entrée unique en ligne de commande pour tous les binaires, et suivi des logs du service. |
 | Binaire lecture | `Machin_player` | Joue les événements, écrit l'airplay et le log. Tourne comme service systemd. |
-| Suivi de l'antenne | `Machin_cast` | Suit l'antenne et la raconte aux plugins qui l'envoient ailleurs ([#1120](https://github.com/dascritch/machincast/issues/1120), [§ 14.25](14-plugins/14.25-points-extension-cast.md)). Le stream et les publications vers les partenaires partent d'ici ([#1123](https://github.com/dascritch/machincast/issues/1123), [#1124](https://github.com/dascritch/machincast/issues/1124)). |
+| Suivi de l'antenne | `Machin_cast` | Suit l'antenne et la raconte aux plugins qui l'envoient ailleurs ([#1120](https://github.com/dascritch/machincast/issues/1120), [§ 14.25](14-plugins/14.25-points-extension-cast.md)). Le stream et les publications vers les partenaires partent d'ici ([#1123](https://github.com/dascritch/machincast/issues/1123), [#1124](https://github.com/dascritch/machincast/issues/1124)). Il signale aussi un blanc entendu à l'antenne ([#1133](https://github.com/dascritch/machincast/issues/1133)). |
 | Binaire indexation | `Machin_indexer` | Vérifie les sonores et indexe les répertoires des banques. |
 | Interface graphique | `Machin_interface` | Supervision, édition, simulation, pilotage du service. |
 | Maintenance de la base | `Machin_maintenance-db` | Sauvegarde, vérifie le schéma et les rôles, et optimise la base de production ([#127](https://github.com/dascritch/machincast/issues/127)). |

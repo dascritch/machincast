@@ -74,7 +74,6 @@ from machincast.i18n import _, decimal, whole
 from machincast.interface import display, preferences, scrolling
 from machincast.interface.connection_error import Diagnosis
 from machincast.interface.fine_settings import FineSettings
-from machincast.interface.level_reading import Reading
 from machincast.interface.live_wave import LiveWave
 from machincast.interface.monitor import port_name
 from machincast.interface.playback_port import (
@@ -92,6 +91,7 @@ from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan
 from machincast.interface.ui.preview import Ui_PreviewWindow
 from machincast.interface.vu_meter import VuMeter
+from machincast.listening.level_reading import Reading
 from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
 from machincast.shared.result import Err, Ok
 from machincast.unavailable import Unavailable

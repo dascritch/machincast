@@ -22,10 +22,10 @@ from machincast.antenna_port import input_source
 from machincast.configuration import DUMMY, Audio, AudioInput, Crossfades
 from machincast.devices import Device
 from machincast.interface.audio_inputs import NAME, AudioInputs, InputLevel
-from machincast.interface.level_gstreamer import GStreamerLevels
 from machincast.interface.playback_gstreamer import GStreamerPlayback, GStreamerPlaybacks
 from machincast.interface.preferences import SERVICE, PreferencesWindow, Settings
 from machincast.interface.sound_ports import SoundPorts
+from machincast.listening.level_gstreamer import GStreamerLevels
 from tests.doubles.sound_ports import cards_of, in_memory_sound_ports
 
 scenarios("input_monitoring.feature")

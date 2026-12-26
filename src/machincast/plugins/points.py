@@ -184,6 +184,15 @@ CORE: dict[str, str] = {
 		"notified by Machin cast when Machin player has read the grid again, after a change made in the interface, with "
 		"“instant” (https://github.com/dascritch/machincast/issues/1124)"
 	),
+	"cast.silence_start": (
+		"notified by Machin cast when nothing has been heard on the antenna for the duration of a dead air, while a "
+		"sound is on air, with “instant”, “since”, the start of the silence, and “reason”, why the monitoring port gives "
+		"nothing, empty if the antenna is really silent (https://github.com/dascritch/machincast/issues/1133)"
+	),
+	"cast.silence_stop": (
+		"notified by Machin cast when the sound comes back after “cast.silence_start”, with “instant” and “seconds”, the "
+		"duration of the silence (https://github.com/dascritch/machincast/issues/1133)"
+	),
 	"indexer.sound_spotted": (
 		"notified by Machin indexer when it registers a new file, in preview, with “sound”, “location”, “bank” and "
 		"“bank_name”, the bank whose directory it was found in (https://github.com/dascritch/machincast/issues/590)"

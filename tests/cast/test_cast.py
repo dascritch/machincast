@@ -20,13 +20,15 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.cast import follow, link
 from machincast.cast.antenna import Antenna
+from machincast.cast.silence import Ear, Silence
 from machincast.clock import FixedClock
-from machincast.configuration import Configuration, load
+from machincast.configuration import Audio, Configuration, load
 from machincast.player.state import StateSocket
 from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.shared.protocol import player_pb2 as contract
 from tests.database_fixtures import CONFIGURATION_TEST
+from tests.doubles.levels import InMemoryLevels
 from tests.plugin_steps import Recorder, core_points
 
 scenarios("cast.feature")
@@ -68,6 +70,12 @@ class Air:
 		return replace(
 			found, path=self.directory / "antenne.toml", player=replace(found.player, state_socket=self.socket_path)
 		)
+
+
+def _silence(configuration: Configuration, points: Points) -> Silence:
+	"""La surveillance d'une antenne qui s'entend toujours."""
+	ear = Ear(InMemoryLevels(), Audio(output="pipewire", device="antenne", preview="casque"))
+	return Silence(ear, configuration.dead_air, FixedClock(NOON), lambda *_line: None, points.notify)
 
 
 def _settle(points: Points) -> None:
@@ -128,7 +136,8 @@ def subscribed(air: Air) -> None:
 @given("Machin cast est lancé")
 def launched(air: Air, threads: ThreadPoolExecutor, caplog: pytest.LogCaptureFixture) -> None:
 	caplog.set_level(logging.INFO)
-	air.running = threads.submit(follow, air.configuration(), air.points, Live(), air.stopping, air.outdated)
+	silence = _silence(air.configuration(), air.points)
+	air.running = threads.submit(follow, air.configuration(), air.points, Live(), air.stopping, air.outdated, silence)
 
 
 @given("une socket d'état qui n'envoie que des octets illisibles", target_fixture="connections")
@@ -257,7 +266,8 @@ def halted(air: Air) -> None:
 def second(air: Air) -> int:
 	name = link.address(air.socket_path).replace("\0", "@")
 	_wait(lambda: name in Path("/proc/net/unix").read_text(encoding="utf-8"))
-	return follow(air.configuration(), Points(), Live(), threading.Event(), threading.Event())
+	silence = _silence(air.configuration(), Points())
+	return follow(air.configuration(), Points(), Live(), threading.Event(), threading.Event(), silence)
 
 
 @when(parsers.parse("Machin cast s'y est connecté {times:d} fois"))
