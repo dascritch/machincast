@@ -18,6 +18,7 @@ import machincast_rerun
 import psycopg
 import pytest
 from machincast_alternation import rotation
+from machincast_alternation.alternations_postgres import PostgresAlternations
 from machincast_alternation.section import AlternationSection
 from machincast_push.antenna import Show, grid_shows
 from machincast_rerun import notes, replay
@@ -527,9 +528,10 @@ def opens_card(context: Context, name: str) -> None:
 @given("les sections des rediffusions et des émissions en alternance, dans la fiche d'un événement")
 def card_sections() -> None:
 	def alternation_section(data: Any) -> AlternationSection:
-		return AlternationSection(data["connection"], data["card"].clock, data["parent"])
+		return AlternationSection(data["repository"], data["card"].clock, data["parent"])
 
 	loaded_in_interface()
+	plugins.active().points.repository("alternation", PostgresAlternations)
 	plugins.active().points.subscribe("alternation", "interface.event_card", alternation_section)
 
 

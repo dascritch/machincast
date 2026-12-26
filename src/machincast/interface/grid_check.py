@@ -60,10 +60,11 @@ HORIZON = timedelta(weeks=26)
 
 @dataclass(frozen=True)
 class Remnant:
-	"""Un reste périmé : ce que la fenêtre en dit, et comment le retirer, dans la transaction de la fenêtre."""
+	"""Un reste périmé : ce que la fenêtre en dit, et comment le retirer, dans la transaction de la fenêtre ; celui d'un
+	plugin s'en charge par son dépôt, construit sur la même connexion."""
 
 	label: str
-	remove: Callable[[Connection], None]
+	remove: Callable[[], None]
 
 
 @dataclass(frozen=True)
@@ -95,14 +96,14 @@ def stale_skips(connection: Connection, repository: GridRepository, now: datetim
 					_("Cancelled session of {day} of “{name}”, which no longer has a session that day").format(
 						day=short_date(day), name=known.name
 					),
-					_skip_remover(known.id, day),
+					_skip_remover(connection, known.id, day),
 				)
 			)
 	return found
 
 
-def _skip_remover(event: int, day: date) -> Callable[[Connection], None]:
-	def remove(connection: Connection) -> None:
+def _skip_remover(connection: Connection, event: int, day: date) -> Callable[[], None]:
+	def remove() -> None:
 		queries.reinstate_session(connection, event, day)
 
 	return remove
@@ -226,7 +227,7 @@ class GridCheckWindow(QDialog):
 			return
 		with self.connection.transaction():
 			for remnant in self.found:
-				remnant.remove(self.connection)
+				remnant.remove()
 		self.reread()
 		self.modified_grid.emit()
 

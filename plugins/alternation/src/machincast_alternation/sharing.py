@@ -14,10 +14,9 @@ from machincast.clock import Clock
 from machincast.i18n import date_and_hour, short_date
 from machincast.shared import grid
 from machincast.shared import week as first_day
-from machincast.shared.grid_postgres import current_grid
-from machincast_alternation import queries, rotation
+from machincast_alternation import rotation
+from machincast_alternation.alternations_repository import AlternationsRepository
 from machincast_alternation.labels import listed, rule
-from machincast_alternation.queries import Connection
 from machincast_alternation.texts import t
 
 HORIZON = timedelta(days=7 * 26)
@@ -79,14 +78,6 @@ def when(event: grid.Event) -> str:
 	return " ".join([listed(days), hours]).strip()
 
 
-def _day(event: grid.Event) -> int | None:
-	"""Le jour de l'événement méta, s'il n'en a qu'un, pour nommer les rangs du mois."""
-	if len(event.days) == 1:
-		(day,) = tuple(event.days)
-		return day
-	return None
-
-
 def following(event: grid.Event, alternation: rotation.Alternation, show: int, now: datetime) -> datetime | None:
 	"""Le début du prochain passage de cette émission, en heure murale, d'ici six mois ; None sans passage."""
 	today = grid.wall_hour(now).date()
@@ -104,48 +95,41 @@ def shown(start: datetime | None) -> str:
 	return f"{grid.day_in_text(start.weekday())} {date_and_hour(start)}"
 
 
-def slots(connection: Connection, show: int, clock: Clock) -> list[Slot]:
+def slots(repository: AlternationsRepository, show: int, clock: Clock) -> list[Slot]:
 	"""Les créneaux que cette émission partage : un par événement méta dont l'alternance la fait jouer."""
 	found = []
-	now = clock.now()
-	for meta, name, shared in queries.sharing(connection, show):
-		event = current_grid(connection).event(meta)
-		alternation = rotation.read(queries.properties(connection, meta))
-		if (event is not None) and (alternation is not None):
-			found.append(_slot(connection, show, name, event, alternation, shared, now))
+	for event in repository.slots_of(show):
+		alternation = rotation.read(event.properties)
+		if alternation is not None:
+			found.append(_slot(event, _members(repository, event, alternation, show, clock.now())))
 	return found
 
 
-def _slot(
-	connection: Connection,
-	show: int,
-	name: str,
-	event: grid.Event,
-	alternation: rotation.Alternation,
-	shared: list[int],
-	now: datetime,
-) -> Slot:
-	day = _day(event)
-	text = t("This show shares the slot “{name}”, {when}.").format(name=name, when=when(event))
-	link = f'<a href="event:{event.id}">{html.escape(name)}</a>'
-	linked = html.escape(t("This show shares the slot “{name}”, {when}.")).format(
-		name=link, when=html.escape(when(event))
-	)
-	known = queries.names(connection, shared)
-	members = []
-	for candidate in shared:
-		if candidate in known:
-			members.append(
+def _slot(event: grid.Event, members: list[Member]) -> Slot:
+	text = t("This show shares the slot “{name}”, {when}.")
+	link = f'<a href="event:{event.id}">{html.escape(event.name)}</a>'
+	linked = html.escape(text).format(name=link, when=html.escape(when(event)))
+	return Slot(event.name, text.format(name=event.name, when=when(event)), members, linked)
+
+
+def _members(
+	repository: AlternationsRepository, event: grid.Event, alternation: rotation.Alternation, show: int, now: datetime
+) -> list[Member]:
+	"""Les émissions non supprimées de l'alternance, par prochain passage."""
+	found = []
+	for candidate in alternation.candidates:
+		known = repository.event(candidate)
+		if (known is not None) and (known.deleted_at is None):
+			found.append(
 				Member(
 					candidate,
-					rule(alternation, candidate, day),
+					rule(alternation, candidate, rotation.only_day(event)),
 					following(event, alternation, candidate, now),
-					known[candidate],
+					known.name,
 					candidate == show,
 				)
 			)
-	members.sort(key=_order)
-	return Slot(name, text, members, linked)
+	return sorted(found, key=_order)
 
 
 def _order(member: Member) -> tuple[bool, datetime, str]:

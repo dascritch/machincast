@@ -45,8 +45,8 @@ from machincast.interface.calendar import day_and_month
 from machincast.interface.card import CardSection, Refusal
 from machincast.shared import grid
 from machincast.shared import week as first_day
-from machincast.shared.grid_postgres import current_grid
-from machincast_alternation import queries, rotation, sharing
+from machincast_alternation import rotation, sharing
+from machincast_alternation.alternations_repository import AlternationsRepository
 from machincast_alternation.labels import (
 	MODE_LABELS,
 	RECURRENCE_LABELS,
@@ -57,7 +57,6 @@ from machincast_alternation.labels import (
 	rank_label,
 	week_choices,
 )
-from machincast_alternation.queries import Connection
 from machincast_alternation.texts import t
 
 IDENTIFIER = Qt.ItemDataRole.UserRole
@@ -75,10 +74,10 @@ SESSION = Qt.ItemDataRole.UserRole + 1
 
 
 class AlternationSection(CardSection):
-	def __init__(self, connection: Connection, clock: Clock, parent: QWidget | None = None) -> None:
+	def __init__(self, repository: AlternationsRepository, clock: Clock, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setObjectName("alternation")
-		self.connection = connection
+		self.repository = repository
 		self.clock = clock
 		self.identifier: int | None = None
 		self.kept_choices: dict[date, int] = {}
@@ -231,8 +230,9 @@ class AlternationSection(CardSection):
 		properties: dict[str, object] = {}
 		event = None
 		if identifier is not None:
-			properties = queries.properties(self.connection, identifier)
-			event = current_grid(self.connection).event(identifier)
+			event = self.repository.event(identifier)
+		if event is not None:
+			properties = dict(event.properties)
 		found = rotation.read(properties)
 		if found is None:
 			found = rotation.Alternation()
@@ -278,7 +278,7 @@ class AlternationSection(CardSection):
 		(https://github.com/dascritch/machincast/issues/609) ; rien pour un autre événement."""
 		found: list[sharing.Slot] = []
 		if identifier is not None:
-			found = sharing.slots(self.connection, identifier, self.clock)
+			found = sharing.slots(self.repository, identifier, self.clock)
 		texts = []
 		members = []
 		for slot in found:
@@ -305,10 +305,9 @@ class AlternationSection(CardSection):
 	def _open_slot(self, link: str) -> None:
 		"""Le lien du créneau, « event:12 », ouvre la fiche de son événement méta."""
 		identifier = int(link.removeprefix("event:"))
-		with self.connection.transaction():
-			found = queries.names(self.connection, [identifier])
-		if identifier in found:
-			self.opens.emit("event", identifier, found[identifier])
+		found = self.repository.event(identifier)
+		if (found is not None) and (found.deleted_at is None):
+			self.opens.emit("event", identifier, found.name)
 
 	def _open_member(self, row: int, _column: int) -> None:
 		"""Le double clic sur une ligne ouvre la fiche de son émission ; rien sur celle de la fiche affichée."""
@@ -337,7 +336,7 @@ class AlternationSection(CardSection):
 
 	def _fill_candidates(self, chosen: tuple[int, ...]) -> None:
 		self.candidates.clear()
-		offered = queries.candidates(self.connection, self.identifier)
+		offered = self.repository.candidates(self.identifier)
 		for identifier, name in offered:
 			item = QListWidgetItem(name, self.candidates)
 			item.setData(IDENTIFIER, identifier)
@@ -366,9 +365,7 @@ class AlternationSection(CardSection):
 		if name == "":
 			self.candidates_note.setText(t("A name is required."))
 			return
-		with self.connection.transaction():
-			taken = queries.name_taken(self.connection, name)
-		if (taken) or (name in self.to_create.values()):
+		if (self.repository.name_taken(name)) or (name in self.to_create.values()):
 			self.candidates_note.setText(t("Another event is already called “{name}”.").format(name=name))
 			return
 		self.candidates_note.clear()
@@ -623,21 +620,18 @@ class AlternationSection(CardSection):
 	def _reread(self, text: str) -> None:
 		"""La grille a changé : l'événement relu, ses semaines remontrées, la barre d'état l'annonce."""
 		if self.identifier is not None:
-			with self.connection.transaction():
-				self.saved_event = current_grid(self.connection).event(self.identifier)
+			self.saved_event = self.repository.event(self.identifier)
 		self._fill_weeks()
 		self.modified_grid.emit(text)
 
 	def _cancel(self, session: sessions.Session) -> None:
-		with self.connection.transaction():
-			sessions.skip(self.connection, session)
+		self.repository.skip(session)
 		self._reread(
 			t("Session of “{name}” of {day} cancelled.").format(name=session.event.name, day=_day(session.start))
 		)
 
 	def _reinstate(self, session: sessions.Session) -> None:
-		with self.connection.transaction():
-			sessions.reinstate(self.connection, session)
+		self.repository.reinstate(session)
 		self._reread(
 			t("Session of “{name}” of {day} reinstated.").format(name=session.event.name, day=_day(session.start))
 		)
@@ -645,15 +639,8 @@ class AlternationSection(CardSection):
 	def _schedule(self, session: sessions.Session) -> None:
 		"""Une copie ponctuelle de l'événement, une semaine où il ne joue pas, sauf si elle chevaucherait un événement
 		de même priorité."""
-		now = self.clock.now()
 		name, day = session.event.name, _day(session.start)
-		with self.connection.transaction():
-			found = sessions.moved_overlap(current_grid(self.connection), session, session.start, now)
-			if found is None:
-				copy = sessions.moved_name(
-					self.connection, t("{name} (session scheduled on {day})").format(name=name, day=day)
-				)
-				sessions.schedule(self.connection, session, copy)
+		found = sessions.moved_overlap(self.repository.grid(), session, session.start, self.clock.now())
 		if found is not None:
 			other, instant = found
 			self.weeks_note.setText(
@@ -662,6 +649,8 @@ class AlternationSection(CardSection):
 				)
 			)
 			return
+		copy = t("{name} (session scheduled on {day})").format(name=name, day=day)
+		self.repository.schedule(session, sessions.moved_name(self.repository.name_taken, copy))
 		self._reread(t("Session of “{name}” scheduled on {day}.").format(name=name, day=day))
 
 	# ─── Écriture ──────────────────────────────────────────
@@ -686,18 +675,18 @@ class AlternationSection(CardSection):
 
 	def write(self, identifier: int) -> None:
 		if self.chosen_recurrence() == WEEKLY:
-			queries.write(self.connection, identifier, None)
+			self.repository.write(identifier, None)
 			return
 		if not self.weekdays:
 			raise Refusal(t("Tick a day of the week: the event recurs on the days of the recurrence."), self.recurrence)
 		frequency = self.chosen_frequency()
 		if frequency is not None:
-			queries.write(self.connection, identifier, frequency.stored())
+			self.repository.write(identifier, frequency.stored())
 			return
 		found = self.alternation()
 		if not found.candidates:
 			raise Refusal(t("Choose at least one show that shares the slot."), self.candidates)
-		queries.write(self.connection, identifier, self._created(found, identifier).stored())
+		self.repository.write(identifier, self._created(found, identifier).stored())
 
 	def _created(self, found: rotation.Alternation, meta: int) -> rotation.Alternation:
 		"""Les émissions à créer qui sont cochées, créées sur le créneau : leurs identifiants à la place des
@@ -705,7 +694,7 @@ class AlternationSection(CardSection):
 		real: dict[int, int] = {}
 		for provisional, name in self.to_create.items():
 			if provisional in found.candidates:
-				real[provisional] = queries.create(self.connection, name, meta)
+				real[provisional] = self.repository.create(name, meta)
 
 		def actual(value: int | None) -> int | None:
 			if value is None:

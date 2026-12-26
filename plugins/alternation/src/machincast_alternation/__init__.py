@@ -23,10 +23,13 @@ def register(plugin: Plugin) -> None:
 	plugin.on("grid.substitutions", lambda data: rotation.substitution())
 	if plugin.context.executable == "Machin_interface":
 		from machincast_alternation import cleanup, notes, section
+		from machincast_alternation.alternations_postgres import PostgresAlternations
+
+		plugin.repository(PostgresAlternations)
 
 		def card_section(data: Any) -> object:
-			return section.AlternationSection(data["connection"], data["card"].clock, data["parent"])
+			return section.AlternationSection(data["repository"], data["card"].clock, data["parent"])
 
 		plugin.on("interface.event_card", card_section)
-		plugin.on("interface.events_list", lambda data: notes.notes(data["connection"]))
-		plugin.on("interface.grid_check", lambda data: cleanup.remnants(data["connection"], data["now"]))
+		plugin.on("interface.events_list", lambda data: notes.notes(data["repository"]))
+		plugin.on("interface.grid_check", lambda data: cleanup.remnants(data["repository"], data["now"]))

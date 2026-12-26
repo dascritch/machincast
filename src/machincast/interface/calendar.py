@@ -43,6 +43,7 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
+from functools import partial
 
 import psycopg
 from psycopg.rows import TupleRow
@@ -1033,10 +1034,10 @@ def move_session(
 	if (start is None) or (start == session.start):
 		return None
 	with connection.transaction():
-		found = moved_overlap(repository, session, start, now)
+		found = moved_overlap(repository.grid(), session, start, now)
 		if found is None:
 			copy_name = moved_name(
-				connection,
+				partial(queries.name_taken, connection),
 				_("{name} (session moved from {day_and_month})").format(name=name, day_and_month=day_and_month(day)),
 			)
 			move(connection, session, start, copy_name)
