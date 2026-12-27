@@ -194,6 +194,7 @@ Le service de diffusion tourne sous son propre compte, `machincast`, avec son Pi
 10. **Plantage** : `sudo systemctl kill --signal=SIGSEGV machincast.service` ; le service redémarre 5 secondes plus tard, et un rapport s'ajoute dans `/var/log/machincast/crash-dump`, lisible depuis la session.
 	Avec le plugin de diffusion en stream ([#1123](https://github.com/dascritch/machincast/issues/1123)), les auditeurs entendent une coupure, mais restent connectés.
 	`sudo systemctl kill --signal=SIGKILL machincast-cast.service` coupe les streams, qui reprennent quelques secondes plus tard ; l'antenne ne bouge pas.
-11. **Retrait**, si besoin : `./install.sh --remove-service`, puis `wpctl status` montre de nouveau la carte de l'antenne dans la session ; `getent passwd machincast` ne répond plus rien ; le poste s'éteint de nouveau sans mot de passe ; les logs restent dans `/var/log/machincast`.
+11. **Diffusion figée** ([#1131](https://github.com/dascritch/machincast/issues/1131)) : `sudo systemctl kill --signal=SIGSTOP machincast.service` ; l'antenne se tait, et revient seule en une minute ; `journalctl --unit=machincast.service` dit `Watchdog timeout`. Ubuntu y ajoute en rouge la pile de chaque programme tué, `bash`, `pw-cli` et `python3` (`systemd-coredump`) : c'est attendu.
+12. **Retrait**, si besoin : `./install.sh --remove-service`, puis `wpctl status` montre de nouveau la carte de l'antenne dans la session ; `getent passwd machincast` ne répond plus rien ; le poste s'éteint de nouveau sans mot de passe ; les logs restent dans `/var/log/machincast`.
 
 Un échec à une étape : `journalctl --unit=machincast-pipewire.service --unit=machincast-wireplumber.service --unit=machincast.service --unit=machincast-cast.service --boot` dit pourquoi.

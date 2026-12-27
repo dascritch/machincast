@@ -8,6 +8,7 @@ pipeline lancé, puis « erreur : … » à toute erreur, et s'arrête à la fer
 	python -m tests.pipewire_player antenne      # la sortie de l'antenne, verrouillée sur le périphérique « antenne »
 	python -m tests.pipewire_player sans-verrou  # une sortie sans verrou, sur le même périphérique
 	python -m tests.pipewire_player factice      # l'antenne factice, sur sa carte virtuelle
+	python -m tests.pipewire_player departs      # vingt sonores rognés, l'un après l'autre
 	python -m tests.pipewire_player Machin_player     # la sortie de l'antenne, d'un processus qui se nomme
 	python -m tests.pipewire_player Machin_interface  # la pré-écoute, de même
 
@@ -17,10 +18,16 @@ La carte virtuelle de l'antenne factice : https://github.com/dascritch/machincas
 import contextlib
 import select
 import sys
+import tempfile
+import time
+from datetime import timedelta
+from pathlib import Path
 
 from machincast import audio
 from machincast.configuration import DUMMY, Audio
 from machincast.player import virtual_card
+from machincast.player.engine import AudioEngine, TrackOptions
+from tests.sounds import generate_silences
 
 NAMED = {"Machin_player": audio.ON_AIR, "Machin_cast": audio.STREAMING, "Machin_interface": audio.PREVIEW}
 """Les binaires qui se nomment dès leur lancement (https://github.com/dascritch/machincast/issues/1113)."""
@@ -40,9 +47,26 @@ def output(kind: str) -> audio.Gst.Element:
 	return element
 
 
+def departures(directory: Path) -> int:
+	"""Vingt sonores rognés de leurs silences, chacun parti avant le suivant
+	(https://github.com/dascritch/machincast/issues/1130)."""
+	sound = generate_silences(directory / "son.flac", ((20.0, 0.5),), 8000)
+	engine = AudioEngine(Audio(output="pipewire", device="antenne", preview="preecoute"))
+	for _rank in range(20):
+		engine.play(sound, timedelta(seconds=10), TrackOptions(offset=timedelta(seconds=2)))
+		(track,) = engine.ongoing_tracks()
+		while track.position() < timedelta(milliseconds=200):
+			time.sleep(0.02)
+		engine.cut()
+		print("parti", flush=True)
+	return 0
+
+
 def main(kind: str) -> int:
 	audio.Gst.init(None)
 	with contextlib.ExitStack() as stack:
+		if kind == "departs":
+			return departures(Path(stack.enter_context(tempfile.TemporaryDirectory())))
 		if kind == "factice":
 			played = stack.enter_context(virtual_card.on_air(DUMMY_ON_AIR))
 			return play(audio.create_output(*played.on_air(), presentation=audio.ON_AIR))
