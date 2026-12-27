@@ -114,7 +114,7 @@ La durée et le niveau d'un blanc se règlent sur la même page. Ce n'est pas un
 
 ## Blanc entendu à l'antenne
 
-La diffusion mesure chaque sonore, pas ce que la carte son en fait. Un second programme, `Machin cast`, écoute donc la carte de l'antenne pendant qu'un sonore joue, même quand personne n'a l'interface ouverte. S'il n'entend rien pendant la durée d'un blanc, plus 2 secondes, il note l'incident `blanc entendu à l'antenne` ; au retour du son, il note la durée du blanc.
+La diffusion mesure chaque sonore, pas ce que la carte son en fait. Un second programme, `Machin cast`, écoute donc la carte de l'antenne pendant qu'un sonore joue, même quand personne n'a l'interface ouverte. S'il n'entend rien pendant la durée d'un blanc, plus 2 secondes, il note l'incident `blanc entendu à l'antenne` ; au retour du son, quand il l'entend depuis 3 secondes, il note la durée du blanc.
 
 - Il prend la **durée** et le **niveau** réglés pour le [blanc dans un sonore](#blanc-dans-un-sonore).
 - La diffusion plantée ou figée au milieu d'un sonore est aussi un blanc. Arrêtée exprès, ou sans rien à diffuser, elle n'en est pas un.

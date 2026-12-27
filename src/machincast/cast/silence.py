@@ -35,6 +35,9 @@ STEP = 1.0
 MARGIN = timedelta(seconds=2)
 """Ce qui s'ajoute à la durée réglée : Machin player, qui mesure ses sonores avec le même réglage, a le temps de passer
 au suivant ou au secours avant qu'un blanc ne se signale ici."""
+RETURN = timedelta(seconds=3)
+"""Ce que le son doit durer pour être revenu : figé puis réveillé par systemd, qui le tue, Machin player joue encore un
+instant ce qu'il avait en réserve."""
 REOPENING = 5
 """Relèves vides de suite après lesquelles l'écoute se rouvre."""
 NOTHING = float("-inf")
@@ -110,6 +113,8 @@ class Silence:
 		"""Un sonore est à l'antenne, d'après le dernier état publié."""
 		self.since: datetime | None = None
 		"""Le début du blanc signalé, jusqu'au retour du son."""
+		self._back: datetime | None = None
+		"""Depuis quand le son s'entend de nouveau, pendant un blanc signalé."""
 		self._heard = clock.now()
 		"""La dernière fois que l'antenne s'est entendue, ou qu'elle n'avait rien à faire entendre."""
 
@@ -138,6 +143,7 @@ class Silence:
 		if self.ear.peak() > self.settings.threshold:
 			self._sound(instant)
 			return
+		self._back = None
 		if (self.since is None) and (instant - self._heard >= self.settings.duration + MARGIN):
 			self._silence(instant)
 
@@ -156,9 +162,13 @@ class Silence:
 		self._heard = instant
 		if self.since is None:
 			return
-		silent = instant - self.since
-		self.since = None
+		back = (self._back) or (instant)
+		if instant - back < RETURN:
+			self._back = back
+			return
+		silent = back - self.since
+		self.since, self._back = None, None
 		message = N_("the sound came back after {seconds} s of silence").format(seconds=round(silent.total_seconds()))
 		log.info(_("{kind}: {message}").format(kind=logged(SOUND_BACK), message=logged(message)))
-		self.note("info", SOUND_BACK, message, instant)
-		self.tell(SILENCE_STOP, {"instant": instant, "seconds": silent.total_seconds()})
+		self.note("info", SOUND_BACK, message, back)
+		self.tell(SILENCE_STOP, {"instant": back, "seconds": silent.total_seconds()})
