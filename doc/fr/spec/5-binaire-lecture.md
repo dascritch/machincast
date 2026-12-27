@@ -173,6 +173,8 @@ Ce que les champs du contrat ne disent pas d'eux-mêmes :
 	Tant que le sonore entrant n'a pas démarré (son fade-in plus court que le fade-out du sortant, [#823](https://github.com/dascritch/machincast/issues/823)), il reste annoncé dans `next`.
 - **Événement suivant** ([#257](https://github.com/dascritch/machincast/issues/257)) : absent sans événement dans les sept jours, et à l'arrêt.
 	Il est cherché au début de chaque sonore, après une demande, à son début, et au moins chaque minute.
+- **Grille relue** ([#1121](https://github.com/dascritch/machincast/issues/1121)) : `grid_reread_at` change à chaque demande `reread_grid`, même si la grille n'a pas changé.
+	Un client qui publie la programmation la relit quand cet instant change.
 - **Sonores à venir** ([#228](https://github.com/dascritch/machincast/issues/228)) : 5 au plus ; aucun sans prochain sonore, pendant un blanc et à l'arrêt.
 - **Artiste et titre** : jamais masqués, l'interface est privée.
 	Le texte public est ce que la page publique affiche, masquage appliqué ([§ 4.8](4-ordonnancement.md#48-métadonnées-publiques-et-masquage)) ; pour un sonore à venir, au nom de l'événement qui lui prêtera le sien ([#858](https://github.com/dascritch/machincast/issues/858)).

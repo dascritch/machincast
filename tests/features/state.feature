@@ -504,6 +504,18 @@ Fonctionnalité: Socket d'état du binaire lecture
 		Et la diffusion s'arrête
 		Alors le client a vu passer en cours « f1 », « f2 », « f1 »
 
+	Scénario: Une demande de relire la grille se voit dans l'état, même pour qui se connecte après
+		https://github.com/dascritch/machincast/issues/1121 : la grille a pu changer, sans que rien ne change à l'antenne.
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Quand la diffusion démarre au plus vite
+		Et la diffusion tourne 1 pas d'une seconde
+		Et un client lit la socket d'état
+		Alors le message ne dit aucune relecture de la grille
+		Quand l'interface demande à Machin player de relire la grille
+		Et la diffusion tourne 1 pas d'une seconde
+		Et un client lit la socket d'état
+		Alors le message dit que la grille vient d'être relue
+
 	Scénario: La progression seule ne se publie qu'une fois par seconde, même pour un sonore court
 		https://github.com/dascritch/machincast/issues/562 : la comparaison des états ignorait « progression », clé
 		renommée « progress » ; l'état partait à chaque pas de la diffusion.

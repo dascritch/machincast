@@ -158,7 +158,7 @@ class Reply(_message.Message):
     def __init__(self, request_id: _Optional[str] = ..., done: _Optional[bool] = ..., reason: _Optional[str] = ...) -> None: ...
 
 class State(_message.Message):
-    __slots__ = ("published_at", "status", "current", "outgoing", "blank_until", "next", "upcoming", "next_event")
+    __slots__ = ("published_at", "status", "current", "outgoing", "blank_until", "next", "upcoming", "next_event", "grid_reread_at")
     PUBLISHED_AT_FIELD_NUMBER: _ClassVar[int]
     STATUS_FIELD_NUMBER: _ClassVar[int]
     CURRENT_FIELD_NUMBER: _ClassVar[int]
@@ -167,6 +167,7 @@ class State(_message.Message):
     NEXT_FIELD_NUMBER: _ClassVar[int]
     UPCOMING_FIELD_NUMBER: _ClassVar[int]
     NEXT_EVENT_FIELD_NUMBER: _ClassVar[int]
+    GRID_REREAD_AT_FIELD_NUMBER: _ClassVar[int]
     published_at: _timestamp_pb2.Timestamp
     status: Status
     current: PlayingSound
@@ -175,7 +176,8 @@ class State(_message.Message):
     next: PlannedSound
     upcoming: _containers.RepeatedCompositeFieldContainer[PlannedSound]
     next_event: Occurrence
-    def __init__(self, published_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., status: _Optional[_Union[Status, str]] = ..., current: _Optional[_Union[PlayingSound, _Mapping]] = ..., outgoing: _Optional[_Union[PlayingSound, _Mapping]] = ..., blank_until: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., next: _Optional[_Union[PlannedSound, _Mapping]] = ..., upcoming: _Optional[_Iterable[_Union[PlannedSound, _Mapping]]] = ..., next_event: _Optional[_Union[Occurrence, _Mapping]] = ...) -> None: ...
+    grid_reread_at: _timestamp_pb2.Timestamp
+    def __init__(self, published_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., status: _Optional[_Union[Status, str]] = ..., current: _Optional[_Union[PlayingSound, _Mapping]] = ..., outgoing: _Optional[_Union[PlayingSound, _Mapping]] = ..., blank_until: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., next: _Optional[_Union[PlannedSound, _Mapping]] = ..., upcoming: _Optional[_Iterable[_Union[PlannedSound, _Mapping]]] = ..., next_event: _Optional[_Union[Occurrence, _Mapping]] = ..., grid_reread_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class PlayingSound(_message.Message):
     __slots__ = ("sound", "start", "estimated_end", "position_seconds", "progress", "buffer", "cut_by")
