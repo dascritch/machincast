@@ -204,7 +204,8 @@ Fonctionnalité: Fiche d'une séquence
 
 	Scénario: Des fichiers sonores déposés s'ajoutent, en base ou non, et le reste est ignoré
 		Étant donné les dossiers « …/nouveaux » du scénario
-		Et les fichiers « …/nouveaux/Annonce.ogg », « …/notes.txt » du scénario
+		Et les fichiers « …/notes.txt » du scénario
+		Et le fichier de test « sain.ogg » copié en « …/nouveaux/Annonce.ogg »
 		Et les sonores :
 			| artist | title | type | state  | duration | location    |
 			|        | Neige | file | active | 12       | …/neige.ogg |
@@ -220,7 +221,7 @@ Fonctionnalité: Fiche d'une séquence
 		Alors l'onglet ouvert est « Séquence : Passage pub »
 		Quand j'enregistre la fiche
 		Alors les éléments de la séquence « Passage pub » sont, dans l'ordre, le sonore « Jingle début », la banque « Publicité », le sonore « Jingle fin », le fichier « …/nouveaux/Annonce.ogg », le sonore « Neige », le fichier « …/nouveaux/Annonce.ogg »
-		Et le fichier « …/nouveaux/Annonce.ogg » est en base, à l'état aperçu, sans artiste ni titre
+		Et le fichier « …/nouveaux/Annonce.ogg » est vérifié aussitôt, et devient actif
 		Et les fichiers déposés sont intacts
 
 	Scénario: Un glisser qui ne propose pas la copie est refusé

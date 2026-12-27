@@ -256,12 +256,15 @@ GRID_FINGERPRINT = (
 	" e.end_of_list, e.properties), ',' ORDER BY e.id) FROM events e),"
 	" (SELECT string_agg(x::text, ',' ORDER BY x.id) FROM event_items x),"
 	" (SELECT string_agg(l::text, ',' ORDER BY l.id) FROM sequence_items l),"
-	" (SELECT string_agg(s::text, ',' ORDER BY s.event_id, s.day) FROM event_skips s)))"
+	" (SELECT string_agg(s::text, ',' ORDER BY s.event_id, s.day) FROM event_skips s),"
+	" (SELECT string_agg(a.id::text, ',' ORDER BY a.id) FROM sounds a WHERE a.state = 'preview' AND a.id IN"
+	" (SELECT sound_id FROM event_items UNION SELECT sound_id FROM sequence_items))))"
 )
 """Empreinte de ce qui règle l'antenne dans la grille : les dates, les jours, la priorité et la suppression des
 événements, leur fin de liste et leurs propriétés, secours compris (https://github.com/dascritch/machincast/issues/564,
 https://github.com/dascritch/machincast/issues/607), leurs listes,
-leurs sessions sautées et les listes des séquences. Changée, elle fait recalculer les
+leurs sessions sautées, les listes des séquences, et ceux de leurs sonores qui sont encore en aperçu : vérifié, un fichier
+déposé prend sa place (https://github.com/dascritch/machincast/issues/1146). Changée, elle fait recalculer les
 sonores à venir ; un nom, un nom public, un masquage ou la date de modification n'y sont pas : les sonores à venir,
 déjà tirés, restent ceux qui passeront (https://github.com/dascritch/machincast/issues/266)."""
 
