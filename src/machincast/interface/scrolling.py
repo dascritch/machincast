@@ -14,7 +14,7 @@ l'agrandit avec son contenu.
 
 from itertools import pairwise
 
-from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QPainter, QScreen
 from PySide6.QtWidgets import (
 	QAbstractItemView,
@@ -39,6 +39,9 @@ from machincast.interface import forms, sections, table_height
 
 SCREEN_SHARE = 0.95
 """La part de l'écran, au plus, que prend une fenêtre à son ouverture : le bureau garde ses barres."""
+SETTLING = 250
+"""Millisecondes laissées au bureau après un agrandissement : KWin, qui active la fenêtre au même moment, peut lui rendre
+la taille qu'il connaissait (https://github.com/dascritch/machincast/issues/1150)."""
 SCREENS: dict[str, QScreen] = {}
 """Les écrans déjà demandés, par nom : screen_of dit pourquoi les garder."""
 DIRECT = Qt.FindChildOption.FindDirectChildrenOnly
@@ -215,6 +218,10 @@ class Fitted(QObject):
 		"""width : la largeur où l'ouvrir, si son contenu en demande moins."""
 		super().__init__(window)
 		self.window = window
+		self._settled = QTimer(self)
+		self._settled.setSingleShot(True)
+		self._settled.setInterval(SETTLING)
+		self._settled.timeout.connect(self._enlarge)
 		Scrolling(window).rearranged.connect(self._grow)
 		prepare(window)
 		self._wanted = wanted_size(window)
@@ -222,6 +229,11 @@ class Fitted(QObject):
 
 	def _grow(self) -> None:
 		wanted = wanted_size(self.window)
-		if wanted.expandedTo(self._wanted) != self._wanted:
-			self.window.resize(self.window.size().expandedTo(wanted))
+		larger = wanted.expandedTo(self._wanted) != self._wanted
 		self._wanted = wanted
+		if larger:
+			self._enlarge()
+			self._settled.start()
+
+	def _enlarge(self) -> None:
+		self.window.resize(self.window.size().expandedTo(self._wanted))
