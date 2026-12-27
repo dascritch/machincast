@@ -12,11 +12,12 @@ Fonctionnalité: Règles d'architecture
 		Alors aucun code ne s'écarte de la règle « <règle> »
 
 		Exemples:
-			| règle          |
-			| port-incomplet |
-			| qt             |
-			| regle-metier   |
-			| shared         |
+			| règle               |
+			| port-incomplet      |
+			| registre-du-lecteur |
+			| qt                  |
+			| regle-metier        |
+			| shared              |
 
 	Plan du scénario: Une règle qui a encore des écarts avertit, sans échouer
 		Alors la règle « <règle> » avertit de ses écarts

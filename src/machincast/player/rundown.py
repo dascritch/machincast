@@ -93,7 +93,6 @@ from datetime import datetime, timedelta
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast import plugins
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_, _
 from machincast.player import queries
@@ -104,6 +103,7 @@ from machincast.player.saving import Play
 from machincast.player.schedule_repository import ScheduleRepository
 from machincast.player.sequences import SequenceItem, items_after, read_sequence, sequence_of_item
 from machincast.player.sound_repository import SoundRepository
+from machincast.plugins.points import Points
 from machincast.randomness import Randomness
 from machincast.shared.grid import (
 	Event,
@@ -541,6 +541,7 @@ class Scheduler:
 		repository: ScheduleRepository,
 		sound_repository: SoundRepository | None = None,
 		airplay_repository: AirplayRepository | None = None,
+		points: Points | None = None,
 	) -> None:
 		self.connection = connection
 		self.randomness = randomness
@@ -553,6 +554,9 @@ class Scheduler:
 		self.sound_repository = sound_repository
 		self.airplay_repository = airplay_repository
 		"""Données de l'ordonnanceur par son port (https://github.com/dascritch/machincast/issues/773) : la base par défaut."""
+		self.points = (points) or (Points())
+		"""Les points d'extension où les plugins répondent, BEFORE_CHOICE
+		(https://github.com/dascritch/machincast/issues/1155) ; sans plugin par défaut."""
 		self.finished_list: set[tuple[int, datetime | None]] = set()
 		"""Occurrences terminées plus tôt : liste épuisée, ou plus rien de jouable."""
 		self.in_dead_air = False
@@ -1160,7 +1164,7 @@ class Scheduler:
 	def _before_choice(self, instant: datetime, choice: Choice, excluded_list: frozenset[int]) -> Choice:
 		"""Le sonore d'une banque qu'un plugin fait passer avant le candidat, sinon le candidat
 		(https://github.com/dascritch/machincast/issues/640)."""
-		points = plugins.active().points
+		points = self.points
 		# Une session rejouée a déjà ses sonores insérés (https://github.com/dascritch/machincast/issues/692).
 		if (points.subscribers(BEFORE_CHOICE) == []) or (choice.item.id == REPLAYED):
 			return choice

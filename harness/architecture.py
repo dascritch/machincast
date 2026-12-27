@@ -176,6 +176,11 @@ def global_registry(source: Source) -> Iterator[Gap]:
 			yield Gap(source.path, call.lineno, "lit plugins.active()")
 
 
+def registry_in_player(source: Source) -> Iterator[Gap]:
+	if source.package == "player":
+		yield from global_registry(source)
+
+
 def plugin_states(source: Source) -> Iterator[Gap]:
 	for call, name in _calls(source.tree):
 		if (name.endswith(".enabled")) and (call.args != []) and (isinstance(call.args[0], ast.Constant)):
@@ -261,6 +266,13 @@ RULES = (
 	Rule("port-incomplet", 4, "un port a son adaptateur et sa suite de contrat", incomplete_ports, blocking=True),
 	Rule("lignes-brutes", 5, "un adaptateur rend des valeurs typées", raw_rows),
 	Rule("registre-global", 9, "plugins.active() ne se lit que dans les points d'entrée", global_registry),
+	Rule(
+		"registre-du-lecteur",
+		9,
+		"Machin player reçoit les points des plugins de son point d'entrée",
+		registry_in_player,
+		blocking=True,
+	),
 	Rule("nom-de-plugin", 10, "le cœur ne nomme pas un plugin pour savoir s'il est activé", plugin_states),
 	Rule("qt", 12, "Qt ne s'importe que dans les écrans", qt_outside_screens, blocking=True),
 	Rule("regle-metier", 12, "une règle métier n'importe ni Qt ni GStreamer", sound_in_rules, blocking=True),

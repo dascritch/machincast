@@ -43,6 +43,10 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 16. **Un exemple de code dans un guide suit ces règles.** Si un guide montre l'existant qui ne les suit pas, il le dit, et renvoie à cette page.
 
+## Cœur audio et plugins
+
+17. **Aucun état modifiable n'est partagé entre le cœur audio et un plugin, ni entre fils** ([#1155](https://github.com/dascritch/machincast/issues/1155)). Entre `Machin player` et un plugin ne passent que des valeurs immuables : le cœur donne une photographie, le plugin rend une réponse, le cœur la valide. `Points` fige les données de chaque point (`machincast.plugins.frozen`) ; un type du contrat est une `dataclass(frozen=True)`. L'immutabilité protège des erreurs, pas d'un plugin malveillant, qui a les droits du processus.
+
 ## Vérification
 
 `python -m harness.architecture` compte les écarts à ces règles et les compare à la référence de `preprod`. Le contrôle est joué par la CI et par `bin/Machin dev-test`. Ce contrôle est à venir ([#906](https://github.com/dascritch/machincast/issues/906)).
@@ -64,7 +68,7 @@ Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dan
 Des tests lisent le code, règle par règle, comme ceux d'ArchUnit ([#1160](https://github.com/dascritch/machincast/issues/1160), `harness/architecture.py`, [`architecture.feature`](../../../tests/features/architecture.feature)) :
 
 - une règle qui a encore des écarts **avertit** sans échouer : l'avertissement dit combien, et dans quels fichiers ;
-- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14).
+- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14).
 
 ```bash
 python -m harness.architecture                    # chaque écart, avec son fichier et sa ligne

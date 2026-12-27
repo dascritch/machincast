@@ -40,6 +40,8 @@ def gaps(key: str, path: str, text: str) -> list[int]:
 		("lignes-brutes", SCREEN, "def lire() -> TupleRow:\n\tpass\n", []),
 		("registre-global", SCREEN, "points = plugins.active().points\n", [1]),
 		("registre-global", ENTRY, "points = plugins.active().points\n", []),
+		("registre-du-lecteur", "src/machincast/player/rundown.py", "points = plugins.active().points\n", [1]),
+		("registre-du-lecteur", SCREEN, "points = plugins.active().points\n", []),
 		("nom-de-plugin", SCREEN, "if plugins.active().enabled('feed'):\n\tpass\n", [1]),
 		("nom-de-plugin", SCREEN, "bouton.enabled(actif)\n", []),
 		("qt", "src/machincast/shared/grille.py", "from PySide6.QtCore import QTimer\n", [1]),
