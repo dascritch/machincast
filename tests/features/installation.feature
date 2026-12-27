@@ -199,6 +199,8 @@ Fonctionnalité: Vérifications de l'installation
 			| RestartPreventExitStatus | 2                                       |
 			| KillSignal               | SIGTERM                                 |
 			| TimeoutStopSec           | 15                                      |
+			| WatchdogSec              | 30                                      |
+			| NotifyAccess             | all                                     |
 			| Nice                     | -10                                     |
 			| IOSchedulingClass        | best-effort                             |
 			| IOSchedulingPriority     | 0                                       |

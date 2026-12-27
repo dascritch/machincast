@@ -57,3 +57,21 @@ Fonctionnalité: Robustesse du code, relevée au tour du code source
 			| ne répond pas             |
 			| ne donne aucune date      |
 			| n'existe pas sur le poste |
+
+	# ─── Un Machin player figé ─────────────────────────────────
+
+	Scénario: La diffusion donne signe de vie à systemd, toutes les 5 secondes au plus
+		https://github.com/dascritch/machincast/issues/1131 : systemd relance un service qui s'arrête, pas un
+		service qui tourne sans plus rien faire. Sans signe de vie pendant 30 secondes, il le tue et le relance.
+		Étant donné un systemd qui attend les signes de vie du service
+		Quand la diffusion fait 20 pas, d'une seconde chacun
+		Alors systemd a reçu 4 signes de vie
+
+	Scénario: Hors du service, la diffusion tourne sans signe de vie
+		Quand la diffusion fait 20 pas, d'une seconde chacun
+		Alors la diffusion a fini ses pas
+
+	Scénario: Un systemd qui ne répond plus n'arrête pas la diffusion
+		Étant donné un systemd dont la socket a disparu
+		Quand la diffusion fait 20 pas, d'une seconde chacun
+		Alors la diffusion a fini ses pas
