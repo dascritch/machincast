@@ -324,6 +324,13 @@ class Ui_DefaultScreen(object):
 
         self.on_air_layout.addWidget(self.dead_air_light)
 
+        self.muted_light = QLabel(self.on_air_column)
+        self.muted_light.setObjectName(u"muted_light")
+        self.muted_light.setFont(font4)
+        self.muted_light.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.on_air_layout.addWidget(self.muted_light)
+
         self.on_air_layout.setStretch(1, 1)
 
         self.sounds.addWidget(self.on_air_column)
@@ -625,6 +632,10 @@ class Ui_DefaultScreen(object):
         self.dead_air_light.setToolTip(QCoreApplication.translate("DefaultScreen", u"More than 5 seconds below -50 dBFS", None))
 #endif // QT_CONFIG(tooltip)
         self.dead_air_light.setText(QCoreApplication.translate("DefaultScreen", u"Dead air", None))
+#if QT_CONFIG(tooltip)
+        self.muted_light.setToolTip(QCoreApplication.translate("DefaultScreen", u"The on-air card is muted: nothing comes out of it, whatever the VU meter shows", None))
+#endif // QT_CONFIG(tooltip)
+        self.muted_light.setText(QCoreApplication.translate("DefaultScreen", u"Muted", None))
         self.next_frame.setTitle(QCoreApplication.translate("DefaultScreen", u"Next sound", None))
 #if QT_CONFIG(tooltip)
         self.next_timeline_place.setToolTip(QCoreApplication.translate("DefaultScreen", u"Waveform, silences and fades of the next sound, as the broadcast will play it", None))
