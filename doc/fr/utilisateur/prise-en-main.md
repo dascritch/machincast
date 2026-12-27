@@ -305,7 +305,7 @@ La diffusion ne prend ses réglages qu'à son démarrage : les crossfades, la la
 
 ### Page Ajustements de sonores
 
-![Les paramètres du service, page « Ajustements de sonores » : le seuil de silence, les durées des fades, la position des fondus et leur frise de démonstration](../captures/preferences.png)
+![Les paramètres du service, page « Ajustements de sonores » : le seuil de silence, les durées et la position des fades, et leur frise de démonstration](../captures/preferences.png)
 
 | Réglage | Rôle |
 | --- | --- |
