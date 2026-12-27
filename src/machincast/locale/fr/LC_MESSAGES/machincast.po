@@ -11518,8 +11518,8 @@ msgstr ""
 "choisit d'être joué sans ses silences."
 
 #: machincast/interface/ui/preferences.ui
-msgid "Durations"
-msgstr "Durées"
+msgid "Durations of the fades"
+msgstr "Durées des fades"
 
 #: machincast/interface/ui/preferences.ui
 msgid "&Maximum duration"
@@ -11555,7 +11555,7 @@ msgstr ""
 
 #: machincast/interface/ui/preferences.ui
 msgid "Position of the fades, for a sound played without its silences"
-msgstr "Position des fondus, pour un sonore joué sans ses silences"
+msgstr "Position des fades, pour un sonore joué sans ses silences"
 
 #: machincast/interface/ui/preferences.ui
 msgid ""
