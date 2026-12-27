@@ -68,6 +68,19 @@ def requested_rereading(player: Player, qtbot: QtBot) -> None:
 	assert player.received_list == [Request(command=REREAD_GRID)]
 
 
+@then(parsers.parse("Machin player a reçu {count:d} demandes de relire la grille"))
+def requested_rereadings(player: Player, qtbot: QtBot, count: int) -> None:
+	socket = player.socket
+	assert socket is not None
+
+	def received() -> bool:
+		player.received_list += socket.requests()
+		return len(player.received_list) >= count
+
+	qtbot.waitUntil(received, timeout=5000)
+	assert player.received_list == [Request(command=REREAD_GRID)] * count
+
+
 @then("Machin player a reçu la demande de régénérer les prochains titres")
 def requested_regeneration(player: Player, qtbot: QtBot) -> None:
 	"""https://github.com/dascritch/machincast/issues/858 : une seule demande, sans relecture de la grille."""
