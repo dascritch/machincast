@@ -142,6 +142,8 @@ message State {
 	repeated PlannedSound upcoming = 7;
 	// L'événement suivant, celui qu'avancerait la demande Advance.
 	optional Occurrence next_event = 8;
+	// La dernière demande de relire la grille, qui a pu changer ; absent s'il n'y en a pas eu depuis le démarrage.
+	optional google.protobuf.Timestamp grid_reread_at = 9;
 }
 
 enum Status {

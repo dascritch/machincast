@@ -67,6 +67,7 @@ STATE = {
 	"next": PLANNED,
 	"upcoming": [{**PLANNED, "sound_id": 13}, {**PLANNED, "sound_id": 14}],
 	"next_event": {"id": 7, "name": "Journal", "priority": "breaking", "start": "2026-10-14T21:00:00", "end": None},
+	"grid_reread": "2026-10-14T19:58:00+02:00",
 }
 
 
@@ -117,6 +118,7 @@ def test_l_etat_se_relit_tel_que_la_diffusion_le_dit(read: contract.State) -> No
 	assert wall(current.sound.event.wall_start) == datetime(2026, 10, 14, 20)
 	assert (read.next.healthy, read.next.blank_before_seconds) == (False, 5.0)
 	assert [planned.sound.id for planned in read.upcoming] == [13, 14]
+	assert local(read.grid_reread_at) == datetime.fromisoformat("2026-10-14T19:58:00+02:00")
 	assert (read.next_event.id, word(contract.Priority, read.next_event.priority)) == (7, "breaking")
 
 
