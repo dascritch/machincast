@@ -27,14 +27,27 @@ Fonctionnalité: Machin cast signale un blanc à l'antenne (https://github.com/d
 
 	Scénario: Les plugins de Machin cast sont prévenus du blanc et de sa fin
 		Quand l'antenne se tait 20 secondes
-		Et l'antenne s'entend 1 seconde
+		Et l'antenne s'entend 4 secondes
 		Alors les plugins ont reçu « cast.silence_start », puis « cast.silence_stop » après 21 secondes de blanc
 
 	Scénario: Deux blancs font deux incidents
 		Quand l'antenne se tait 12 secondes
-		Et l'antenne s'entend 1 seconde
+		Et l'antenne s'entend 4 secondes
 		Et l'antenne se tait 12 secondes
 		Alors le log compte 2 incidents
+
+	Scénario: Un éclat de son au milieu d'un blanc n'en est pas la fin
+		Machin player figé, que systemd réveille pour le tuer, joue encore un instant ce qu'il avait en réserve : le son
+		n'est revenu que s'il s'entend 3 secondes de suite, et la durée du blanc s'arrête à la première.
+		Quand l'antenne se tait 27 secondes
+		Et l'antenne s'entend 3 secondes
+		Et l'antenne se tait 10 secondes
+		Alors le log compte 1 incident
+		Quand l'antenne s'entend 4 secondes
+		Alors le log dit :
+			| niveau   | type                      | message                                    |
+			| incident | silence on the antenna    | nothing above -60 dB heard for 12 s        |
+			| info     | sound back on the antenna | the sound came back after 41 s of silence  |
 
 	Plan du scénario: Le niveau réglé décide de ce qui s'entend
 		Quand l'antenne est à <niveau> dB pendant 30 secondes
