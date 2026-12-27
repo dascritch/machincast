@@ -3628,6 +3628,15 @@ msgstr "de {start:%H:%M} à {end:%H:%M}"
 
 #: machincast/interface/default_screen.py
 #, python-brace-format
+msgid ""
+"The on-air card is set to {percent} %: the VU meter does not take it into "
+"account."
+msgstr ""
+"La carte de l'antenne est réglée à {percent} % : le VU-mètre n'en tient pas "
+"compte."
+
+#: machincast/interface/default_screen.py
+#, python-brace-format
 msgid "starts in {duration}"
 msgstr "début dans {duration}"
 
@@ -11239,6 +11248,18 @@ msgstr "Plus de 5 secondes sous -50 dBFS"
 #: machincast/interface/ui/default_screen.ui
 msgid "Dead air"
 msgstr "Blanc"
+
+#: machincast/interface/ui/default_screen.ui
+msgid ""
+"The on-air card is muted: nothing comes out of it, whatever the VU meter "
+"shows"
+msgstr ""
+"La carte de l'antenne est en sourdine : rien n'en sort, quoi que montre le "
+"VU-mètre"
+
+#: machincast/interface/ui/default_screen.ui
+msgid "Muted"
+msgstr "Muet"
 
 #: machincast/interface/ui/default_screen.ui
 #: machincast/webserver/templates/live.html.jinja
