@@ -7,8 +7,8 @@ Fonctionnalité: Un événement modifié vaut aussitôt à l'antenne
 	https://github.com/dascritch/machincast/issues/266. Après l'enregistrement, la suppression ou la restauration d'une
 	fiche, l'interface demande à Machin player, sur la socket d'état, de relire la grille, comme après une session
 	sautée (https://github.com/dascritch/machincast/issues/273). Si ce qui règle l'antenne a changé (dates, jours,
-	priorité, suppression, listes des événements et des séquences, sessions sautées : queries.GRID_FINGERPRINT), la durée
-	de lecture du sonore en cours, le prochain sonore et les sonores à venir sont recalculés aussitôt. Sinon, rien ne
+	priorité, suppression, listes des événements et des séquences, sessions sautées, sonore d'une liste qui vient
+	d'être vérifié : queries.GRID_FINGERPRINT), la durée de lecture du sonore en cours, le prochain sonore et les sonores à venir sont recalculés aussitôt. Sinon, rien ne
 	change : les sonores à venir, déjà tirés, restent ceux qui passeront. Les sonores durent une minute, sur un moteur
 	simulé qui suit l'horloge du binaire.
 
@@ -95,6 +95,33 @@ Fonctionnalité: Un événement modifié vaut aussitôt à l'antenne
 		Et la diffusion avance de 1 seconde
 		Et je note les sonores annoncés
 		Et l'événement « Continue » est renommé « Rotation de jour », avec un nom public et un masquage
+		Et l'interface demande à Machin player de relire la grille
+		Et la diffusion avance de 61 secondes
+		Alors le prochain sonore et les sonores à venir reprennent les sonores notés à partir du n°2
+
+	Scénario: Un fichier déposé peu avant son émission y passe, dès qu'il est vérifié
+		https://github.com/dascritch/machincast/issues/1146 : à l'enregistrement de la fiche, le fichier est encore en
+		aperçu, et les sonores à venir se tirent sans lui. Vérifié une seconde plus tard, il y prend sa place.
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 », « f3 », « f4 », « f5 », « f6 »
+		Et l'émission « Flash » de 20:02:30 à 20:30:00, avec les sonores « m1 », « m2 »
+		Et le sonore « m1 » est à l'état « preview »
+		Et chaque sonore dure 60 secondes
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 1 seconde
+		Alors les sonores à venir sont « f3 », « m2 », « m2 », « m2 », « m2 »
+		Quand le sonore « m1 » est vérifié, et devient actif
+		Et l'interface demande à Machin player de relire la grille
+		Et la diffusion avance de 1 seconde
+		Alors les sonores à venir sont « f3 », « m1 », « m2 », « m1 », « m2 »
+
+	Scénario: Un sonore vérifié qui n'est dans aucune liste ne retire pas les sonores à venir, déjà tirés
+		Étant donné le fil musical permanent « Continue », avec la banque aléatoire « Rotation » des sonores « a », « b », « c », « d », « e », « g », « h », « i »
+		Et chaque sonore dure 60 secondes
+		Et le sonore « i » est à l'état « preview »
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 1 seconde
+		Et je note les sonores annoncés
+		Et le sonore « i » est vérifié, et devient actif
 		Et l'interface demande à Machin player de relire la grille
 		Et la diffusion avance de 61 secondes
 		Alors le prochain sonore et les sonores à venir reprennent les sonores notés à partir du n°2

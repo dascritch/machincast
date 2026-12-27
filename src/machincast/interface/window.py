@@ -962,6 +962,8 @@ class MainWindow(QMainWindow):
 		card.deleted.connect(self.broadcast.modified_grid)
 		# Un fichier réactivé se vérifie aussitôt (https://github.com/dascritch/machincast/issues/1018).
 		card.saved.connect(lambda _identifier: self.checker.recheck(card.reenabled, self.silence_threshold))
+		# Et un fichier déposé sur la fiche (https://github.com/dascritch/machincast/issues/1146).
+		card.saved.connect(lambda _identifier: self.checker.check(card.added_files))
 		self.tab_manager.add_tab(card, card.title())
 		# Elle vient de se lire : passer au premier plan ne la relit pas (https://github.com/dascritch/machincast/issues/305).
 		self._fetched_just = card
@@ -1518,9 +1520,12 @@ class MainWindow(QMainWindow):
 			self.database_maintenance.setEnabled(True)
 
 	def _finished_check(self, text: str) -> None:
+		"""La liste, ou la fiche, montrée se relit, sauf une fiche en cours de modification. Un sonore devenu actif peut
+		passer à l'antenne : Machin player relit la grille (https://github.com/dascritch/machincast/issues/1146)."""
 		self.ui.state_bar.showMessage(text)
+		self.broadcast.modified_grid()
 		opened = self.ui.tabs.currentWidget()
-		if isinstance(opened, List):
+		if (isinstance(opened, List)) or ((isinstance(opened, Card)) and (not opened.modified)):
 			opened.refresh()
 
 	def _opened_tab(self, index: int) -> None:
