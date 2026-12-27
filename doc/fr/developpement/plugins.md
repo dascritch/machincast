@@ -171,7 +171,12 @@ Un point est appelé de deux façons (`machincast.plugins.points`) :
 - **notifié** : le binaire n'attend pas ; chaque abonné est appelé dans le fil des plugins, dans l'ordre des notifications ;
 - **demandé** : le binaire attend la réponse de chaque abonné, par exemple les pages qu'un plugin ajoute.
 
-L'exception d'un abonné est consignée au journal, avec le plugin et le point ; elle n'arrête ni le binaire ni les autres plugins.
+L'exception d'un abonné est consignée au journal, avec le plugin et le point ; elle n'arrête ni le binaire ni les autres plugins, `sys.exit()` compris.
+
+Machin player attend la réponse à ses points demandés : le plugin répond vite, et juste ([#1155](https://github.com/dascritch/machincast/issues/1155)).
+
+- **Vite** : une réponse prend moins de 50 ms, un pas de la diffusion (`machincast.plugins.points.BUDGET`). Au-delà, le journal nomme le plugin, le point et la durée. Python ne sait pas interrompre un appel : un plugin lent fait attendre l'antenne. Ni réseau, ni attente, ni long calcul dans cette fonction.
+- **Juste** : une réponse d'un autre type, ou qui n'a pas de sens, est consignée et laissée (`machincast.player.plugin_answers`) ; la diffusion fait comme si le plugin n'avait pas répondu. `None` veut dire « rien à répondre ».
 Un abonnement à un point que personne ne déclare est refusé : c'est une faute de frappe, ou un plugin demandé qui manque.
 
 ## Offrir un point à d'autres plugins
@@ -294,7 +299,7 @@ Il lève `machincast.antenna_port.Unavailable` sans port de monitoring : en ALSA
 
 Le point du cœur « player.sound_gain » est demandé par Machin player avant de jouer un fichier, jamais un stream ; la simulation ne le demande pas.
 Le plugin reçoit un `machincast.plugins.on_air.SoundToPlay`, figé ([#1155](https://github.com/dascritch/machincast/issues/1155)) : `sound`, `bank` (ou `None`), `event`, `stream`, `properties`, celles du sonore, dont `loudness`, la sonie intégrée et la crête mesurées par l'audit complet ([#642](https://github.com/dascritch/machincast/issues/642)), et `bank_properties`, celles de la banque.
-Le plugin répond un gain en dB : il s'applique à la voie du sonore, après la mesure des blancs et avant son enveloppe de volume (ses fondus) ; le premier nombre répondu l'emporte, borné à +20 dB.
+Le plugin répond un gain en dB : il s'applique à la voie du sonore, après la mesure des blancs et avant son enveloppe de volume (ses fondus) ; le premier nombre répondu l'emporte, borné entre −60 et +20 dB.
 Sans plugin, sans réponse, ou une réponse qui n'est pas un nombre : le sonore joue tel quel.
 
 ```python

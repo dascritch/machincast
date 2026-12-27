@@ -17,22 +17,22 @@ identifiants en entiers.
 
 SOUND_GAIN est demandé, lui (https://github.com/dascritch/machincast/issues/643) : avant de jouer un fichier, la
 diffusion demande aux plugins son gain, en dB (sound_gain) ; sans plugin, ou sans réponse, il joue tel quel. Un gain
-est borné à MAXIMUM_GAIN, ce que l'élément volume de GStreamer permet.
+est vérifié et borné (machincast.player.plugin_answers).
 
 SOUND_EFFECTS aussi (https://github.com/dascritch/machincast/issues/644) : avant de jouer un sonore, fichier ou stream,
 la diffusion demande aux plugins ses effets, une description d'éléments GStreamer (sound_effects), par exemple un
 compresseur LV2 ; celles de plusieurs plugins s'enchaînent, dans leur ordre de chargement.
 """
 
-import math
 from datetime import datetime, timedelta
 from typing import Any
 
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.player import queries
+from machincast.player import plugin_answers, queries
 from machincast.player.broadcast_types import Parameters
+from machincast.player.plugin_answers import accepted
 from machincast.player.rundown import Choice
 from machincast.player.saving import Play
 from machincast.player.schedule_repository import ScheduleRepository
@@ -52,8 +52,6 @@ SOUND_START = "player.sound_start"
 SOUND_STOP = "player.sound_stop"
 SOUND_GAIN = "player.sound_gain"
 SOUND_EFFECTS = "player.sound_effects"
-MAXIMUM_GAIN = 20.0
-"""Le plus grand gain, en dB : un volume de 10, le maximum de l'élément volume de GStreamer."""
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -173,26 +171,19 @@ def _to_play(sounds: SoundRepository, schedule: ScheduleRepository, choice: Choi
 
 
 def sound_gain(sounds: SoundRepository, schedule: ScheduleRepository, points: Points | None, choice: Choice) -> float:
-	"""Le gain du fichier choisi, en dB, que répond le premier plugin abonné à SOUND_GAIN ; 0 sans réponse."""
+	"""Le gain du fichier choisi, en dB, que répond le premier plugin abonné à SOUND_GAIN ; 0 sans réponse valide."""
 	if (points is None) or (points.subscribers(SOUND_GAIN) == []):
 		return 0.0
-	for _plugin, answer in points.collect(SOUND_GAIN, _to_play(sounds, schedule, choice, stream=False)):
-		if (isinstance(answer, (int, float))) and (not isinstance(answer, bool)) and (math.isfinite(answer)):
-			return min(float(answer), MAXIMUM_GAIN)
-	return 0.0
+	answers = points.collect(SOUND_GAIN, _to_play(sounds, schedule, choice, stream=False))
+	return next(accepted(answers, SOUND_GAIN, plugin_answers.gain), 0.0)
 
 
 def sound_effects(
 	sounds: SoundRepository, schedule: ScheduleRepository, points: Points | None, choice: Choice, *, stream: bool
 ) -> str | None:
 	"""Les effets du sonore choisi, les descriptions d'éléments GStreamer répondues par les plugins abonnés à
-	SOUND_EFFECTS, enchaînées dans leur ordre de chargement ; None sans réponse."""
+	SOUND_EFFECTS, enchaînées dans leur ordre de chargement ; None sans réponse valide."""
 	if (points is None) or (points.subscribers(SOUND_EFFECTS) == []):
 		return None
-	found = []
-	for _plugin, answer in points.collect(SOUND_EFFECTS, _to_play(sounds, schedule, choice, stream=stream)):
-		if (isinstance(answer, str)) and (answer.strip() != ""):
-			found.append(answer.strip())
-	if found == []:
-		return None
-	return " ! ".join(found)
+	answers = points.collect(SOUND_EFFECTS, _to_play(sounds, schedule, choice, stream=stream))
+	return (" ! ".join(accepted(answers, SOUND_EFFECTS, plugin_answers.effects))) or (None)

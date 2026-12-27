@@ -22,6 +22,7 @@ L'exception d'un abonné est consignée, avec le plugin et le point ; elle n'arr
 
 import logging
 import threading
+import time
 from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -279,6 +280,11 @@ for _category, _shown in {"event": "an event", **CARD_CATEGORIES}.items():
 		"(https://github.com/dascritch/machincast/issues/591)"
 	)
 
+BUDGET = 0.05
+"""Secondes laissées à la réponse d'un plugin que Machin player attend : un pas de la diffusion (https://github.com/dascritch/machincast/issues/1155).
+Python ne sait pas interrompre un appel : un plugin plus lent est nommé au journal, pas coupé."""
+FAILURES = (Exception, SystemExit)
+"""Ce qu'un plugin peut lever sans arrêter le binaire : sys.exit() compris."""
 CLOSING = 5.0
 """Secondes laissées aux notifications en cours, à la fermeture d'un binaire."""
 FAILED = N_("plugin “{plugin}” failed at the extension point “{point}”: {error}")
@@ -308,7 +314,11 @@ class _Subscription:
 class Points:
 	"""Le registre des points d'extension d'un binaire."""
 
-	def __init__(self) -> None:
+	def __init__(self, chronometer: Callable[[], float] = time.perf_counter) -> None:
+		"""chronometer : des secondes, dont seul l'écart compte ; il mesure la réponse d'un plugin."""
+		self._chronometer = chronometer
+		self._slow: set[tuple[str, str]] = set()
+		"""Les plugins qui ont fait attendre la diffusion à leur dernière réponse, et à quel point."""
 		self._declared: dict[str, str] = dict(CORE)
 		self._subscriptions: dict[str, list[_Subscription]] = {}
 		self._repositories: dict[str, RepositoryFactory] = {}
@@ -376,12 +386,29 @@ class Points:
 		given: Data = frozen((data) or ({}))
 		answers = []
 		for subscription in self._subscriptions.get(point, []):
+			start = self._chronometer()
 			try:
 				received = self._given(subscription.plugin, given, connection)
 				answers.append((subscription.plugin, subscription.function(received)))
-			except Exception as error:
+			except FAILURES as error:
 				_failed(subscription, point, error)
+			self._timed(subscription.plugin, point, self._chronometer() - start)
 		return answers
+
+	def _timed(self, plugin: str, point: str, seconds: float) -> None:
+		"""Consigne un plugin qui fait attendre la diffusion, une fois, jusqu'à ce qu'il réponde de nouveau à temps."""
+		key = (plugin, point)
+		if (not point.startswith("player.")) or (seconds <= BUDGET):
+			self._slow.discard(key)
+			return
+		if key not in self._slow:
+			self._slow.add(key)
+			log.warning(
+				_(
+					"plugin “{plugin}”: {duration} ms to answer at the extension point “{point}”, more than {budget} ms:"
+					" the broadcast waited for it"
+				).format(plugin=plugin, point=point, duration=round(seconds * 1000), budget=round(BUDGET * 1000))
+			)
 
 	def collect_from(self, plugin: str, point: str, data: Mapping[str, Any] | None = None) -> list[object]:
 		"""Les réponses d'un seul plugin abonné au point, comme collect : celui dont s'ouvre la fenêtre, par exemple."""
@@ -391,7 +418,7 @@ class Points:
 			if subscription.plugin == plugin:
 				try:
 					answers.append(subscription.function(given))
-				except Exception as error:
+				except FAILURES as error:
 					_failed(subscription, point, error)
 		return answers
 
@@ -420,7 +447,7 @@ class Points:
 		executor.shutdown(wait=False, cancel_futures=True)
 
 
-def _failed(subscription: _Subscription, point: str, error: Exception) -> None:
+def _failed(subscription: _Subscription, point: str, error: BaseException) -> None:
 	log.error(_(FAILED).format(plugin=subscription.plugin, point=point, error=error), exc_info=error)
 
 
@@ -428,7 +455,7 @@ def _call(subscription: _Subscription, point: str, data: Mapping[str, Any]) -> N
 	_calling.point = point
 	try:
 		subscription.function(data)
-	except Exception as error:
+	except FAILURES as error:
 		_failed(subscription, point, error)
 	finally:
 		_calling.point = None
