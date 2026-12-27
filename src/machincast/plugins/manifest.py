@@ -20,8 +20,10 @@
   autorise l'entrée « Sortie virtuelle » de l'antenne, même avec le service de diffusion
   (https://github.com/dascritch/machincast/issues/822) ; faux sans lui.
 - virtual : vrai si le plugin n'a pas de code : il désigne une fonction du cœur que l'on active ou que l'on masque
-  (https://github.com/dascritch/machincast/issues/374) ; sans src/ ni register, le cœur lit son état
-  (machincast.plugins.virtual) ; faux sans lui.
+  (https://github.com/dascritch/machincast/issues/374) ; sans src/ ni register, le cœur lit la fonction qu'il active
+  (offers) ; faux sans lui.
+- offers : les fonctions du cœur que le plugin active, parmi FUNCTIONS
+  (https://github.com/dascritch/machincast/issues/1169) ; aucune sans lui.
 
 Une clé inconnue est refusée, comme dans machincast.toml : une faute de frappe ne passe pas inaperçue.
 """
@@ -45,8 +47,23 @@ DESCRIPTION = 200
 """Caractères d'une description courte, au plus."""
 BINARIES = frozenset({"Machin_player", "Machin_cast", "Machin_indexer", "Machin_interface", "Machin_webserver"})
 """Les binaires où un plugin peut s'accrocher."""
+FUNCTIONS = frozenset({"api", "feeds", "public_titles", "simulation", "web_space"})
+"""Les fonctions du cœur qu'un plugin active, et qui restent masquées sans lui : l'API et ses comptes, les feeds, le
+titrage public, la simulation, les pages de l'intranet. Le cœur les connaît ; il ne connaît pas les plugins qui les
+activent (https://github.com/dascritch/machincast/issues/1169)."""
 KEYS = frozenset(
-	{"name", "version", "description", "machincast", "binaries", "requires", "l10n", "virtual_output", "virtual"}
+	{
+		"name",
+		"version",
+		"description",
+		"machincast",
+		"binaries",
+		"requires",
+		"l10n",
+		"virtual_output",
+		"virtual",
+		"offers",
+	}
 )
 REQUIREMENTS = frozenset({"plugins", "python", "programs", "tables"})
 LOCALISED = frozenset({"name", "description"})
@@ -81,6 +98,8 @@ class Manifest:
 	"""Le plugin fait quelque chose de l'antenne sans carte son : l'antenne peut jouer sur la sortie virtuelle."""
 	virtual: bool = False
 	"""Le plugin est une fonction du cœur, que l'on active ou que l'on masque : il n'a ni src/ ni register."""
+	offers: tuple[str, ...] = ()
+	"""Les fonctions du cœur qu'il active, parmi FUNCTIONS."""
 
 	def localised(self, key: str) -> str:
 		"""Le nom ou la description, dans la langue de MachinCast, sinon en anglais."""
@@ -108,6 +127,15 @@ def _names(value: object, key: str) -> tuple[str, ...]:
 			raise InvalidManifest(_("{key}: a list of texts is expected").format(key=key))
 		names.append(item)
 	return tuple(names)
+
+
+def _known(value: object, key: str, known: frozenset[str]) -> tuple[str, ...]:
+	"""Des noms que le cœur connaît tous."""
+	names = _names(value, key)
+	unknown = sorted(set(names) - known)
+	if unknown:
+		raise InvalidManifest(_("{key}: unknown {names}").format(key=key, names=", ".join(unknown)))
+	return names
 
 
 def _specifier(value: object, key: str) -> SpecifierSet:
@@ -190,12 +218,9 @@ def parse(document: object, directory_name: str) -> Manifest:
 	description = _text(document, "description")
 	if len(description) > DESCRIPTION:
 		raise InvalidManifest(_("description: {maximum} characters at most").format(maximum=DESCRIPTION))
-	binaries = frozenset(_names(document.get("binaries"), "binaries"))
+	binaries = frozenset(_known(document.get("binaries"), "binaries", BINARIES))
 	if binaries == frozenset():
 		raise InvalidManifest(_("binaries: at least one binary is expected"))
-	unknown = sorted(binaries - BINARIES)
-	if unknown:
-		raise InvalidManifest(_("binaries: unknown {names}").format(names=", ".join(unknown)))
 	virtual_output = document.get("virtual_output", False)
 	if not isinstance(virtual_output, bool):
 		raise InvalidManifest(_("virtual_output: true or false is expected"))
@@ -212,6 +237,7 @@ def parse(document: object, directory_name: str) -> Manifest:
 		l10n=_l10n(document.get("l10n")),
 		virtual_output=virtual_output,
 		virtual=virtual,
+		offers=_known(document.get("offers", []), "offers", FUNCTIONS),
 	)
 
 

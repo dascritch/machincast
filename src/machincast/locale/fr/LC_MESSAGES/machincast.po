@@ -9612,6 +9612,11 @@ msgstr "{key} : une liste de textes est attendue"
 
 #: machincast/plugins/manifest.py
 #, python-brace-format
+msgid "{key}: unknown {names}"
+msgstr "{key} : inconnu {names}"
+
+#: machincast/plugins/manifest.py
+#, python-brace-format
 msgid "{key}: versions such as “>=1.0,<2” are expected"
 msgstr "{key} : des versions comme « >=1.0,<2 » sont attendues"
 
@@ -9624,11 +9629,6 @@ msgstr "name : « {name} », mais le répertoire est « {directory} »"
 #, python-brace-format
 msgid "description: {maximum} characters at most"
 msgstr "description : {maximum} caractères au plus"
-
-#: machincast/plugins/manifest.py
-#, python-brace-format
-msgid "binaries: unknown {names}"
-msgstr "binaries : inconnu {names}"
 
 #: machincast/plugins/manifest.py
 #, python-brace-format

@@ -79,6 +79,7 @@ Les captures des plugins livrés se refont avec celles du guide de l'antenne, pa
 | `l10n` | Le nom et la description dans chaque langue de MachinCast. Sans nom anglais, l'interface en anglais montre l'identifiant, `name`. Les guides citent le plugin sous ce nom. |
 | `virtual_output` | Facultatif, faux par défaut : vrai si le plugin fait quelque chose de l'antenne sans carte son, comme un stream. Activé, il autorise l'entrée « Sortie virtuelle (nom du plugin) » de l'antenne, même avec le service de diffusion ([#822](https://github.com/dascritch/machincast/issues/822)). |
 | `virtual` | Facultatif, faux par défaut : vrai pour un plugin virtuel, voir plus bas ([#374](https://github.com/dascritch/machincast/issues/374)). |
+| `offers` | Facultatif : les fonctions du cœur que le plugin active, voir plus bas ([#1169](https://github.com/dascritch/machincast/issues/1169)). Une fonction inconnue fait refuser le manifest. |
 
 Une clé inconnue est refusée, avec sa raison, comme dans `machincast.toml`.
 
@@ -87,22 +88,36 @@ Une clé inconnue est refusée, avec sa raison, comme dans `machincast.toml`.
 ([#374](https://github.com/dascritch/machincast/issues/374))
 
 Un plugin virtuel est un répertoire de `plugins/` dont le manifest dit `"virtual": true` : il n'a ni `src/` ni `register`.
-La fonction reste dans le cœur, qui lit l'état du plugin avant de l'offrir : un technicien radio peut ainsi masquer ce dont sa radio n'a pas besoin, pour simplifier l'interface.
+La fonction reste dans le cœur, qui la masque tant qu'aucun plugin ne l'active : un technicien radio peut ainsi masquer ce dont sa radio n'a pas besoin, pour simplifier l'interface.
 La structure de la base ne change pas, et la documentation de la fonction reste liée à la documentation générale.
 
-Seul le point d'entrée du binaire lit le registre. Il transmet l'état des plugins à ce qui en dépend, et une fenêtre ou un service le reçoit en paramètre ([règles d'architecture](../regles/architecture.md), règles 9 et 10) :
+Le manifest nomme la fonction, et le cœur ne connaît que des fonctions, jamais le plugin qui les active ([#1169](https://github.com/dascritch/machincast/issues/1169)) :
+
+```json
+"virtual": true,
+"offers": ["feeds"]
+```
+
+| Fonction | Ce qu'elle montre | Plugin livré |
+| --- | --- | --- |
+| `api` | l'onglet « API », et la page « Intranet » des paramètres du service | `api` |
+| `feeds` | l'onglet « Feeds » | `feed` |
+| `public_titles` | le masquage de l'artiste et du titre et le nom public, dans les fiches | `public_title` |
+| `simulation` | l'onglet « Simulation » | `simulation` |
+| `web_space` | les pages de l'intranet | `web_space` |
+
+Seul le point d'entrée du binaire lit le registre des plugins. Une fenêtre ou un service reçoit l'ensemble des fonctions offertes en paramètre ([règles d'architecture](../regles/architecture.md), règles 9 et 10) :
 
 ```python
 # __main__.py, le point d'entrée : seul endroit qui lit plugins.active()
-offered = frozenset(plugins.active().names())
-window = MainWindow(configuration, offered=offered)
+window = MainWindow(connection, …, offered=plugins.active().offered)
 
 # window.py : la fenêtre reçoit l'état, et un test lui donne l'ensemble qu'il veut
-if "feed" in self.offered:
+if "feeds" in self.offered:
 	...  # la fonction est offerte
 ```
 
-Les plugins virtuels déjà écrits (`feed`, `api`, `web_space`, `simulation`, `public_title`) appellent encore `plugins.active().enabled("…")` là où ils servent. C'est l'existant, à ne pas reproduire. Le lot A2 de la [tranche 7](plugins-et-ports.md#plan-de-travail-de-la-tranche-7) les fait passer à l'état injecté.
+Pour une fonction nouvelle, ajouter son nom à `FUNCTIONS`, dans `machincast/plugins/manifest.py`.
 
 - Un plugin virtuel est désactivé par défaut ; il s'active comme les autres, dans l'onglet « Plugins » ou dans `[plugins] enabled`.
 - La fonction masque ses éléments d'interface tant qu'il n'est pas activé ; ses scénarios sont dans le répertoire du plugin, `plugins/<nom>/tests/`.

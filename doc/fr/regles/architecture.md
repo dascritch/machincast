@@ -29,7 +29,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 8. **Les dépendances sont injectées.** Une classe reçoit ses collaborateurs par son constructeur : ports, horloge, `points` des plugins, état des plugins. Elle ne les lit pas dans une variable de module.
 9. **`plugins.active()` ne se lit que dans les points d'entrée.** Une fenêtre, un service ou l'ordonnanceur reçoit `points` ou l'état des plugins en paramètre.
-10. **Un plugin virtuel se teste par un objet injecté**, jamais par un appel `enabled("…")` dans le code d'une fenêtre ([#374](https://github.com/dascritch/machincast/issues/374)).
+10. **Le cœur teste une fonction offerte, jamais un plugin** : `"feeds" in offered`, l'ensemble que le point d'entrée injecte ([#1169](https://github.com/dascritch/machincast/issues/1169)). Le manifest du plugin nomme la fonction qu'il active ; le cœur ne connaît pas les plugins.
 11. **L'horloge et le hasard sont injectés** (`machincast.clock`, `machincast.randomness`), pour les tests en temps virtuel.
 
 ## Couches
@@ -68,7 +68,7 @@ Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dan
 Des tests lisent le code, règle par règle, comme ceux d'ArchUnit ([#1160](https://github.com/dascritch/machincast/issues/1160), `harness/architecture.py`, [`architecture.feature`](../../../tests/features/architecture.feature)) :
 
 - une règle qui a encore des écarts **avertit** sans échouer : l'avertissement dit combien, et dans quels fichiers ;
-- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14), la connexion dans une charge utile (15), une question de Machin player aux plugins qui n'est pas d'un type figé, un module de plugin de Machin player qui garde un état, importe `machincast.player` ou lance un fil ou un processus (17).
+- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), un plugin cherché par son nom (10), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14), la connexion dans une charge utile (15), une question de Machin player aux plugins qui n'est pas d'un type figé, un module de plugin de Machin player qui garde un état, importe `machincast.player` ou lance un fil ou un processus (17).
 
 ```bash
 python -m harness.architecture                    # chaque écart, avec son fichier et sa ligne

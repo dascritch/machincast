@@ -15,6 +15,7 @@ Fonctionnalité: Règles d'architecture
 			| règle               |
 			| port-incomplet      |
 			| registre-du-lecteur |
+			| nom-de-plugin       |
 			| qt                  |
 			| regle-metier        |
 			| shared              |
@@ -35,7 +36,6 @@ Fonctionnalité: Règles d'architecture
 			| connexion-optionnelle |
 			| lignes-brutes         |
 			| registre-global       |
-			| nom-de-plugin         |
 			| binaires              |
 
 	Scénario: Chaque règle que lit le harnais est jouée ici

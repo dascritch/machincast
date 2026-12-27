@@ -188,10 +188,11 @@ class Loaded:
 		self.virtual_outputs[:] = sorted({*self.virtual_outputs} - {name})
 		self.points.forget(name)
 
-	def enabled(self, name: str) -> bool:
-		"""Le plugin est-il chargé dans ce binaire ? Pour un plugin virtuel : la fonction du cœur est-elle offerte
-		(https://github.com/dascritch/machincast/issues/374) ?"""
-		return name in self.names()
+	@property
+	def offered(self) -> frozenset[str]:
+		"""Les fonctions du cœur que ces plugins activent, parmi machincast.plugins.manifest.FUNCTIONS. Le point d'entrée
+		du binaire les donne à ce qui en dépend (https://github.com/dascritch/machincast/issues/1169)."""
+		return frozenset(function for plugin in self.plugins for function in plugin.manifest.offers)
 
 
 _active = Loaded()

@@ -18,6 +18,7 @@ import re
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from itertools import chain
 from pathlib import Path
 
 import psycopg
@@ -87,6 +88,8 @@ class Offered:
 	directory: Path | None = None
 	to_install: bool = False
 	"""Ses tables sont à créer : l'onglet l'installe à sa validation (https://github.com/dascritch/machincast/issues/587)."""
+	functions: tuple[str, ...] = ()
+	"""Les fonctions du cœur qu'il active (https://github.com/dascritch/machincast/issues/1169)."""
 
 
 def _executable(manifest: Manifest) -> str:
@@ -137,6 +140,7 @@ def _offered(found: plugins.Found, manifests: dict[str, Manifest], configuration
 		manifest,
 		found.directory,
 		to_install,
+		manifest.offers,
 	)
 
 
@@ -275,6 +279,10 @@ class PluginsPage(QWidget):
 			if name not in kept:
 				kept.append(name)
 		return tuple(kept)
+
+	def functions(self) -> frozenset[str]:
+		"""Les fonctions du cœur que les plugins cochés activent (https://github.com/dascritch/machincast/issues/1169)."""
+		return frozenset(chain.from_iterable(entry.plugin.functions for entry in self.entries if entry.checked()))
 
 	def _follow(self, changed: PluginEntry) -> None:
 		"""Cocher un plugin coche ceux qu'il demande ; en décocher un décoche ceux qui le demandent

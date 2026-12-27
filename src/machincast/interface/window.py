@@ -261,6 +261,7 @@ class MainWindow(QMainWindow):
 		blank_cards: BlankCards | None = None,
 		repository: GridRepository,
 		sound_ports: SoundPorts,
+		offered: frozenset[str],
 		secrets_key: str | None = None,
 		demo: int = 0,
 	) -> None:
@@ -275,15 +276,19 @@ class MainWindow(QMainWindow):
 		repository : la grille, pour les écrans qui la montrent ou la vérifient
 		(https://github.com/dascritch/machincast/issues/1014).
 		sound_ports : le son, pour les écrans qui l'écoutent (https://github.com/dascritch/machincast/issues/1015).
-		demo : le processus de Machin demo, s'il a lancé l'interface (https://github.com/dascritch/machincast/issues/1171)."""
+		demo : le processus de Machin demo, s'il a lancé l'interface (https://github.com/dascritch/machincast/issues/1171).
+		offered : les fonctions du cœur que les plugins activent (https://github.com/dascritch/machincast/issues/1169)."""
 		super().__init__(parent)
 		self.configuration = configuration
 		self.repository = repository
 		self.sound_ports = sound_ports
+		self.offered = offered
 		self._cards: dict[str, Callable[..., Card]] = {
 			**CARDS,
-			"event": partial(EventCard, repository=repository),
-			"sound": partial(SoundCard, sound_ports=sound_ports),
+			"event": partial(EventCard, repository=repository, offered=offered),
+			"sequence": partial(SequenceCard, offered=offered),
+			"bank": partial(BankCard, offered=offered),
+			"sound": partial(SoundCard, sound_ports=sound_ports, offered=offered),
 		}
 		self.secrets_key = secrets_key
 		"""La clé parameters.key de machincast.toml : l'authentification des feeds
@@ -327,12 +332,9 @@ class MainWindow(QMainWindow):
 		chaque liste a la sienne."""
 		self.feeds_offered = self._feeds_offered()
 		self.api_offered = self._api_offered()
-		self.simulation_offered = plugins.active().enabled("simulation")
-		"""La simulation est offerte : le plugin virtuel « simulation » est activé
+		"""L'API est offerte : un plugin l'active, un compte existe ou l'intranet est déjà allumé
 		(https://github.com/dascritch/machincast/issues/374)."""
-		"""L'API est offerte : le plugin virtuel « api » est activé, un compte existe ou l'intranet est déjà allumé
-		(https://github.com/dascritch/machincast/issues/374)."""
-		"""L'onglet Feeds est offert : le plugin virtuel « feed » est activé, ou un feed existe déjà
+		"""L'onglet Feeds est offert : un plugin l'active, ou un feed existe déjà
 		(https://github.com/dascritch/machincast/issues/374)."""
 		self.clock = clock
 		self.ui = Ui_MainWindow()
@@ -562,7 +564,7 @@ class MainWindow(QMainWindow):
 			add_open_action(source, title)
 		grid = display_menu.addAction(icons.icon("grid"), _("Open the Time grid tab"))
 		grid.triggered.connect(self._open_calendar)
-		if self.simulation_offered:
+		if "simulation" in self.offered:
 			simulation = display_menu.addAction(icons.icon("simulation"), _("Open the Simulation tab"))
 			simulation.triggered.connect(self._open_simulation)
 		airplay = display_menu.addAction(icons.icon("airplay"), _("Open the Airplay tab"))
@@ -897,7 +899,7 @@ class MainWindow(QMainWindow):
 				self.tab_manager.open_list(rest)
 			case "search":
 				self._open_search(rest)
-			case "simulation" if self.simulation_offered:
+			case "simulation" if "simulation" in self.offered:
 				self._open_simulation()
 			case "airplay":
 				self._open_airplay()
@@ -1701,8 +1703,8 @@ class MainWindow(QMainWindow):
 			self.input_reservation.start(self.configuration)
 
 	def _feeds_offered(self) -> bool:
-		"""Le plugin virtuel « feed » est activé, ou un feed existe déjà : une base qui ne répond pas l'offre."""
-		if plugins.active().enabled("feed"):
+		"""Un plugin active les feeds, ou un feed existe déjà : une base qui ne répond pas les offre."""
+		if "feeds" in self.offered:
 			return True
 		try:
 			with self.connection.transaction():
@@ -1712,8 +1714,8 @@ class MainWindow(QMainWindow):
 			return True
 
 	def _api_offered(self) -> bool:
-		"""Le plugin virtuel « api » est activé, un compte API existe ou l'intranet est déjà allumé."""
-		if (plugins.active().enabled("api")) or (self._intranet_on()):
+		"""Un plugin active l'API, un compte existe ou l'intranet est déjà allumé."""
+		if ("api" in self.offered) or (self._intranet_on()):
 			return True
 		try:
 			with self.connection.transaction():
