@@ -32,6 +32,7 @@ from machincast.player.simulation import default_name, simulate, unfollowed
 from machincast.player.state import BusyStateSocket, StateSocket
 from machincast.randomness import create_randomness
 from machincast.runs import Recording
+from machincast.service import LifeSign
 
 EXECUTABLE = "Machin_player"
 DESCRIPTION = _("Reads the programmed events and broadcasts them on the configured audio output.")
@@ -212,7 +213,8 @@ def run_broadcast(configuration: Configuration) -> int:
 		return INVALID_CONFIGURATION_CODE
 	# Les paramètres de machincast.toml plus récents que la base (https://github.com/dascritch/machincast/issues/123).
 	parameters_file.reread_at_start(configuration, Role.PLAYBACK, SystemClock().now().date())
-	stop = install_stop()
+	stop, alive = install_stop(), LifeSign()
+	alive()
 	try:
 		with (
 			open_connection(database.socket, database.production, Role.PLAYBACK) as connection,
@@ -249,7 +251,7 @@ def run_broadcast(configuration: Configuration) -> int:
 					live=plugins.active().live,
 					secrets_key=configuration.parameters.key,
 				)
-				air(broadcast, stop)
+				air(broadcast, stop, alive=alive)
 			finally:
 				engine.shut_down()
 	except psycopg.OperationalError as error:

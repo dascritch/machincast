@@ -77,6 +77,7 @@ import logging
 import signal
 import threading
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -1729,8 +1730,11 @@ def install_stop() -> threading.Event:
 	return stop
 
 
-def air(broadcast: Broadcast, stop: threading.Event, pause: float = PAUSE) -> None:
-	"""Fait tourner la diffusion jusqu'à la demande d'arrêt, puis l'arrête proprement.
+def air(
+	broadcast: Broadcast, stop: threading.Event, pause: float = PAUSE, alive: Callable[[], None] = lambda: None
+) -> None:
+	"""Fait tourner la diffusion jusqu'à la demande d'arrêt, puis l'arrête proprement. alive donne signe de vie, à chaque
+	pas.
 
 	Sur une erreur (base de données perdue, par exemple), la sortie est coupée, la socket d'état fermée et effacée,
 	pour que l'interface voie aussitôt l'arrêt (https://github.com/dascritch/machincast/issues/187), et l'erreur
@@ -1740,6 +1744,7 @@ def air(broadcast: Broadcast, stop: threading.Event, pause: float = PAUSE) -> No
 	try:
 		while not stop.is_set():
 			broadcast.step()
+			alive()
 			stop.wait(pause)
 	except BaseException as error:
 		if broadcast.engine is not None:
