@@ -2,12 +2,15 @@
 (https://github.com/dascritch/machincast/issues/123).
 
 Il note chaque demande, sa méthode, son chemin, ses en-têtes et son corps, et répond 200, ou 503 aux premières
-demandes, ou à toutes, selon ce que le scénario lui demande. Aucun accès au réseau : il écoute sur 127.0.0.1.
+demandes, ou à toutes, ou les redirige, selon ce que le scénario lui demande. Aucun accès au réseau : il écoute sur 127.0.0.1.
 """
 
 import threading
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+REDIRECTED = "/nouveau/onair.xml"
+"""Où le serveur redirige."""
 
 
 @dataclass(frozen=True)
@@ -23,6 +26,8 @@ class Receiver:
 		self.received: list[Received] = []
 		self.failures = 0
 		"""Le nombre de demandes à refuser encore, par 503 ; -1 : toutes."""
+		self.redirection = 0
+		"""Le code qui redirige toutes les demandes vers REDIRECTED ; 0, aucune redirection."""
 		self.lock = threading.Lock()
 		receiver = self
 
@@ -40,9 +45,16 @@ class Receiver:
 						status = 503
 						if receiver.failures > 0:
 							receiver.failures -= 1
+				if (receiver.redirection != 0) and (not self.path.startswith(REDIRECTED)):
+					status = receiver.redirection
 				self.send_response(status)
+				if status == receiver.redirection:
+					self.send_header("Location", f"{REDIRECTED}?jeton=secret")
 				self.send_header("Content-Length", "0")
 				self.end_headers()
+
+			def do_GET(self) -> None:
+				self._receive()
 
 			def do_POST(self) -> None:
 				self._receive()
