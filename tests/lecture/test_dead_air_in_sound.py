@@ -306,7 +306,7 @@ def air(monkeypatch: pytest.MonkeyPatch, launching: dict[str, object]) -> None:
 	monkeypatch.setattr(playback_module, "open_connection", open_connection)
 	monkeypatch.setattr(playback_module, "AudioEngine", Engine)
 	monkeypatch.setattr(playback_module, "Broadcast", broadcast)
-	monkeypatch.setattr(playback_module, "air", lambda _broadcast, _stop: None)
+	monkeypatch.setattr(playback_module, "air", lambda _broadcast, _stop, **_options: None)
 	configuration = launching["configuration"]
 	assert isinstance(configuration, Configuration)
 	assert playback_module.run_broadcast(configuration) == 0

@@ -80,3 +80,11 @@ Fonctionnalité: La sortie de l'antenne ne joue jamais ailleurs que sur son pér
 		Quand une sortie sans verrou joue sur l'antenne
 		Et le périphérique « antenne » disparaît
 		Alors la sortie sans verrou est reliée à « preecoute »
+
+	@pipewire
+	Scénario: Vingt sonores rognés de suite partent tous
+		https://github.com/dascritch/machincast/issues/1130 : pipewiresink se bloquait parfois à son départ, et
+		avec lui tout Machin player ; un sonore rogné de ses silences l'y exposait plus qu'un autre.
+		Étant donné un PipeWire à part, avec la pré-écoute par défaut et l'antenne
+		Quand vingt sonores rognés jouent l'un après l'autre sur l'antenne
+		Alors les vingt sont partis

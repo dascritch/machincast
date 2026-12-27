@@ -7,9 +7,12 @@ sans aucun droit particulier, et où joindre son PipeWire ; l'interface le pilot
 son unité et sa règle polkit.
 """
 
+import contextlib
 import os
 import socket
 import subprocess
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -44,6 +47,10 @@ INTRANET_UNIT_FILE = Path("/etc/systemd/system") / INTRANET_UNIT
 (https://github.com/dascritch/machincast/issues/549, https://github.com/dascritch/machincast/issues/600)."""
 """L'unité de l'indexation rapide, toutes les heures (https://github.com/dascritch/machincast/issues/455)."""
 INDEXING_TIMER = "machincast-indexing.timer"
+NOTIFICATION_ENVIRONMENT = "NOTIFY_SOCKET"
+"""La variable d'environnement où systemd donne à un service l'adresse de sa socket ; absente hors d'un service."""
+LIFE_SIGN = 5.0
+"""Secondes entre deux signes de vie ; systemd relance le service après WatchdogSec secondes sans en recevoir."""
 DELAY = 5
 """Secondes laissées à systemctl pour dire l'état du service."""
 RUNTIME = Path("/run/machincast")
@@ -112,6 +119,25 @@ def connect_pipewire() -> socket.socket | None:
 		connection.close()
 		raise
 	return connection
+
+
+class LifeSign:
+	"""Le signe de vie que la diffusion donne à systemd, à chacun de ses pas (https://github.com/dascritch/machincast/issues/1131) : figée, elle n'en
+	donne plus, et systemd la tue et la relance. Rien hors du service."""
+
+	def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+		self.address = os.environ.get(NOTIFICATION_ENVIRONMENT, "")
+		self.clock = clock
+		self.given_at: float | None = None
+
+	def __call__(self) -> None:
+		now = self.clock()
+		if (self.address == "") or ((self.given_at is not None) and (now - self.given_at < LIFE_SIGN)):
+			return
+		self.given_at = now
+		with contextlib.suppress(OSError), socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as notification:
+			# « @ » : l'adresse d'une socket abstraite.
+			notification.sendto(b"WATCHDOG=1", self.address.replace("@", "\0", 1))
 
 
 @dataclass(frozen=True)
