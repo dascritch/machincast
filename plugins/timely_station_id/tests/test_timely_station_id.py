@@ -125,6 +125,9 @@ class _Plugin:
 			return
 		plugins.active().points.subscribe("timely_station_id", point, function)
 
+	def watch_banks(self, names: Any) -> None:
+		plugins.active().points.watch_banks(names)
+
 	def repository(self, build: Any) -> Any:
 		plugins.active().points.repository("timely_station_id", build)
 		return plugins.opener(self.context, build)  # type: ignore[arg-type]

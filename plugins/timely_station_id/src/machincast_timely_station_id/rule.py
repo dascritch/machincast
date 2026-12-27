@@ -19,6 +19,8 @@ from typing import Any
 
 from machincast_timely_station_id.texts import t
 
+KEY = "timely_station_id"
+"""La clé du plugin dans les propriétés d'un événement : true, l'événement a le station ID régulier."""
 BEFORE = "before"
 AFTER = "after"
 PLACEMENTS = (BEFORE, AFTER)

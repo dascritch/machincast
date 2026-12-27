@@ -5,8 +5,6 @@ scénarios s'abonnent aux points de la diffusion (Bench.points).
 """
 
 import logging
-from collections.abc import Mapping
-from typing import Any
 
 import pytest
 from gi.repository import Gst
@@ -14,6 +12,7 @@ from pytest_bdd import given, parsers, scenarios, then
 
 from machincast.player.engine import Track
 from machincast.player.plugin_points import SOUND_EFFECTS
+from machincast.plugins.on_air import SoundToPlay
 from machincast.plugins.points import Points
 from tests.broadcast_steps import Bench, Connection, sound
 
@@ -21,7 +20,7 @@ scenarios("sound_effects.feature")
 
 
 @pytest.fixture
-def received() -> list[Mapping[str, Any]]:
+def received() -> list[SoundToPlay]:
 	return []
 
 
@@ -31,8 +30,8 @@ def _points(bench: Bench) -> Points:
 	return bench.points
 
 
-def _subscribe(bench: Bench, received: list[Mapping[str, Any]], plugin: str, answer: str) -> None:
-	def effects(data: Mapping[str, Any]) -> str:
+def _subscribe(bench: Bench, received: list[SoundToPlay], plugin: str, answer: str) -> None:
+	def effects(data: SoundToPlay) -> str:
 		received.append(data)
 		return answer
 
@@ -40,12 +39,12 @@ def _subscribe(bench: Bench, received: list[Mapping[str, Any]], plugin: str, ans
 
 
 @given(parsers.parse("un plugin qui répond les effets « {answer} »"))
-def plugin(bench: Bench, received: list[Mapping[str, Any]], answer: str) -> None:
+def plugin(bench: Bench, received: list[SoundToPlay], answer: str) -> None:
 	_subscribe(bench, received, "scénario", answer)
 
 
 @given(parsers.parse("un second plugin qui répond les effets « {answer} »"))
-def second(bench: Bench, received: list[Mapping[str, Any]], answer: str) -> None:
+def second(bench: Bench, received: list[SoundToPlay], answer: str) -> None:
 	_subscribe(bench, received, "second", answer)
 
 
@@ -113,15 +112,15 @@ def properties(bench: Bench, factory: str, threshold: str, ratio: str) -> None:
 
 
 @then(parsers.parse("le plugin a reçu le sonore « {name} », qui n'est pas un stream"))
-def received_data(empty_database: Connection, received: list[Mapping[str, Any]], name: str) -> None:
+def received_data(empty_database: Connection, received: list[SoundToPlay], name: str) -> None:
 	identifier = sound(empty_database, name)
 	found = []
 	for data in received:
-		if data["sound"] == identifier:
+		if data.sound == identifier:
 			found.append(data)
 	assert found != [], received
-	assert found[0]["stream"] is False
-	assert "properties" in found[0]
+	assert found[0].stream is False
+	assert found[0].properties == {}
 
 
 @then(parsers.parse("le journal dit que les effets « {description} » sont refusés"))

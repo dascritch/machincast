@@ -6,8 +6,9 @@ Le faux vit ici, hors de `src/` : le code de production n'en dépend pas.
 from __future__ import annotations
 
 import copy
-from collections.abc import Generator
+from collections.abc import Collection, Generator
 from contextlib import contextmanager
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from tests.doubles.grid import InMemoryGrid
@@ -33,6 +34,9 @@ class InMemoryRepository(InMemoryGrid):
 		self._deleted_sequences: set[int] = set()
 		self._bank_names: dict[int, str] = {}
 		self._event_public_names: dict[int, str] = {}
+		self._event_properties: dict[int, dict[str, Any]] = {}
+		self._bank_properties: dict[int, dict[str, Any]] = {}
+		self._durations: dict[int, timedelta] = {}
 		self._fingerprint: str = "initial"
 
 	@contextmanager
@@ -104,6 +108,32 @@ class InMemoryRepository(InMemoryGrid):
 		if bank_id is not None:
 			bank = self._bank_names.get(bank_id)
 		return (seq, bank)
+
+	def add_bank(
+		self, bank: int, name: str, properties: dict[str, Any] | None = None, *, deleted: bool = False
+	) -> None:
+		"""Une banque ; supprimée, son nom ne la trouve plus."""
+		if not deleted:
+			self._bank_names[bank] = name
+		self._bank_properties[bank] = (properties) or ({})
+
+	def set_event_properties(self, event: int, properties: dict[str, Any]) -> None:
+		self._event_properties[event] = properties
+
+	def set_duration(self, sound: int, duration: timedelta) -> None:
+		self._durations[sound] = duration
+
+	def event_properties(self, event_id: int) -> dict[str, Any]:
+		return self._event_properties.get(event_id, {})
+
+	def bank_properties(self, bank_id: int) -> dict[str, Any]:
+		return self._bank_properties.get(bank_id, {})
+
+	def banks_named(self, names: Collection[str]) -> dict[str, int]:
+		return {name: bank for bank, name in self._bank_names.items() if name in names}
+
+	def sound_duration(self, sound: int) -> timedelta | None:
+		return self._durations.get(sound)
 
 	def event_public_name(self, event_id: int) -> str | None:
 		return self._event_public_names.get(event_id)

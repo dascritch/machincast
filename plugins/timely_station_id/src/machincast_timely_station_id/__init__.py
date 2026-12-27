@@ -35,6 +35,7 @@ def register(plugin: Plugin) -> None:
 		current.settings = found
 	if plugin.context.executable == "Machin_player":
 		if current.settings is not None:
+			plugin.watch_banks(current.settings.banks())
 			plugin.on("player.before_choice", Station(current).answer)
 		return
 	if plugin.context.executable == "Machin_interface":

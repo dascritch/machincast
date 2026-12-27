@@ -35,6 +35,9 @@ from machincast.player import queries
 from machincast.player.broadcast_types import Parameters
 from machincast.player.rundown import Choice
 from machincast.player.saving import Play
+from machincast.player.schedule_repository import ScheduleRepository
+from machincast.player.sound_repository import SoundRepository
+from machincast.plugins.on_air import SoundToPlay
 from machincast.plugins.points import Points
 from machincast.shared.grid import Occurrence
 
@@ -153,45 +156,41 @@ def stopped_sound(
 	}
 
 
-def _sound_data(connection: Connection, choice: Choice) -> dict[str, Any]:
-	"""Ce que les points SOUND_GAIN et SOUND_EFFECTS donnent du sonore : la connexion, le sonore, sa banque, son
-	événement et ses properties."""
-	with connection.transaction():
-		line = queries.sound_properties(connection, choice.sound)
-	properties: dict[str, Any] = {}
-	if (line is not None) and (isinstance(line[0], dict)):
-		properties = line[0]
-	return {
-		"connection": connection,
-		"sound": choice.sound,
-		"bank": choice.bank,
-		"event": choice.occurrence.event.id,
-		"properties": properties,
-	}
+def _to_play(sounds: SoundRepository, schedule: ScheduleRepository, choice: Choice, *, stream: bool) -> SoundToPlay:
+	"""Ce que les points SOUND_GAIN et SOUND_EFFECTS donnent du sonore, lu avant d'appeler les plugins
+	(https://github.com/dascritch/machincast/issues/1155)."""
+	bank_properties: dict[str, Any] = {}
+	if choice.bank is not None:
+		bank_properties = schedule.bank_properties(choice.bank)
+	return SoundToPlay(
+		sound=choice.sound,
+		bank=choice.bank,
+		event=choice.occurrence.event.id,
+		stream=stream,
+		properties=sounds.sound_properties(choice.sound),
+		bank_properties=bank_properties,
+	)
 
 
-def sound_gain(connection: Connection, points: Points | None, choice: Choice) -> float:
-	"""Le gain du fichier choisi, en dB, que répond le premier plugin abonné à SOUND_GAIN ; 0 sans réponse. Le plugin
-	reçoit la connexion de la diffusion, le sonore, sa banque, son événement et ses properties, la mesure de son niveau
-	comprise (https://github.com/dascritch/machincast/issues/642)."""
+def sound_gain(sounds: SoundRepository, schedule: ScheduleRepository, points: Points | None, choice: Choice) -> float:
+	"""Le gain du fichier choisi, en dB, que répond le premier plugin abonné à SOUND_GAIN ; 0 sans réponse."""
 	if (points is None) or (points.subscribers(SOUND_GAIN) == []):
 		return 0.0
-	for _plugin, answer in points.collect(SOUND_GAIN, _sound_data(connection, choice)):
+	for _plugin, answer in points.collect(SOUND_GAIN, _to_play(sounds, schedule, choice, stream=False)):
 		if (isinstance(answer, (int, float))) and (not isinstance(answer, bool)) and (math.isfinite(answer)):
 			return min(float(answer), MAXIMUM_GAIN)
 	return 0.0
 
 
-def sound_effects(connection: Connection, points: Points | None, choice: Choice, *, stream: bool) -> str | None:
+def sound_effects(
+	sounds: SoundRepository, schedule: ScheduleRepository, points: Points | None, choice: Choice, *, stream: bool
+) -> str | None:
 	"""Les effets du sonore choisi, les descriptions d'éléments GStreamer répondues par les plugins abonnés à
-	SOUND_EFFECTS, enchaînées dans leur ordre de chargement ; None sans réponse. Le plugin reçoit, en plus des données de
-	sound_gain, stream : vrai pour un stream."""
+	SOUND_EFFECTS, enchaînées dans leur ordre de chargement ; None sans réponse."""
 	if (points is None) or (points.subscribers(SOUND_EFFECTS) == []):
 		return None
-	data = _sound_data(connection, choice)
-	data["stream"] = stream
 	found = []
-	for _plugin, answer in points.collect(SOUND_EFFECTS, data):
+	for _plugin, answer in points.collect(SOUND_EFFECTS, _to_play(sounds, schedule, choice, stream=stream)):
 		if (isinstance(answer, str)) and (answer.strip() != ""):
 			found.append(answer.strip())
 	if found == []:

@@ -10,8 +10,10 @@ Ce module n'importe ni psycopg ni la base : il se charge seul.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from contextlib import AbstractContextManager
-from typing import TYPE_CHECKING, Protocol
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any, Protocol
 
 from machincast.shared.grid_repository import GridRepository
 from machincast.shared.sequence_rules import SequenceNames
@@ -59,4 +61,20 @@ class ScheduleRepository(GridRepository, SequenceNames, Protocol):
 
 	def event_public_name(self, event_id: int) -> str | None:
 		"""Nom public d'un événement pour les plugins."""
+		...
+
+	def event_properties(self, event_id: int) -> dict[str, Any]:
+		"""La colonne properties d'un événement, pour les plugins (https://github.com/dascritch/machincast/issues/1155) ; vide s'il est absent."""
+		...
+
+	def bank_properties(self, bank_id: int) -> dict[str, Any]:
+		"""La colonne properties d'une banque, pour les plugins ; vide si elle est absente."""
+		...
+
+	def banks_named(self, names: Collection[str]) -> dict[str, int]:
+		"""L'identifiant de chaque banque de ce nom interne ; une banque absente ou supprimée n'y est pas."""
+		...
+
+	def sound_duration(self, sound: int) -> timedelta | None:
+		"""La durée d'un sonore ; None pour un stream, ou s'il est absent."""
 		...

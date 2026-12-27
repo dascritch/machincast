@@ -18,6 +18,9 @@ Fonctionnalité: Règles d'architecture
 			| qt                  |
 			| regle-metier        |
 			| shared              |
+			| charge              |
+			| contrat-fige        |
+			| question-figee      |
 
 	Plan du scénario: Une règle qui a encore des écarts avertit, sans échouer
 		Alors la règle « <règle> » avertit de ses écarts
@@ -31,7 +34,6 @@ Fonctionnalité: Règles d'architecture
 			| registre-global       |
 			| nom-de-plugin         |
 			| binaires              |
-			| charge                |
 
 	Scénario: Chaque règle que lit le harnais est jouée ici
 		Alors les règles de cette page sont celles du harnais
