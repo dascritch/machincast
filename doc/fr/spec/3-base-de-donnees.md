@@ -203,7 +203,7 @@ Avant la migration `0013.airplay-started-ended`, deux lignes par passage, de dé
 
 ### `log`
 
-Journal de toutes les opérations du binaire lecture, normales comme incidents.
+Journal de toutes les opérations du binaire lecture, normales comme incidents, avec les démarrages et les fins des autres programmes ([#341](https://github.com/dascritch/machincast/issues/341)) et les bilans de la purge.
 
 | Champ | Description |
 | --- | --- |
@@ -215,7 +215,7 @@ Journal de toutes les opérations du binaire lecture, normales comme incidents.
 | `origin`, `api_user` | Pour une action d'antenne demandée par un client : la socket d'où vient la demande, `interface` ou `intranet` (type `request_origin`), et, de l'intranet, le compte de l'API qui l'a faite, dont le nom reste quand le compte est supprimé ([#549](https://github.com/dascritch/machincast/issues/549), migration `0009.log-request-origin`). |
 
 `kind` et `message` s'écrivent en anglais, quelle que soit la langue du binaire lecture, et se traduisent à l'affichage, dans la langue de l'interface ([#360](https://github.com/dascritch/machincast/issues/360)) : un log écrit par un service anglais se lit en français.
-L'indexeur n'écrit pas dans le log : ses incidents ne figurent donc pas dans l'écran des incidents.
+L'indexeur n'y écrit que son démarrage et sa fin ([#341](https://github.com/dascritch/machincast/issues/341)), sauf pour la vérification d'un seul sonore : ses incidents sont sur STDERR et dans le document d'audit ([§ 6.3](6-binaire-indexation.md#63-sorties)), pas dans l'écran des incidents.
 La purge efface les lignes plus vieilles que la durée de péremption, et y écrit son bilan (`kind` `purge`, niveau `info`).
 
 ### `api_users`
@@ -311,9 +311,10 @@ Les jointures qui reviennent dans trois requêtes ou plus ([#780](https://github
 
 ### Choix de modélisation
 
-Le schéma, les rôles et les droits sont créés par une seule migration, `src/machincast/migrations/0001.initial-schema.sql`, fusion de toutes les migrations écrites avant que le projet serve réellement ([PR #70](https://github.com/dascritch/machincast/pull/70), [PR #90](https://github.com/dascritch/machincast/pull/90), [PR #100](https://github.com/dascritch/machincast/pull/100), puis [#314](https://github.com/dascritch/machincast/issues/314) pour les quatorze suivantes), réécrite avec des noms anglais ([#358](https://github.com/dascritch/machincast/issues/358)).
+Le schéma, les rôles et les droits sont créés par une première migration, `src/machincast/migrations/0001.initial-schema.sql`, fusion de toutes les migrations écrites avant que le projet serve réellement ([PR #70](https://github.com/dascritch/machincast/pull/70), [PR #90](https://github.com/dascritch/machincast/pull/90), [PR #100](https://github.com/dascritch/machincast/pull/100), puis [#314](https://github.com/dascritch/machincast/issues/314) pour les quatorze suivantes), réécrite avec des noms anglais ([#358](https://github.com/dascritch/machincast/issues/358)).
 Une base de l'ancien schéma, aux noms français, n'est plus reconnue ([#384](https://github.com/dascritch/machincast/issues/384)) : elle se recrée.
-Les migrations `0002` à `0007` l'ont rejointe, MachinCast étant encore en alpha ([#381](https://github.com/dascritch/machincast/issues/381)) : les démarrages et fins des programmes au log ([#341](https://github.com/dascritch/machincast/issues/341)), la fin de liste et ses secours ([#350](https://github.com/dascritch/machincast/issues/350)), la mémoire tampon des feeds ([#351](https://github.com/dascritch/machincast/issues/351)), le prêt de nom ([#399](https://github.com/dascritch/machincast/issues/399)), le démarrage précédent de la lecture ([#342](https://github.com/dascritch/machincast/issues/342)) et l'imprévu ([#402](https://github.com/dascritch/machincast/issues/402)).
+Six migrations qui la suivaient l'ont rejointe, MachinCast étant encore en alpha ([#381](https://github.com/dascritch/machincast/issues/381)) : les démarrages et fins des programmes au log ([#341](https://github.com/dascritch/machincast/issues/341)), la fin de liste et ses secours ([#350](https://github.com/dascritch/machincast/issues/350)), la mémoire tampon des feeds ([#351](https://github.com/dascritch/machincast/issues/351)), le prêt de nom ([#399](https://github.com/dascritch/machincast/issues/399)), le démarrage précédent de la lecture ([#342](https://github.com/dascritch/machincast/issues/342)) et l'imprévu ([#402](https://github.com/dascritch/machincast/issues/402)).
+Les migrations suivantes, de `0002.bank-directories-scanned-at` à la dernière du répertoire `src/machincast/migrations/`, s'y ajoutent dans l'ordre de leurs numéros ([#392](https://github.com/dascritch/machincast/issues/392)) : une base déjà créée n'applique que celles qui lui manquent.
 
 - Durées (`duration`, crossfades, `played_duration`) : type `interval`.
 	Dates : `timestamptz`.

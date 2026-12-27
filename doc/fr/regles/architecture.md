@@ -3,7 +3,7 @@
 À lire avant toute modification de `src/` ou de `plugins/` ([#738](https://github.com/dascritch/machincast/issues/738)).
 Ces règles reprennent les décisions déjà appliquées depuis [#773](https://github.com/dascritch/machincast/issues/773). Le pourquoi et les exemples sont dans le [motif port, adaptateurs et suite de contrat](../developpement/motif-port-adaptateur.md) et le [mémo de découplage](../developpement/memo-decouplage-ports-adaptateurs.md).
 
-Le code existant ne suit pas encore ces règles partout. Un changement ne doit pas aggraver l'écart : le contrôle d'architecture du harnais compte les écarts et refuse une PR qui en ajoute. Un exemple de code de l'existant ne vaut pas permission.
+Le code existant ne suit pas encore ces règles partout. Un changement ne doit pas aggraver l'écart. Un contrôle d'architecture du harnais, à venir ([#906](https://github.com/dascritch/machincast/issues/906)), comptera les écarts et refusera une PR qui en ajoute. Un exemple de code de l'existant ne vaut pas permission.
 
 ## Vocabulaire
 
@@ -21,7 +21,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 2. **Le code métier reçoit un port, jamais une connexion.** Une nouvelle fonction hors des adaptateurs ne prend pas de paramètre `connection`. Elle reçoit le port dont elle a besoin, par son constructeur ou ses paramètres.
 3. **Aucune connexion optionnelle.** Pas de `if connection is not None`, de `assert connection is not None`, ni de double chemin entre un port et un accès direct. Le port remplace la connexion, en production comme en test.
 4. **Un nouvel accès aux données crée ou étend un port.** Le port vient avec trois pièces : son adaptateur PostgreSQL, son fake dans `tests/doubles/` et une suite de contrat dans `tests/contrat/`, jouée sur le fake et sur PostgreSQL par Testcontainers. Pour un plugin, les trois pièces sont dans son répertoire ([son dépôt en base](../developpement/plugins.md#son-dépôt-en-base)). Les dépôts existants sont incomplets : en créer un ou en étendre un se discute d'abord avec l'auteur du ticket ([dépôts et ports](base-de-donnees.md#dépôts-et-ports)).
-5. **Le SQL reste dans les adaptateurs.** Un adaptateur ne contient pas de règle métier : il lit, écrit, et rend des valeurs typées.
+5. **Le SQL reste dans les adaptateurs.** Un adaptateur ne contient pas de règle métier : il lit, écrit, et rend des valeurs typées, dès les modules `queries` ([#1016](https://github.com/dascritch/machincast/issues/1016)).
 6. **Une transaction appartient à l'appelant de plus haut niveau.** C'est le point d'entrée, ou le service qui coordonne une action. Un port ne l'ouvre pas à l'insu de son appelant.
 7. **Les tests d'une règle métier se passent de PostgreSQL.** Ils utilisent le fake. Un test qui demande `empty_database` vérifie un adaptateur ou un parcours complet, jamais une règle.
 
@@ -49,9 +49,9 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 ## Vérification
 
-`python -m harness.architecture` compte les écarts à ces règles et les compare à la référence de `preprod`. Le contrôle est joué par la CI et par `bin/Machin dev-test`. Ce contrôle est à venir ([#906](https://github.com/dascritch/machincast/issues/906)).
+Le contrôle est à venir ([#906](https://github.com/dascritch/machincast/issues/906)) : `python -m harness.architecture` comptera les écarts à ces règles et les comparera à la référence de `preprod`, dans la CI et dans `bin/Machin dev-test`.
 
-Une PR qui ajoute un écart échoue. Si l'écart est inévitable, la PR met à jour la référence et explique pourquoi dans sa description.
+Une PR qui ajoutera un écart échouera. Si l'écart est inévitable, la PR mettra à jour la référence et expliquera pourquoi dans sa description.
 
 Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dans `src/machincast` :
 

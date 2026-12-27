@@ -1,11 +1,10 @@
 # 6. Binaire indexation
 
-`Machin_indexer` est déclenché depuis l'interface, par son menu ([§ 8.11](8-interface-graphique/8.11-menu.md), [#38](https://github.com/dascritch/machincast/issues/38)), dans un processus à part avec la fenêtre de son journal (`--window`, [#120](https://github.com/dascritch/machincast/issues/120)), ou depuis un terminal.
+`Machin_indexer` est lancé toutes les heures, en indexation rapide, par le minuteur `machincast-indexing.timer` du service de diffusion installé ([§ 10](10-installation.md)) ; il est aussi déclenché depuis l'interface, par son menu ([§ 8.11](8-interface-graphique/8.11-menu.md), [#38](https://github.com/dascritch/machincast/issues/38)), dans un processus à part avec la fenêtre de son journal (`--window`, [#120](https://github.com/dascritch/machincast/issues/120)), ou depuis un terminal.
 Une seule indexation rapide et un seul audit complet à la fois sur une base ([#401](https://github.com/dascritch/machincast/issues/401)) : chacun tient le verrou consultatif de PostgreSQL de son mode (`pg_try_advisory_lock`, `indexer.LOCKS`) pendant tout son passage, et un deuxième du même mode s'arrête aussitôt, sans rien toucher (code de sortie 3, `indexer.ONGOING_CODE`, [#455](https://github.com/dascritch/machincast/issues/455), `indexation refusée : une autre indexation rapide est en cours sur cette base`, ou `un autre audit complet`).
 Une indexation rapide et un audit complet tournent donc ensemble, et l'audit d'un sonore nommé (`--sound`, la vérification de l'interface) ne prend aucun verrou.
 Deux parcours qui trouvent le même nouveau fichier ne l'enregistrent qu'une fois : chaque enregistrement et chaque rattachement du parcours tient, le temps de sa transaction, un troisième verrou (`pg_advisory_xact_lock`, `directories.DIRECTORIES_LOCK`), que l'autre parcours attend.
 Une indexation peut être arrêtée entre deux fichiers ; le travail fait est gardé.
-Un cron ou un timer systemd pourra être ajouté plus tard selon les retours du terrain.
 
 ## 6.0 Modes d'indexation
 
@@ -108,7 +107,7 @@ Deux modes ([#69](https://github.com/dascritch/machincast/issues/69)).
 ## 6.3 Sorties
 
 STDOUT et STDERR uniquement, plus une sortie texte au format CSV et HTML.
-L'indexeur n'écrit pas dans le log.
+Dans le log, l'indexeur n'écrit que son démarrage et sa fin ([#341](https://github.com/dascritch/machincast/issues/341)), sauf pour la vérification d'un seul sonore.
 
 - STDERR : une ligne par fichier défectueux, en retrait, avec le problème et la conséquence ; son chemin est dans la ligne qui ouvre son analyse, sur STDOUT, juste avant ([#413](https://github.com/dascritch/machincast/issues/413)) (« sonore passé erroné », « état désactivé conservé »).
 	Les messages passent par `logging` : anomalies (`warning`) et erreurs (`error`) sur STDERR, informations sur STDOUT.

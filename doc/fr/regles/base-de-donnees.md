@@ -72,9 +72,11 @@ Toutes les requêtes d'un binaire sont dans son module de requêtes : ce que cha
 - Ailleurs, ni `execute`, ni chaîne SQL ; seul `database.open_connection` endosse le rôle (`SET ROLE`).
 	Un scénario de `code_rules.feature` le vérifie : il cherche chaque appel à `execute` ou `executemany`, et chaque chaîne qui commence par un mot-clé SQL en majuscules (`SELECT`, `UPDATE`…) ; une docstring ne commence donc pas par l'un d'eux.
 	Les migrations sont des fichiers `.sql`, hors de cette règle.
-- Ces modules n'importent ni Qt ni GStreamer : une fonction prend la connexion et ses paramètres, exécute une requête, et rend ses lignes telles quelles, ou ce qu'elle a changé ; l'appelant en tire ses objets.
-	Elles s'essaient sans ouvrir de fenêtre ni de pipeline.
-- Les transactions restent à l'appelant, qui enchaîne dans une même transaction ce qui doit l'être (une relecture `FOR UPDATE` puis son écriture, un verrou consultatif puis ce qu'il protège) ; seules les lectures de l'API (`intranet/queries.py`, `_rows`) ouvrent la leur.
+- Ces modules n'importent ni Qt ni GStreamer : une fonction prend la connexion et ses paramètres, exécute une requête, et rend des valeurs typées, ou ce qu'elle a changé.
+	Une valeur typée est un type simple, un `NamedTuple` ou une `dataclass` figée, jamais une ligne brute de psycopg (`TupleRow`) : un port ne rend donc que des valeurs typées, et l'appelant n'a rien à deviner ([#1016](https://github.com/dascritch/machincast/issues/1016), [règle 5](architecture.md#base-de-données)).
+	Les fonctions qui rendent encore des lignes sont un écart de l'existant, à ne pas reproduire.
+	Ces fonctions s'essaient sans ouvrir de fenêtre ni de pipeline.
+- Les transactions restent à l'appelant, qui enchaîne dans une même transaction ce qui doit l'être (une relecture `FOR UPDATE` puis son écriture, un verrou consultatif puis ce qu'il protège) ; seules les lectures de l'API (`webserver/queries.py`, `_rows`) ouvrent la leur.
 - **Interface** : toujours dans un bloc `with connection.transaction()`, même pour une simple lecture ([#560](https://github.com/dascritch/machincast/issues/560)) : la connexion de l'interface n'est pas en autocommit, et une requête hors d'un bloc ouvre une transaction que rien ne valide ; chaque bloc qui suit n'y est plus qu'un savepoint, et ce que l'interface écrit n'est validé qu'à sa fermeture.
 	Les scénarios de l'interface le vérifient en fermant sa connexion (`database_fixtures.close_checked`).
 	Les modules de l'interface (`deletion`, `groups`, `adding`, `airplay`, `background_programming`, `sessions`…) gardent leur logique, et appellent `interface/queries/`.
