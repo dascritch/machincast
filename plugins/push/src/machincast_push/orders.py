@@ -12,7 +12,7 @@ Un ordre et sa réponse sont des objets JSON. Un secret enregistré n'y passe ja
 """
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -23,9 +23,6 @@ from machincast_push.model import Destination, Publication
 from machincast_push.pushing import Pusher, narrowed
 from machincast_push.rendering import Rendered
 from machincast_push.transports import Transports
-
-type Ask = Callable[[Mapping[str, Any]], dict[str, Any]]
-"""Donne un ordre à Machin cast, et rend sa réponse ; lève machincast.shared.cast_orders.NotDone."""
 
 TRIAL, SEND = "trial", "send"
 

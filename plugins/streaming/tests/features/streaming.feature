@@ -27,7 +27,7 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 
 		Exemples:
 			| binaire          | points                                                                              |
-			| Machin_cast      | « cast.air_start », « cast.air_back », « cast.air_stop », « cast.sound_start »      |
+			| Machin_cast      | « cast.air_start », « cast.air_back », « cast.air_stop », « cast.sound_start », « cast.order » |
 			| Machin_player    |                                                                                     |
 			| Machin_interface | « interface.launched », « interface.on_air_outputs », « interface.banners », « interface.plugin_window » |
 			| Machin_webserver |                                                                                     |

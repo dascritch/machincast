@@ -5,7 +5,8 @@ Une fiche par destination, plutôt qu'une ligne à éditer dans le tableau de la
 - son nom, et si elle est active, une case à cocher ;
 - son adresse, que le texte d'attente montre au format attendu, http(s)://relais:port/point ;
 - le compte de la source, « source » le plus souvent, proposé pour une nouvelle destination ;
-- son mot de passe, masqué : le champ vide garde celui en base. L'œil à côté le révèle ; le service installé, polkit
+- son mot de passe, masqué : le champ vide garde celui en base, qui n'est chargé dans la fiche que par l'œil à côté, et
+  la quitte quand l'œil se referme (https://github.com/dascritch/machincast/issues/1157) ; le service installé, polkit
   demande d'abord le mot de passe de la session (org.machincast.reveal-secret), et une fenêtre explique que ce n'est pas
   celui du stream. Sans le service, il se révèle sans rien demander ;
 - son format, parmi ceux dont l'encodeur GStreamer est installé ;
@@ -21,17 +22,18 @@ Une fiche par destination, plutôt qu'une ligne à éditer dans le tableau de la
 - « Alerter les échecs dans l'interface », une case à cocher : le bandeau de l'interface montre les échecs et les
   reconnexions de ce flux.
 
-« Tester la connexion » ouvre une source sur le relais, sans rien envoyer, puis la ferme ; le test ne bloque pas
-l'interface. « Tester la diffusion », grisé sans URL de sortie valable, ouvre l'application de l'environnement qui
-écoute le flux s'il est déjà ouvert ; sinon, envoie un blanc et le titre « Test de diffusion » au relais, vérifie qu'ils
-arrivent à l'écoute, puis ferme (machincast_streaming.broadcast_test). « Enregistrer » vérifie la destination, puis, si elle n'a pas été testée depuis sa dernière modification,
-propose de la tester d'abord ; sinon, il l'écrit en base, au rôle machincast_interface, le mot de passe chiffré par la
-clé parameters.key de machincast.toml.
+Machin cast fait les tests que la fiche commande, sans la bloquer (machincast_streaming.orders). « Tester la connexion »
+ouvre une source sur le relais, sans rien envoyer, puis la ferme. « Tester la diffusion », grisé sans URL de sortie
+valable, ouvre l'application de l'environnement qui écoute le flux s'il est déjà ouvert ; sinon, envoie un blanc et le
+titre « Test de diffusion » au relais, vérifie qu'ils arrivent à l'écoute, puis ferme
+(machincast_streaming.broadcast_test). « Enregistrer » vérifie la destination, puis, si elle n'a pas été testée depuis
+sa dernière modification, propose de la tester d'abord ; sinon, il l'écrit en base, au rôle machincast_interface, le
+mot de passe chiffré par la clé parameters.key de machincast.toml.
 """
 
 import threading
-from collections.abc import Callable
-from dataclasses import replace
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon
@@ -56,7 +58,8 @@ from machincast.interface.administrator import Administrator
 from machincast.plugins.repository import Opener, Unreachable
 from machincast.service import REVEAL_SECRET_ACTION
 from machincast.shared import parameters
-from machincast_streaming import broadcast_test, encoding, icecast
+from machincast.shared.cast_orders import Ask, NotDone
+from machincast_streaming import broadcast_test, encoding, orders
 from machincast_streaming.destinations import (
 	BITRATES,
 	CBR,
@@ -79,61 +82,23 @@ REVEAL_TEXT = "👁"
 
 
 class Trial(QObject):
-	"""Le test de connexion au relais, dans un fil à lui ; done donne l'erreur, ou une chaîne vide."""
+	"""Un test ordonné à Machin cast, dans un fil à lui ; done donne sa réponse (machincast_streaming.orders.answer)."""
 
-	done = Signal(str)
+	done = Signal(object)
 
-	def start(self, destination: Destination, stream_name: str) -> None:
-		threading.Thread(target=self._run, args=(destination, stream_name), daemon=True).start()
+	def __init__(self, ask: Ask, parent: QObject) -> None:
+		super().__init__(parent)
+		self.ask = ask
 
-	def _run(self, destination: Destination, stream_name: str) -> None:
+	def start(self, order: Mapping[str, Any]) -> None:
+		threading.Thread(target=self._run, args=(order,), daemon=True).start()
+
+	def _run(self, order: Mapping[str, Any]) -> None:
 		try:
-			icecast.trial(destination, stream_name)
-		except icecast.Refused as refused:
-			self.done.emit(_explained(refused))
-			return
-		self.done.emit("")
-
-
-class BroadcastTrial(QObject):
-	"""Le test de diffusion, dans un fil à lui ; done donne LISTENING si le flux est déjà ouvert, l'erreur, ou une chaîne
-	vide si le test a réussi."""
-
-	done = Signal(str)
-
-	def start(self, destination: Destination, stream_name: str) -> None:
-		threading.Thread(target=self._run, args=(destination, stream_name), daemon=True).start()
-
-	def _run(self, destination: Destination, stream_name: str) -> None:
-		try:
-			if broadcast_test.active(destination):
-				self.done.emit(LISTENING)
-				return
-			broadcast_test.run(destination, stream_name)
-		except (icecast.Refused, encoding.EncodingFailed) as failure:
-			self.done.emit(str(failure))
-			return
-		self.done.emit("")
-
-
-LISTENING = "\0listening"
-"""Le flux est déjà ouvert à l'écoute : un lecteur l'ouvre, sans test."""
-
-
-def _explained(refused: icecast.Refused) -> str:
-	"""L'erreur du relais, et ce qu'elle veut dire le plus souvent."""
-	message = str(refused)
-	if refused.status == 401:
-		return message + "\n" + t("Check the account and the password of the source.")
-	if refused.status in (403, 409):
-		return (
-			message
-			+ "\n"
-			+ t("The mount may already be taken, by MachinCast itself if the destination is active and on air.")
-		)
-	if refused.status == 404:
-		return message + "\n" + t("Check the mount, after the relay in the address.")
-	return message
+			told = self.ask(order)
+		except NotDone as error:
+			told = orders.answer(str(error))
+		self.done.emit(told)
 
 
 class DestinationCard(QDialog):
@@ -143,6 +108,7 @@ class DestinationCard(QDialog):
 		self,
 		open_streams: Opener[StreamsRepository],
 		key: str | None,
+		ask: Ask,
 		stored: Destination | None,
 		others: set[str],
 		public_text: str = "",
@@ -189,6 +155,8 @@ class DestinationCard(QDialog):
 		self.password.setEchoMode(QLineEdit.EchoMode.Password)
 		if stored is not None:
 			self.password.setPlaceholderText(t("unchanged"))
+		self.loaded = ""
+		"""Le mot de passe enregistré, le temps que l'œil le montre ; vide sinon."""
 		self.reveal = QToolButton(self)
 		self.reveal.setObjectName("reveal")
 		self.reveal.setCheckable(True)
@@ -317,9 +285,9 @@ class DestinationCard(QDialog):
 		layout.addWidget(self.message)
 		layout.addLayout(buttons)
 		forms.align(self)
-		self.trial = Trial(self)
+		self.trial = Trial(ask, self)
 		self.trial.done.connect(self._tried)
-		self.broadcast_trial = BroadcastTrial(self)
+		self.broadcast_trial = Trial(ask, self)
 		self.broadcast_trial.done.connect(self._broadcast_tried)
 		self.open_url: Callable[[str], bool] = lambda url: QDesktopServices.openUrl(QUrl(url))
 		"""Ouvre l'URL dans l'application de l'environnement ; les scénarios le remplacent."""
@@ -373,7 +341,7 @@ class DestinationCard(QDialog):
 	def _reveal(self, *, checked: bool) -> None:
 		"""Masque le mot de passe, ou le révèle : le service installé, avec le mot de passe de la session."""
 		if not checked:
-			self.password.setEchoMode(QLineEdit.EchoMode.Password)
+			self._mask()
 			return
 		if not service.read_state().installed:
 			self._revealed(allowed=True)
@@ -399,16 +367,30 @@ class DestinationCard(QDialog):
 		if (self.password.text() == "") and (self.stored is not None):
 			try:
 				with self.open_streams() as repository:
-					self.password.setText(repository.password(self.stored.name, self.key))
+					self.loaded = repository.password(self.stored.name, self.key)
 			except (Unreachable, parameters.WrongSecretKey) as error:
 				self.message.setText(str(error))
+			self.password.setText(self.loaded)
 		self.password.setEchoMode(QLineEdit.EchoMode.Normal)
 
 	def _hide(self) -> None:
 		self.reveal.blockSignals(True)
 		self.reveal.setChecked(False)
 		self.reveal.blockSignals(False)
+		self._mask()
+
+	def _mask(self) -> None:
+		"""Le mot de passe enregistré quitte la fiche avec l'œil ; celui qu'on a tapé y reste, masqué."""
+		self.password.setText(self._typed())
+		self.loaded = ""
 		self.password.setEchoMode(QLineEdit.EchoMode.Password)
+
+	def _typed(self) -> str:
+		"""Le mot de passe tapé ; vide pour celui que l'œil montre, qui est déjà en base."""
+		found = self.password.text()
+		if found == self.loaded:
+			return ""
+		return found
 
 	# ─── La destination ────────────────────────────────────
 
@@ -421,7 +403,7 @@ class DestinationCard(QDialog):
 			self.name.text().strip(),
 			self.address.text().strip(),
 			user,
-			self.password.text(),
+			self._typed(),
 			self._format(),
 			CBR,
 			int(self.bitrate.currentData()),
@@ -445,21 +427,19 @@ class DestinationCard(QDialog):
 
 	# ─── Le test ───────────────────────────────────────────
 
+	def _former(self) -> str | None:
+		"""Le nom sous lequel la destination est enregistrée ; None pour une nouvelle."""
+		if self.stored is None:
+			return None
+		return self.stored.name
+
 	def _ready(self) -> Destination | None:
-		"""La destination réglée, avec son mot de passe en base si le champ est vide ; None, et la raison au message, si
-		elle est mal réglée ou illisible."""
+		"""La destination réglée ; None, et la raison au message, si elle est mal réglée."""
 		destination = self.destination()
 		reason = self._refusal(destination)
 		if reason is not None:
 			self.message.setText(reason)
 			return None
-		if (destination.password == "") and (self.stored is not None):
-			try:
-				with self.open_streams() as repository:
-					destination = replace(destination, password=repository.password(self.stored.name, self.key))
-			except (Unreachable, parameters.WrongSecretKey) as error:
-				self.message.setText(str(error))
-				return None
 		return destination
 
 	def test_broadcast(self) -> bool:
@@ -471,13 +451,13 @@ class DestinationCard(QDialog):
 		self.broadcast_button.setEnabled(False)
 		self.test_button.setEnabled(False)
 		self.message.setText(t("Testing the broadcast of {host}…").format(host=destination.host()))
-		self.broadcast_trial.start(destination, (destination.stream_name) or (self.public_text))
+		self.broadcast_trial.start(orders.trial(orders.BROADCAST, destination, self._former()))
 		return True
 
-	def _broadcast_tried(self, error: str) -> None:
+	def _broadcast_tried(self, told: Mapping[str, Any]) -> None:
 		self._enable_broadcast()
 		self.test_button.setEnabled(True)
-		if error == LISTENING:
+		if told["listening"]:
 			url = self.output_url.text().strip()
 			self.message.setText(
 				t("The stream is already on air: opening {url} in the listening application.").format(url=url)
@@ -485,14 +465,14 @@ class DestinationCard(QDialog):
 			self.open_url(url)
 			return
 		self.tested = True
-		if error == "":
+		if told["error"] == "":
 			self.message.setText(
 				t(
 					"Broadcast succeeded: the stream opens on the output URL, with a blank and the title “{title}”."
 				).format(title=broadcast_test.TITLE)
 			)
 			return
-		self.message.setText(t("Broadcast failed: {error}").format(error=error))
+		self.message.setText(t("Broadcast failed: {error}").format(error=told["error"]))
 
 	def test(self) -> bool:
 		"""Lance le test de connexion ; False si la destination est mal réglée."""
@@ -501,16 +481,16 @@ class DestinationCard(QDialog):
 			return False
 		self.test_button.setEnabled(False)
 		self.message.setText(t("Testing the connection to {host}…").format(host=destination.host()))
-		self.trial.start(destination, (destination.stream_name) or (self.public_text))
+		self.trial.start(orders.trial(orders.CONNECTION, destination, self._former()))
 		return True
 
-	def _tried(self, error: str) -> None:
+	def _tried(self, told: Mapping[str, Any]) -> None:
 		self.test_button.setEnabled(True)
 		self.tested = True
-		if error == "":
+		if told["error"] == "":
 			self.message.setText(t("Connection succeeded: the relay accepts the source."))
 			return
-		self.message.setText(t("Connection failed: {error}").format(error=error))
+		self.message.setText(t("Connection failed: {error}").format(error=told["error"]))
 
 	# ─── L'enregistrement ──────────────────────────────────
 
@@ -532,12 +512,9 @@ class DestinationCard(QDialog):
 		):
 			self.test()
 			return False
-		former = None
-		if self.stored is not None:
-			former = self.stored.name
 		try:
 			with self.open_streams() as repository:
-				repository.save(destination, self.key, former)
+				repository.save(destination, self.key, self._former())
 		except PasswordLost:
 			self.message.setText(
 				t("Without the key parameters.key, a renamed destination needs its password typed again.")

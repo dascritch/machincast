@@ -33,6 +33,7 @@ from machincast.interface import dialogs, intents
 from machincast.interface.broadcast_control import INCOMPLETE_SERVICE, INSTALLED_SERVICE
 from machincast.interface.columns import Columns
 from machincast.plugins.repository import Opener, Unreachable
+from machincast.shared.cast_orders import Ask
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import (
 	FORMATS,
@@ -65,6 +66,7 @@ class StreamingWindow(QWidget):
 		self,
 		open_streams: Opener[StreamsRepository],
 		key: str | None,
+		ask: Ask,
 		parent: QWidget | None = None,
 		public_text: str = "",
 	) -> None:
@@ -72,6 +74,8 @@ class StreamingWindow(QWidget):
 		self.setObjectName("streaming")
 		self.open_streams = open_streams
 		self.key = key
+		self.ask = ask
+		"""Ordonne un test à Machin cast."""
 		self.public_text = public_text
 		self.card: DestinationCard | None = None
 		"""La fiche ouverte, le temps de son réglage."""
@@ -253,7 +257,7 @@ class StreamingWindow(QWidget):
 		for destination in self.destinations:
 			if (stored is None) or (destination.name != stored.name):
 				others.add(destination.name)
-		card = DestinationCard(self.open_streams, self.key, stored, others, self.public_text, self)
+		card = DestinationCard(self.open_streams, self.key, self.ask, stored, others, self.public_text, self)
 		card.accepted.connect(self._saved)
 		card.finished.connect(self._closed)
 		self.card = card
