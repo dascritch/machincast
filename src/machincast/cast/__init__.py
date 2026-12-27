@@ -3,13 +3,13 @@ raconte aux plugins qui l'envoient ailleurs.
 
 Il ne sait de l'antenne que ce que Machin player publie sur sa socket d'état (link), en tire ce qui commence et ce qui
 finit (antenna), et le dit aux points d'extension « cast.… » (machincast.plugins.points). Machin player ne sait pas
-qu'il existe : une panne d'un envoi ne peut pas l'atteindre.
+qu'il existe : une panne d'un envoi ne peut pas l'atteindre. L'interface lui donne des ordres, qu'un plugin suit (orders).
 """
 
 import logging
 import threading
 
-from machincast.cast import link
+from machincast.cast import link, orders
 from machincast.cast.antenna import Antenna
 from machincast.cast.silence import Silence
 from machincast.clock import SystemClock
@@ -47,7 +47,7 @@ def follow(
 	settings = configuration.path.read_bytes()
 	absent = False
 	watch = threading.Thread(target=silence.run, args=(stopping,), name="blanc", daemon=True)
-	with place:
+	with place, orders.desk(path, points):
 		log.info(_("following the antenna on {path}, stop with Ctrl-C or SIGTERM").format(path=path))
 		watch.start()
 		for state in link.states(path, stopping):

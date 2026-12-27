@@ -23,6 +23,7 @@ Onglet **Destinations**.
 	- **Authentification** : aucune, **Identifiant et mot de passe**, **Jeton**, ou **En-têtes libres**, un par ligne, `X-Api-Key: …` ;
 	- **Tentatives** et **Attente entre les tentatives** : 3 tentatives, à 10 secondes l'une de l'autre, par défaut.
 3. **Tester la destination** envoie un petit document d'essai, `machincast_test.json`, et dit dans une fenêtre si la communication passe, avant même de créer une publication.
+	L'envoi part du service de diffusion, comme les vrais : l'essai vaut pour eux, et demande que la diffusion tourne.
 4. **Enregistrer**.
 
 L'onglet ne montre que les champs utiles : l'identifiant et le mot de passe pour **Identifiant et mot de passe**, le jeton pour **Jeton**, les en-têtes pour **En-têtes libres**.
@@ -158,6 +159,9 @@ Un document de type `text/calendar` a ses lignes finies et pliées comme l'atten
 - **Tester les documents** rend les documents sur une antenne d'exemple, et montre dans l'aperçu celui qui est choisi ; une faute dans un template y est dite, avec le document et sa ligne.
 - **Tester l'envoi** envoie ces documents d'exemple à chaque destination cochée, et dit chaque réponse, « “rds” : Envoyé : HTTP 200 ».
 - **Refaire l'envoi** envoie les documents de l'antenne du moment, ou de la grille du moment pour une publication de la grille.
+
+Ces envois partent du service de diffusion, comme les vrais, avec son compte et ses droits.
+S'il est arrêté, rien ne part, et la fenêtre le dit : « Machin cast ne tourne pas : lancer la diffusion ».
 
 Ces essais ne font qu'une tentative, et marchent aussi avec une publication désactivée, et sans le service de diffusion.
 

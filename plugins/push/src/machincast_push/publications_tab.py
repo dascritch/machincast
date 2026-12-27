@@ -8,10 +8,10 @@ fichier).
 
 - « Tester les documents » rend les documents sur une antenne d'exemple, et montre celui qui est choisi, ou l'erreur et sa
   ligne.
-- « Tester l'envoi » envoie ces documents d'exemple à chaque destination cochée, une seule tentative, et dit chaque
-  réponse.
-- « Refaire l'envoi » envoie les documents de l'antenne du moment : la base, et l'état que publie Machin player sur sa
-  socket d'état, s'il diffuse ; pour une publication de la grille, les émissions et les spéciaux à venir.
+- « Tester l'envoi » fait envoyer par Machin cast (machincast_push.orders) ces documents d'exemple à chaque destination
+  cochée, une seule tentative, et dit chaque réponse.
+- « Refaire l'envoi » lui fait envoyer les documents de l'antenne du moment ; pour une publication de la grille, les
+  émissions et les spéciaux à venir.
 
 « Ajouter un document… » part d'un document vide ou d'un modèle (machincast_push.examples) : l'antenne en XML, la grille
 en iCalendar ou en HTML (https://github.com/dascritch/machincast/issues/303).
@@ -21,12 +21,12 @@ prochain envoi. Un nom de fichier que le mode d'envoi d'une destination cochée 
 """
 
 import tempfile
-import threading
 from dataclasses import replace
 from itertools import product
 from pathlib import Path
+from typing import Any
 
-from PySide6.QtCore import QFileSystemWatcher, Qt, QUrl
+from PySide6.QtCore import QFileSystemWatcher, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
 	QCheckBox,
@@ -50,15 +50,12 @@ from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
-from machincast.shared.protocol.reading import last_state
-from machincast_push import antenna, charsets, examples, model, rendering
+from machincast_push import antenna, charsets, examples, model, orders, rendering
 from machincast_push.model import Destination, Document, Publication
-from machincast_push.rendering import Rendered
+from machincast_push.pushing import narrowed
 from machincast_push.texts import t
-from machincast_push.window import Shared
+from machincast_push.window import Shared, said
 
-STATE_TIMEOUT = 1.0
-"""Secondes pour lire le dernier état de Machin player."""
 DEFAULT_DOCUMENT = examples.EXAMPLES[0].document
 TRIGGER_LABELS = (
 	(model.ON_AIR, "At each change of event or title"),
@@ -88,6 +85,9 @@ CONTENT_TYPES = (
 
 
 class PublicationsTab(QWidget):
+	sending_answered = Signal(dict)
+	"""La réponse de Machin cast à un ordre d'envoi, depuis le fil qui l'attendait."""
+
 	def __init__(self, shared: Shared, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setObjectName("publications")
@@ -98,7 +98,7 @@ class PublicationsTab(QWidget):
 		self.document_row = -1
 		self.populating = 0
 		"""Le formulaire se remplit : ce n'est pas une modification (https://github.com/dascritch/machincast/issues/959)."""
-		self.sending_threads: list[threading.Thread] = []
+		self.sending_answered.connect(self._show_sending)
 		self.watcher = QFileSystemWatcher(self)
 		self.watcher.fileChanged.connect(self._reread_template)
 		self.edited: Path | None = None
@@ -565,97 +565,47 @@ class PublicationsTab(QWidget):
 
 	# ─── Essais ─────────────────────────────────────────────
 
-	def _render(self, found: antenna.Antenna) -> list[Rendered] | None:
-		"""Les documents rendus, et celui qui est choisi dans l'aperçu ; None, et l'erreur dans l'aperçu, si l'un d'eux
-		ne se rend pas."""
-		publication = self.shown_publication()
-		if publication.trigger == model.GRID:
-			found = replace(
-				found,
-				shows=antenna.within(found.shows, found.now, publication.days, reruns=publication.reruns),
-				week_shows=antenna.weeks_within(
-					found.week_shows, found.now, publication.days, reruns=publication.reruns
-				),
-				days=publication.days,
-			)
-		rendered = []
-		for document in publication.documents:
-			try:
-				rendered.append(rendering.render_document(document, found, publication.name))
-			except rendering.RenderingError as error:
-				self.preview.setPlainText(f"{document.filename}: {error}")
-				return None
-		self._preview(publication, rendered)
-		return rendered
-
-	def _preview(self, publication: Publication, rendered: list[Rendered]) -> None:
-		if not (0 <= self.document_row < len(rendered)):
-			self.preview.clear()
-			return
-		document = publication.documents[self.document_row]
-		content = rendered[self.document_row].content
-		if document.source == model.FILE:
-			self.preview.setPlainText(t("{count} bytes read from the file").format(count=len(content)))
-			return
-		self.preview.setPlainText(charsets.decode(content, document.encoding))
-
 	def test_file(self) -> None:
 		"""Rend les documents sur l'antenne d'exemple, et montre celui qui est choisi, ou l'erreur."""
-		self._render(antenna.sample(self.shared.clock.now()))
+		publication = self.shown_publication()
+		sample = narrowed(publication, antenna.sample(self.shared.clock.now()))
+		try:
+			rendered = rendering.render_all(publication, sample)
+		except rendering.RenderingError as error:
+			self.preview.setPlainText(str(error))
+			return
+		self.preview.clear()
+		if 0 <= self.document_row < len(rendered):
+			document = publication.documents[self.document_row]
+			self.preview.setPlainText(rendering.shown(document, rendered[self.document_row].content))
 
 	def test_sending(self) -> None:
-		"""Envoie les documents d'exemple à chaque destination cochée, une seule tentative."""
-		rendered = self._render(antenna.sample(self.shared.clock.now()))
-		if rendered is not None:
-			self._send(rendered)
+		"""Fait envoyer par Machin cast les documents d'exemple à chaque destination cochée, une seule tentative."""
+		self._order_sending(sample=True)
 
 	def resend(self) -> None:
-		"""Envoie les documents de l'antenne du moment à chaque destination cochée, une seule tentative."""
-		configuration = self.shared.configuration
-		state = last_state(configuration.player.state_socket, STATE_TIMEOUT)
-		now = self.shared.clock.now()
-		try:
-			with self.shared.open_push() as repository:
-				found = antenna.build(repository, state, configuration.metadata, now)
-				if self.trigger.currentData() == model.GRID:
-					found = replace(
-						found,
-						shows=antenna.grid_shows(repository, now, self.days.value()),
-						week_shows=antenna.week_shows(repository, now, self.days.value()),
-						days=self.days.value(),
-					)
-		except Unreachable as error:
-			self.shared.tell(t("The antenna cannot be read: {error}").format(error=error))
-			return
-		rendered = self._render(found)
-		if rendered is not None:
-			self._send(rendered)
+		"""Fait envoyer par Machin cast les documents de l'antenne du moment à chaque destination cochée, une seule
+		tentative."""
+		self._order_sending(sample=False)
 
-	def _send(self, rendered: list[Rendered]) -> None:
-		targets = []
-		for name in self.ticked_destinations():
-			if name in self.destinations:
-				targets.append(self.destinations[name])
-		if targets == []:
+	def _order_sending(self, *, sample: bool) -> None:
+		publication = self.shown_publication()
+		if [name for name in publication.destinations if name in self.destinations] == []:
 			self.shared.tell(t("No destination ticked."))
 			return
-		self.shared.tell(t("Sending…"))
-		documents = tuple(rendered)
-		answers = self.shared.answers
+		self.shared.order(orders.sending_order(publication, sample=sample), self.sending_answered.emit)
 
-		def run() -> None:
-			lines = []
-			for destination in targets:
-				outcome = self.shared.transports.attempt(destination, documents)
-				text = t("Not sent: {reason}").format(reason=outcome.reason)
-				if outcome.success:
-					text = t("Sent: {reason}").format(reason=outcome.reason)
-				lines.append(f"“{destination.display()}”: {text}")
-			answers.sent.emit("\n".join(lines))
-
-		thread = threading.Thread(target=run, name="push trial", daemon=True)
-		self.sending_threads.append(thread)
-		thread.start()
+	def _show_sending(self, answer: dict[str, Any]) -> None:
+		"""Ce qu'a répondu chaque destination, et le document choisi, tel qu'il est parti ; ou l'erreur."""
+		if "error" in answer:
+			self.preview.setPlainText(answer["error"])
+			self.shared.tell(t("Not sent: {reason}").format(reason=answer["error"]))
+			return
+		self.preview.setPlainText(answer["preview"].get(self.filename.text().strip(), ""))
+		lines = []
+		for result in answer["results"]:
+			lines.append(f"“{result['destination']}”: {said(result)}")
+		self.shared.tell("\n".join(lines))
 
 	# ─── Éditeur externe ────────────────────────────────────
 

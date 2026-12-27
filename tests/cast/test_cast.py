@@ -324,12 +324,11 @@ def since_the_cut(air: Air, points: str) -> None:
 	assert [point for point, _data in air.recorder.received[3:]] == points.split(", ")
 
 
-@then("le plugin a reçu chaque point de Machin cast, sauf ceux du blanc")
+@then("le plugin a reçu chaque point de Machin cast, sauf ceux du blanc et des ordres")
 def every_point(air: Air) -> None:
-	"""Ceux du blanc : silence.feature."""
-	assert {point for point, _data in air.recorder.received} == {*core_points("cast.")} - {
-		*core_points("cast.silence_")
-	}
+	"""Les autres : silence.feature et cast_orders.feature."""
+	others = {*core_points("cast.silence_"), "cast.order"}
+	assert {point for point, _data in air.recorder.received} == {*core_points("cast.")} - others
 
 
 @then("rien de ce qu'il a reçu ne peut être changé")

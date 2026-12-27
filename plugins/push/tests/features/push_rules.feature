@@ -1002,9 +1002,35 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
 		Et le serveur a reçu « /site/onair.xml » : « La matinale »
 
+	Scénario: « Tester l'envoi » montre le document tel qu'il est parti, ou pourquoi rien n'est parti
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et je crée la publication « emission »
+		Et je coche la destination « site »
+		Et je règle le template du document : « {{ event(0).name }} »
+		Et je clique sur « Tester l'envoi »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et l'aperçu montre « La matinale »
+		Quand je règle le template du document : « {{ event(0).name »
+		Et je clique sur « Tester l'envoi »
+		Alors le résultat dit bientôt « Non envoyé : onair.xml: ligne 1 »
+		Et le serveur a reçu 1 demandes
+
+	Scénario: Sans Machin cast, un essai ne part pas de l'interface, et la fenêtre dit pourquoi
+		(https://github.com/dascritch/machincast/issues/1153)
+
+		Étant donné Machin cast ne tourne pas
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « Non envoyé : Machin cast ne tourne pas »
+		Et le serveur a reçu 0 demandes
+
 	Scénario: « Refaire l'envoi » envoie les documents de l'antenne du moment
-		Étant donné l'émission « Matinale », au nom public « La matinale », qui masque ses sonores, de 07:00 à 09:00
-		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Matinale »
+		Étant donné l'antenne :
+			| quoi  | rang | nom         | début | fin |
+			| event | 0    | La matinale |       |     |
+			| title | 0    | Café        |       |     |
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
 		Et je crée la publication « emission »
@@ -1012,7 +1038,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et je règle le template du document : « {{ event(0).name }} – {{ title(0).name }} »
 		Et je clique sur « Refaire l'envoi »
 		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
-		Et le serveur a reçu « /site/onair.xml » : « La matinale – La matinale »
+		Et le serveur a reçu « /site/onair.xml » : « La matinale – Café »
 
 	Scénario: Sans clé des secrets, la fenêtre refuse un mot de passe, et dit comment créer la clé
 		Étant donné aucune clé des secrets

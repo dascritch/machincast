@@ -91,6 +91,18 @@ class Incidents:
 			self.last.pop(f"{kind} {subject}", None)
 
 
+def narrowed(publication: Publication, antenna: Antenna) -> Antenna:
+	"""L'antenne telle que cette publication la publie : pour la grille, les jours et les rediffusions qu'elle règle."""
+	if publication.trigger != model.GRID:
+		return antenna
+	return replace(
+		antenna,
+		shows=within(antenna.shows, antenna.now, publication.days, reruns=publication.reruns),
+		week_shows=weeks_within(antenna.week_shows, antenna.now, publication.days, reruns=publication.reruns),
+		days=publication.days,
+	)
+
+
 Work = tuple[Destination, str, tuple[Rendered, ...]]
 """Un envoi à faire : la destination, la publication, ses documents."""
 
@@ -217,7 +229,7 @@ class Pusher:
 		try:
 			with self.open_push() as repository:
 				destinations, publications = repository.destinations(self.key), repository.publications()
-				antenna = self._read(repository, trigger, publications)
+				antenna = self.read(repository, trigger, publications)
 		except (Unreachable, WrongSecretKey) as error:
 			log.error(t("push: the antenna could not be read: {error}").format(error=error))
 			return
@@ -227,7 +239,7 @@ class Pusher:
 			if (publication.enabled) and (publication.trigger == trigger):
 				self._publish(publication, destinations, antenna)
 
-	def _read(self, repository: AirRepository, trigger: str, publications: dict[str, Publication]) -> Antenna | None:
+	def read(self, repository: AirRepository, trigger: str, publications: dict[str, Publication]) -> Antenna | None:
 		"""L'antenne, ou la grille, selon le déclencheur ; None sans publication à rendre."""
 		wanted = False
 		days = 1
@@ -261,14 +273,7 @@ class Pusher:
 		return found
 
 	def _publish(self, publication: Publication, destinations: dict[str, Destination], antenna: Antenna) -> None:
-		if publication.trigger == model.GRID:
-			antenna = replace(
-				antenna,
-				shows=within(antenna.shows, antenna.now, publication.days, reruns=publication.reruns),
-				week_shows=weeks_within(antenna.week_shows, antenna.now, publication.days, reruns=publication.reruns),
-				days=publication.days,
-			)
-		rendered = self._render(publication, antenna)
+		rendered = self._render(publication, narrowed(publication, antenna))
 		for name in publication.destinations:
 			destination = destinations.get(name)
 			if destination is not None:

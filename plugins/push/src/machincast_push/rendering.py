@@ -33,7 +33,7 @@ from jinja2.sandbox import SandboxedEnvironment
 from machincast.i18n import short_date
 from machincast_push import charsets
 from machincast_push.antenna import Antenna
-from machincast_push.model import EXTENDED_ESCAPING, FILE, MINIMAL_ESCAPING, NO_ESCAPING, Document
+from machincast_push.model import EXTENDED_ESCAPING, FILE, MINIMAL_ESCAPING, NO_ESCAPING, Document, Publication
 from machincast_push.texts import t
 
 TEMPLATE_NAME = "<template>"
@@ -224,3 +224,22 @@ def render_document(document: Document, antenna: Antenna, publication: str = "")
 	if document.source == FILE:
 		return Rendered(document.filename, document.content_type, _file(text))
 	return Rendered(document.filename, document.content_type, charsets.encode(text, document.encoding))
+
+
+def render_all(publication: Publication, antenna: Antenna) -> list[Rendered]:
+	"""Tous les documents de la publication, dans leur ordre ; lève RenderingError, qui nomme le premier qui ne se rend
+	pas."""
+	found = []
+	for document in publication.documents:
+		try:
+			found.append(render_document(document, antenna, publication.name))
+		except RenderingError as error:
+			raise RenderingError(None, f"{document.filename}: {error}") from None
+	return found
+
+
+def shown(document: Document, content: bytes) -> str:
+	"""Un document rendu, tel que l'aperçu le montre : son texte, ou le poids d'un fichier du poste."""
+	if document.source == FILE:
+		return t("{count} bytes read from the file").format(count=len(content))
+	return charsets.decode(content, document.encoding)
