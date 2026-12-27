@@ -292,6 +292,9 @@ class Card(QWidget):
 		self.identifier = identifier
 		self.clock = clock
 		self.modified = False
+		self.added_files: list[int] = []
+		"""Les sonores des fichiers déposés, créés par le dernier enregistrement, que la fenêtre fait vérifier
+		(https://github.com/dascritch/machincast/issues/1146)."""
 		self.reenabled: list[int] = []
 		"""Les fichiers que le dernier enregistrement a réactivés, à vérifier (https://github.com/dascritch/machincast/issues/1018)."""
 		self.progress = SavingProgress(self, clock)
@@ -444,7 +447,7 @@ class Card(QWidget):
 			self.setEnabled(True)
 
 	def _save(self) -> bool:
-		self.reenabled = []
+		self.added_files, self.reenabled = [], []
 		try:
 			with self.connection.transaction():
 				identifier = self._write()
@@ -687,13 +690,15 @@ class Card(QWidget):
 			self.requested_duplication.emit(self.category, self.identifier)
 
 	def save_files(self, files: list[str]) -> dict[str, int]:
-		"""Dans la transaction d'« Enregistrer », le sonore de chacun de ces fichiers déposés : créé à l'état aperçu, que
-		Machin indexation décodera, ou repris, si le fichier a été enregistré entre-temps."""
+		"""Dans la transaction d'« Enregistrer », le sonore de chacun de ces fichiers déposés : créé à l'état aperçu, à
+		vérifier (added_files), ou repris, si le fichier a été enregistré entre-temps."""
 		sounds: dict[str, int] = {}
 		for some in self.progress.slices(ADDING_FILES, list(dict.fromkeys(files))):
 			known = queries.sounds_of_files(self.connection, some)
 			new = [file for file in some if file not in known]
-			sounds |= known | queries.create_preview_sounds(self.connection, new)
+			created = queries.create_preview_sounds(self.connection, new)
+			self.added_files += created.values()
+			sounds |= known | created
 		return sounds
 
 	def flag_ignored(self, ignored: list[Path], reason: str, advice: str = "") -> None:
