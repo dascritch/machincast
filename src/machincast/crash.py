@@ -34,7 +34,7 @@ Un lancement qui se termine normalement efface son rapport en cours. Ceux qu'ont
 plus sont achevés (finish_leftovers, https://github.com/dascritch/machincast/issues/413) : par bin/Machin, dès que le
 binaire meurt d'un signal (python -m machincast.crash), sinon par le lancement suivant du même binaire. Ce qui n'était
 qu'en mémoire est perdu ; l'achèvement retrouve ce qui reste : les versions, les cartes son du fichier de
-configuration, la sortie de « wpctl status », et les dernières lignes du journal de ce pid (journalctl), qui nomment le
+configuration, la sortie de « wpctl status », et les dernières lignes du journal de ce pid (journalctl) et du fichier de log de ce binaire, qui nomment le
 sonore à l'antenne, le fichier dont l'indexation a ouvert l'analyse, l'onglet affiché ou le sonore en pré-écoute. Le module signal n'a pas sa place ici : il ne
 s'exécute qu'entre deux instructions Python, jamais pendant un appel bloqué ou planté.
 """
@@ -50,6 +50,7 @@ import sys
 import tempfile
 import threading
 import traceback
+from collections import deque
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -195,7 +196,7 @@ def wpctl_status() -> str:
 
 JOURNALCTL = "journalctl"
 JOURNAL_LINES = 40
-"""Les dernières lignes du journal d'un processus qu'un rapport achevé reprend."""
+"""Les dernières lignes du journal d'un processus, et du fichier de log de son binaire, qu'un rapport achevé reprend."""
 WITH_SOUND_CARDS = {"Machin_player": False, "Machin_interface": True}
 """Les binaires qui jouent du son, et s'ils ont une pré-écoute."""
 
@@ -228,7 +229,22 @@ def journal(pid: int) -> str:
 	for line in result.stdout.splitlines():
 		if not line.startswith("-- "):
 			lines.append(line)
-	return ("\n".join(lines)) or (_("no line in the journal for this process"))
+	return ("\n".join(lines)) or (_("no readable line in the journal for this process"))
+
+
+def log_file(program: str) -> Path:
+	return log_directory.directory() / f"{program}.log"
+
+
+def log_end(program: str) -> str:
+	"""Les JOURNAL_LINES dernières lignes du fichier de log de ce binaire. Le compte du service n'a pas le droit de lire
+	le journal de systemd, mais il lit ce fichier, qui reçoit les mêmes lignes
+	(https://github.com/dascritch/machincast/issues/1131)."""
+	try:
+		with log_file(program).open(encoding="utf-8", errors="replace") as file:
+			return "".join(deque(file, maxlen=JOURNAL_LINES))
+	except OSError as error:
+		return _("unreadable log file: {error}").format(error=error)
 
 
 def _load_libraries() -> None:
@@ -248,7 +264,7 @@ def _load_libraries() -> None:
 def completion(program: str, pid: int, configuration: Path | None) -> list[str]:
 	"""Ce qu'un rapport en cours, achevé après la mort de son processus, reçoit encore : les versions, les cartes son du
 	fichier de configuration et « wpctl status » pour les binaires qui jouent du son, puis les dernières lignes du
-	journal de ce pid."""
+	journal de ce pid et du fichier de log de ce binaire."""
 	_load_libraries()
 	indented_versions = []
 	for line in versions():
@@ -261,7 +277,10 @@ def completion(program: str, pid: int, configuration: Path | None) -> list[str]:
 		except (InvalidConfiguration, OSError) as error:
 			cards = _("unreadable configuration: {error}").format(error=error)
 		sections += [(_("Sound cards, from the configuration file"), cards), ("wpctl status", wpctl_status())]
-	sections.append((_("Last lines of the journal of pid {pid}").format(pid=pid), journal(pid)))
+	sections += [
+		(_("Last lines of the journal of pid {pid}").format(pid=pid), journal(pid)),
+		(_("Last lines of {path}").format(path=log_file(program)), log_end(program)),
+	]
 	for key, value in sections:
 		line_list = []
 		for line in value.splitlines():
