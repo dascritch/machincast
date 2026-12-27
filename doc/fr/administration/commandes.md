@@ -246,6 +246,7 @@ Machin trial                         # la diffusion et ses envois seulement
 - **Messages** : ceux de tous les programmes s'affichent dans le terminal, chacun après son nom, comme `player    │ diffusion sur la sortie pipewire…`.
 - **Arrêt** : fermer l'interface, ou `Ctrl-C`, les arrête tous. Une fiche modifiée demande d'abord quoi faire de ses modifications ; **Continuer l'édition** garde tout en marche.
 - **Un programme qui s'arrête seul** est annoncé avec son code, et les autres continuent. `webserver │ arrêté, code 4` : l'intranet est éteint, comme il l'est par défaut ([Serveur intranet](#serveur-intranet--machin-webserver)). `player    │ arrêté, code 2` : le plus souvent, la carte son de l'antenne n'est pas encore choisie.
+- **Paramètres du service changés** depuis l'interface : la diffusion en cours garde les anciens, plugins compris, et la fenêtre de chaque plugin le rappelle. Fermer l'interface, puis relancer `Machin demo`.
 - **Interface déjà ouverte** avec cette configuration : sa fenêtre revient au premier plan, et `Machin demo` s'arrête, avec les programmes qu'il a lancés. La fermer d'abord.
 - **Avec le service de diffusion installé**, `Machin demo` refuse, avec le code 1, et ne lance rien : une seconde diffusion jouerait à côté de celle du service.
 

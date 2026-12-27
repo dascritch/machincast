@@ -202,6 +202,21 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 			| — |  |  |  |
 			| Régénérer les prochains titres | active |  |  |
 
+	Scénario: Sans service, les plugins changent dans l'interface, et leur fenêtre dit que la diffusion garde les anciens
+		https://github.com/dascritch/machincast/issues/1138 : seul le service redémarre de lui-même.
+		Étant donné le service de diffusion non installé
+		Et une diffusion d'essai qui tourne, lancée à la main
+		Et les paramètres du service activeront le plugin « simulation »
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'état du binaire lecture est bientôt « En diffusion » sur l'onglet Antenne
+		Alors la fenêtre du plugin « simulation » n'avertit de rien
+		Quand je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors l'interface a chargé le plugin « simulation »
+		Et la fenêtre du plugin « simulation » avertit « ⚠️ Machin player et Machin cast tournent encore avec les anciens paramètres du service, plugins compris : relancez-les. Avec Machin demo, fermez l'interface, puis relancez la commande. »
+		Quand je choisis « Arrêter la diffusion d'essai » dans le menu « Diffusion »
+		Alors la barre d'état annonce bientôt « Diffusion d'essai arrêtée. »
+		Et la fenêtre du plugin « simulation » n'avertit de rien
+
 	Scénario: Sans service, « Arrêter la diffusion d'essai » arrête Machin player comme Ctrl-C
 		Étant donné le service de diffusion non installé
 		Et une diffusion d'essai qui tourne, lancée à la main

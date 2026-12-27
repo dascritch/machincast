@@ -16,16 +16,17 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtGui import QPalette
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QLabel, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast import created_files
+from machincast import created_files, plugins
 from machincast.clock import FixedClock
 from machincast.configuration import PROJECT_DIRECTORY, Intranet, load
 from machincast.installation import systemd_unit
 from machincast.interface import broadcast_status, control, dialogs, intranet_switch, preferences
 from machincast.interface.control import service_configuration
+from machincast.interface.plugins_page import Offered, PluginWindow
 from machincast.service import INTRANET_UNIT
 from machincast.webserver import process
 from tests.interface_steps import Context, configuration_file, window
@@ -632,6 +633,41 @@ def intranet_unit(station: Station, monkeypatch: pytest.MonkeyPatch, state: str)
 @given(parsers.re(r"les paramètres du service allumeront l'intranet sur « (?P<address>[^»]+) », port (?P<port>\d+)"))
 def switch_on(interface: Context, address: str, port: str) -> None:
 	interface.adjusted_intranet = Intranet(enabled=True, address=address, port=int(port))
+
+
+@given(parsers.parse("les paramètres du service activeront le plugin « {name} »"))
+def enable_plugin(interface: Context, name: str) -> None:
+	assert name == "simulation"
+	interface.simulation_plugin = False
+	interface.adjusted_plugins = (name,)
+
+
+@then(parsers.parse("l'interface a chargé le plugin « {name} »"))
+def plugin_loaded(name: str) -> None:
+	assert name in plugins.active().names()
+
+
+def _plugin_warning(interface: Context, monkeypatch: pytest.MonkeyPatch, name: str) -> str:
+	"""Ce que la fenêtre du plugin dit de la diffusion en cours, vide si elle n'en dit rien."""
+	shown: list[str] = []
+
+	def opened(plugin_window: PluginWindow) -> None:
+		for label in plugin_window.findChildren(QLabel, "outdated"):
+			shown.append(label.text())
+
+	monkeypatch.setattr(PluginWindow, "exec", opened)
+	window(interface).open_plugin(Offered(name, name, "1.0", "", ()))
+	return "".join(shown)
+
+
+@then(parsers.parse("la fenêtre du plugin « {name} » n'avertit de rien"))
+def no_plugin_warning(interface: Context, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+	assert _plugin_warning(interface, monkeypatch, name) == ""
+
+
+@then(parsers.parse("la fenêtre du plugin « {name} » avertit « {text} »"))
+def plugin_warning(interface: Context, monkeypatch: pytest.MonkeyPatch, name: str, text: str) -> None:
+	assert _plugin_warning(interface, monkeypatch, name) == text
 
 
 @given("les paramètres du service éteindront l'intranet")

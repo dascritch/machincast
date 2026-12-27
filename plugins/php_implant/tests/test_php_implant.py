@@ -77,6 +77,12 @@ def loaded(context: Context) -> None:
 	machincast_php_implant.register(plugins.Plugin(read(PLUGIN), PLUGIN, binary, context.points))
 
 
+@when("le plugin « php_implant » est désactivé")
+def disabled(context: Context) -> None:
+	"""Ce que fait Machin interface à la validation des paramètres du service (machincast.plugins.follow)."""
+	context.points.forget("php_implant")
+
+
 @then("le manifest du plugin « php_implant » demande « push »")
 def requires_push() -> None:
 	assert list(read(PLUGIN).requires.plugins) == ["push"]

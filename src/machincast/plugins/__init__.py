@@ -178,6 +178,11 @@ class Loaded:
 			names.append(plugin.name)
 		return names
 
+	def forget(self, name: str) -> None:
+		"""Ce plugin n'est plus chargé, et ne répond plus à aucun point."""
+		self.plugins = [plugin for plugin in self.plugins if plugin.name != name]
+		self.points.forget(name)
+
 	def enabled(self, name: str) -> bool:
 		"""Le plugin est-il chargé dans ce binaire ? Pour un plugin virtuel : la fonction du cœur est-elle offerte
 		(https://github.com/dascritch/machincast/issues/374) ?"""
@@ -472,6 +477,18 @@ def load(configuration: Configuration, executable: str) -> Loaded:
 	for name in ordered:
 		_load_one(loaded, candidates[name], manifests[name], configuration, executable, versions)
 	return loaded
+
+
+def follow(configuration: Configuration, executable: str) -> None:
+	"""Le binaire en marche suit la liste des plugins activés, qui vient de changer : un plugin désactivé ne lui répond
+	plus, un plugin activé se charge, après ceux qu'il demande (https://github.com/dascritch/machincast/issues/1138). Ce
+	qu'un plugin a déjà ajouté à un écran ouvert y reste."""
+	for name in set(_active.names()) - set(configuration.plugins.enabled):
+		_active.forget(name)
+	found = _candidates(configuration, executable, Loaded())
+	ordered, _circular = _ordered({name: one.manifest for name, one in found.items() if one.manifest is not None})
+	for name in ordered:
+		load_late(configuration, executable, name)
 
 
 def load_late(configuration: Configuration, executable: str, name: str) -> list[str]:

@@ -239,6 +239,29 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 		Alors l'interface a chargé « horloge »
 		Et elle montre « horloge », « 1.2.0 », « Dit l'heure » et le réglage « Sonner les heures »
 
+	Scénario: Un plugin désactivé pendant que l'interface tourne ne lui répond plus, jusqu'à ce qu'il soit réactivé
+		https://github.com/dascritch/machincast/issues/1138 : la fenêtre de « push » dit aussitôt quel mode d'envoi manque.
+		Étant donné le plugin « horloge » apporte à sa fenêtre le réglage « Sonner les heures »
+		Et les plugins activés « horloge »
+		Quand l'interface charge ses plugins
+		Et je désactive « horloge » pendant que l'interface tourne
+		Et l'interface suit la liste des plugins
+		Alors l'interface n'a aucun plugin, et « horloge » ne lui répond plus
+		Quand j'active « horloge » pendant que l'interface tourne
+		Et l'interface suit la liste des plugins
+		Alors l'interface a chargé « horloge »
+		Et « horloge » lui répond
+
+	Scénario: Deux plugins activés ensemble se chargent dans l'ordre, celui qui est demandé d'abord
+		Étant donné le plugin « aiguilles » 1.0, pour « Machin_interface », décrit « Hands » et en français « Des aiguilles »
+		Et le plugin « aiguilles » demande le plugin « horloge » >=1
+		Quand l'interface charge ses plugins
+		Et j'active « aiguilles » pendant que l'interface tourne
+		Et j'active « horloge » pendant que l'interface tourne
+		Et l'interface suit la liste des plugins
+		Alors l'interface a chargé « horloge »
+		Et l'interface a chargé « aiguilles »
+
 	Scénario: Un plugin qui ne peut pas être chargé dit pourquoi dans sa fenêtre, à la place de ses réglages
 		Étant donné les plugins activés « cartes »
 		Et le plugin « cartes » s'accroche aussi à « Machin_interface »

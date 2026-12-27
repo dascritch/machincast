@@ -35,6 +35,16 @@ Fonctionnalité: Le plugin « php_implant » : pousser vers un script PHP posé 
 		Et la destination « site » a, chiffrés, une clé privée et un jeton de 8 caractères \w, que le script ne contient pas
 		Et le script embarque la clé publique de la destination et son jeton
 
+	Scénario: Le plugin désactivé dans les paramètres, la fenêtre de « push » le dit aussitôt, sans relancer l'interface
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site », envoyée par l'implant PHP
+		Et je génère l'implant PHP de la destination dans un répertoire
+		Et le plugin « php_implant » est désactivé
+		Et la fenêtre du plugin s'ouvre
+		Et je choisis la destination « site »
+		Alors le mode d'envoi montré est « implant (plugin non activé) »
+		Et le plugin signale « site : le plugin du mode d'envoi « implant » n'est pas activé » dans le menu « Plugins »
+
 	Scénario: Sans destination, l'implant ne se génère pas
 		Quand la fenêtre du plugin s'ouvre
 		Alors le bouton « Générer l'implant PHP… » est inactif

@@ -372,7 +372,9 @@ Chaque plugin a sa ligne : une case, son nom, sa version, et `activable` ou `pas
 
 - Cocher un plugin coche aussi ceux dont il a besoin ; en décocher un décoche ceux qui en ont besoin. Ses réglages sont gardés.
 - Un plugin qui range ses données dans la base s'installe à la validation, après une sauvegarde de la base ; la barre d'état dit quand c'est fait, ou pourquoi non.
-- Le changement vaut au prochain démarrage de la diffusion, de l'indexation, de l'intranet et de l'interface : les relancer.
+- L'interface charge ou retire le plugin aussitôt. Ce qu'il ajoute à ses menus et aux onglets déjà ouverts attend son prochain lancement.
+- Le service de diffusion redémarre à la validation. Sans lui, la diffusion garde ses anciens plugins, et la fenêtre de chaque plugin le rappelle jusqu'à ce qu'elle soit relancée.
+- L'indexation et l'intranet prennent le changement à leur prochain démarrage.
 
 Ce que fait chacun est dans [Les plugins](README.md#les-plugins).
 

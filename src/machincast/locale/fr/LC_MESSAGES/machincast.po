@@ -6509,6 +6509,16 @@ msgstr ""
 
 #: machincast/interface/plugins_page.py
 msgid ""
+"Machin player and Machin cast still run with the former settings of the "
+"broadcast service, its plugins included: launch them again. With Machin "
+"demo, close the interface, then launch the command again."
+msgstr ""
+"Machin player et Machin cast tournent encore avec les anciens paramètres du "
+"service, plugins compris : relancez-les. Avec Machin demo, fermez "
+"l'interface, puis relancez la commande."
+
+#: machincast/interface/plugins_page.py
+msgid ""
 "Its tables will be created when the settings are validated, after a backup "
 "of the database."
 msgstr ""

@@ -26,6 +26,7 @@ from machincast.configuration import Configuration, Crossfades, Plugins
 from machincast.database import url_yoyo
 from machincast.interface import plugin_presentation, preferences, version
 from machincast.interface.plugins_page import (
+	WINDOW_POINT,
 	Installer,
 	Offered,
 	PluginEntry,
@@ -786,6 +787,31 @@ def can_be_enabled(opened: Opened, name: str) -> None:
 def enabled_later(configuration: Configuration, name: str) -> Configuration:
 	plugins_ = dataclasses.replace(configuration.plugins, enabled=(*configuration.plugins.enabled, name))
 	return dataclasses.replace(configuration, plugins=plugins_)
+
+
+@when(parsers.parse("je désactive « {name} » pendant que l'interface tourne"), target_fixture="configuration")
+def disabled_later(configuration: Configuration, name: str) -> Configuration:
+	kept = tuple(enabled for enabled in configuration.plugins.enabled if enabled != name)
+	return dataclasses.replace(configuration, plugins=dataclasses.replace(configuration.plugins, enabled=kept))
+
+
+@when("l'interface suit la liste des plugins")
+def follows_list(configuration: Configuration) -> None:
+	plugins.follow(configuration, "Machin_interface")
+
+
+def _answers(parent: QWidget, name: str) -> int:
+	return len(plugins.active().points.collect_from(name, WINDOW_POINT, {"parent": parent}))
+
+
+@then(parsers.parse("l'interface n'a aucun plugin, et « {name} » ne lui répond plus"))
+def no_answer(parent: QWidget, name: str) -> None:
+	assert (plugins.active().names(), _answers(parent, name)) == ([], 0)
+
+
+@then(parsers.parse("« {name} » lui répond"))
+def answers(parent: QWidget, name: str) -> None:
+	assert _answers(parent, name) == 1
 
 
 @then(parsers.parse("l'interface a chargé « {name} »"))

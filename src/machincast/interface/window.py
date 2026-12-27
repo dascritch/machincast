@@ -657,6 +657,7 @@ class MainWindow(QMainWindow):
 		# (https://github.com/dascritch/machincast/issues/587).
 		self.plugin_installer = plugins_page.Installer(self)
 		self.plugin_installer.finished.connect(self.statusBar().showMessage)
+		self.plugin_installer.finished.connect(self.follow_plugins)
 		# La lecture des sonores par le service de diffusion (https://github.com/dascritch/machincast/issues/381).
 		self.grant_read = maintenance.addAction(control.GRANT_READ)
 		self.grant_read.triggered.connect(self.broadcast.grant_read_files)
@@ -1630,6 +1631,8 @@ class MainWindow(QMainWindow):
 			return
 		changed = preferences.service_changed(shown_list, settings)
 		text = self.apply_preferences(settings, for_player=changed)
+		if settings.plugins != shown_list.plugins:
+			self.follow_plugins()
 		installed = plugins_page.newly_enabled(offered, shown_list.plugins, settings.plugins)
 		if installed != []:
 			# Les plugins activés s'installent, leurs tables créées après une sauvegarde : la barre d'état dira la fin.
@@ -1654,6 +1657,7 @@ class MainWindow(QMainWindow):
 			self.statusBar().showMessage(RESTARTING_FOR_SETTINGS)
 			self.broadcast.control.control("restart")
 			return
+		self.broadcast.outdated_player = self.home.client.player_pid()
 		self.statusBar().showMessage(text)
 
 	def _input_feeds(self, inputs: Sequence[AudioInput]) -> list[str]:
@@ -1732,7 +1736,16 @@ class MainWindow(QMainWindow):
 
 	def open_plugin(self, plugin: plugins_page.Offered) -> None:
 		"""La fenêtre du plugin : son nom, sa version, sa description et ses réglages."""
-		plugins_page.PluginWindow(plugin, self, self._plugins_configuration()).exec()
+		plugins_page.PluginWindow(
+			plugin, self, self._plugins_configuration(), outdated=self.broadcast.is_outdated()
+		).exec()
+
+	def follow_plugins(self) -> None:
+		"""Les plugins de l'interface suivent la configuration enregistrée, sans attendre qu'elle redémarre
+		(https://github.com/dascritch/machincast/issues/1138)."""
+		configuration = self._plugins_configuration()
+		if configuration is not None:
+			plugins.follow(configuration, plugins_page.INTERFACE)
 
 	def apply_preferences(self, settings: preferences.Settings, *, for_player: bool = False) -> str:
 		"""Les réglages valent dans l'interface ; ce qu'en dit la barre d'état, et que Machin player en prendra à son
