@@ -167,6 +167,23 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Alors le serveur a reçu 2 demandes
 		Et le log n'a aucun incident
 
+	Plan du scénario: Une adresse qui redirige est un échec, et l'incident donne la nouvelle
+		https://github.com/dascritch/machincast/issues/1143 : un POST redirigé repartirait sans son document, et la
+		réponse 200 le ferait croire reçu. L'argument d'une adresse peut être un secret : le log ne le montre pas.
+		Étant donné la destination « rds_fm », 2 tentatives, à 0 seconde l'une de l'autre
+		Et le serveur redirige toutes les demandes, par un <code>
+		Quand la destination « rds_fm » reçoit « premier » à 08:00
+		Alors le serveur a reçu 2 demandes
+		Et le log a un incident « push failed » : HTTP <code>, avec la nouvelle adresse, sans son argument
+
+		Exemples:
+			| code |
+			| 301  |
+			| 302  |
+			| 303  |
+			| 307  |
+			| 308  |
+
 	# ─── Test local ─────────────────────────────────────────
 
 	Scénario: Une destination « test local » écrit les documents dans un répertoire de /tmp, sans rien envoyer
@@ -219,6 +236,13 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et le serveur répond 503 à toutes les demandes
 		Et je clique sur « Tester la destination »
 		Alors le résultat dit bientôt « “site”: Non envoyé : machincast_test.json: HTTP 503 »
+
+	Scénario: « Tester la destination » dit la nouvelle adresse d'une destination qui redirige
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et le serveur redirige toutes les demandes, par un 301
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Non envoyé : machincast_test.json: HTTP 301 → »
 
 	# ─── Machin player ──────────────────────────────────────
 
