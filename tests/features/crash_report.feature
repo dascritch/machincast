@@ -112,6 +112,22 @@ Fonctionnalité: Rapports de crash
 			| indexer : jingles/b.flac sain       |
 		Et le rapport ne dit pas « wpctl status »
 
+	Scénario: Le compte du service ne lit pas le journal de systemd : le rapport prend la fin du fichier de log
+		Le fichier « Machin_player.log » de /var/log/machincast reçoit les mêmes lignes, et ce compte peut le lire
+		(https://github.com/dascritch/machincast/issues/1131).
+
+		Étant donné « journalctl » qui répond « -- No entries -- »
+		Et un fichier de log de « Machin_player » de 60 lignes, dont la dernière est « à l'antenne : Café à minuit (Continue) »
+		Et un binaire « Machin_player » qui note « /srv/musique/e.flac » comme fichier en cours d'analyse, puis est tué par kill -9
+		Quand le lancement suivant de « Machin_player » achève les rapports en cours
+		Alors le rapport dit :
+			| texte                                                |
+			| aucune ligne lisible du journal pour ce processus     |
+			| Machin_player.log                                     |
+			| ligne 21                                              |
+			| à l'antenne : Café à minuit (Continue)                |
+		Et le rapport ne dit pas « ligne 20 »
+
 	Scénario: bin/Machin fait achever les rapports en cours d'un binaire mort d'un signal, par python -m machincast.crash
 		Étant donné un binaire « Machin_interface » qui note « /srv/musique/d.flac » comme fichier en cours d'analyse, puis plante sur un signal SIGSEGV
 		Quand j'appelle « python -m machincast.crash Machin_interface »

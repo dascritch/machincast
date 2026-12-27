@@ -3,6 +3,7 @@
 Les étapes de la diffusion sont dans tests/broadcast_steps.py.
 """
 
+import contextlib
 import os
 import socket
 import subprocess
@@ -11,11 +12,13 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import service
 from machincast.interface import sound_card, version
 from machincast.interface.state import PlaybackState, StateClient
 from machincast.player.broadcast import air
@@ -220,3 +223,52 @@ def last_commit(robustness: Robustness, monkeypatch: pytest.MonkeyPatch, tmp_pat
 @then("la date du dernier commit est inconnue")
 def unknown_commit(robustness: Robustness) -> None:
 	assert robustness.date is None
+
+
+# ─── Un Machin player figé ─────────────────────────────────
+
+
+@pytest.fixture
+def systemd(tmp_path: Path) -> Iterator[socket.socket]:
+	with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as listening:
+		listening.bind(str(tmp_path / "notify"))
+		listening.setblocking(False)
+		yield listening
+
+
+@given("un systemd qui attend les signes de vie du service")
+def listening_systemd(systemd: socket.socket, monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setenv(service.NOTIFICATION_ENVIRONMENT, str(systemd.getsockname()))
+
+
+@given("un systemd dont la socket a disparu")
+def vanished_systemd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setenv(service.NOTIFICATION_ENVIRONMENT, str(tmp_path / "absente"))
+
+
+@when(parsers.parse("la diffusion fait {count:d} pas, d'une seconde chacun"), target_fixture="steps")
+def steps(count: int) -> list[int]:
+	stop, done = threading.Event(), list[int]()
+
+	def step() -> None:
+		done.append(len(done))
+		if len(done) == count:
+			stop.set()
+
+	running = SimpleNamespace(start=lambda: None, step=step, halt=lambda: None, engine=None, state=None)
+	air(running, stop, pause=0, alive=service.LifeSign(clock=lambda: float(len(done))))  # type: ignore[arg-type]
+	return done
+
+
+@then(parsers.parse("systemd a reçu {count:d} signes de vie"))
+def life_signs(systemd: socket.socket, count: int) -> None:
+	received = []
+	with contextlib.suppress(BlockingIOError):
+		while True:
+			received.append(systemd.recv(100))
+	assert received == [b"WATCHDOG=1"] * count
+
+
+@then("la diffusion a fini ses pas")
+def all_steps(steps: list[int]) -> None:
+	assert steps == list(range(20))

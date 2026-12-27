@@ -21,6 +21,7 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import __version__, cli, crash, purge
+from machincast import log as log_directory
 from machincast.configuration import Configuration
 from machincast.indexer import __main__ as indexer
 from machincast.indexer import directories
@@ -247,6 +248,15 @@ def imitated_journalctl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: s
 	program.write_text(f'#!/bin/sh\necho "{text}"\n', encoding="utf-8")
 	program.chmod(0o755)
 	monkeypatch.setattr(crash, "JOURNALCTL", str(program))
+
+
+@given(parsers.parse("un fichier de log de « {program} » de {count:d} lignes, dont la dernière est « {text} »"))
+def log_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, program: str, count: int, text: str) -> None:
+	place = tmp_path / "log"
+	place.mkdir()
+	monkeypatch.setenv(log_directory.ENVIRONMENT, str(place))
+	lines = [f"ligne {number}" for number in range(1, count)]
+	(place / f"{program}.log").write_text("\n".join([*lines, text]) + "\n", encoding="utf-8")
 
 
 def _launch(execution: Execution, caplog: pytest.LogCaptureFixture, command: str) -> None:

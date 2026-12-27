@@ -306,6 +306,23 @@ def played_on_air(context: SimpleNamespace) -> None:
 	_play(context, "antenne", audio.ON_AIR.program)
 
 
+@when("vingt sonores rognés jouent l'un après l'autre sur l'antenne", target_fixture="departures")
+def played_in_a_row(context: SimpleNamespace) -> list[str]:
+	command = [sys.executable, "-m", "tests.pipewire_player", "departs"]
+	with subprocess.Popen(command, env=context.bench.env, stdout=subprocess.PIPE, text=True) as player:
+		try:
+			written, _errors = player.communicate(timeout=60)
+		except subprocess.TimeoutExpired:
+			player.kill()
+			written, _errors = player.communicate()
+	return written.split()
+
+
+@then("les vingt sont partis")
+def all_departed(departures: list[str]) -> None:
+	assert departures == ["parti"] * 20
+
+
 @when("une sortie sans verrou joue sur l'antenne")
 def without_played_lock(context: SimpleNamespace) -> None:
 	_play(context, "sans-verrou", "Sans verrou")

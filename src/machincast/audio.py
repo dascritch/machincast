@@ -322,6 +322,34 @@ def lock(item: Gst.Element) -> None:
 	item.set_property("stream-properties", properties)
 
 
+POOL_BUFFER = 65536
+"""Octets d'un tampon de la réserve, au moins : 8192 échantillons, le plus grand pas de PipeWire, en stéréo sur 32 bits."""
+
+
+def activate_pool(pad: Gst.Pad, info: Gst.PadProbeInfo) -> Gst.PadProbeReturn:
+	"""Sonde de l'entrée de pipewiresink (https://github.com/dascritch/machincast/issues/1130) : active sa réserve de
+	tampons dès qu'il apprend le format du son, avant qu'il ne se connecte.
+
+	pipewiresink ne l'active qu'à son premier son joué. Si PipeWire lui donne le format du flux avant, son fil attend
+	cette activation en gardant le verrou dont GStreamer a besoin pour la faire : plus aucun flux du processus ne joue,
+	ni ne s'arrête (src/gst/gstpipewiresink.c, on_param_changed, de PipeWire 1.4 à sa version de développement)."""
+	event = info.get_event()
+	if (event is None) or (event.type != Gst.EventType.CAPS):
+		return Gst.PadProbeReturn.OK
+	caps = event.parse_caps()
+	query = Gst.Query.new_allocation(caps, True)
+	pad.query(query)
+	if query.get_n_allocation_pools() == 0:
+		return Gst.PadProbeReturn.OK
+	pool, _size, _fewest, _most = query.parse_nth_allocation_pool(0)
+	if (pool is not None) and (not pool.is_active()):
+		settings = pool.get_config()
+		Gst.BufferPool.config_set_params(settings, caps, POOL_BUFFER, 0, 0)
+		pool.set_config(settings)
+		pool.set_active(True)
+	return Gst.PadProbeReturn.OK
+
+
 def _is_pipewire(item: Gst.Element) -> bool:
 	factory = item.get_factory()
 	return (factory is not None) and (factory.get_name() in LOCKABLE_FACTORIES)
@@ -395,6 +423,9 @@ def create_output(
 	if presentation is not None:
 		present(item, presentation)
 	lock(item)
+	entry = item.get_static_pad("sink")
+	if (plugin.factory == "pipewiresink") and (entry is not None):
+		entry.add_probe(Gst.PadProbeType.EVENT_DOWNSTREAM, activate_pool)
 	return item
 
 

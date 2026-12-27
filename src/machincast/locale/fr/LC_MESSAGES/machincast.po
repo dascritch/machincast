@@ -760,8 +760,8 @@ msgid "journalctl not found"
 msgstr "journalctl introuvable"
 
 #: machincast/crash.py
-msgid "no line in the journal for this process"
-msgstr "aucune ligne du journal pour ce processus"
+msgid "no readable line in the journal for this process"
+msgstr "aucune ligne lisible du journal pour ce processus"
 
 #: machincast/crash.py
 msgid "Versions, when the report was finished"
@@ -850,8 +850,18 @@ msgstr "journalctl impossible : {error}"
 
 #: machincast/crash.py
 #, python-brace-format
+msgid "unreadable log file: {error}"
+msgstr "fichier de log illisible : {error}"
+
+#: machincast/crash.py
+#, python-brace-format
 msgid "Last lines of the journal of pid {pid}"
 msgstr "Dernières lignes du journal du pid {pid}"
+
+#: machincast/crash.py
+#, python-brace-format
+msgid "Last lines of {path}"
+msgstr "Dernières lignes de {path}"
 
 #: machincast/crash.py
 #, python-brace-format
