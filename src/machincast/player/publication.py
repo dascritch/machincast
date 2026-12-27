@@ -12,7 +12,7 @@ from machincast.i18n import _
 from machincast.shared.protocol import player_pb2 as contract
 
 STATE_FIELDS = frozenset(
-	{"timestamp", "state", "current", "outgoing", "blank", "next", "upcoming", "next_event"},
+	{"timestamp", "state", "current", "outgoing", "blank", "next", "upcoming", "next_event", "grid_reread"},
 )
 SOUND_FIELDS = frozenset(
 	{
@@ -58,6 +58,7 @@ def state_message(state: dict[str, Any]) -> contract.State:
 		next=following,
 		upcoming=[_planned(sound) for sound in state.get("upcoming", ())],
 		next_event=_next_event(state.get("next_event")),
+		grid_reread_at=_instant(state.get("grid_reread")),
 	)
 
 
