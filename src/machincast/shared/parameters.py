@@ -14,6 +14,7 @@ lire ni écrire. Les requêtes sont dans machincast.shared.queries ; l'appelant 
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 import psycopg
@@ -56,8 +57,10 @@ class Parameter:
 	scope: str
 	name: str
 	public: dict[str, Any] = field(default_factory=dict)
-	secret: dict[str, Any] = field(default_factory=dict)
+	secret: dict[str, Any] = field(default_factory=dict, repr=False)
 	has_secret: bool = False
+	updated_at: datetime | None = field(default=None, compare=False)
+	"""Son dernier enregistrement."""
 
 
 def _object(value: object) -> dict[str, Any]:
@@ -73,7 +76,7 @@ def _read(connection: Connection, scope: str, name: str | None, key: str | None)
 	except psycopg.errors.ExternalRoutineInvocationException:
 		raise WrongSecretKey(scope) from None
 	found = []
-	for found_name, public, has_secret, secret in rows:
+	for found_name, public, has_secret, secret, updated_at in rows:
 		found.append(
 			Parameter(
 				scope=scope,
@@ -81,6 +84,7 @@ def _read(connection: Connection, scope: str, name: str | None, key: str | None)
 				public=_object(public),
 				secret=_object(secret),
 				has_secret=bool(has_secret),
+				updated_at=updated_at,
 			)
 		)
 	return found
@@ -97,6 +101,29 @@ def read(connection: Connection, scope: str, name: str, key: str | None) -> Para
 	if found == []:
 		return None
 	return found[0]
+
+
+def kept(connection: Connection, scope: str, key: str | None) -> dict[str, dict[str, Any]]:
+	"""Les secrets enregistrés de chaque paramètre de la portée, sans leurs valeurs, qui restent dans PostgreSQL : vrai à
+	la place de chacune (https://github.com/dascritch/machincast/issues/1153). Pour un écran, qui dit seulement qu'un secret
+	est là ; rien sans clé."""
+	if key is None:
+		return {}
+	try:
+		with connection.transaction():
+			rows = queries.kept_secrets(connection, scope, key)
+	except psycopg.errors.ExternalRoutineInvocationException:
+		raise WrongSecretKey(scope) from None
+	return {str(name): _object(names) for name, names in rows}
+
+
+def merged(existing: Mapping[str, Any], changes: Mapping[str, Any]) -> dict[str, Any]:
+	"""Ces secrets, une fois changés : un secret à None est retiré, un groupe de secrets change de même, un à un."""
+	found = {**existing, **changes}
+	for name, value in changes.items():
+		if isinstance(value, dict):
+			found[name] = merged(_object(existing.get(name)), value)
+	return {name: value for name, value in found.items() if value is not None}
 
 
 def _secret_changes(changes: Mapping[str, Any]) -> bool:
@@ -121,17 +148,13 @@ def write(
 		queries.save_parameter(connection, identity, public_text, None)
 		return
 	existing = read(connection, scope, name, key)
-	merged: dict[str, Any] = {}
+	stored: dict[str, Any] = {}
 	if existing is not None:
-		merged = dict(existing.secret)
-	for secret_name, value in secret_changes.items():
-		if value is None:
-			merged.pop(secret_name, None)
-		else:
-			merged[secret_name] = value
+		stored = existing.secret
+	secrets = merged(stored, secret_changes)
 	secret_text = None
-	if merged != {}:
-		secret_text = json.dumps(merged, ensure_ascii=False)
+	if secrets != {}:
+		secret_text = json.dumps(secrets, ensure_ascii=False)
 	queries.save_parameter(connection, identity, public_text, (secret_text, key))
 
 

@@ -268,7 +268,7 @@ class PublicationsTab(QWidget):
 		try:
 			with self.shared.open_push() as repository:
 				self.stored = repository.publications()
-				self.destinations = repository.destinations(self.shared.current_key())
+				self.destinations = repository.destinations()
 		except (Unreachable, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The publications cannot be read: {error}").format(error=error))
 		self.publication_list.blockSignals(True)
@@ -288,7 +288,7 @@ class PublicationsTab(QWidget):
 		shown = self.shown_publication()
 		try:
 			with self.shared.open_push() as repository:
-				self.destinations = repository.destinations(self.shared.current_key())
+				self.destinations = repository.destinations()
 		except (Unreachable, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The publications cannot be read: {error}").format(error=error))
 		self._fill_destinations(shown.destinations)

@@ -74,13 +74,29 @@ CIPHER = "cipher-algo=aes256"
 
 
 def parameters(connection: Connection, scope: str, name: str | None, key: str | None) -> list[TupleRow]:
-	"""Les paramètres d'une portée, ou l'un d'eux : son nom, ses réglages en clair, s'il a des secrets, et ses secrets
-	déchiffrés, ou None sans clé. Une clé qui ne les déchiffre pas lève ExternalRoutineInvocationException."""
+	"""Les paramètres d'une portée, ou l'un d'eux : son nom, ses réglages en clair, s'il a des secrets, ses secrets
+	déchiffrés, ou None sans clé, et son dernier enregistrement. Une clé qui ne les déchiffre pas lève ExternalRoutineInvocationException."""
 	return connection.execute(
 		"SELECT name, public, secret IS NOT NULL,"
-		" CASE WHEN %s::text IS NULL OR secret IS NULL THEN NULL ELSE pgp_sym_decrypt(secret, %s)::jsonb END"
+		" CASE WHEN %s::text IS NULL OR secret IS NULL THEN NULL ELSE pgp_sym_decrypt(secret, %s)::jsonb END,"
+		" updated_at"
 		" FROM parameters WHERE scope = %s AND (%s::text IS NULL OR name = %s) ORDER BY name",
 		(key, key, scope, name, name),
+	).fetchall()
+
+
+def kept_secrets(connection: Connection, scope: str, key: str) -> list[TupleRow]:
+	"""Le nom de chaque paramètre de la portée qui a des secrets, et ses secrets, chaque valeur remplacée par vrai avant
+	de quitter la base ; ceux d'un groupe, un à un. Une clé qui ne les déchiffre pas lève
+	ExternalRoutineInvocationException."""
+	return connection.execute(
+		"SELECT parameters.name, kept.names FROM parameters CROSS JOIN LATERAL ("
+		" SELECT jsonb_object_agg(one.key, CASE jsonb_typeof(one.value) WHEN 'object' THEN"
+		" (SELECT COALESCE(jsonb_object_agg(part.key, true), '{}'::jsonb) FROM jsonb_each(one.value) AS part)"
+		" ELSE 'true'::jsonb END) AS names"
+		" FROM jsonb_each(pgp_sym_decrypt(parameters.secret, %s)::jsonb) AS one) AS kept"
+		" WHERE parameters.scope = %s AND parameters.secret IS NOT NULL",
+		(key, scope),
 	).fetchall()
 
 

@@ -16,8 +16,10 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 			| Destination.attempts   | int = DEFAULT_ATTEMPTS                                                          |
 			| Destination.delay      | float = DEFAULT_DELAY                                                           |
 			| Destination.settings   | Mapping[str, Any] = field(default_factory=dict)                                 |
-			| Destination.secrets    | Mapping[str, Any] = field(default_factory=dict)                                 |
+			| Destination.secrets    | Mapping[str, Any] = field(default_factory=dict, repr=False)                     |
 			| Destination.has_secret | bool = False                                                                    |
+			| Destination.kept       | Mapping[str, Any] = field(default_factory=dict, compare=False)                  |
+			| Destination.revision   | str = field(default='', compare=False)                                          |
 			| Destination.display    | (self) -> str                                                                   |
 			| Destination.setting    | (self, name: str) -> str                                                        |
 			| Destination.secret     | (self, name: str) -> str                                                        |

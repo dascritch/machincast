@@ -69,8 +69,13 @@ class Destination:
 	settings: Mapping[str, Any] = field(default_factory=dict)
 	"""Les réglages propres à un mode d'envoi, sous leurs clés : seul le mode les connaît, et ils restent quand le plugin du
 	mode n'est pas activé."""
-	secrets: Mapping[str, Any] = field(default_factory=dict)
+	secrets: Mapping[str, Any] = field(default_factory=dict, repr=False)
+	"""Vides, sauf pour l'envoi, que Machin cast fait : PushRepository.destination seul les déchiffre."""
 	has_secret: bool = False
+	kept: Mapping[str, Any] = field(default_factory=dict, compare=False)
+	"""Les secrets enregistrés, vrai à la place de chacun : tout ce que la fenêtre en sait."""
+	revision: str = field(default="", compare=False)
+	"""Change à chaque enregistrement, celui d'un secret compris."""
 
 	def display(self) -> str:
 		"""Le nom que l'équipe lui a donné, sinon sa clé."""
@@ -183,6 +188,7 @@ def destination_from(parameter: parameters.Parameter) -> Destination:
 		settings={key: value for key, value in public.items() if key not in OWN_SETTINGS},
 		secrets=dict(parameter.secret),
 		has_secret=parameter.has_secret,
+		revision=str(parameter.updated_at),
 	)
 
 

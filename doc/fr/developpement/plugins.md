@@ -275,6 +275,7 @@ with connection.transaction():
 ```
 
 `write` remplace les réglages en clair et ne change que les secrets donnés, `None` en retirant un ; sans clé, il refuse un secret (`MissingSecretKey`) ; une clé qui ne déchiffre pas les secrets en base lève `WrongSecretKey`.
+Un secret ne se déchiffre que là où il sert, au moment où il sert ([#1153](https://github.com/dascritch/machincast/issues/1153)) : sans clé (`None`), `read` et `read_scope` rendent les réglages seuls, et `kept` dit quels secrets sont enregistrés, sans leurs valeurs ; c'est ce que lit une fenêtre.
 Le plugin déclare `"tables": ["parameters"]` dans son manifest.
 
 ## Écouter l'antenne

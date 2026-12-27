@@ -174,9 +174,9 @@ class Pusher:
 	settle: float = SETTLE
 	wait: Callable[[float], bool] | None = None
 	"""L'attente entre deux tentatives, vraie pour arrêter ; celle de la fin de l'antenne sans elle."""
-	sent: dict[tuple[str, str, str], tuple[bytes, Destination]] = field(default_factory=dict)
+	sent: dict[tuple[str, str, str], tuple[bytes, Destination, str]] = field(default_factory=dict)
 	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier, avec la
-	destination telle qu'elle était : modifiée, elle reçoit de nouveau le document
+	destination telle qu'elle était, et sa révision : modifiée, elle reçoit de nouveau le document
 	(https://github.com/dascritch/machincast/issues/788)."""
 	workers: dict[str, Worker] = field(default_factory=dict)
 	stop: threading.Event = field(default_factory=threading.Event)
@@ -228,7 +228,7 @@ class Pusher:
 		ceux qui ont changé."""
 		try:
 			with self.open_push() as repository:
-				destinations, publications = repository.destinations(self.key), repository.publications()
+				destinations, publications = repository.destinations(), repository.publications()
 				antenna = self.read(repository, trigger, publications)
 		except (Unreachable, WrongSecretKey) as error:
 			log.error(t("push: the antenna could not be read: {error}").format(error=error))
@@ -280,38 +280,41 @@ class Pusher:
 				changed = []
 				for document in rendered:
 					key = (publication.name, name, document.filename)
-					if self.sent.get(key) != (document.content, destination):
-						self.sent[key] = (document.content, destination)
+					sent = (document.content, destination, destination.revision)
+					if self.sent.get(key) != sent:
+						self.sent[key] = sent
 						changed.append(document)
 				if changed != []:
 					if name not in self.workers:
 						self.workers[name] = Worker(self.deliver_queued, name)
 					self.workers[name].put(destination, publication.name, tuple(changed))
 
-	def current(self, destination: Destination) -> Destination | None:
-		"""La destination telle qu'elle est enregistrée maintenant, secrets compris ; None si elle a été supprimée ; celle
-		de l'envoi si la base, ou ses secrets, ne se lisent pas (https://github.com/dascritch/machincast/issues/788)."""
-		try:
-			with self.open_push() as repository:
-				return repository.destinations(self.key).get(destination.name)
-		except (Unreachable, WrongSecretKey) as error:
-			log.warning(
-				t("push: the destination “{name}” is not read again: {error}").format(
-					name=destination.name, error=error
-				)
-			)
-			return destination
+	def current(self, name: str) -> Destination:
+		"""La destination telle qu'elle est enregistrée maintenant, avec ses secrets, qui ne se déchiffrent que là, pour
+		elle seule ; lève Withdrawn si elle a été supprimée (https://github.com/dascritch/machincast/issues/788)."""
+		with self.open_push() as repository:
+			found = repository.destination(name, self.key)
+		if found is None:
+			raise Withdrawn
+		return found
 
 	def deliver_queued(self, destination: Destination, publication: str, documents: tuple[Rendered, ...]) -> Outcome:
 		"""Un envoi de la file d'une destination : chaque tentative part vers la destination telle qu'elle est
-		enregistrée à ce moment ; supprimée, l'envoi est abandonné, sans incident
-		(https://github.com/dascritch/machincast/issues/788)."""
+		enregistrée à ce moment, ou telle qu'elle était à la tentative d'avant si la base ne répond plus ; supprimée,
+		l'envoi est abandonné, sans incident (https://github.com/dascritch/machincast/issues/788)."""
+		known: Destination | None = None
 
 		def trying(queued: Destination, sent: Sequence[Rendered]) -> Outcome:
-			found = self.current(queued)
-			if found is None:
-				raise Withdrawn
-			return self.attempt(found, sent)
+			nonlocal known
+			try:
+				known = self.current(queued.name)
+			except (Unreachable, WrongSecretKey) as error:
+				if known is None:
+					return Outcome(success=False, reason=str(error))
+				log.warning(
+					t("push: the destination “{name}” is not read again: {error}").format(name=queued.name, error=error)
+				)
+			return self.attempt(known, sent)
 
 		try:
 			return self.deliver(destination, publication, documents, trying)

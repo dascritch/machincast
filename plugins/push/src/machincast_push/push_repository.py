@@ -66,11 +66,19 @@ class AirRepository(Protocol):
 class PushRepository(AirRepository, Protocol):
 	"""Les destinations et les publications, et les incidents de leurs envois.
 
-	key est la clé des secrets : sans elle, les destinations se lisent sans leurs secrets ; une autre que celle qui les a
+	key est la clé des secrets : sans elle, une destination se lit sans ses secrets ; une autre que celle qui les a
 	chiffrés lève machincast.shared.parameters.WrongSecretKey."""
 
-	def destinations(self, key: str | None) -> dict[str, Destination]:
-		"""Les destinations, par leur clé."""
+	def destinations(self) -> dict[str, Destination]:
+		"""Les destinations, par leur clé, sans leurs secrets."""
+		...
+
+	def destination(self, name: str, key: str | None) -> Destination | None:
+		"""La destination de cette clé, avec ses secrets, pour lui envoyer ; None si elle n'existe pas."""
+		...
+
+	def kept_secrets(self, key: str | None) -> Mapping[str, Mapping[str, Any]]:
+		"""Les secrets enregistrés de chaque destination, sans leurs valeurs : vrai à la place de chacun."""
 		...
 
 	def publications(self) -> dict[str, Publication]:

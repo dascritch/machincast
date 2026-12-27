@@ -8,7 +8,9 @@ Une destination dont le plugin du mode d'envoi n'est pas activé garde ses régl
 quand même, avec ce qui lui manque.
 """
 
+from dataclasses import replace
 from typing import Any
+from urllib.parse import urlsplit
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -179,7 +181,9 @@ class DestinationsTab(QWidget):
 		self.stored = {}
 		try:
 			with self.shared.open_push() as repository:
-				self.stored = repository.destinations(self.shared.current_key())
+				self.stored = repository.destinations()
+				for name, kept in repository.kept_secrets(self.shared.current_key()).items():
+					self.stored[name] = replace(self.stored[name], kept=kept)
 		except (Unreachable, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The destinations cannot be read: {error}").format(error=error))
 		self.destination_list.blockSignals(True)
@@ -277,7 +281,7 @@ class DestinationsTab(QWidget):
 		return changes
 
 	def shown_destination(self) -> Destination:
-		"""La destination telle que l'onglet la montre, avec ses secrets enregistrés, et ceux qu'on vient de taper."""
+		"""La destination telle que l'onglet la montre, sans ses secrets : _secret_changes donne ceux qu'on vient de taper."""
 		name = self.current_name()
 		stored = self.stored.get(name, Destination(name=name))
 		settings = dict(stored.settings)
@@ -291,7 +295,6 @@ class DestinationsTab(QWidget):
 			attempts=self.attempts.value(),
 			delay=round(self.delay.value(), 1),
 			settings=settings,
-			secrets={**stored.secrets, **self._secret_changes()},
 		)
 
 	def save(self) -> bool:
@@ -299,6 +302,12 @@ class DestinationsTab(QWidget):
 		elle est enregistrée."""
 		destination = self.shown_destination()
 		if destination.name == "":
+			return False
+		if urlsplit(destination.url).password is not None:
+			reason = t(
+				"The address contains a password, which would be stored in clear: remove it, and use the field for it."
+			)
+			self.shared.notify(reason, failure=True)
 			return False
 		try:
 			with self.shared.open_push() as repository:
@@ -356,4 +365,4 @@ class DestinationsTab(QWidget):
 			text = f"“{destination.display()}”: {said(answer)}{answer['advice']}"
 			answers.notified.emit(text, not answer["success"])
 
-		self.shared.order(orders.trial(destination), told)
+		self.shared.order(orders.trial(destination, self._secret_changes()), told)

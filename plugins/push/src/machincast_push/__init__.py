@@ -75,7 +75,7 @@ def notice(open_push: Opener[PushRepository], transports: Transports) -> str:
 	sont pas lus (https://github.com/dascritch/machincast/issues/781)."""
 	try:
 		with open_push() as repository:
-			destinations = repository.destinations(None)
+			destinations = repository.destinations()
 	except Unreachable:
 		return ""
 	return "; ".join(transports.notices(destinations.values()))
