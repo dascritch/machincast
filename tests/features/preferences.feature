@@ -736,14 +736,14 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Alors les groupes de la page « <page> » sont « <groupes> »
 
 		Exemples:
-			| fenêtre                    | page                   | groupes                                                                                                          |
-			| paramètres du service      | Ajustements de sonores | Détection de silence ; Durées ; Position des fondus, pour un sonore joué sans ses silences ; Crête et crossfades |
-			| paramètres du service      | Audio                  | Cartes son ; Entrées audio ; Blanc dans un sonore, à l'antenne                                                   |
-			| paramètres du service      | Tâches                 | Tâche quotidienne ; Base ; Sauvegarde                                                                            |
-			| paramètres du service      | Préférences locales    | Langue ; Grille                                                                                                  |
-			| préférences de l'interface | Audio                  | Saturation ; Cartes son                                                                                          |
-			| préférences de l'interface | Interface              | Réglages de durées ; Tableaux des fiches ; Icône de l'application ; Votre installation                           |
-			| préférences de l'interface | Réglages par défaut    | Événement ; Séquence ; Sonore ; Banque                                                                           |
+			| fenêtre                    | page                   | groupes                                                                                                                   |
+			| paramètres du service      | Ajustements de sonores | Détection de silence ; Durées des fades ; Position des fades, pour un sonore joué sans ses silences ; Crête et crossfades |
+			| paramètres du service      | Audio                  | Cartes son ; Entrées audio ; Blanc dans un sonore, à l'antenne                                                            |
+			| paramètres du service      | Tâches                 | Tâche quotidienne ; Base ; Sauvegarde                                                                                     |
+			| paramètres du service      | Préférences locales    | Langue ; Grille                                                                                                           |
+			| préférences de l'interface | Audio                  | Saturation ; Cartes son                                                                                                   |
+			| préférences de l'interface | Interface              | Réglages de durées ; Tableaux des fiches ; Icône de l'application ; Votre installation                                    |
+			| préférences de l'interface | Réglages par défaut    | Événement ; Séquence ; Sonore ; Banque                                                                                    |
 
 	Plan du scénario: Chaque fenêtre rend tels quels les réglages de l'autre
 		Quand j'ouvre la fenêtre des <fenêtre>, sur une granularité « second », un seuil de silence de -55 dB, une péremption de 90 jours et la pré-écoute « casque-usb »
