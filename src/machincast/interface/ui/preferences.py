@@ -717,7 +717,7 @@ class Ui_PreferencesWindow(object):
         self.silence_threshold.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Peak level below which the start and the end of a sound are a silence; 0 dB is the full scale", None))
 #endif // QT_CONFIG(tooltip)
         self.silence_explanation.setText(QCoreApplication.translate("PreferencesWindow", u"The full audit measures the silences at the start and at the end of each file at this threshold; changing it launches a full audit. A bank, or a sound, chooses to be played without its silences.", None))
-        self.crossfades_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Durations", None))
+        self.crossfades_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Durations of the fades", None))
         self.maximum_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Maximum duration", None))
 #if QT_CONFIG(tooltip)
         self.maximum.setToolTip(QCoreApplication.translate("PreferencesWindow", u"The longest crossfade that the cards offer", None))
