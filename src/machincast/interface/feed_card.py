@@ -57,16 +57,17 @@ from machincast.shared.feed_access import (
 	DEFAULT_HEADER,
 	HEADER,
 	NONE,
+	SCOPE,
 	Authentication,
 	Stored,
 	fallback_urls,
 	stored,
-	unseal,
 	with_authentication,
 	with_fallback_urls,
 )
 from machincast.shared.parameters import MissingSecretKey, WrongSecretKey
 from machincast.shared.result import Err, Ok, Result
+from machincast.shared.sealed import unseal
 
 DEFAULT_BUFFER = 2
 """Secondes de mémoire tampon d'un nouveau feed, comme la valeur par défaut de feeds.buffer_duration."""
@@ -318,7 +319,7 @@ class FeedCard(Card):
 		if not self._kept_secret():
 			return Ok("")
 		with self.connection.transaction():
-			return unseal(self.connection, self._stored.sealed, self.secrets_key)
+			return unseal(self.connection, self._stored.sealed, self.secrets_key, SCOPE)
 
 	def _secret_or_none(self) -> str | None:
 		"""Le secret en base, ou None après un avertissement quand la base ou la clé le refusent."""

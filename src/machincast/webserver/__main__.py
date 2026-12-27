@@ -119,7 +119,8 @@ def application(configuration: Configuration) -> Application:
 		return open_connection(database.socket, database.production, Role.INTRANET)
 
 	grid_of = partial(PostgresGrid, points=plugins.active().points)
-	portal = Portal(guarded(configuration.intranet, production=INTRANET_UNIT_FILE.exists()), connect)
+	intranet = guarded(configuration.intranet, production=INTRANET_UNIT_FILE.exists())
+	portal = Portal(intranet, connect, key=configuration.parameters.key)
 	api = ApiV1(portal, connect, configuration.player.intranet_socket, grid_of=grid_of)
 	pages = Pages(
 		portal,

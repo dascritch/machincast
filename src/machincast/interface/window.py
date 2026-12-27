@@ -1277,7 +1277,9 @@ class MainWindow(QMainWindow):
 			hours = SESSION
 			if self.configuration is not None:
 				hours = preferences.intranet(self.configuration).session
-			api = ApiScreen(self.connection, hours, issuer=f"{ISSUER} {self.station}".strip())
+			api = ApiScreen(
+				self.connection, hours, issuer=f"{ISSUER} {self.station}".strip(), secrets_key=self.secrets_key
+			)
 			self.remote_connections.refused.connect(lambda _said: api.refresh_sessions())
 			api.announces.connect(self.ui.state_bar.showMessage)
 			self.tab_manager.add_tab(api, _("API"))

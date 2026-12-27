@@ -357,6 +357,20 @@ Fonctionnalité: Connexion à l'intranet, validée au pupitre par un code à 6 c
 		Alors la réponse est 303, vers « / »
 		Et la session est valide, pour 12 heures
 
+	Scénario: La clé de l'application d'authentification est chiffrée en base, et ne se déchiffre qu'au code saisi
+		https://github.com/dascritch/machincast/issues/1156
+
+		Étant donné la première connexion réglée « sans validation »
+		Et le second facteur réglé « application d'authentification »
+		Et l'application d'authentification de « regie »
+		Et une autre clé parameters.key pour l'intranet
+		Quand je me connecte en « regie », mot de passe « tisane-au-micro »
+		Et je demande « GET /validation »
+		Alors la réponse est 200, et dit « Le code à 6 chiffres de votre application d'authentification »
+		Quand je saisis le code de l'application d'authentification
+		Alors la réponse est 400, et dit « Code faux : saisissez celui que montre votre application d'authentification. »
+		Et le journal dit « la clé parameters.key de machincast.toml ne déchiffre pas les secrets de « api_users » »
+
 	Scénario: Sans application d'authentification, un compte ne se connecte pas quand elle est demandée
 		Étant donné le second facteur réglé « application d'authentification »
 		Quand je me connecte en « regie », mot de passe « tisane-au-micro »

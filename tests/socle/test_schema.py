@@ -615,6 +615,11 @@ def sound_crossfades(context: Context, location: str, value: str) -> None:
 	assert line == (expected, expected), line
 
 
+@then(parsers.parse("le compte « {name} » est gardé, sans application d'authentification"))
+def account_kept(context: Context, name: str) -> None:
+	assert context.connection.execute("SELECT name, totp_secret FROM api_users").fetchall() == [(name, None)]
+
+
 @when("j'applique les migrations")
 def apply(context: Context) -> None:
 	context.connection.commit()

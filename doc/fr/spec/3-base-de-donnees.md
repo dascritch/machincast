@@ -229,7 +229,7 @@ Les comptes de l'intranet et de l'API ([#537](https://github.com/dascritch/machi
 | `password_hash` | Empreinte scrypt salée du mot de passe, `scrypt$n$r$p$sel$empreinte` (`machincast.shared.passwords`) ; jamais le mot de passe lui-même. |
 | `role` | `consult` (l'intranet et l'API en lecture) ou `actions` (de même, et les actions des plugins, [§ 13](13-intranet-et-api.md)), type `api_role`. |
 | `disabled_at` | Renseigné, le compte est désactivé : il ne se connecte plus. |
-| `totp_secret` | La clé de son application d'authentification, en base32, 32 caractères (`CHECK`), réglée par l'onglet « API », lue par l'intranet ; vide sans application ([#601](https://github.com/dascritch/machincast/issues/601), migration `0011.api-second-factor`). |
+| `totp_secret` | La clé de son application d'authentification ([#601](https://github.com/dascritch/machincast/issues/601)), en base32, 32 caractères, chiffrée par pgcrypto avec `parameters.key`, en texte ASCII (`armor`) ; une clé en clair est refusée (`CHECK`, [#1156](https://github.com/dascritch/machincast/issues/1156), migration `0023.encrypted-totp-key`). Réglée par l'onglet « API », lue par l'intranet ; vide sans application. |
 
 ### `api_browsers`
 

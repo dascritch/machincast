@@ -10,6 +10,8 @@ from typing import NamedTuple
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.shared.sealed import seal
+
 Connection = psycopg.Connection[TupleRow]
 ROLES = ("consult", "actions")
 """Les rôles d'un compte, dans l'ordre du type api_role."""
@@ -53,10 +55,16 @@ def users(connection: Connection) -> list[User]:
 	return found
 
 
-def set_authenticator(connection: Connection, identifier: int, secret: str | None) -> None:
-	"""La clé de l'application d'authentification du compte, ou None pour la retirer
-	(https://github.com/dascritch/machincast/issues/601)."""
-	connection.execute("UPDATE api_users SET totp_secret = %s WHERE id = %s", (secret, identifier))
+def set_authenticator(connection: Connection, identifier: int, secret: str, key: str | None) -> None:
+	"""La clé de l'application d'authentification du compte (https://github.com/dascritch/machincast/issues/601), chiffrée
+	par key, la clé parameters.key ; lève MissingSecretKey sans elle (https://github.com/dascritch/machincast/issues/1156)."""
+	sealed = seal(connection, secret, key)
+	connection.execute("UPDATE api_users SET totp_secret = %s WHERE id = %s", (sealed, identifier))
+
+
+def remove_authenticator(connection: Connection, identifier: int) -> None:
+	"""Le compte n'a plus d'application d'authentification."""
+	connection.execute("UPDATE api_users SET totp_secret = NULL WHERE id = %s", (identifier,))
 
 
 def forget_browsers(connection: Connection, identifier: int) -> int:

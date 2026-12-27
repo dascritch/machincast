@@ -208,13 +208,13 @@ def session_of(connection: Connection, token_hash: str) -> TupleRow | None:
 def pending_session(connection: Connection, token_hash: str, *, lock: bool = True) -> TupleRow | None:
 	"""La session à valider de ce jeton, verrouillée sauf pour la lire : son identifiant, son code, ses essais, son
 	acceptation au pupitre, si son délai est passé, ce qu'elle attend, le pupitre et l'application d'authentification,
-	et son compte, avec la clé de son application (https://github.com/dascritch/machincast/issues/601)."""
+	et son compte (https://github.com/dascritch/machincast/issues/601)."""
 	locking = ""
 	if lock:
 		locking = " FOR UPDATE OF s"
 	return connection.execute(
 		"SELECT s.id, s.code, s.attempts, s.accepted_at, s.validate_before < clock_timestamp(), s.desk, s.totp,"
-		" s.user_id, u.totp_secret FROM api_sessions s JOIN api_users u ON u.id = s.user_id"
+		" s.user_id FROM api_sessions s"
 		f" WHERE s.token_hash = %s AND s.state = 'pending'{locking}",
 		(token_hash,),
 	).fetchone()
@@ -225,8 +225,14 @@ def clear_code(connection: Connection, session: object) -> None:
 	connection.execute("UPDATE api_sessions SET code = NULL WHERE id = %s", (session,))
 
 
-def totp_secret(connection: Connection, user: int) -> str | None:
-	"""La clé de l'application d'authentification du compte ; None sans elle."""
+def has_authenticator(connection: Connection, user: int) -> bool:
+	"""Le compte a une application d'authentification, sans lire sa clé."""
+	row = connection.execute("SELECT totp_secret IS NOT NULL FROM api_users WHERE id = %s", (user,)).fetchone()
+	return (row is not None) and (bool(row[0]))
+
+
+def sealed_totp_key(connection: Connection, user: int) -> str | None:
+	"""La clé, chiffrée, de l'application d'authentification du compte ; None sans elle."""
 	row = connection.execute("SELECT totp_secret FROM api_users WHERE id = %s", (user,)).fetchone()
 	if (row is None) or (row[0] is None):
 		return None

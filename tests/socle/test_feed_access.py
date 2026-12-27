@@ -6,7 +6,7 @@ import contextlib
 import psycopg
 import pytest
 
-from machincast.shared import feed_access
+from machincast.shared import sealed
 from machincast.shared.feed_access import BASIC, Authentication, read_authentication, without_key
 from machincast.shared.parameters import WrongSecretKey
 from machincast.shared.result import Err, Ok
@@ -30,7 +30,7 @@ def test_sans_clé_le_secret_reste_vide() -> None:
 
 
 def test_le_secret_déchiffré_entre_dans_lauthentification(monkeypatch: pytest.MonkeyPatch) -> None:
-	monkeypatch.setattr(feed_access.queries, "unseal", lambda connection, sealed, key: ("mot de passe",))
+	monkeypatch.setattr(sealed.queries, "unseal", lambda connection, armored, key: ("mot de passe",))
 	assert read_authentication(FakeConnection(), SEALED, "clé") == Ok(
 		Authentication(BASIC, "compte", "", "mot de passe")
 	)
@@ -40,7 +40,7 @@ def test_une_clé_qui_ne_déchiffre_pas_donne_un_err(monkeypatch: pytest.MonkeyP
 	def refused(connection: object, sealed: str, key: str) -> None:
 		raise psycopg.Error("clé refusée")
 
-	monkeypatch.setattr(feed_access.queries, "unseal", refused)
+	monkeypatch.setattr(sealed.queries, "unseal", refused)
 	outcome = read_authentication(FakeConnection(), SEALED, "fausse clé")
 	assert isinstance(outcome, Err)
 	assert isinstance(outcome.error, WrongSecretKey)

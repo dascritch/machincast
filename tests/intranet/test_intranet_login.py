@@ -28,7 +28,7 @@ from machincast.webserver.app import Intranet
 from machincast.webserver.pages import Pages
 from machincast.webserver.portal import Portal, Throttle
 from tests.asgi_client import Answer, call
-from tests.database_fixtures import sample_database_parameters
+from tests.database_fixtures import SECRETS_KEY, sample_database_parameters
 from tests.interface_steps import Connection
 
 scenarios("intranet_login.feature")
@@ -57,8 +57,8 @@ def connect() -> psycopg.Connection[TupleRow]:
 	return open_connection(socket, database, Role.INTRANET)
 
 
-def _application(settings: Settings, directory: Path) -> Intranet:
-	portal = Portal(settings, connect, clock=CLOCK)
+def _application(settings: Settings, directory: Path, key: str = SECRETS_KEY) -> Intranet:
+	portal = Portal(settings, connect, clock=CLOCK, key=key)
 	grid_of = partial(PostgresGrid, points=None)
 	home = Pages(portal, connect, directory / "lecture.sock", "Radio Thune", grid_of=grid_of)
 	return Intranet({**portal.routes(), **home.routes()})
@@ -96,7 +96,18 @@ def second_factor(visit: Visit, factor: str) -> None:
 
 @given(parsers.parse("l'application d'authentification de « {name} »"))
 def authenticator(empty_database: Connection, name: str) -> None:
-	api_users.set_authenticator(empty_database, _user(empty_database, name), SECRET)
+	api_users.set_authenticator(empty_database, _user(empty_database, name), SECRET, SECRETS_KEY)
+
+
+@given("une autre clé parameters.key pour l'intranet")
+def other_key(visit: Visit) -> None:
+	"""https://github.com/dascritch/machincast/issues/1156"""
+	visit.application = _application(visit.settings, visit.directory, SECRETS_KEY[::-1])
+
+
+@then(parsers.re("le journal dit « (?P<text>la clé .+) »$"))
+def journal_says(caplog: pytest.LogCaptureFixture, text: str) -> None:
+	assert [message for message in caplog.messages if text in message] != [], caplog.messages
 
 
 def _user(empty_database: Connection, name: str) -> int:
