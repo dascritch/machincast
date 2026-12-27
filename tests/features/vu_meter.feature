@@ -520,3 +520,46 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Quand l'économiseur d'écran s'arrête
 		Alors le VU-mètre de l'antenne montre bientôt 2 canaux, entre -15 et -5 dB
 		Et le VU-mètre de l'antenne est disponible
+
+	# ─── Niveau et sourdine de la carte ────────────────────────
+
+	Scénario: La carte de l'antenne en sourdine, le voyant « Muet » s'affiche sous le VU-mètre, qui bouge toujours
+		https://github.com/dascritch/machincast/issues/1132 : le VU-mètre écoute la carte avant son niveau
+		et sa sourdine.
+		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
+		Et la carte de l'antenne, au PipeWire du service, à 100 %, en sourdine
+		Quand la fenêtre de l'interface s'ouvre
+		Alors le voyant « Muet » de l'antenne s'affiche bientôt
+		Et le VU-mètre de l'antenne montre bientôt 2 canaux, entre -15 et -5 dB
+		Quand la sourdine de la carte est levée ailleurs
+		Alors le voyant « Muet » de l'antenne disparaît bientôt
+
+	Scénario: La carte de l'antenne baissée, l'infobulle du VU-mètre donne son niveau
+		Étant donné la carte de l'antenne, au PipeWire du service, à 40 %, sans sourdine
+		Quand la fenêtre de l'interface s'ouvre
+		Alors l'infobulle du VU-mètre dit bientôt « La carte de l'antenne est réglée à 40 % : le VU-mètre n'en tient pas compte. »
+		Et le voyant « Muet » de l'antenne n'est pas affiché
+
+	Scénario: Sans le service de diffusion, le niveau de la carte ne se lit pas
+		Quand la fenêtre de l'interface s'ouvre
+		Alors aucune lecture du niveau de la carte n'a lieu
+		Et le voyant « Muet » de l'antenne n'est pas affiché
+
+	Scénario: Le VU-mètre en pause, le niveau de la carte ne se lit plus, et le voyant s'éteint
+		Session verrouillée, personne ne regarde : l'interface n'interroge plus PipeWire.
+		Étant donné la carte de l'antenne, au PipeWire du service, à 100 %, en sourdine
+		Quand la fenêtre de l'interface s'ouvre
+		Alors le voyant « Muet » de l'antenne s'affiche bientôt
+		Quand le VU-mètre de l'antenne se met en pause
+		Alors le voyant « Muet » de l'antenne disparaît bientôt
+		Et aucune lecture du niveau de la carte n'a lieu
+
+	Plan du scénario: Le niveau se lit sur la carte que MachinCast règle : celle du PipeWire du service
+		Étant donné le PipeWire du service <service>
+		Alors sur la sortie « <sortie> », périphérique « carte-1 », la carte lue est « <carte> »
+
+		Exemples:
+			| service | sortie     | carte   |
+			| présent | pipewire   | carte-1 |
+			| présent | alsa       |         |
+			| absent  | pipewire   |         |
