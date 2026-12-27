@@ -43,6 +43,14 @@ def rename(empty_database: Connection, name: str, new: str) -> None:
 	assert modified_list == 1
 
 
+@when(parsers.parse("le sonore « {title} » est vérifié, et devient actif"))
+def checked(empty_database: Connection, title: str) -> None:
+	modified_list = empty_database.execute(
+		"UPDATE sounds SET state = 'active' WHERE title = %s AND state = 'preview'", (title,)
+	).rowcount
+	assert modified_list == 1
+
+
 @when(parsers.parse("l'émission « {name} » finit à {end}"))
 def finish(empty_database: Connection, name: str, end: str) -> None:
 	modified_list = empty_database.execute(

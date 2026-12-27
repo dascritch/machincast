@@ -162,6 +162,38 @@ Fonctionnalité: Ajout de fichiers sonores depuis la liste des sonores
 		Et les sonores ajoutés sont en base :
 			| location | type | state | artist | title | duration |
 
+	# ─── Dépôt sur une fiche (https://github.com/dascritch/machincast/issues/1146) ───
+
+	Scénario: Une fiche refusée ne vérifie pas les fichiers qu'on y a déposés
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Continue »
+		Et je dépose sur les éléments de la fiche « …/emissions/jingle.wav »
+		Et l'enregistrement de la fiche est refusé
+		Alors la vérification des fichiers ajoutés est terminée
+		Et les sonores ajoutés sont en base :
+			| location | type | state | artist | title | duration |
+
+	Scénario: La fin d'une vérification se voit sur la fiche ouverte
+		Étant donné une vérification des fichiers ajoutés qui attend
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et j'ajoute les fichiers « …/emissions/jingle.wav »
+		Et j'ouvre la fiche du fichier « …/emissions/jingle.wav »
+		Alors la fiche ouverte montre l'état « aperçu »
+		Quand la vérification attendue reprend, et se termine
+		Alors la fiche ouverte montre l'état « actif »
+
+	Scénario: La fin d'une vérification ne touche pas une fiche en cours de modification
+		Étant donné une vérification des fichiers ajoutés qui attend
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Continue »
+		Et je dépose sur les éléments de la fiche « …/emissions/jingle.wav »
+		Et j'enregistre la fiche, puis je la rouvre
+		Et je dépose sur les éléments de la fiche « …/emissions/cafe.flac »
+		Et la vérification attendue reprend, et se termine
+		Alors la fiche montre encore ses 2 éléments, sans rien demander
+		Et la barre d'état annonce « Vérification terminée : jingle.wav, actif. »
+
 	Scénario: Seule la liste des sonores ajoute des fichiers
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Ouvrir l'onglet Sonores » dans le menu « Affichage »

@@ -28,6 +28,7 @@ from tests.interface_steps import (
 	type_,
 	window,
 )
+from tests.menu_steps import wait_check
 from tests.waiting import settle
 
 HOLDING = 10
@@ -411,12 +412,14 @@ def detail(interface: Context, empty_database: Connection, category: str, name: 
 	assert interface.requests == [(category, identifier(empty_database, table, column, name))], interface.requests
 
 
-@then(parsers.parse("le fichier « {path} » est en base, à l'état aperçu, sans artiste ni titre"))
-def file_in_preview(interface: Context, empty_database: Connection, path: str) -> None:
+@then(parsers.parse("le fichier « {path} » est vérifié aussitôt, et devient actif"))
+def checked_file(interface: Context, empty_database: Connection, qtbot: QtBot, path: str) -> None:
+	"""Un fichier déposé sur une fiche enregistrée (https://github.com/dascritch/machincast/issues/1146)."""
+	wait_check(interface, qtbot)
 	rows = empty_database.execute(
-		"SELECT type::text, state::text, artist, title FROM sounds WHERE location = %s", (interface.path(path),)
+		"SELECT type::text, state::text FROM sounds WHERE location = %s", (interface.path(path),)
 	).fetchall()
-	assert rows == [("file", "preview", None, None)]
+	assert rows == [("file", "active")]
 
 
 @then("les fichiers déposés sont intacts")

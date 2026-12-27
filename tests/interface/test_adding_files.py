@@ -20,8 +20,11 @@ from pytestqt.qtbot import QtBot
 from machincast.indexer import check as indexer_check
 from machincast.indexer.decoding import Check, UnavailableDecoder, check_file
 from machincast.interface import check
+from machincast.interface.card import Refusal
+from machincast.interface.event_card import EventCard
 from machincast.interface.lists import List
-from tests.interface_steps import WAITING, Connection, Context, list_, slide, tab_title, window
+from machincast.interface.sound_card import SoundCard
+from tests.interface_steps import WAITING, Connection, Context, list_, open_line, slide, tab_title, window
 from tests.menu_steps import wait_check
 
 scenarios("adding_files.feature")
@@ -148,6 +151,31 @@ def drop_in(interface: Context, what: str, relocation: str | None) -> None:
 	slide(interface, list_(interface).table, what, True, relocation is not None)
 
 
+def event_card(interface: Context) -> EventCard:
+	card = window(interface).ui.tabs.currentWidget()
+	assert isinstance(card, EventCard)
+	return card
+
+
+@when(parsers.re(r"je dépose sur les éléments de la fiche (?P<what>.+)"))
+def drop_in_card(interface: Context, what: str) -> None:
+	slide(interface, event_card(interface).ui.items, what, True, False)
+
+
+@when(parsers.parse("j'ouvre la fiche du fichier « {path} »"))
+def open_file_card(interface: Context, qtbot: QtBot, path: str) -> None:
+	open_line(interface, qtbot, interface.path(path))
+
+
+@when("l'enregistrement de la fiche est refusé")
+def refused(interface: Context, monkeypatch: pytest.MonkeyPatch) -> None:
+	def refuse(_card: EventCard, _identifier: int) -> None:
+		raise Refusal("refusée")
+
+	monkeypatch.setattr(EventCard, "_check_written", refuse)
+	assert not event_card(interface).save()
+
+
 @when("la vérification attendue reprend, et se termine")
 def resume(interface: Context, qtbot: QtBot, resumption: threading.Event) -> None:
 	resumption.set()
@@ -170,6 +198,19 @@ def ordinates_announcements(interface: Context, texts: str) -> None:
 		if announces.startswith("Vérification"):
 			final_list.append(announces)
 	assert final_list == expected_list
+
+
+@then(parsers.parse("la fiche ouverte montre l'état « {state} »"))
+def shown_state(interface: Context, state: str) -> None:
+	card = window(interface).ui.tabs.currentWidget()
+	assert isinstance(card, SoundCard)
+	assert card.ui.state.currentText().casefold() == state
+
+
+@then(parsers.parse("la fiche montre encore ses {count:d} éléments, sans rien demander"))
+def untouched(interface: Context, count: int) -> None:
+	card = event_card(interface)
+	assert (card.modified, card.ui.items.model().rowCount()) == (True, count)
 
 
 @then("les vérifications ont décodé un fichier à la fois")
