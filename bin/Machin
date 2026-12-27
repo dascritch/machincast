@@ -4,7 +4,8 @@
 #   Machin [--config FICHIER] BINAIRE [OPTIONS…]   appelle Machin_BINAIRE en lui transmettant les options
 #   Machin logs [OPTIONS DE journalctl…]           suit en direct le journal du service de lecture
 #   Machin banner                                   bannière, version, état du service
-#   Machin [--config FICHIER] demo                  le player, le webserver et l'interface, dans ce terminal
+#   Machin [--config FICHIER] demo                  le player, ses envois, le webserver et l'interface, dans ce terminal
+#   Machin [--config FICHIER] trial                 le player et ses envois, dans ce terminal
 #   Machin dev                                      sous-shell de développement, venv activé
 #   Machin dev-test [--coverage] [--scenarios NOM…]  lance les outils de vérification, avec un bilan
 #   Machin dev-screenshots [REPERTOIRE]                refait les captures d'écran du guide de l'antenne et des plugins
@@ -25,6 +26,7 @@ charger_messages "${REPERTOIRE_DU_WRAPPER}/.."
 # Binaires connus, dans l'ordre de l'aide. Un test vérifie qu'ils correspondent à [project.scripts] de pyproject.toml.
 BINAIRES=(player cast indexer interface maintenance-db backup-db restore-db purge grant-read status webserver prepare)
 UNITE_LECTURE="machincast.service"
+UNITE_CAST="machincast-cast.service"
 
 CODE_USAGE=2
 CODE_INTROUVABLE=127
@@ -32,7 +34,7 @@ CODE_INTROUVABLE=127
 aide_minimale() {
 	local liste
 	liste="$(printf '%s, ' "${BINAIRES[@]}")"
-	tf 'Usage: Machin [--config FILE] BINARY [OPTIONS…]  or  Machin logs|tasks|banner|demo|dev|dev-test|dev-screenshots
+	tf 'Usage: Machin [--config FILE] BINARY [OPTIONS…]  or  Machin logs|tasks|banner|demo|trial|dev|dev-test|dev-screenshots
 Binaries: %s. Full help: Machin --help
 ' "${liste%, }"
 }
@@ -45,7 +47,7 @@ Usage:
   Machin logs [journalctl OPTIONS…]
   Machin [--config FILE] tasks
   Machin banner
-  Machin [--config FILE] demo
+  Machin [--config FILE] demo | trial
   Machin dev | dev-test [--failed | [--coverage] [--scenarios NAME…]] | dev-screenshots [DIRECTORY]
   Machin -h | --help | --binaries
 
@@ -85,7 +87,7 @@ taken from the .venv venv of the project, without it being activated, or else fr
   Help of a binary: Machin BINARY --help
 
 Following the logs:
-  logs         follows live the log of the %s service (journalctl --follow).
+  logs         follows live the log of the %s service, with that of Machin cast.
                The options that follow are passed to journalctl, for instance:
                Machin logs --since "1 hour ago" --priority=warning
                Reading this log requires belonging to the adm or systemd-journal group:
@@ -103,10 +105,13 @@ Banner (https://github.com/dascritch/machincast/issues/517):
                install.sh --service has every new shell do the same
 
 Demonstration (https://github.com/dascritch/machincast/issues/1117):
-  demo         runs player, webserver and interface together in this terminal, each
+  demo         runs player, cast, webserver and interface together in this terminal, each
                message after the name of its program, to try MachinCast without its
                service: refused when the broadcast service is installed. Closing the
-               interface, or Ctrl-C, stops all three
+               interface, or Ctrl-C, stops them all
+  trial        the same with player and cast only: a trial broadcast, with its sendings, as
+               Machin interface launches it
+               (https://github.com/dascritch/machincast/issues/1122)
 
 Development (computer installed by ./install.sh --dev):
   dev          opens a subshell in the MachinCast directory, venv activated, with
@@ -155,7 +160,7 @@ Examples:
 Exit codes:
   the one of the called binary, of journalctl for logs, or of the subshell for dev;
   the one of the first failed task for tasks (an audit already in progress is not one);
-  the one of the interface for demo, 1 when the broadcast service is installed;
+  the one of the interface for demo, of the player for trial, 1 when the broadcast service is installed;
   1            dev-test: at least one tool failed or is missing;
   %s            incorrect call of the wrapper (unknown binary or option);
   %s          binary, journalctl or venv not found.
@@ -208,7 +213,7 @@ suivre_logs() {
 		tf 'Machin: journalctl not found: the logs of the service are read in the systemd journal\n' >&2
 		exit "${CODE_INTROUVABLE}"
 	fi
-	exec journalctl --unit="${UNITE_LECTURE}" --follow "$@"
+	exec journalctl --unit="${UNITE_LECTURE}" --unit="${UNITE_CAST}" --follow "$@"
 }
 
 # Venv du projet, ou arrêt avec le code 127 et la façon de l'installer.
@@ -636,40 +641,46 @@ executer_binaire() {
 	exit "${code}"
 }
 
-# Démonstration (https://github.com/dascritch/machincast/issues/1117) : le player, le webserver et l'interface dans ce
-# terminal, sans le service. Chacun a son propre groupe de processus (set -m) : Ctrl-C n'arrive qu'au wrapper, qui demande
-# à l'interface de se fermer. Une fiche modifiée peut refuser : rien ne s'arrête alors. L'interface finie, les deux
-# autres s'arrêtent, et le code est le sien. Les options sont celles de la configuration (--config FICHIER).
-lancer_demo() {
-	local binaire player webserver interface code=0
+# Lance ensemble, dans ce terminal, sans le service, le programme $1 et ceux de $2, séparés par des espaces : la
+# démonstration (https://github.com/dascritch/machincast/issues/1117) et la diffusion d'essai
+# (https://github.com/dascritch/machincast/issues/1122). Chacun a son propre groupe de processus (set -m) : Ctrl-C
+# n'arrive qu'au wrapper, qui demande au premier de s'arrêter. L'interface peut refuser, pour une fiche modifiée : rien ne
+# s'arrête alors. Le premier fini, les autres s'arrêtent, et le code est le sien. Les options sont celles de la
+# configuration (--config FICHIER).
+lancer_ensemble() {
+	local premier="$1" autres binaire pid pids=() code=0
+	read -ra autres <<<"$2"
+	shift 2
 	if service_installe; then
-		tf 'Machin: the broadcast service is installed on this computer: demo would run a second broadcast next to it\n' >&2
+		tf 'Machin: the broadcast service is installed on this computer: a second broadcast would run next to it\n' >&2
 		exit 1
 	fi
-	for binaire in player webserver interface; do
+	for binaire in "${premier}" "${autres[@]}"; do
 		exiger_binaire "${binaire}" >/dev/null || exit $?
 	done
-	tf 'Demonstration: closing the interface, or Ctrl-C, stops all three programs.\n'
+	tf 'Ctrl-C, or the end of Machin %s, stops all the programs.\n' "${premier}"
 	set -m
-	lancer_pour_demo player "$@" </dev/null > >(nommer_les_messages player) 2>&1 &
-	player=$!
-	lancer_pour_demo webserver "$@" </dev/null > >(nommer_les_messages webserver) 2>&1 &
-	webserver=$!
-	lancer_pour_demo interface "$@" </dev/null > >(nommer_les_messages interface) 2>&1 &
-	interface=$!
+	for binaire in "${autres[@]}" "${premier}"; do
+		lancer_et_nommer "${binaire}" "$@" </dev/null > >(nommer_les_messages "${binaire}") 2>&1 &
+		pids+=("$!")
+	done
+	premier="${pids[-1]}"
+	unset 'pids[-1]'
 	# shellcheck disable=SC2064
-	trap "arreter_groupe ${interface}" INT TERM HUP
-	attendre_la_fin "${interface}" || code=$?
-	arreter_groupe "${player}"
-	arreter_groupe "${webserver}"
-	attendre_la_fin "${player}" || true
-	attendre_la_fin "${webserver}" || true
+	trap "arreter_groupe ${premier}" INT TERM HUP
+	attendre_la_fin "${premier}" || code=$?
+	for pid in "${pids[@]}"; do
+		arreter_groupe "${pid}"
+	done
+	for pid in "${pids[@]}"; do
+		attendre_la_fin "${pid}" || true
+	done
 	# Les derniers messages s'affichent avant l'invite du terminal.
 	sleep 0.2
 	exit "${code}"
 }
 
-lancer_pour_demo() {
+lancer_et_nommer() {
 	local code=0
 	lancer_binaire "$@" || code=$?
 	tf 'stopped, exit code %s\n' "${code}"
@@ -801,7 +812,11 @@ principal() {
 
 	if [[ "${binaire}" == demo ]]; then
 		(($# == 0)) || erreur_usage "$(tf '%s takes no argument' demo)"
-		lancer_demo "${configuration[@]}"
+		lancer_ensemble interface "player cast webserver" "${configuration[@]}"
+	fi
+
+	if [[ "${binaire}" == trial ]]; then
+		lancer_ensemble player cast "${configuration[@]}" "$@"
 	fi
 
 	if [[ "${binaire}" == tasks ]]; then

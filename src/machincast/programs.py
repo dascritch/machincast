@@ -5,7 +5,7 @@
 
 Une mise à jour, et surtout ses migrations de la base, ne doit pas se faire sous un programme qui s'en sert.
 install.sh liste donc, avant de toucher au venv, les programmes de MachinCast qui tournent, sous tous les comptes du
-poste : Machin player (le service de diffusion, une diffusion d'essai, une simulation), Machin indexer et
+poste : Machin player (le service de diffusion, une diffusion d'essai, une simulation), Machin cast, Machin indexer et
 Machin interface, lancés par bin/Machin, par leur exécutable du venv (Machin_player…) ou par python -m. Il les arrête
 si l'administrateur l'accepte, puis, à la fin, relance le service lui-même et demande ici de relancer les autres.
 
@@ -32,20 +32,21 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from machincast.i18n import _
-from machincast.service import UNIT
+from machincast.service import CAST_UNIT, UNIT
 
 PROC = Path("/proc")
+TRIAL = _("trial broadcast")
 MACHIN = Path(__file__).resolve().parents[2] / "bin" / "Machin"
 """Le wrapper du répertoire de MachinCast, qui relance chaque programme."""
-NAMES = ("player", "indexer", "interface")
+NAMES = ("player", "cast", "indexer", "interface")
 """Les programmes, sous leur nom de commande du wrapper (https://github.com/dascritch/machincast/issues/356)."""
-EXECUTABLE = re.compile(r"Machin_(player|indexer|interface)")
-MODULE = re.compile(r"machincast\.(player|indexer|interface)")
-MODULE_PROGRAM = {"player": "player", "indexer": "indexer", "interface": "interface"}
+EXECUTABLE = re.compile(r"Machin_(player|cast|indexer|interface)")
+MODULE = re.compile(r"machincast\.(player|cast|indexer|interface)")
+MODULE_PROGRAM = {"player": "player", "cast": "cast", "indexer": "indexer", "interface": "interface"}
 """Le programme que lance python -m sur chaque module."""
 TERMINALS = ("konsole", "x-terminal-emulator")
 GRAPHIC_SESSION = ("WAYLAND_DISPLAY", "DISPLAY")
@@ -56,10 +57,10 @@ class Program:
 	pid: int
 	account: str
 	name: str
-	"""player, indexer ou interface."""
+	"""player, cast, indexer ou interface."""
 	arguments: tuple[str, ...]
 	service: bool
-	"""Machin player, lancé par l'unité du service de diffusion."""
+	"""Machin player ou Machin cast, lancé par une unité du service de diffusion."""
 	directory: str
 	"""Répertoire où il a été lancé : ses chemins relatifs s'y lisent ; vide pour un autre compte."""
 
@@ -67,13 +68,13 @@ class Program:
 	def kind(self) -> str:
 		if self.name == "indexer":
 			return "indexation"
-		if self.name != "player":
+		if self.name == "interface":
 			return self.name
 		if self.service:
 			return _("broadcast service")
 		if "--simulation" in self.arguments:
 			return "simulation"
-		return _("trial broadcast")
+		return TRIAL
 
 	@property
 	def command(self) -> str:
@@ -143,7 +144,7 @@ def _read(process: Path, accounts: Callable[[int], str]) -> Program | None:
 		account=accounts(int(uid.group(1))),
 		name=name,
 		arguments=arguments,
-		service=f"/{UNIT}" in cgroup,
+		service=(f"/{UNIT}" in cgroup) or (f"/{CAST_UNIT}" in cgroup),
 		directory=directory,
 	)
 
@@ -231,6 +232,11 @@ def _reopening(
 	relance."""
 	if program.service:
 		return None
+	if program.name == "cast":
+		# Relancé avec la diffusion d'essai.
+		return None
+	if program.kind == TRIAL:
+		program = replace(program, name="trial")
 	command = [str(MACHIN), program.name, *program.arguments]
 	if program.account != current_account:
 		return (

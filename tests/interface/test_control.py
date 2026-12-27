@@ -382,12 +382,12 @@ def says_soon(interface: Context, qtbot: QtBot, text: str) -> None:
 	assert caption.parent() is window(interface).statusBar()
 
 
-@then("le terminal a lancé bientôt Machin player, comme le service")
+@then("le terminal a lancé bientôt Machin player et Machin cast, comme le service")
 def launches_in_terminal(station: Station, qtbot: QtBot) -> None:
 	"""La commande de l'ExecStart de machincast.service, sans --config : la configuration du service."""
 	qtbot.waitUntil(station.terminal.exists, timeout=5000)
 	arguments = station.terminal.read_text(encoding="utf-8").splitlines()
-	assert arguments == ["-e", str(PROJECT_DIRECTORY / "bin" / "Machin"), "player"], arguments
+	assert arguments == ["-e", str(PROJECT_DIRECTORY / "bin" / "Machin"), "trial"], arguments
 	assert systemd_unit(PROJECT_DIRECTORY).count(f"ExecStart={PROJECT_DIRECTORY}/bin/Machin player\n") == 1
 
 

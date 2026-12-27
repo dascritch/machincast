@@ -2,9 +2,12 @@
 ou Ctrl-C."""
 
 import argparse
+import os
 import signal
+import sys
 import threading
 from collections.abc import Sequence
+from functools import partial
 
 from machincast import plugins
 from machincast.cast import follow
@@ -19,16 +22,22 @@ DESCRIPTION = _("Follows the antenna, and tells it to the plugins that send it e
 RECORDING = Recording(role=Role.CAST)
 
 
-def run(configuration: Configuration, _options: argparse.Namespace) -> int:
+def run(outdated: threading.Event, configuration: Configuration, _options: argparse.Namespace) -> int:
 	stopping = threading.Event()
 	for number in (signal.SIGTERM, signal.SIGINT):
 		signal.signal(number, lambda *_received: stopping.set())
 	active = plugins.active()
-	return follow(configuration, active.points, active.live, stopping)
+	return follow(configuration, active.points, active.live, stopping, outdated)
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-	return launch(EXECUTABLE, DESCRIPTION, arguments, run, recording=RECORDING)
+	"""Se relance sur place, avec les mêmes arguments, quand la configuration a changé : le même processus, pour systemd
+	comme pour Machin trial."""
+	outdated = threading.Event()
+	code = launch(EXECUTABLE, DESCRIPTION, arguments, partial(run, outdated), recording=RECORDING)
+	if outdated.is_set():
+		os.execvp(sys.orig_argv[0], sys.orig_argv)
+	return code
 
 
 if __name__ == "__main__":

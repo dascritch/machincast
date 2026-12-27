@@ -96,6 +96,22 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 		Alors le plugin reçoit « cast.sound_start » une deuxième fois
 		Et le plugin a reçu « cast.air_stop » 0 fois
 
+	Plan du scénario: Au retour de Machin player, Machin cast se relance si la configuration a changé
+		https://github.com/dascritch/machincast/issues/1122 : les paramètres du service valent au redémarrage de la diffusion, les plugins
+		activés compris, et Machin cast ne les lit qu'à son lancement.
+		Étant donné Machin player ouvre l'antenne, et joue « Café à minuit »
+		Et Machin cast est lancé
+		Et le plugin reçoit « cast.sound_start »
+		Quand Machin player ferme l'antenne
+		Et <configuration>
+		Et Machin player ouvre l'antenne, et joue « Matin clair »
+		Alors <suite>
+
+		Exemples:
+			| configuration                       | suite                                                  |
+			| le fichier de configuration change  | Machin cast rend le code 0, et demande à se relancer   |
+			| le fichier de configuration est relu | le plugin reçoit « cast.sound_start » une deuxième fois |
+
 	Scénario: Un second Machin cast sur la même antenne refuse de démarrer
 		Deux programmes enverraient chacun leur stream et leurs publications.
 		Étant donné Machin cast est lancé

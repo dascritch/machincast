@@ -48,6 +48,7 @@ class Air:
 	state: contract.State = field(default_factory=contract.State)
 	player: StateSocket | None = None
 	stopping: threading.Event = field(default_factory=threading.Event)
+	outdated: threading.Event = field(default_factory=threading.Event)
 	running: Future[int] | None = None
 	code: int | None = None
 
@@ -64,7 +65,9 @@ class Air:
 
 	def configuration(self) -> Configuration:
 		found = load(CONFIGURATION_TEST)
-		return replace(found, player=replace(found.player, state_socket=self.socket_path))
+		return replace(
+			found, path=self.directory / "antenne.toml", player=replace(found.player, state_socket=self.socket_path)
+		)
 
 
 def _settle(points: Points) -> None:
@@ -86,6 +89,7 @@ def air(
 	monkeypatch.setattr(link, "RETRY", 0.05)
 	monkeypatch.setattr(link, "PAUSE", 0.05)
 	found = Air(recorder, Points(), tmp_path)
+	found.configuration().path.write_bytes(CONFIGURATION_TEST.read_bytes())
 	yield found
 	found.stopping.set()
 	if found.running is not None:
@@ -124,7 +128,7 @@ def subscribed(air: Air) -> None:
 @given("Machin cast est lancé")
 def launched(air: Air, threads: ThreadPoolExecutor, caplog: pytest.LogCaptureFixture) -> None:
 	caplog.set_level(logging.INFO)
-	air.running = threads.submit(follow, air.configuration(), air.points, Live(), air.stopping)
+	air.running = threads.submit(follow, air.configuration(), air.points, Live(), air.stopping, air.outdated)
 
 
 @given("une socket d'état qui n'envoie que des octets illisibles", target_fixture="connections")
@@ -220,6 +224,13 @@ def closes(air: Air) -> None:
 	air.player.shut_down()
 
 
+@when(parsers.re("le fichier de configuration (?P<fate>change|est relu)"))
+def settings(air: Air, fate: str) -> None:
+	path = air.configuration().path
+	added = {"change": "\n# un réglage de plus\n", "est relu": ""}[fate]
+	path.write_text(path.read_text(encoding="utf-8") + added, encoding="utf-8")
+
+
 @when("Machin cast est arrêté")
 def halted(air: Air) -> None:
 	assert air.running is not None
@@ -232,7 +243,7 @@ def halted(air: Air) -> None:
 def second(air: Air) -> int:
 	name = link.address(air.socket_path).replace("\0", "@")
 	_wait(lambda: name in Path("/proc/net/unix").read_text(encoding="utf-8"))
-	return follow(air.configuration(), Points(), Live(), threading.Event())
+	return follow(air.configuration(), Points(), Live(), threading.Event(), threading.Event())
 
 
 @when(parsers.parse("Machin cast s'y est connecté {times:d} fois"))
@@ -283,6 +294,12 @@ def receives(air: Air, point: str) -> None:
 @then(parsers.parse("le plugin reçoit « {point} » une deuxième fois"))
 def receives_again(air: Air, point: str) -> None:
 	_wait(lambda: len(air.recorder.of(point)) == 2)
+
+
+@then("Machin cast rend le code 0, et demande à se relancer")
+def starts_again(air: Air) -> None:
+	assert air.running is not None
+	assert (air.running.result(WAITING), air.outdated.is_set()) == (0, True)
 
 
 @then("Machin cast rend le code 0")

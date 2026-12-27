@@ -165,13 +165,13 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 			| — |  |  |  |
 			| Régénérer les prochains titres | active |  |  |
 
-	Scénario: Sans service, « Démarrer la diffusion d'essai » lance Machin player comme le service, dans une fenêtre de terminal
+	Scénario: Sans service, « Démarrer la diffusion d'essai » lance Machin player et Machin cast comme le service, dans une fenêtre de terminal
 		Étant donné le service de diffusion non installé
 		Et le terminal « konsole » du poste
 		Et l'interface lancée sur la configuration du service
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Démarrer la diffusion d'essai » dans le menu « Diffusion »
-		Alors le terminal a lancé bientôt Machin player, comme le service
+		Alors le terminal a lancé bientôt Machin player et Machin cast, comme le service
 		Et la barre d'état annonce « Diffusion d'essai lancée dans un terminal : Ctrl-C l'y arrête. »
 		Et systemctl n'a reçu que des demandes d'état
 
@@ -180,7 +180,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Et le terminal « konsole » du poste
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Démarrer la diffusion d'essai » dans le menu « Diffusion »
-		Alors le terminal a lancé bientôt Machin player, comme le service
+		Alors le terminal a lancé bientôt Machin player et Machin cast, comme le service
 		Et la barre d'état annonce que la diffusion d'essai lit la configuration du service, et non celle de l'interface
 
 	Scénario: Sans service, une diffusion d'essai qui tourne s'arrête, mais ne se relance pas
@@ -218,7 +218,7 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Et aucun terminal sur le poste
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Démarrer la diffusion d'essai » dans le menu « Diffusion »
-		Alors la barre d'état annonce « Aucun terminal trouvé (konsole, x-terminal-emulator) : lancer Machin player à la main. »
+		Alors la barre d'état annonce « Aucun terminal trouvé (konsole, x-terminal-emulator) : lancer Machin trial à la main. »
 
 	# ─── Témoins de la diffusion (https://github.com/dascritch/machincast/issues/322) ───
 
