@@ -11495,8 +11495,8 @@ msgstr ""
 "choisit d'être joué sans ses silences."
 
 #: machincast/interface/ui/preferences.ui
-msgid "Durations"
-msgstr "Durées"
+msgid "Durations of the fades"
+msgstr "Durées des fades"
 
 #: machincast/interface/ui/preferences.ui
 msgid "&Maximum duration"
