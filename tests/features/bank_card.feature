@@ -1075,7 +1075,8 @@ Fonctionnalité: Fiche d'une banque
 
 	Scénario: Des fichiers sonores déposés sur les sonores s'ajoutent, en base ou non, et le reste est ignoré
 		Étant donné les dossiers « …/nouveaux », « …/album.flac » du scénario
-		Et les fichiers « …/jingles/neige.flac », « …/nouveaux/Gros titre.MP3 », « …/notes.txt » du scénario
+		Et les fichiers « …/jingles/neige.flac », « …/notes.txt » du scénario
+		Et le fichier de test « sain.mp3 » copié en « …/nouveaux/Gros titre.MP3 »
 		Et les sonores :
 			| artist | title | type | state  | duration | location             |
 			|        | Neige | file | active | 12       | …/jingles/neige.flac |
@@ -1093,9 +1094,15 @@ Fonctionnalité: Fiche d'une banque
 		Et le fichier « …/nouveaux/Gros titre.MP3 » n'est pas en base
 		Quand j'enregistre la fiche, puis je la rouvre
 		Alors les sonores de la banque « Jingles » sont, dans l'ordre, « Café à minuit », « Matin clair », le fichier « …/nouveaux/Gros titre.MP3 », « Neige »
-		Et le fichier « …/nouveaux/Gros titre.MP3 » est en base, à l'état aperçu, sans artiste ni titre
+		Et le fichier « …/nouveaux/Gros titre.MP3 » est vérifié aussitôt, et devient actif
 		Et les fichiers déposés sont intacts
-		Et la fiche montre les sonores « Les Gaufres – Café à minuit », « Aube – Matin clair », « Gros titre.MP3 », « Neige »
+		# La fiche ouverte montre le résultat, sans la rouvrir.
+		Et la fiche montre les sonores :
+			| Sonore                      | Durée | État  | Emplacement                   |
+			| Les Gaufres – Café à minuit | 3:34  | actif | /srv/jingles/hiver/cafe.flac  |
+			| Aube – Matin clair          | 3:20  | actif | /srv/jingles/hiver/matin.flac |
+			| Gros titre.MP3              | 0:01  | actif | …/nouveaux/Gros titre.MP3     |
+			| Neige                       | 0:12  | actif | …/jingles/neige.flac          |
 
 	Scénario: Un fichier sonore déjà dans la fiche, déposé de nouveau, n'y est qu'une fois
 		Étant donné les fichiers « …/jingles/neige.flac », « …/a.ogg », « …/b.ogg » du scénario
