@@ -166,4 +166,5 @@ Ces essais ne font qu'une tentative, et marchent aussi avec une publication dés
 À chaque changement d'événement ou de titre, MachinCast rend les documents de chaque publication active, et envoie à chacune de ses destinations ceux qui ont changé depuis leur dernier envoi réussi : le document d'une émission qui ne change pas d'un titre à l'autre ne repart pas.
 Chaque destination envoie de son côté : un partenaire lent ou injoignable ne retarde ni l'antenne, ni les autres.
 Un envoi qui échoue après toutes ses tentatives est un incident, `push failed`, dans l'onglet des incidents, une fois par heure au plus pour une même destination, tant qu'elle échoue ; ses documents repartent au changement suivant.
+MachinCast ne suit pas une adresse qui redirige, par exemple de `http://` vers `https://` : c'est un échec, « HTTP 301 → https://radio.example/onair.xml », qui donne l'adresse à saisir dans la destination.
 Un document qui ne se rend pas, un template fautif ou un fichier du poste introuvable, est un incident de sa publication ; les autres documents partent quand même.
