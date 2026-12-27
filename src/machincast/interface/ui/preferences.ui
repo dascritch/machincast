@@ -70,7 +70,7 @@
        <item>
         <widget class="QGroupBox" name="crossfades_group">
          <property name="title">
-          <string>Durations</string>
+          <string>Durations of the fades</string>
          </property>
          <layout class="QFormLayout" name="crossfades_form">
           <item row="0" column="0">
