@@ -14,6 +14,7 @@ Détails : [spec § 7](../spec/7-wrapper.md) et [§ 10](../spec/10-installation.
 - Plusieurs programmes ensemble : `lancer_ensemble` lance `Machin demo` ([#1117](https://github.com/dascritch/machincast/issues/1117)) et `Machin trial` ([#1122](https://github.com/dascritch/machincast/issues/1122)), chaque programme dans son groupe de processus (`set -m`), pour que `Ctrl-C` n'arrive qu'au wrapper.
 	Il demande au premier, l'interface ou le player, de s'arrêter, puis arrête les autres quand il est fini : jamais l'inverse, une fiche modifiée peut refuser.
 	Ce ne sont pas des binaires : ils ne vont pas dans `BINAIRES`.
+	`Machin demo` relance le player et ses envois quand l'interface le prévient par SIGUSR1 ([#1171](https://github.com/dascritch/machincast/issues/1171), `relancer_la_diffusion`) : leurs pid sont dans `pids`, par nom de programme.
 - Développement ([#77](https://github.com/dascritch/machincast/issues/77)) : `Machin dev` (sous-shell, venv activé) et `Machin dev-test` (toutes les vérifications, avec un bilan).
 	`Machin dev-test --coverage`, avant `--scenarios` s'il y en a ([#438](https://github.com/dascritch/machincast/issues/438)), lance `pytest` par `coverage run -m pytest` puis ajoute au bilan `coverage combine` et `coverage report`.
 	Ses outils sont ceux des « Commandes » de `AGENTS.md` : changer la liste d'un côté, c'est la changer de l'autre.

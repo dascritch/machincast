@@ -11,6 +11,7 @@ import sys
 import time
 import tomllib
 from collections.abc import Iterator
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -24,13 +25,13 @@ from machincast import created_files, plugins
 from machincast.clock import FixedClock
 from machincast.configuration import PROJECT_DIRECTORY, Intranet, load
 from machincast.installation import systemd_unit
-from machincast.interface import broadcast_status, control, dialogs, intranet_switch, preferences
+from machincast.interface import broadcast_status, control, dialogs, intranet_switch, plugins_page, preferences
 from machincast.interface.control import service_configuration
 from machincast.interface.plugins_page import Offered, PluginWindow
 from machincast.service import INTRANET_UNIT
 from machincast.webserver import process
 from tests.interface_steps import Context, configuration_file, window
-from tests.waiting import quiet
+from tests.waiting import quiet, settle
 
 scenarios("control.feature")
 
@@ -132,6 +133,14 @@ with process.recorded(Path(sys.argv[1])):
 """Un Machin webserver lancé sans le service : son PID noté, il s'arrête à SIGTERM ; lancé par un script nommé
 Machin_webserver, comme le vrai."""
 STATES = {"arrêté": "inactive", "en marche": "active", "en échec": "failed"}
+
+
+@dataclass
+class Demo:
+	"""Le Machin demo d'un scénario, et le fichier où il note qu'il est prévenu."""
+
+	process: subprocess.Popen[bytes]
+	told: Path
 
 
 class Station:
@@ -640,6 +649,78 @@ def enable_plugin(interface: Context, name: str) -> None:
 	assert name == "simulation"
 	interface.simulation_plugin = False
 	interface.adjusted_plugins = (name,)
+
+
+DEMO = """
+trap 'printf x >>"$1"' USR1
+printf prêt >"$2"
+while :; do sleep 0.05; done
+"""
+"""Un Machin demo imité : il note chaque fois que l'interface le prévient."""
+
+
+@given("l'interface lancée par Machin demo", target_fixture="demo")
+def launched_by_demo(interface: Context, qtbot: QtBot, tmp_path: Path) -> Iterator[Demo]:
+	"""https://github.com/dascritch/machincast/issues/1171"""
+	told, ready = tmp_path / "prévenu", tmp_path / "prêt"
+	told.touch()
+	with subprocess.Popen(["bash", "-c", DEMO, "demo", str(told), str(ready)]) as process:
+		settle(qtbot, ready.exists)
+		interface.demo = process.pid
+		yield Demo(process, told)
+		process.kill()
+
+
+@given(parsers.parse("la variable d'environnement « {name} », à « {value} »"))
+def environment(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:
+	monkeypatch.setenv(name, value)
+
+
+@when("l'interface cherche le Machin demo qui l'a lancée", target_fixture="launcher")
+def finds_demo() -> int | None:
+	return control.launched_by_demo()
+
+
+@then(parsers.parse("elle trouve le processus {process:d}"))
+def found_demo(launcher: int | None, process: int) -> None:
+	assert launcher == process
+
+
+@then(parsers.parse("la variable d'environnement « {name} » n'existe plus"))
+def no_environment(name: str) -> None:
+	assert name not in os.environ
+
+
+@when("Machin demo est tué")
+def demo_killed(demo: Demo) -> None:
+	demo.process.kill()
+	demo.process.wait()
+
+
+@then(parsers.parse("Machin demo est prévenu {times:d} fois"))
+def demo_told(qtbot: QtBot, demo: Demo, times: int) -> None:
+	settle(qtbot, lambda: len(demo.told.read_text(encoding="utf-8")) >= times)
+	quiet(qtbot, 200, reason="une fois de trop")
+	assert len(demo.told.read_text(encoding="utf-8")) == times
+
+
+@given("l'installation de ce plugin prend son temps", target_fixture="installation_end")
+def slow_installation(interface: Context, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+	"""Son install.sh attend que le scénario le laisse finir."""
+	assert interface.adjusted_plugins is not None
+	(name,) = interface.adjusted_plugins
+	end = tmp_path / "fin-installation"
+	script = tmp_path / "install.sh"
+	script.write_text(f"#!/bin/sh\nuntil [ -e '{end}' ]; do sleep 0.05; done\n", encoding="utf-8")
+	script.chmod(0o755)
+	installed = [Offered(name, name, "1.0", "", (), directory=tmp_path)]
+	monkeypatch.setattr(plugins_page, "newly_enabled", lambda *_plugins: installed)
+	return end
+
+
+@when("l'installation du plugin se termine")
+def installation_finished(installation_end: Path) -> None:
+	installation_end.touch()
 
 
 @then(parsers.parse("l'interface a chargé le plugin « {name} »"))

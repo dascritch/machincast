@@ -89,6 +89,8 @@ CODES = {
 }
 """Ce que veut dire le code de sortie de Machin player, ou de Machin qui le lance (doc/fr/administration)."""
 SEE_LOGS = _("Machin logs, in a terminal, tells more.")
+DEMO = "MACHINCAST_DEMO"
+"""La variable d'environnement où Machin demo donne son processus à l'interface (bin/Machin)."""
 REQUESTED_STOP = _("Stop of the trial broadcast requested…")
 STOPPED = _("Trial broadcast stopped.")
 
@@ -252,6 +254,26 @@ def open_terminal(command: list[str]) -> bool:
 			QProcess.startDetached(path, ["-e", *command])
 			return True
 	return False
+
+
+def launched_by_demo() -> int | None:
+	"""Le processus de Machin demo, quand c'est lui qui a lancé l'interface. Retiré de l'environnement : les programmes
+	qu'elle lance n'en héritent pas (https://github.com/dascritch/machincast/issues/1171)."""
+	process = os.environ.pop(DEMO, "")
+	if not process.isdecimal():
+		return None
+	return int(process)
+
+
+def relaunch_by_demo(process: int | None) -> bool:
+	"""Demande à Machin demo de relancer Machin player et Machin cast ; False sans lui."""
+	if process is None:
+		return False
+	try:
+		os.kill(process, signal.SIGUSR1)
+	except OSError:
+		return False
+	return True
 
 
 def launch_in_terminal(configuration: Path | None, launched: str = LAUNCHED) -> str:
