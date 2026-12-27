@@ -138,7 +138,7 @@ attendre_lignes() {
 	[[ "${output}" == *"player"*" │ lancé [--config] [essai.toml]"* ]]
 	[[ "${output}" == *"cast"*" │ lancé [--config] [essai.toml]"* ]]
 	[ "$(grep -c lancé "${JOURNAL}")" -eq 2 ]
-	DUREE_Machin_player=0 run "${MACHIN}" --config essai.toml trial
+	DUREE_Machin_player=1 run "${MACHIN}" --config essai.toml trial
 	[[ "${output}" == *"cast"*" │ lancé [--config] [essai.toml]"* ]]
 }
 
