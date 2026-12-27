@@ -692,7 +692,8 @@ Fonctionnalité: Fiche d'un événement
 		Alors l'historique de diffusion désigne, dans l'événement « Matinale », la ligne n° 1 et aucune ligne
 
 	Scénario: Des fichiers sonores déposés s'ajoutent, et un nouveau fichier devient un sonore à l'enregistrement
-		Étant donné les fichiers « …/Annonce.ogg », « …/notes.txt » du scénario
+		Étant donné les fichiers « …/notes.txt » du scénario
+		Et le fichier de test « sain.ogg » copié en « …/Annonce.ogg »
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de l'événement « Continue »
 		Et je dépose sur les éléments de l'événement « …/Annonce.ogg », « …/notes.txt »
@@ -701,8 +702,21 @@ Fonctionnalité: Fiche d'un événement
 		Et la fiche signale « Ignorés, ce ne sont pas des fichiers sonores : notes.txt. »
 		Quand j'enregistre la fiche
 		Alors les éléments de l'événement « Continue » sont, dans l'ordre, la banque « Habillage », le fichier « …/Annonce.ogg »
-		Et le fichier « …/Annonce.ogg » est en base, à l'état aperçu, sans artiste ni titre
+		Et le fichier « …/Annonce.ogg » est vérifié aussitôt, et devient actif
+		Et la barre d'état annonce « Vérification terminée : Annonce.ogg, actif. »
 		Et les fichiers déposés sont intacts
+
+	Scénario: Un fichier déposé sur un événement peut passer à l'antenne dès qu'il est vérifié
+		https://github.com/dascritch/machincast/issues/1146 : Machin player relit la grille à l'enregistrement, le
+		sonore encore en aperçu, puis à la fin de sa vérification.
+		Étant donné la socket d'état de Machin player ouverte pour l'interface
+		Et le fichier de test « sain.ogg » copié en « …/Annonce.ogg »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de l'événement « Continue »
+		Et je dépose sur les éléments de l'événement « …/Annonce.ogg »
+		Et j'enregistre la fiche
+		Alors le fichier « …/Annonce.ogg » est vérifié aussitôt, et devient actif
+		Et Machin player a reçu 2 demandes de relire la grille
 
 	Scénario: Un feed ajouté reprend le stream qui le suit, ou en crée un à l'enregistrement
 		https://github.com/dascritch/machincast/issues/167 : pour retransmettre une émission en extérieur, le stream s'ajoute depuis son
