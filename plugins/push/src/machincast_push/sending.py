@@ -24,6 +24,7 @@ import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 from machincast_push import implant
 from machincast_push.model import (
@@ -88,6 +89,26 @@ def authentication_headers(destination: Destination) -> dict[str, str]:
 	return headers
 
 
+class NoRedirection(urllib.request.HTTPRedirectHandler):
+	"""Une redirection est un échec (https://github.com/dascritch/machincast/issues/1143) : suivie, un POST repartirait
+	en GET, sans son document, et la réponse 200 le ferait croire reçu."""
+
+	def redirect_request(self, *_answer: object) -> None:
+		return None
+
+
+OPENER = urllib.request.build_opener(NoRedirection)
+
+
+def _refusal(url: str, error: urllib.error.HTTPError) -> str:
+	"""« HTTP 503 », ou « HTTP 301 → https://… », la nouvelle adresse, sans son argument, qui peut être un secret."""
+	location = error.headers.get("Location")
+	if location is None:
+		return f"HTTP {error.code}"
+	address = urlsplit(urljoin(url, location))._replace(query="", fragment="")
+	return f"HTTP {error.code} → {address.geturl()}"
+
+
 def post(url: str, body: bytes, headers: dict[str, str], method: str = "POST") -> Outcome:
 	"""Une demande HTTP ; une réponse 2xx est un succès."""
 	if not url.startswith(SCHEMES):
@@ -96,11 +117,11 @@ def post(url: str, body: bytes, headers: dict[str, str], method: str = "POST") -
 		url, data=body, headers={"User-Agent": "MachinCast push", **headers}, method=method
 	)
 	try:
-		with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
+		with OPENER.open(request, timeout=TIMEOUT) as answer:
 			status = int(answer.status)
 			version = _version(answer.headers.get(implant.VERSION_HEADER))
 	except urllib.error.HTTPError as error:
-		return Outcome(success=False, status=error.code, reason=f"HTTP {error.code}")
+		return Outcome(success=False, status=error.code, reason=_refusal(url, error))
 	except (urllib.error.URLError, OSError, ValueError) as error:
 		return Outcome(success=False, reason=str(getattr(error, "reason", error)))
 	if 200 <= status < 300:
