@@ -52,7 +52,7 @@ from PySide6.QtWidgets import (
 )
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-from receiver import Receiver
+from receiver import REDIRECTED, Receiver
 from tests.database_fixtures import configuration_test
 from tests.modals import click_modal
 from tests.published import published as published_state
@@ -323,6 +323,12 @@ def always_failing(receiver: Receiver) -> None:
 	receiver.failures = -1
 
 
+@given(parsers.parse("le serveur redirige toutes les demandes, par un {code:d}"))
+@when(parsers.parse("le serveur redirige toutes les demandes, par un {code:d}"))
+def redirecting(receiver: Receiver, code: int) -> None:
+	receiver.redirection = code
+
+
 @given("le serveur répond 503 à la première demande")
 def first_failing(receiver: Receiver) -> None:
 	receiver.failures = 1
@@ -376,6 +382,14 @@ def logged_of(context: Context, kind: str, destination: str) -> None:
 	eventually(lambda: incidents() != [], "aucun incident")
 	((found_kind, message),) = incidents()
 	assert (found_kind, message.startswith(f"“{destination}”: ")) == (kind, True), message
+
+
+@then(
+	parsers.parse("le log a un incident « push failed » : HTTP {code:d}, avec la nouvelle adresse, sans son argument")
+)
+def logged_redirection(context: Context, receiver: Receiver, code: int) -> None:
+	address = receiver.address(REDIRECTED.removeprefix("/"))
+	assert context.scene.incidents() == [("push failed", f"“rds_fm”: onair: onair.xml: HTTP {code} → {address}")]
 
 
 @then("le log n'a aucun incident")
