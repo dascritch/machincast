@@ -226,7 +226,7 @@ La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** e
 - **Montrer aussi les informations** ajoute les opérations normales : démarrages, débuts et fins d'événements, interruptions manuelles…
 - **Filtre** : comme dans les listes, sans tenir compte des majuscules ni des accents.
 - **Double-clic** sur le sonore, la banque ou l'événement d'une ligne : sa fiche.
-- L'écran se relit à l'ouverture de son onglet ; seules les 500 entrées les plus récentes sont lues.
+- L'écran se relit à l'ouverture de son onglet, et une nouvelle entrée s'y ajoute seule, en tête, en quelques secondes ; seules les 500 entrées les plus récentes sont lues à l'ouverture.
 
 | Nature | Niveau | Quand |
 | --- | --- | --- |

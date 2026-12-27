@@ -5,7 +5,8 @@ incidents, les informations sur demande ; seules les LIMITE plus récentes sont 
 son niveau, sa nature, son message, et ce qu'elle concerne : sonore, banque, événement, quand c'est renseigné. Un
 double-clic sur l'un d'eux demande sa fiche (ouverte) ; un élément supprimé depuis laisse sa cellule vide, l'entrée
 garde son message. Comme une liste (machincast.interface.lists), l'écran se relit à l'ouverture de son onglet, et se
-filtre sans tenir compte des majuscules ni des accents.
+filtre sans tenir compte des majuscules ni des accents. Affiché, il ajoute seul les nouvelles entrées
+(https://github.com/dascritch/machincast/issues/1142), sans déplacer ce qu'on y lit.
 
 L'indexeur n'écrit pas dans le log : ses anomalies n'y figurent pas.
 """
@@ -15,7 +16,7 @@ from datetime import datetime
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QSortFilterProxyModel, Qt, Signal
+from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QSortFilterProxyModel, Qt, QTimer, Signal
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QTableView, QWidget
 
@@ -31,6 +32,9 @@ log = logging.getLogger(__name__)
 
 LIMIT = 500
 """Nombre d'entrées lues au plus, les plus récentes."""
+FOLLOW = 2000
+"""Millisecondes entre deux lectures des dernières entrées, l'onglet affiché
+(https://github.com/dascritch/machincast/issues/1142)."""
 COLUMNS = (_("Time"), _("Level"), _("Kind"), _("Message"), _("Sound"), _("Bank"), _("Event"))
 KEYS = ("time", "level", "kind", "message", "sound", "bank", "event")
 """Les clés des colonnes de COLUMNS, pour celles d'un genre que la base ne justifie pas (kinds)."""
@@ -79,6 +83,12 @@ class IncidentScreen(QWidget):
 		self.table.setModel(self.proxy)
 		self.columns = Columns(self.table, "incidents")
 		self._reached_limit = False
+		self._known: set[int] = set()
+		"""Les identifiants des entrées lues."""
+		timer = QTimer(self)
+		timer.setInterval(FOLLOW)
+		timer.timeout.connect(self.follow)
+		timer.start()
 		self.ui.filter_.textChanged.connect(self._apply_filter)
 		self.ui.information.toggled.connect(self.refresh)
 		self.table.activated.connect(self._open)
@@ -88,34 +98,62 @@ class IncidentScreen(QWidget):
 	def table(self) -> QTableView:
 		return self.ui.table
 
+	def _read(self) -> list[TupleRow]:
+		"""Les dernières entrées, avec les informations si elles sont montrées."""
+		with self.connection.transaction():
+			return queries.log_lines(self.connection, LIMIT, information=self.ui.information.isChecked())
+
+	def follow(self) -> None:
+		"""Ajoute les nouvelles entrées à l'onglet affiché. Une base injoignable se tait : le journal se remplirait."""
+		if not self.isVisible():
+			return
+		try:
+			rows = self._read()
+		except psycopg.Error:
+			return
+		new = [row for row in rows if row[0] not in self._known]
+		if new != []:
+			self._add(new)
+
+	def _add(self, rows: list[TupleRow]) -> None:
+		"""Les nouvelles entrées, en tête ; plus bas dans la liste, les mêmes lignes restent à l'écran."""
+		lower = self.table.verticalScrollBar().value() > 0
+		first = QPersistentModelIndex(self.table.indexAt(QPoint(0, 0)))
+		for row in reversed(rows):
+			self.model.insertRow(0, self._cells(row))
+		if lower:
+			self.table.scrollTo(first, QTableView.ScrollHint.PositionAtTop)
+		self._count()
+
 	def refresh(self) -> None:
 		"""Relit le log ; une base injoignable laisse l'écran tel qu'il était."""
-		levels = ["warning", "incident"]
 		self.columns.absent(kinds.read(self.connection).missing(KEYS))
-		if self.ui.information.isChecked():
-			levels.append("info")
 		try:
-			with self.connection.transaction():
-				rows = queries.log_lines(self.connection, levels, LIMIT)
+			rows = self._read()
 		except psycopg.Error as error:
 			log.error(_("unreadable incidents screen: {error}").format(error=error))
 			return
 		self.model.setRowCount(0)
-		for timestamp, level, kind, message, *references in rows:
-			sound, artist, title, location, address, bank, bank_name, event, event_name = references
-			assert isinstance(timestamp, datetime)
-			cells = [
-				QStandardItem(f"{timestamp.astimezone():%Y-%m-%d %H:%M:%S}"),
-				QStandardItem(LEVELS.get(str(level), str(level))),
-				QStandardItem(logged(str(kind))),
-				QStandardItem(logged(str(message))),
-				_link(sound, display.sound_name(artist, title, location, address)),
-				_link(bank, str(bank_name)),
-				_link(event, str(event_name)),
-			]
-			self.model.appendRow(cells)
+		self._known.clear()
+		for row in rows:
+			self.model.appendRow(self._cells(row))
 		self._reached_limit = len(rows) == LIMIT
 		self._count()
+
+	def _cells(self, row: TupleRow) -> list[QStandardItem]:
+		identifier, timestamp, level, kind, message, *references = row
+		sound, artist, title, location, address, bank, bank_name, event, event_name = references
+		assert isinstance(timestamp, datetime)
+		self._known.add(identifier)
+		return [
+			QStandardItem(f"{timestamp.astimezone():%Y-%m-%d %H:%M:%S}"),
+			QStandardItem(LEVELS.get(str(level), str(level))),
+			QStandardItem(logged(str(kind))),
+			QStandardItem(logged(str(message))),
+			_link(sound, display.sound_name(artist, title, location, address)),
+			_link(bank, str(bank_name)),
+			_link(event, str(event_name)),
+		]
 
 	def _apply_filter(self, text: str) -> None:
 		self.proxy.apply_filter(text)
