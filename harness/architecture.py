@@ -17,64 +17,13 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-ROOT = Path(__file__).resolve().parents[1]
-CORE = "src/machincast/"
+from harness.player_plugins import module_state, played_modules, player_internals, started_threads
+from harness.source_code import CORE, GENERATED, ROOT, Gap, Source, calls, functions, imported
+
 BINARIES = ("player", "indexer", "webserver", "interface")
 """Les paquets qui sont chacun un programme : ils ne s'importent pas entre eux."""
 SCREENS = ("interface", "prepare")
 """Les paquets qui ont des écrans, donc Qt."""
-GENERATED = ("interface/ui/", "shared/protocol/", "/queries/__pycache__/")
-
-
-@dataclass(frozen=True)
-class Source:
-	"""Un fichier Python, son chemin dans le dépôt et son arbre."""
-
-	path: str
-	tree: ast.Module
-
-	@classmethod
-	def from_text(cls, path: str, text: str) -> "Source":
-		return cls(path, ast.parse(text))
-
-	@property
-	def in_core(self) -> bool:
-		return self.path.startswith(CORE)
-
-	@property
-	def package(self) -> str:
-		"""Le premier paquet sous machincast : « player », « shared »… ; vide pour un module à la racine ou un plugin."""
-		if not self.in_core:
-			return ""
-		inside = PurePosixPath(self.path.removeprefix(CORE)).parts
-		if len(inside) == 1:
-			return ""
-		return inside[0]
-
-	@property
-	def is_adapter(self) -> bool:
-		"""Le seul code qui touche la base, avec les points d'entrée."""
-		parts = PurePosixPath(self.path).parts
-		return (parts[-1] in ("queries.py", "admin_queries.py", "database.py")) or (
-			("queries" in parts) or (parts[-1].endswith("_postgres.py"))
-		)
-
-	@property
-	def is_entry_point(self) -> bool:
-		return self.path.endswith("/__main__.py")
-
-
-@dataclass(frozen=True)
-class Gap:
-	"""Un écart : où, et quoi."""
-
-	path: str
-	line: int
-	text: str
-
-	def __str__(self) -> str:
-		return f"{self.path}:{self.line} : {self.text}"
-
 
 type Finder = Callable[[Source], Iterator[Gap]]
 
@@ -96,23 +45,6 @@ class Rule:
 		return found
 
 
-def imported(tree: ast.Module) -> Iterator[tuple[int, str]]:
-	"""Chaque nom importé, en entier : « machincast.player.queries » pour « from machincast.player import queries »."""
-	for node in ast.walk(tree):
-		if isinstance(node, ast.Import):
-			for alias in node.names:
-				yield node.lineno, alias.name
-		if isinstance(node, ast.ImportFrom):
-			for alias in node.names:
-				yield node.lineno, f"{node.module}.{alias.name}"
-
-
-def _functions(tree: ast.Module) -> Iterator[ast.FunctionDef | ast.AsyncFunctionDef]:
-	for node in ast.walk(tree):
-		if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-			yield node
-
-
 def _touches_base(name: str) -> bool:
 	return (
 		(name.split(".")[0] == "psycopg") or (name.startswith("machincast.database.")) or ("queries" in name.split("."))
@@ -132,7 +64,7 @@ def base_imports(source: Source) -> Iterator[Gap]:
 def connection_parameters(source: Source) -> Iterator[Gap]:
 	if (source.is_adapter) or (source.is_entry_point):
 		return
-	for function in _functions(source.tree):
+	for function in functions(source.tree):
 		arguments = (*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs)
 		if "connection" in [argument.arg for argument in arguments]:
 			yield Gap(source.path, function.lineno, f"{function.name}() prend une connexion")
@@ -157,22 +89,15 @@ def optional_connections(source: Source) -> Iterator[Gap]:
 def raw_rows(source: Source) -> Iterator[Gap]:
 	if not source.is_adapter:
 		return
-	for function in _functions(source.tree):
+	for function in functions(source.tree):
 		if (function.returns is not None) and ("TupleRow" in ast.unparse(function.returns)):
 			yield Gap(source.path, function.lineno, f"{function.name}() rend des lignes brutes")
-
-
-def _calls(tree: ast.Module) -> Iterator[tuple[ast.Call, str]]:
-	"""Chaque appel, et ce qu'il appelle : « plugins.active »."""
-	for node in ast.walk(tree):
-		if isinstance(node, ast.Call):
-			yield node, ast.unparse(node.func)
 
 
 def global_registry(source: Source) -> Iterator[Gap]:
 	if source.is_entry_point:
 		return
-	for call, name in _calls(source.tree):
+	for call, name in calls(source.tree):
 		if name == "plugins.active":
 			yield Gap(source.path, call.lineno, "lit plugins.active()")
 
@@ -183,7 +108,7 @@ def registry_in_player(source: Source) -> Iterator[Gap]:
 
 
 def plugin_states(source: Source) -> Iterator[Gap]:
-	for call, name in _calls(source.tree):
+	for call, name in calls(source.tree):
 		if (name.endswith(".enabled")) and (call.args != []) and (isinstance(call.args[0], ast.Constant)):
 			yield Gap(source.path, call.lineno, f"nomme le plugin {call.args[0].value!r}")
 
@@ -224,7 +149,7 @@ def loose_questions(source: Source) -> Iterator[Gap]:
 	"""Un point demandé par Machin player donne un type du contrat, pas un dictionnaire."""
 	if source.package != "player":
 		return
-	for call, name in _calls(source.tree):
+	for call, name in calls(source.tree):
 		if (name.endswith(".collect")) and (any(isinstance(argument, ast.Dict) for argument in call.args)):
 			yield Gap(source.path, call.lineno, "demande un point avec un dictionnaire")
 
@@ -291,6 +216,16 @@ def incomplete_ports(source: Source, root: Path = ROOT) -> Iterator[Gap]:
 			yield Gap(source.path, 1, f"port sans {piece}")
 
 
+def in_played_plugins(find: Finder) -> Finder:
+	"""La règle, pour les seuls modules de plugins que Machin player charge."""
+
+	def finder(source: Source) -> Iterator[Gap]:
+		if source.path in played_modules():
+			yield from find(source)
+
+	return finder
+
+
 RULES = (
 	Rule("base", 1, "seuls les adaptateurs et les points d'entrée touchent la base", base_imports),
 	Rule("connexion", 2, "le code métier reçoit un port, jamais une connexion", connection_parameters),
@@ -312,6 +247,25 @@ RULES = (
 	Rule("shared", 14, "shared/ ne dépend d'aucun binaire", shared_on_binaries, blocking=True),
 	Rule("charge", 15, "un point d'extension ne donne pas la connexion", connection_payloads, blocking=True),
 	Rule("contrat-fige", 17, "Machin player donne aux plugins des types figés", mutable_contract, blocking=True),
+	Rule(
+		"etat-de-module",
+		17,
+		"un plugin de Machin player ne garde rien dans ses modules",
+		in_played_plugins(module_state),
+		blocking=True,
+	),
+	Rule(
+		"interne-du-lecteur",
+		17,
+		"un plugin de Machin player n'importe pas machincast.player",
+		in_played_plugins(player_internals),
+	),
+	Rule(
+		"fil-de-plugin",
+		17,
+		"un plugin de Machin player ne lance ni fil ni processus",
+		in_played_plugins(started_threads),
+	),
 	Rule(
 		"question-figee",
 		17,

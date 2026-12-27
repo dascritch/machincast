@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from harness import architecture
-from harness.architecture import Source
+from harness.source_code import Source
 
 SCREEN = "src/machincast/interface/ecran.py"
 ADAPTER = "src/machincast/player/airplay_postgres.py"

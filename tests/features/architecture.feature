@@ -20,6 +20,7 @@ Fonctionnalité: Règles d'architecture
 			| shared              |
 			| charge              |
 			| contrat-fige        |
+			| etat-de-module      |
 			| question-figee      |
 
 	Plan du scénario: Une règle qui a encore des écarts avertit, sans échouer
@@ -34,6 +35,8 @@ Fonctionnalité: Règles d'architecture
 			| registre-global       |
 			| nom-de-plugin         |
 			| binaires              |
+			| interne-du-lecteur    |
+			| fil-de-plugin         |
 
 	Scénario: Chaque règle que lit le harnais est jouée ici
 		Alors les règles de cette page sont celles du harnais

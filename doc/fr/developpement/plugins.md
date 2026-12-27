@@ -177,6 +177,7 @@ Machin player attend la réponse à ses points demandés : le plugin répond vit
 
 - **Vite** : une réponse prend moins de 50 ms, un pas de la diffusion (`machincast.plugins.points.BUDGET`). Au-delà, le journal nomme le plugin, le point et la durée. Python ne sait pas interrompre un appel : un plugin lent fait attendre l'antenne. Ni réseau, ni attente, ni long calcul dans cette fonction.
 - **Juste** : une réponse d'un autre type, ou qui n'a pas de sens, est consignée et laissée (`machincast.player.plugin_answers`) ; la diffusion fait comme si le plugin n'avait pas répondu. `None` veut dire « rien à répondre ».
+- **Sans rien garder** : dans Machin player, un module de plugin n'a ni `global`, ni collection qu'une fonction remplit, ni fil, ni processus. Il n'importe pas `machincast.player` : les types du contrat sont dans `machincast.plugins.on_air`. L'état d'un plugin vit dans un objet que construit `register`, ou en base. `python -m harness.architecture` le vérifie ([règle 17](../regles/architecture.md#cœur-audio-et-plugins)).
 
 Un abonnement à un point que personne ne déclare est refusé : c'est une faute de frappe, ou un plugin demandé qui manque.
 
