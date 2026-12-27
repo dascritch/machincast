@@ -28,6 +28,7 @@ import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from itertools import chain
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -192,7 +193,7 @@ class Loaded:
 	def offered(self) -> frozenset[str]:
 		"""Les fonctions du cœur que ces plugins activent, parmi machincast.plugins.manifest.FUNCTIONS. Le point d'entrée
 		du binaire les donne à ce qui en dépend (https://github.com/dascritch/machincast/issues/1169)."""
-		return frozenset(function for plugin in self.plugins for function in plugin.manifest.offers)
+		return frozenset(chain.from_iterable(plugin.manifest.offers for plugin in self.plugins))
 
 
 _active = Loaded()
