@@ -1,0 +1,97 @@
+"""Les règles d'architecture, sur du code fictif (https://github.com/dascritch/machincast/issues/1160)."""
+
+from pathlib import Path
+
+import pytest
+from harness import architecture
+from harness.architecture import Source
+
+SCREEN = "src/machincast/interface/ecran.py"
+ADAPTER = "src/machincast/player/airplay_postgres.py"
+ENTRY = "src/machincast/player/__main__.py"
+PLUGIN = "plugins/essai/src/machincast_essai/section.py"
+
+
+def gaps(key: str, path: str, text: str) -> list[int]:
+	"""Les lignes des écarts de cette règle, dans un fichier fictif."""
+	(rule,) = [rule for rule in architecture.RULES if rule.key == key]
+	return [gap.line for gap in rule.gaps([Source.from_text(path, text)])]
+
+
+@pytest.mark.parametrize(
+	("key", "path", "text", "lines"),
+	[
+		("base", SCREEN, "import re\nimport psycopg\nfrom psycopg.rows import TupleRow\n", [2]),
+		("base", SCREEN, "from machincast.interface.queries import events\n", [1]),
+		("base", SCREEN, "from machincast.database import open_connection\n", [1]),
+		("base", PLUGIN, "import psycopg\n", [1]),
+		("base", ADAPTER, "import psycopg\n", []),
+		("base", ENTRY, "import psycopg\n", []),
+		("base", SCREEN, "from machincast.shared import grid_repository\n", []),
+		("connexion", SCREEN, "def lire(connection, jour):\n\tpass\n", [1]),
+		("connexion", SCREEN, "class E:\n\tdef __init__(self, *, connection):\n\t\tpass\n", [2]),
+		("connexion", ADAPTER, "def lire(connection):\n\tpass\n", []),
+		("connexion", SCREEN, "def lire(depot):\n\tpass\n", []),
+		("connexion-optionnelle", SCREEN, "if connection is None:\n\tpass\n", [1]),
+		("connexion-optionnelle", SCREEN, "assert self.connection is not None\n", [1]),
+		("connexion-optionnelle", SCREEN, "if clock is None:\n\tpass\n", []),
+		("lignes-brutes", ADAPTER, "def lire(connection) -> list[TupleRow]:\n\tpass\n", [1]),
+		("lignes-brutes", ADAPTER, "def lire(connection) -> list[User]:\n\tpass\n", []),
+		("lignes-brutes", SCREEN, "def lire() -> TupleRow:\n\tpass\n", []),
+		("registre-global", SCREEN, "points = plugins.active().points\n", [1]),
+		("registre-global", ENTRY, "points = plugins.active().points\n", []),
+		("nom-de-plugin", SCREEN, "if plugins.active().enabled('feed'):\n\tpass\n", [1]),
+		("nom-de-plugin", SCREEN, "bouton.enabled(actif)\n", []),
+		("qt", "src/machincast/shared/grille.py", "from PySide6.QtCore import QTimer\n", [1]),
+		("qt", SCREEN, "from PySide6.QtCore import QTimer\n", []),
+		("qt", PLUGIN, "from PySide6.QtCore import QTimer\n", []),
+		("regle-metier", "plugins/essai/src/machincast_essai/rule.py", "from gi.repository import Gst\n", [1]),
+		("regle-metier", "src/machincast/shared/grid_rules.py", "import datetime\n", []),
+		("binaires", SCREEN, "from machincast.player import outputs\n", [1]),
+		(
+			"binaires",
+			SCREEN,
+			"from machincast.player import outputs\nfrom machincast.player.outputs import hides\n",
+			[1],
+		),
+		("binaires", SCREEN, "import machincast\nfrom machincast.interface import card\n", []),
+		("shared", "src/machincast/shared/grille.py", "from machincast.player import engine\n", [1]),
+		("shared", "src/machincast/shared/grille.py", "from machincast.shared import grid\n", []),
+		("charge", SCREEN, "points.collect('p', {'connection': connection})\n", [1]),
+		("charge", SCREEN, "points.collect('p', {'parent': parent})\n", []),
+	],
+)
+def test_a_rule_finds_its_gaps(key: str, path: str, text: str, lines: list[int]) -> None:
+	assert gaps(key, path, text) == lines
+
+
+@pytest.mark.parametrize(
+	("port", "contracts"),
+	[
+		("src/machincast/player/sound_repository.py", "tests/contrat"),
+		("plugins/essai/src/machincast_essai/sound_repository.py", "plugins/essai/tests/contrat"),
+	],
+)
+def test_a_port_needs_its_adapter_and_its_contract(tmp_path: Path, port: str, contracts: str) -> None:
+	source = Source.from_text(port, "")
+	(tmp_path / port).parent.mkdir(parents=True)
+	(tmp_path / contracts).mkdir(parents=True)
+	assert [gap.text for gap in architecture.incomplete_ports(source, tmp_path)] == [
+		"port sans adaptateur PostgreSQL",
+		"port sans suite de contrat",
+	]
+	(tmp_path / port).with_name("sound_postgres.py").touch()
+	(tmp_path / contracts / "test_sound_repository.py").touch()
+	assert list(architecture.incomplete_ports(source, tmp_path)) == []
+
+
+def test_the_command_lists_the_gaps_and_fails_only_on_a_blocking_rule(
+	capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+	faulty = (Source.from_text(SCREEN, "import psycopg\n"),)
+	monkeypatch.setattr(architecture, "sources", lambda: faulty)
+	assert architecture.main(["--rule", "base"]) == 0
+	assert "src/machincast/interface/ecran.py:1 : importe psycopg" in capsys.readouterr().out
+	faulty = (Source.from_text("src/machincast/shared/a.py", "from machincast.player import engine\n"),)
+	assert architecture.main(["--rule", "shared", "--summary"]) == 1
+	assert capsys.readouterr().out.count("\n") == 1
