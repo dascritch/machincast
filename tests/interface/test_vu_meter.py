@@ -561,7 +561,7 @@ esac
 def simulate_monitoring_port(monkeypatch: pytest.MonkeyPatch) -> None:
 	"""Les ports de PipeWire n'existent pas en test : le VU-mètre et la pré-écoute écoutent le signal de test."""
 
-	def sample_signal(_audio: Audio) -> object:
+	def sample_signal(_audio: Audio, *_presentation: object) -> object:
 		return monitor_source(Audio("dummy", None, "casque"))  # type: ignore[arg-type]
 
 	monkeypatch.setattr(level_gstreamer, "monitor_source", sample_signal)
