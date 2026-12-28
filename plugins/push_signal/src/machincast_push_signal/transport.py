@@ -5,10 +5,24 @@ signal-cli-rest-api (https://github.com/bbernhard/signal-cli-rest-api), avec un 
 """
 
 import base64
+import math
 import re
+import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from machincast_push.api import Destination, File, Message, Messenger, Refused, Web, ask, delivered, recipients_of
+from machincast_push.api import (
+	Destination,
+	File,
+	Message,
+	Messenger,
+	Refused,
+	Web,
+	ask,
+	delivered,
+	farewell,
+	recipients_of,
+)
 
 from machincast_push_signal.texts import t
 
@@ -21,11 +35,18 @@ TIMEOUT = 60.0
 """Secondes laissées à la passerelle : dans son mode ordinaire, elle lance un programme à chaque message."""
 
 
+MONTH = 30 * 24 * 3600
+"""Secondes entre deux rappels du contact qui désinscrit une personne."""
+
+
 class Signal(Messenger):
 	name = "signal"
 
-	def __init__(self, web: Web) -> None:
+	def __init__(self, web: Web, clock: Callable[[], float] = time.monotonic) -> None:
 		self.web = web
+		self.clock = clock
+		self.reminded: dict[tuple[str, str], float] = {}
+		"""Quand chaque destinataire a eu ce rappel, à cette horloge, en secondes."""
 
 	def label(self) -> str:
 		return "Signal"
@@ -35,25 +56,36 @@ class Signal(Messenger):
 		recipients = recipients_of(re.sub(r"(?<=[+\d]) +(?=\d)", "", destination.option(RECIPIENTS, "")))
 		url = f"{(destination.url.strip().rstrip('/')) or (GATEWAY)}/v2/send"
 		value = {
-			"message": message.text,
 			"number": destination.option(NUMBER, "").replace(" ", ""),
 			"base64_attachments": [_attachment(file) for file in (*message.images, *message.attachments)],
 		}
+		reminder = farewell(destination)
 		refused = {}
 		# Une demande par destinataire, pour savoir qui l'a reçu.
 		for recipient in recipients:
 			try:
-				ask(self.web, url, {}, {**value, "recipients": [recipient]})
+				text = self._text(message, recipient, reminder)
+				ask(self.web, url, {}, {**value, "message": text, "recipients": [recipient]})
 			except Refused as error:
+				self.reminded.pop((recipient, reminder), None)
 				refused[recipient] = " ".join(str(error).split())
 		return delivered(recipients, refused)
 
+	def _text(self, message: Message, recipient: str, reminder: str) -> str:
+		"""Le texte, suivi du contact au premier message d'un destinataire, puis une fois par mois : à chaque message, comme
+		dans un e-mail, il prendrait trop de place dans une conversation."""
+		if self.clock() - self.reminded.get((recipient, reminder), -math.inf) < MONTH:
+			return message.text
+		self.reminded[recipient, reminder] = self.clock()
+		return f"{message.text}\n\n{reminder}".strip()
+
 	def panel(self, editor: "Editor") -> "Panel":
-		from machincast_push.api_panel import Field, FormPanel
+		from machincast_push.api_panel import Field, FormPanel, contact_field
 
 		fields = (
 			Field(NUMBER, t("Number that sends"), hint="+33639981234"),
 			Field(RECIPIENTS, t("Recipients"), hint=t("numbers or groups, separated by commas")),
+			contact_field(),
 		)
 		note = t(
 			"The messages go through a gateway, signal-cli-rest-api, that the administrator installs; the address is its"

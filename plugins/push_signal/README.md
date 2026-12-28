@@ -25,6 +25,7 @@ url = "http://127.0.0.1:8080"     # la passerelle
 [parameters.push_destination.equipe.signal]
 number = "+33639980000"
 recipients = "+33639980011, group.QUJD…"
+contact = "Claire Martin, claire@radio.example"   # la personne qui désinscrit un destinataire ; obligatoire
 ```
 
 ## Ses tests

@@ -30,6 +30,10 @@ from machincast.clock import FixedClock
 
 scenarios(str(PLUGIN / "tests" / "features" / "push_email.feature"))
 
+CONTACT = "Claire Martin, claire@radio.example"
+FAREWELL = f"Pour ne plus recevoir ces messages, s'adresser à {CONTACT}."
+"""La fin de chaque e-mail (https://github.com/dascritch/machincast/issues/1192)."""
+
 
 @dataclass(frozen=True)
 class Sent:
@@ -87,9 +91,16 @@ def email_destination(
 		"sender": sender,
 		"recipients": recipients,
 		"subject": (subject) or (""),
+		"contact": CONTACT,
 	}
 	bench.destination = Destination(name, transport="email", attempts=1, delay=0.0, settings={"email": own})
 	save_parameter(context, model.DESTINATIONS, name, model.destination_public(bench.destination), {})
+
+
+@given(parsers.re("son contact pour se désinscrire est « (?P<contact>.*) »$"))
+def contact(bench: Bench, contact: str) -> None:
+	own = {**bench.destination.settings["email"], "contact": contact}
+	bench.destination = dataclasses.replace(bench.destination, settings={"email": own})
 
 
 @given(parsers.parse("le serveur ne connaît pas « {address} »"))
@@ -142,12 +153,22 @@ def _body(message: EmailMessage, kind: str) -> str:
 
 @then(parsers.parse("son texte est « {text} »"))
 def text_is(bench: Bench, text: str) -> None:
-	assert _body(bench.last().message, "plain") == text
+	assert _body(bench.last().message, "plain") == f"{text}\n\n{FAREWELL}"
 
 
-@then(parsers.parse("sa version en HTML est « {text} »"))
+@then(parsers.parse("son texte finit par « {text} »"))
+def text_ends(bench: Bench, text: str) -> None:
+	assert _body(bench.last().message, "plain").endswith(f"\n\n{text}")
+
+
+@then(parsers.parse("sa version en HTML finit par « {text} »"))
+def html_ends(bench: Bench, text: str) -> None:
+	assert _body(bench.last().message, "html").endswith(text)
+
+
+@then(parsers.parse("sa version en HTML commence par « {text} »"))
 def html_is(bench: Bench, text: str) -> None:
-	assert _body(bench.last().message, "html") == text
+	assert _body(bench.last().message, "html").startswith(f"{text}\n<p>")
 
 
 @then("ses pièces jointes sont :")

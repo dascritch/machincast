@@ -17,6 +17,13 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"MachinCast never writes a sound file: {name}": "MachinCast n'écrit jamais un fichier sonore : {name}",
 		"not an address like {example}: {url}": "pas une adresse comme {example} : {url}",
 		"no recipient": "aucun destinataire",
+		"give the contact who removes a person, with an address or a number": (
+			"donner le contact qui désinscrit une personne, avec une adresse ou un numéro"
+		),
+		"To stop receiving these messages, ask {contact}.": (
+			"Pour ne plus recevoir ces messages, s'adresser à {contact}."
+		),
+		"Contact to unsubscribe": "Contact pour se désinscrire",
 		"sent to {count} recipient(s)": "parti à {count} destinataire(s)",
 		"nothing to send, the documents are empty": "rien à envoyer, les documents sont vides",
 		"published": "publié",

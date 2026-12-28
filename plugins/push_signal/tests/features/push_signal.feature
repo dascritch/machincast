@@ -46,14 +46,67 @@ Fonctionnalité: Envoyer les documents de Push par Signal (https://github.com/da
 		Quand la destination envoie « Bonjour »
 		Alors l'envoi échoue, en disant « aucun destinataire »
 
+	Scénario: Le premier message dit à qui demander de ne plus en recevoir, puis un seul par mois le rappelle
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011 »
+		Quand la destination envoie « un »
+		Alors le contact pour se désinscrire est rappelé à « +33639980011 »
+		Quand 29 jours passent
+		Et la destination envoie « deux »
+		Alors « +33639980011 » ne reçoit que « deux »
+		Quand 1 jours passent
+		Et la destination envoie « trois »
+		Alors le contact pour se désinscrire est rappelé à « +33639980011 »
+		Quand la destination envoie « quatre »
+		Alors « +33639980011 » ne reçoit que « quatre »
+
+	Scénario: Une personne ajoutée, ou un contact changé : le message suivant le dit
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011 »
+		Quand la destination envoie « un »
+		Et ses destinataires deviennent « +33639980011, +33639980022 »
+		Et la destination envoie « deux »
+		Alors « +33639980011 » ne reçoit que « deux »
+		Et le contact pour se désinscrire est rappelé à « +33639980022 »
+		Quand son contact pour se désinscrire est « Paul, 06 39 98 00 33 »
+		Et la destination envoie « trois »
+		Alors le contact pour se désinscrire est rappelé à « +33639980011 »
+
+	Scénario: Un message qui n'est pas arrivé n'a rien rappelé
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980099 »
+		Et le numéro « +33639980099 » n'est pas sur Signal
+		Quand la destination envoie « un »
+		Et le numéro « +33639980099 » arrive sur Signal
+		Et la destination envoie « deux »
+		Alors le contact pour se désinscrire est rappelé à « +33639980099 »
+
+	Plan du scénario: Sans personne à joindre pour se désinscrire, aucun message ne part
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011 »
+		Et son contact pour se désinscrire est « <contact> »
+		Quand la destination envoie « Bonjour »
+		Alors l'envoi échoue, en disant « donner le contact qui désinscrit une personne, avec une adresse ou un numéro »
+		Et aucun message n'est parti
+
+		Exemples:
+			| contact       |
+			|               |
+			| Claire Martin |
+
 	Scénario: La fenêtre règle la passerelle, et l'essai part vraiment, par Machin cast
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la destination « équipe »
 		Et je règle la destination :
-			| champ             | valeur       |
-			| Mode d'envoi      | Signal       |
-			| Numéro qui envoie | +33639980000 |
-			| Destinataires     | +33639980011 |
-		Alors la destination montre les champs « Mode d'envoi, Adresse, Numéro qui envoie, Destinataires, Tentatives, Attente entre les tentatives »
+			| champ                       | valeur                 |
+			| Mode d'envoi                | Signal                 |
+			| Numéro qui envoie           | +33639980000           |
+			| Destinataires               | +33639980011           |
+			| Contact pour se désinscrire | Claire, 06 39 98 00 22 |
+		Alors la destination montre les champs « Mode d'envoi, Adresse, Numéro qui envoie, Destinataires, Contact pour se désinscrire, Tentatives, Attente entre les tentatives »
 		Quand je clique sur « Tester la destination »
 		Alors le résultat dit bientôt « “équipe”: Envoyé : parti à 1 destinataire(s) »

@@ -8,7 +8,7 @@ from typing import Any, Protocol
 from PySide6.QtCore import Property, QObject, Signal
 from PySide6.QtWidgets import QCheckBox, QComboBox, QLabel, QLineEdit, QSpinBox, QWidget
 
-from machincast_push.messages import GAP
+from machincast_push.messages import CONTACT, GAP
 from machincast_push.model import Destination
 from machincast_push.texts import t
 
@@ -146,6 +146,11 @@ class Field:
 		number.setRange(0, self.largest)
 		number.setSuffix(self.suffix)
 		return number
+
+
+def contact_field() -> Field:
+	"""La personne qui désinscrit un destinataire (machincast_push.messages.farewell)."""
+	return Field(CONTACT, t("Contact to unsubscribe"), hint="Claire Martin, claire@radio.example")
 
 
 def gap_field(minutes: int) -> Field:

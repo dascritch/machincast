@@ -25,6 +25,7 @@ url = "http://127.0.0.1:8080"     # the gateway
 [parameters.push_destination.team.signal]
 number = "+33639980000"
 recipients = "+33639980011, group.QUJD…"
+contact = "Claire Martin, claire@radio.example"   # the person who unsubscribes a recipient; required
 ```
 
 ## Its tests

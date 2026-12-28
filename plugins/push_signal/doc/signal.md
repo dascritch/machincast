@@ -29,7 +29,18 @@ Pour un appareil de plus : ouvrir `http://127.0.0.1:8080/v1/qrcodelink?device_na
 2. **Adresse** : celle de la passerelle, `http://127.0.0.1:8080` si le champ est vide.
 3. **Numéro qui envoie** : celui de la passerelle, avec son pays, `+33639981234`.
 4. **Destinataires** : des numéros, ou des groupes, séparés de virgules. Un groupe s'écrit `group.…`, tel que le donne `http://127.0.0.1:8080/v1/groups/+33639981234`.
-5. **Tester la destination** : l'essai part vraiment, à tous les destinataires. Puis **Enregistrer**.
+5. **Contact pour se désinscrire** : une personne de la radio, avec son adresse ou son numéro. Rien ne part sans lui ([Désinscrire une personne](#désinscrire-une-personne)).
+6. **Tester la destination** : l'essai part vraiment, à tous les destinataires. Puis **Enregistrer**.
+
+## Désinscrire une personne
+
+Le RGPD permet à une personne de s'opposer à ces envois.
+Son premier message finit donc par une phrase qui lui dit à qui s'adresser : « Pour ne plus recevoir ces messages, s'adresser à Claire Martin, claire@radio.example. »
+Elle revient ensuite une fois par mois, et au premier message qui suit un changement de contact ou un redémarrage de la diffusion.
+Tous les destinataires voient ce contact : choisir une adresse, ou un numéro, que quelqu'un suit.
+
+Pour désinscrire une personne, retirer son numéro du champ **Destinataires**, puis **Enregistrer** : elle ne reçoit pas le message suivant.
+Dans un groupe, c'est à la personne qui l'administre, dans Signal, de l'en retirer.
 
 ## Ce qui part
 

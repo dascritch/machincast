@@ -13,8 +13,9 @@ L'administrateur du poste l'active dans les **Paramètres du service…**, ongle
 3. **Identifiant** et **Mot de passe** du compte qui envoie. Certains hébergeurs demandent un « mot de passe d'application », à créer chez eux.
 4. **Expéditeur** : l'adresse de la radio, `Radio <antenne@radio.example>`.
 5. **Destinataires** : une adresse, ou plusieurs, séparées de virgules. Ils ne se voient pas les uns les autres.
-6. **Objet**, si la publication n'en donne pas.
-7. **Tester la destination** : l'essai part vraiment, à tous les destinataires. Puis **Enregistrer**.
+6. **Contact pour se désinscrire** : une personne de la radio, avec son adresse ou son numéro. Rien ne part sans lui ([Désinscrire une personne](#désinscrire-une-personne)).
+7. **Objet**, si la publication n'en donne pas.
+8. **Tester la destination** : l'essai part vraiment, à tous les destinataires. Puis **Enregistrer**.
 
 ## Écrire l'e-mail
 
@@ -25,7 +26,15 @@ L'administrateur du poste l'active dans les **Paramètres du service…**, ongle
 | Le premier `.html` | La version mise en forme, que montrent la plupart des messageries. |
 | Une image, un calendrier `.ics`, tout autre fichier | Une pièce jointe. |
 
-Sans aucun texte, l'e-mail dit ce qui est joint.
+Sans aucun texte, l'e-mail renvoie à ses pièces jointes.
+
+## Désinscrire une personne
+
+Le RGPD permet à une personne de s'opposer à ces envois.
+Chaque e-mail finit donc par une phrase qui lui dit à qui s'adresser : « Pour ne plus recevoir ces messages, s'adresser à Claire Martin, claire@radio.example. »
+Tous les destinataires voient ce contact : choisir une adresse que quelqu'un lit.
+
+Pour désinscrire une personne, retirer son adresse du champ **Destinataires**, puis **Enregistrer** : elle ne reçoit pas l'e-mail suivant.
 
 ## Quand il part
 
