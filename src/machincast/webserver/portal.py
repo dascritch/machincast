@@ -194,11 +194,14 @@ class Portal:
 		codes: Throttle | None = None,
 		*,
 		clock: Clock | None = None,
+		key: str | None = None,
 	) -> None:
 		self.settings = settings
 		self.connect = connect
 		self.clock: Clock = (clock) or (SystemClock())
 		"""L'heure des codes de l'application d'authentification (https://github.com/dascritch/machincast/issues/601)."""
+		self.key = key
+		"""La clé parameters.key, qui déchiffre celle de ces applications (https://github.com/dascritch/machincast/issues/1156)."""
 		self.used: dict[int, int] = {}
 		"""Le dernier pas accepté de l'application d'authentification de chaque compte : un code ne sert qu'une fois."""
 		self.throttle = (throttle) or (Throttle())
@@ -278,8 +281,8 @@ class Portal:
 		known = await self._database(lambda connection: sessions.known_browser(connection, user, browser))
 		desk, with_code, totp = self._steps(known=known)
 		if totp:
-			secret = await self._database(lambda connection: sessions.totp_secret(connection, user))
-			if secret is None:
+			ready = await self._database(lambda connection: sessions.has_authenticator(connection, user))
+			if not ready:
 				log.warning(
 					_("[{address}] intranet connection refused, user “{name}”: no authentication app").format(
 						address=address, name=shown(name)
@@ -388,7 +391,7 @@ class Portal:
 		return redirect("/login")
 
 	def _validation(self, value: str, given: str | None) -> sessions.Validation:
-		return sessions.Validation(value, given, self.settings.session, self.clock.now(), self.used)
+		return sessions.Validation(value, given, self.settings.session, self.clock.now(), self.used, self.key)
 
 	async def _validated(self, address: str, user: str, value: str, *, by_app: bool = False) -> Response:
 		"""La session validée, au pupitre ou par l'application d'authentification : les codes faux de l'adresse et du

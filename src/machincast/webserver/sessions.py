@@ -17,6 +17,7 @@ fonctions, sans asyncio, s'appellent hors de la boucle du serveur (asyncio.to_th
 """
 
 import hashlib
+import logging
 import secrets
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -25,9 +26,16 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.shared import passwords, totp
+from machincast.shared.result import Err, Ok
+from machincast.shared.sealed import unseal
 from machincast.webserver import queries
 
+log = logging.getLogger(__name__)
+
 Connection = psycopg.Connection[TupleRow]
+
+ACCOUNTS = "api_users"
+"""Le nom que donne WrongSecretKey aux clés des applications d'authentification."""
 
 ATTEMPTS = 5
 """Codes faux permis avant que la session soit invalide."""
@@ -148,10 +156,10 @@ def remember_browser(connection: Connection, session: str) -> str:
 	return value
 
 
-def totp_secret(connection: Connection, user: int) -> str | None:
-	"""La clé de l'application d'authentification du compte ; None sans elle."""
+def has_authenticator(connection: Connection, user: int) -> bool:
+	"""Le compte a une application d'authentification."""
 	with connection.transaction():
-		return queries.totp_secret(connection, user)
+		return queries.has_authenticator(connection, user)
 
 
 @dataclass(frozen=True)
@@ -166,7 +174,6 @@ class Pending:
 	desk: bool
 	totp: bool
 	user: int
-	secret: str | None
 
 	def stage(self) -> str:
 		"""Ce qu'elle attend : « waiting », l'acceptation au pupitre, sans code ; « code », le code du pupitre ;
@@ -184,16 +191,13 @@ def _pending(connection: Connection, value: str, *, lock: bool) -> Pending | Non
 	row = queries.pending_session(connection, fingerprint(value), lock=lock)
 	if row is None:
 		return None
-	identifier, expected, attempts, accepted_at, late, desk, totp, user, secret = row
+	identifier, expected, attempts, accepted_at, late, desk, totp, user = row
 	assert isinstance(identifier, int)
 	assert isinstance(attempts, int)
 	assert isinstance(user, int)
 	found_code = None
 	if expected is not None:
 		found_code = str(expected)
-	found_secret = None
-	if secret is not None:
-		found_secret = str(secret)
 	return Pending(
 		identifier,
 		found_code,
@@ -203,7 +207,6 @@ def _pending(connection: Connection, value: str, *, lock: bool) -> Pending | Non
 		bool(desk),
 		bool(totp),
 		user,
-		found_secret,
 	)
 
 
@@ -247,6 +250,8 @@ class Validation:
 	hours: int
 	at: datetime | None = None
 	used: dict[int, int] = field(default_factory=dict)
+	key: str | None = None
+	"""La clé parameters.key, qui déchiffre celle de l'application (https://github.com/dascritch/machincast/issues/1156)."""
 
 
 def validate(connection: Connection, validation: Validation) -> str:
@@ -289,11 +294,24 @@ def _desk_code(connection: Connection, found: Pending, validation: Validation) -
 	return "valid"
 
 
+def _totp_key(connection: Connection, user: int, key: str | None) -> str:
+	"""La clé de l'application d'authentification du compte, déchiffrée pour vérifier un code, et là seulement
+	(https://github.com/dascritch/machincast/issues/1156) ; vide si parameters.key manque ou ne la déchiffre pas : aucun code
+	n'est alors le bon, et le journal le dit."""
+	match unseal(connection, queries.sealed_totp_key(connection, user), (key) or (""), ACCOUNTS):
+		case Ok(value=found):
+			return found
+		case Err(error=error):
+			log.error(str(error))
+			return ""
+
+
 def _totp_code(connection: Connection, found: Pending, validation: Validation) -> str:
 	assert validation.given is not None
 	matched = None
-	if (found.secret is not None) and (validation.at is not None):
-		matched = totp.matching_step(found.secret, validation.given, validation.at)
+	secret = _totp_key(connection, found.user, validation.key)
+	if (secret != "") and (validation.at is not None):
+		matched = totp.matching_step(secret, validation.given, validation.at)
 	# Un code déjà accepté pour ce compte ne sert pas deux fois.
 	if (matched is None) or (matched <= validation.used.get(found.user, -1)):
 		return _wrong(connection, found, "wrong_totp")

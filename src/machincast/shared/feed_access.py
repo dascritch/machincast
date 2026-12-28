@@ -4,8 +4,7 @@ adresses de secours (https://github.com/dascritch/machincast/issues/805).
 Elle se range dans les propriétés du feed (feeds.properties, clé AUTHENTICATION), sans colonne à elle
 (doc/fr/regles/base-de-donnees.md, Propriétés) : sa sorte, BASIC (compte et mot de passe, HTTP Basic ou Digest) ou
 HEADER (un en-tête HTTP, « Authorization: Bearer … »), le compte ou le nom de l'en-tête, et son secret, le mot de passe
-ou la valeur de l'en-tête, chiffré par pgcrypto avec la clé parameters.key de machincast.toml, comme les secrets des
-paramètres (machincast.shared.parameters), puis mis en texte ASCII (armor). La clé n'est jamais en base.
+ou la valeur de l'en-tête, chiffré par la clé parameters.key de machincast.toml (machincast.shared.sealed).
 
 Machin player, la pré-écoute et la fiche d'un feed la lisent par read_authentication ; GStreamer la reçoit de
 machincast.stream_access.
@@ -17,9 +16,9 @@ from typing import Any
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.shared import queries
-from machincast.shared.parameters import MissingSecretKey, WrongSecretKey
+from machincast.shared.parameters import WrongSecretKey
 from machincast.shared.result import Err, Ok, Result
+from machincast.shared.sealed import seal, unseal
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -71,21 +70,6 @@ def stored(properties: object) -> Stored:
 	return Stored(str(found["kind"]), str(found.get("user", "")), str(found.get("header", "")), sealed)
 
 
-def unseal(connection: Connection, sealed: str | None, key: str | None) -> Result[str, WrongSecretKey]:
-	"""Le secret en clair : Ok vide sans secret ou sans clé, Err(WrongSecretKey) pour une clé qui ne le déchiffre pas.
-	La transaction reste utilisable."""
-	if (sealed is None) or (key is None):
-		return Ok("")
-	try:
-		with connection.transaction():
-			line = queries.unseal(connection, sealed, key)
-	except psycopg.Error:
-		return Err(WrongSecretKey(SCOPE))
-	if line is None:
-		return Ok("")
-	return Ok(str(line[0]))
-
-
 def read_authentication(
 	connection: Connection, properties: object, key: str | None
 ) -> Result[Authentication | None, WrongSecretKey]:
@@ -94,7 +78,7 @@ def read_authentication(
 	found = stored(properties)
 	if found.kind == NONE:
 		return Ok(None)
-	match unseal(connection, found.sealed, key):
+	match unseal(connection, found.sealed, key, SCOPE):
 		case Ok(value=secret):
 			return Ok(Authentication(found.kind, found.user, found.header, secret))
 		case Err(error=error):
@@ -120,11 +104,7 @@ def with_authentication(
 		return result
 	sealed = stored(properties).sealed
 	if wanted.secret != "":
-		if key is None:
-			raise MissingSecretKey
-		line = queries.seal(connection, wanted.secret, key)
-		assert line is not None
-		sealed = str(line[0])
+		sealed = seal(connection, wanted.secret, key)
 	entry: dict[str, Any] = {"kind": wanted.kind}
 	if wanted.kind == BASIC:
 		entry["user"] = wanted.user

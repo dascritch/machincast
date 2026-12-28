@@ -8,8 +8,8 @@ point, tiret et souligné.
 Le compte se saisit dans la fenêtre ApiUserDialog, que les scénarios remplacent par ask_account.
 
 Le second facteur (https://github.com/dascritch/machincast/issues/601) : l'onglet règle l'application d'authentification
-d'un compte, une nouvelle clé montrée une seule fois avec son adresse otpauth:// (show_authenticator), ou la retire ; il
-dit ses navigateurs connus, et les oublie : sa prochaine connexion repasse la première connexion.
+d'un compte, une nouvelle clé montrée une seule fois avec son adresse otpauth:// (show_authenticator), puis chiffrée en
+base (https://github.com/dascritch/machincast/issues/1156), ou la retire ; il dit ses navigateurs connus, et les oublie : sa prochaine connexion repasse la première connexion.
 """
 
 import logging
@@ -29,6 +29,7 @@ from machincast.interface.queries import api_users as queries
 from machincast.interface.ui.api_tab import Ui_ApiScreen
 from machincast.interface.ui.api_user import Ui_ApiUserDialog
 from machincast.shared import passwords, totp
+from machincast.shared.parameters import MissingSecretKey
 from machincast.webserver import sessions
 
 log = logging.getLogger(__name__)
@@ -198,12 +199,16 @@ class ApiScreen(QWidget):
 		parent: QWidget | None = None,
 		*,
 		issuer: str = ISSUER,
+		secrets_key: str | None = None,
 	) -> None:
 		super().__init__(parent)
 		self.connection = connection
 		self.session_hours = session_hours
 		self.issuer = issuer
 		"""Le nom que l'application d'authentification donne à la clé : « MachinCast » et la radio."""
+		self.secrets_key = secrets_key
+		"""La clé parameters.key, qui chiffre celle de l'application d'authentification
+		(https://github.com/dascritch/machincast/issues/1156)."""
 		self.ui = Ui_ApiScreen()
 		self.ui.setupUi(self)
 		for role in queries.ROLES:
@@ -437,11 +442,14 @@ class ApiScreen(QWidget):
 		if identifier is None:
 			return
 		name = self._chosen_name()
+		if self.secrets_key is None:
+			dialogs.inform(self, _("Authentication app of {name}").format(name=name), str(MissingSecretKey()))
+			return
 		key = totp.secret()
 		if not show_authenticator(self, name, key, totp.uri(self.issuer, name, key)):
 			return
 		with self.connection.transaction():
-			queries.set_authenticator(self.connection, identifier, key)
+			queries.set_authenticator(self.connection, identifier, key, self.secrets_key)
 		self._write(_("Authentication app of {name} set: it now gives its codes.").format(name=name))
 
 	def remove_authenticator(self) -> None:
@@ -450,7 +458,7 @@ class ApiScreen(QWidget):
 			return
 		name = self._chosen_name()
 		with self.connection.transaction():
-			queries.set_authenticator(self.connection, identifier, None)
+			queries.remove_authenticator(self.connection, identifier)
 		self._write(_("Authentication app of {name} removed.").format(name=name))
 
 	def forget_browsers(self) -> None:

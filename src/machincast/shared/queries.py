@@ -101,8 +101,8 @@ def kept_secrets(connection: Connection, scope: str, key: str | None) -> list[Tu
 
 
 def seal(connection: Connection, text: str, key: str) -> TupleRow | None:
-	"""Un secret chiffré par la clé, en texte ASCII (armor) : celui de l'authentification d'un feed, rangé dans ses
-	propriétés JSON (https://github.com/dascritch/machincast/issues/804)."""
+	"""Un secret chiffré par la clé, en texte ASCII (armor), pour une propriété JSON ou une colonne texte
+	(machincast.shared.sealed)."""
 	return connection.execute("SELECT armor(pgp_sym_encrypt(%s::text, %s, %s))", (text, key, CIPHER)).fetchone()
 
 
