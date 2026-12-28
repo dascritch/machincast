@@ -231,6 +231,6 @@ Mise en œuvre ([#21](https://github.com/dascritch/machincast/issues/21), `machi
 - **Sorties** : `<nom>.csv`, `<nom>.pls` et `<nom>.html` dans le répertoire de `outputs.csv`, ou dans celui de `--directory` ([#37](https://github.com/dascritch/machincast/issues/37)).
 	Le nom par défaut est `simulation-AAAA-MM-JJTHHMM-AAAA-MM-JJTHHMM`.
 	Ce sont trois fichiers pour toute la période.
-	L'artiste et le titre y sont masqués comme sur la page publique ([§ 4.8](4-ordonnancement.md#48-métadonnées-publiques-et-masquage)), et l'emplacement de chaque fichier, donné dans les trois, permet de vérifier ce qui est joué (décidé en relecture de [PR #95](https://github.com/dascritch/machincast/pull/95)).
+	L'artiste et le titre du .pls et du .html sont masqués comme sur la page publique ([§ 4.8](4-ordonnancement.md#48-métadonnées-publiques-et-masquage)) ; le CSV garde les vrais, avec le texte public à côté ([#878](https://github.com/dascritch/machincast/issues/878)) ; l'emplacement de chaque fichier, donné dans les trois, permet de vérifier ce qui est joué (décidé en relecture de [PR #95](https://github.com/dascritch/machincast/pull/95)).
 	La page HTML liste les alertes et incidents simulés, puis les passages, avec leur emplacement.
 	Les alertes et incidents vont aussi sur la sortie d'erreur, préfixés de `simulation :`.
