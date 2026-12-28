@@ -20,7 +20,7 @@ from machincast.database import apply_migrations
 from machincast.player.airplay_repository import Play
 from machincast.player.broadcast_types import WITHOUT_DEFECTS, Parameters
 from machincast.player.history import IN_DATABASE, History, PlannedHistory
-from machincast.player.rundown import Choice, _provide
+from machincast.player.rundown import Choice
 from machincast.player.sound_postgres import PostgresRepository
 from machincast.player.sound_repository import SoundRepository
 from machincast.randomness import create_randomness
@@ -36,7 +36,14 @@ ABSENT = 999_999
 class AddSound(Protocol):
 	"""Enregistre un sonore ; son emplacement par défaut est /path/<nom>.flac, factice pour la base."""
 
-	def __call__(self, name: str, bank: int | None = None, location: str | None = None) -> int: ...
+	def __call__(
+		self,
+		name: str,
+		bank: int | None = None,
+		location: str | None = None,
+		*,
+		duration: timedelta | None = timedelta(seconds=60),
+	) -> int: ...
 
 
 @dataclass
@@ -62,10 +69,16 @@ def memory_harness() -> Iterator[Harness]:
 	sound_ids = iter(range(1, 1000))
 	bank_ids = iter(range(1, 1000))
 
-	def add_sound(name: str, bank: int | None = None, location: str | None = None) -> int:
+	def add_sound(
+		name: str,
+		bank: int | None = None,
+		location: str | None = None,
+		*,
+		duration: timedelta | None = timedelta(seconds=60),
+	) -> int:
 		sound_id = next(sound_ids)
 		path = (location) or (f"/path/{name}.flac")
-		repository.add_sound(sound_id, location=path, bank=bank)
+		repository.add_sound(sound_id, location=path, bank=bank, duration=duration)
 		# Ce que la base saurait du sonore : une durée de 60 s, sans crossfade.
 		repository.set_play_parameters(
 			sound_id,
@@ -131,11 +144,17 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
-			def add_sound(name: str, bank: int | None = None, location: str | None = None) -> int:
+			def add_sound(
+				name: str,
+				bank: int | None = None,
+				location: str | None = None,
+				*,
+				duration: timedelta | None = timedelta(seconds=60),
+			) -> int:
 				row = owner.execute(
-					"INSERT INTO sounds (type, location, state, duration) "
-					"VALUES ('file', %s, 'active', '60 s') RETURNING id",
-					((location) or (f"/path/{name}.flac"),),
+					"INSERT INTO sounds (type, location, state, duration) VALUES ('file', %s, 'active', %s)"
+					" RETURNING id",
+					((location) or (f"/path/{name}.flac"), duration),
 				).fetchone()
 				assert row is not None
 				sound_id = int(row[0])
@@ -196,6 +215,17 @@ def test_sonore_absent_ne_rend_rien(harness: Harness) -> None:
 	assert harness.repository.health(ABSENT) is None
 
 
+def test_duree_dun_sonore(harness: Harness) -> None:
+	sound = harness.add_sound("f1")
+	long_sound = harness.add_sound("f2", duration=timedelta(seconds=90))
+	without_duration = harness.add_sound("f3", duration=None)
+
+	assert harness.repository.sound_duration(sound) == timedelta(seconds=60)
+	assert harness.repository.sound_duration(long_sound) == timedelta(seconds=90)
+	assert harness.repository.sound_duration(without_duration) is None
+	assert harness.repository.sound_duration(ABSENT) is None
+
+
 def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness, tmp_path: Path) -> None:
 	"""Une lecture hors transaction laisse la connexion « idle in transaction » : tout ce que la diffusion écrit
 	ensuite, passages et log, n'est jamais validé. Chaque lecture ferme donc la sienne. Le dépôt en mémoire n'a pas de
@@ -214,6 +244,7 @@ def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness, t
 		"file_on_record": lambda: harness.repository.file_on_record(sound),
 		"needs_audit": lambda: harness.repository.needs_audit(sound),
 		"sound_properties": lambda: harness.repository.sound_properties(sound),
+		"sound_duration": lambda: harness.repository.sound_duration(sound),
 		"listed_files": lambda: harness.repository.listed_files([event]),
 		"playable_sound": lambda: harness.repository.playable_sound(sound, instant, airplay, IN_DATABASE),
 		"choose_sound": lambda: harness.repository.choose_sound(
@@ -361,33 +392,3 @@ def test_prevision_sur_deux_creneaux_saute_le_sonore_deja_prevu(harness: Harness
 	chosen = harness.repository.choose_sound(bank, instant, create_randomness(0), frozenset(), airplay, prevision)
 
 	assert chosen == second
-
-
-def test_provide_donne_le_meme_sonore_par_connexion_et_par_depots(harness: Harness) -> None:
-	"""Un sonore posé dans une liste : les deux chemins de _provide rendent le même résultat. Le chemin par la
-	connexion sert en production ; sans ce test, le chemin par les dépôts pouvait perdre une règle sans que rien le voie.
-	Seul l'adaptateur PostgreSQL a une connexion : le dépôt en mémoire n'a pas de chemin par la connexion à comparer."""
-	if harness.connection is None:
-		pytest.skip("pas de connexion : pas de chemin par la connexion à comparer")
-	active = harness.add_sound("p1")
-	expired = harness.add_sound("p2")
-	harness.expire(expired)
-	instant = datetime(2026, 10, 14, 20, 0, 0, tzinfo=UTC)
-
-	for identifier, expected in ((active, active), (expired, None)):
-		by_connection = _provide(
-			harness.connection, identifier, None, instant, create_randomness(0), frozenset(), IN_DATABASE
-		)
-		by_repository = _provide(
-			None,
-			identifier,
-			None,
-			instant,
-			create_randomness(0),
-			frozenset(),
-			IN_DATABASE,
-			sound_repository=harness.repository,
-			airplay_repository=InMemoryAirplay(),
-		)
-		assert by_connection == expected
-		assert by_repository == by_connection

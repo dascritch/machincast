@@ -362,7 +362,6 @@ class Broadcast:
 		self.scheduler = Scheduler(
 			self.connection,
 			self.randomness,
-			self.history,
 			repository=schedule,
 			sound_repository=sound,
 			airplay_repository=airplay,

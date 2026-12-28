@@ -59,7 +59,6 @@ def provide(
 	if history is not None:
 		used = history
 	return _provide(
-		None,
 		sound,
 		bank,
 		INSTANT,

@@ -12,14 +12,25 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from contextlib import AbstractContextManager
-from datetime import timedelta
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
 from machincast.shared.grid_repository import GridRepository
 from machincast.shared.sequence_rules import SequenceNames
 
 if TYPE_CHECKING:
-	from machincast.player.rundown import Item
+	from machincast.player.sequences import Sequence
+
+
+@dataclass(frozen=True)
+class Item:
+	"""Un élément de la liste d'un événement : un sonore, une banque ou une séquence."""
+
+	id: int
+	position: int
+	sound: int | None
+	bank: int | None
+	sequence: int | None = None
 
 
 class ScheduleRepository(GridRepository, SequenceNames, Protocol):
@@ -52,11 +63,20 @@ class ScheduleRepository(GridRepository, SequenceNames, Protocol):
 		...
 
 	def sequence_name(self, sequence_id: int) -> str | None:
-		"""Nom interne de la séquence."""
+		"""Nom interne de la séquence ; None si elle n'existe pas."""
 		...
 
-	def sequence_and_bank_names(self, sequence_id: int, bank_id: int | None) -> tuple[str, str | None] | None:
-		"""Noms de la séquence et de la banque pour l'état et la publication."""
+	def sequence(self, sequence_id: int) -> Sequence | None:
+		"""La séquence et ses éléments, dans leur ordre ; None si elle n'existe pas."""
+		...
+
+	def sequence_of_item(self, item_id: int) -> int | None:
+		"""La séquence de cet élément de séquence ; None s'il n'existe pas."""
+		...
+
+	def sequence_and_bank_names(self, sequence_id: int | None, bank_id: int | None) -> tuple[str | None, str | None]:
+		"""Noms de la séquence et de la banque pour l'état et la publication ; None pour chacune si elle n'existe
+		pas."""
 		...
 
 	def event_public_name(self, event_id: int) -> str | None:
@@ -73,8 +93,4 @@ class ScheduleRepository(GridRepository, SequenceNames, Protocol):
 
 	def banks_named(self, names: Collection[str]) -> dict[str, int]:
 		"""L'identifiant de chaque banque de ce nom interne ; une banque absente ou supprimée n'y est pas."""
-		...
-
-	def sound_duration(self, sound: int) -> timedelta | None:
-		"""La durée d'un sonore ; None pour un stream, ou s'il est absent."""
 		...

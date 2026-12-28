@@ -8,13 +8,11 @@ from __future__ import annotations
 import copy
 from collections.abc import Collection, Generator
 from contextlib import contextmanager
-from datetime import timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+from machincast.player.schedule_repository import Item
+from machincast.player.sequences import Sequence, SequenceItem
 from tests.doubles.grid import InMemoryGrid
-
-if TYPE_CHECKING:
-	from machincast.player.rundown import Item
 
 
 class InMemoryRepository(InMemoryGrid):
@@ -31,12 +29,14 @@ class InMemoryRepository(InMemoryGrid):
 		self._items: dict[int, list[Any]] = {}
 		self._item_by_id: dict[int, Any] = {}
 		self._sequence_names: dict[int, str] = {}
+		self._sequence_items: dict[int, list[SequenceItem]] = {}
+		self._sequence_of_item: dict[int, int] = {}
 		self._deleted_sequences: set[int] = set()
 		self._bank_names: dict[int, str] = {}
+		self._deleted_banks: set[int] = set()
 		self._event_public_names: dict[int, str] = {}
 		self._event_properties: dict[int, dict[str, Any]] = {}
 		self._bank_properties: dict[int, dict[str, Any]] = {}
-		self._durations: dict[int, timedelta] = {}
 		self._fingerprint: str = "initial"
 
 	@contextmanager
@@ -47,8 +47,11 @@ class InMemoryRepository(InMemoryGrid):
 		saved_items = copy.deepcopy(self._items)
 		saved_item_by_id = copy.deepcopy(self._item_by_id)
 		saved_seq = copy.deepcopy(self._sequence_names)
+		saved_seq_items = copy.deepcopy(self._sequence_items)
+		saved_item_sequence = dict(self._sequence_of_item)
 		saved_deleted = set(self._deleted_sequences)
 		saved_bank = copy.deepcopy(self._bank_names)
+		saved_deleted_banks = set(self._deleted_banks)
 		saved_pub = copy.deepcopy(self._event_public_names)
 		saved_fp = self._fingerprint
 		try:
@@ -59,8 +62,11 @@ class InMemoryRepository(InMemoryGrid):
 			self._items = saved_items
 			self._item_by_id = saved_item_by_id
 			self._sequence_names = saved_seq
+			self._sequence_items = saved_seq_items
+			self._sequence_of_item = saved_item_sequence
 			self._deleted_sequences = saved_deleted
 			self._bank_names = saved_bank
+			self._deleted_banks = saved_deleted_banks
 			self._event_public_names = saved_pub
 			self._fingerprint = saved_fp
 			raise
@@ -79,7 +85,7 @@ class InMemoryRepository(InMemoryGrid):
 		return self.marked.get(bank)
 
 	def items(self, event_id: int) -> list[Item]:
-		return self._items.get(event_id, [])
+		return sorted(self._items.get(event_id, []), key=lambda item: item.position)
 
 	def item(self, item_id: int) -> Item | None:
 		return self._item_by_id.get(item_id)
@@ -87,11 +93,31 @@ class InMemoryRepository(InMemoryGrid):
 	def grid_fingerprint(self) -> str:
 		return self._fingerprint
 
+	def add_bank(
+		self, bank: int, name: str, properties: dict[str, Any] | None = None, *, deleted: bool = False
+	) -> None:
+		"""Une banque ; supprimée, son nom se lit encore, mais ne la trouve plus."""
+		self._bank_names[bank] = name
+		self._bank_properties[bank] = (properties) or ({})
+		if deleted:
+			self._deleted_banks.add(bank)
+
 	def add_sequence(self, sequence_id: int, name: str, *, deleted: bool = False) -> None:
 		"""Une séquence, supprimée ou non ; une séquence supprimée ne prend plus son nom."""
 		self._sequence_names[sequence_id] = name
+		self._sequence_items.setdefault(sequence_id, [])
 		if deleted:
 			self._deleted_sequences.add(sequence_id)
+
+	def add_sequence_item(self, sequence_id: int, item: SequenceItem) -> None:
+		"""Un élément de séquence, dans l'ordre de sa position."""
+		self._sequence_items.setdefault(sequence_id, []).append(item)
+		self._sequence_of_item[item.id] = sequence_id
+
+	def add_event_item(self, event_id: int, item: Item) -> None:
+		"""Un élément dans la liste d'un événement."""
+		self._items.setdefault(event_id, []).append(item)
+		self._item_by_id[item.id] = item
 
 	def name_taken(self, name: str, identifier: int | None) -> bool:
 		return any(
@@ -102,26 +128,21 @@ class InMemoryRepository(InMemoryGrid):
 	def sequence_name(self, sequence_id: int) -> str | None:
 		return self._sequence_names.get(sequence_id)
 
-	def sequence_and_bank_names(self, sequence_id: int, bank_id: int | None) -> tuple[str, str | None] | None:
-		seq = self._sequence_names.get(sequence_id, str(sequence_id))
-		bank = None
-		if bank_id is not None:
-			bank = self._bank_names.get(bank_id)
-		return (seq, bank)
+	def sequence(self, sequence_id: int) -> Sequence | None:
+		name = self._sequence_names.get(sequence_id)
+		if name is None:
+			return None
+		items = sorted(self._sequence_items.get(sequence_id, []), key=lambda item: item.position)
+		return Sequence(sequence_id, name, list(items))
 
-	def add_bank(
-		self, bank: int, name: str, properties: dict[str, Any] | None = None, *, deleted: bool = False
-	) -> None:
-		"""Une banque ; supprimée, son nom ne la trouve plus."""
-		if not deleted:
-			self._bank_names[bank] = name
-		self._bank_properties[bank] = (properties) or ({})
+	def sequence_of_item(self, item_id: int) -> int | None:
+		return self._sequence_of_item.get(item_id)
+
+	def sequence_and_bank_names(self, sequence_id: int | None, bank_id: int | None) -> tuple[str | None, str | None]:
+		return (self._sequence_names.get(sequence_id), self._bank_names.get(bank_id))
 
 	def set_event_properties(self, event: int, properties: dict[str, Any]) -> None:
 		self._event_properties[event] = properties
-
-	def set_duration(self, sound: int, duration: timedelta) -> None:
-		self._durations[sound] = duration
 
 	def event_properties(self, event_id: int) -> dict[str, Any]:
 		return self._event_properties.get(event_id, {})
@@ -130,10 +151,8 @@ class InMemoryRepository(InMemoryGrid):
 		return self._bank_properties.get(bank_id, {})
 
 	def banks_named(self, names: Collection[str]) -> dict[str, int]:
-		return {name: bank for bank, name in self._bank_names.items() if name in names}
-
-	def sound_duration(self, sound: int) -> timedelta | None:
-		return self._durations.get(sound)
+		kept = self._bank_names.keys() - self._deleted_banks
+		return {self._bank_names[bank]: bank for bank in kept if self._bank_names[bank] in names}
 
 	def event_public_name(self, event_id: int) -> str | None:
 		return self._event_public_names.get(event_id)

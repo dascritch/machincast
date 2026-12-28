@@ -42,10 +42,11 @@ class Antenna:
 		self.schedule = InMemorySchedule()
 		self.sounds = InMemorySounds()
 		self.airplay = InMemoryAirplay()
-		self.sounds.add_sound(IN_LIST, location="/a.flac", properties={"loudness": {"peak": -3.0}})
+		self.sounds.add_sound(
+			IN_LIST, location="/a.flac", properties={"loudness": {"peak": -3.0}}, duration=timedelta(minutes=3)
+		)
 		self.sounds.add_sound(IN_BANK, location="/id.flac", bank=STATION)
 		self.schedule.add_bank(STATION, "Station", {"essai": {"cible": -23}})
-		self.schedule.set_duration(IN_LIST, timedelta(minutes=3))
 		event = Event(
 			id=1,
 			name="Continue",

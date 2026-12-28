@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -131,6 +131,10 @@ class PostgresRepository:
 
 	def reading_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> Parameters:
 		return read_parameters(self.connection, choice, defects, key)
+
+	def sound_duration(self, sound: int) -> timedelta | None:
+		with self.connection.transaction():
+			return queries.sound_duration(self.connection, sound)
 
 
 def _text_or_none(value: object) -> str | None:

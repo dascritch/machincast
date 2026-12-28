@@ -34,6 +34,7 @@ class InMemoryRepository:
 		self._properties: dict[int, dict[str, Any]] = {}
 		self._bank_sounds: dict[int, list[int]] = {}
 		self._play_parameters: dict[int, PlayParameters] = {}
+		self._durations: dict[int, timedelta | None] = {}
 		self._expired: set[int] = set()
 		self._audited: set[int] = set()
 		self._listed: dict[int, list[tuple[int, str | None]]] = {}
@@ -60,6 +61,7 @@ class InMemoryRepository:
 		saved_properties = copy.deepcopy(self._properties)
 		saved_banks = copy.deepcopy(self._bank_sounds)
 		saved_plays = copy.deepcopy(self._play_parameters)
+		saved_durations = copy.deepcopy(self._durations)
 		saved_expired = set(self._expired)
 		try:
 			yield
@@ -69,6 +71,7 @@ class InMemoryRepository:
 			self._properties = saved_properties
 			self._bank_sounds = saved_banks
 			self._play_parameters = saved_plays
+			self._durations = saved_durations
 			self._expired = saved_expired
 			raise
 
@@ -82,10 +85,12 @@ class InMemoryRepository:
 		location: str = "",
 		bank: int | None = None,
 		properties: dict[str, Any] | None = None,
+		duration: timedelta | None = timedelta(seconds=60),
 	) -> None:
 		self._sounds[sound] = SoundFileRecord(location=location)
 		self._health[sound] = SoundHealth(sound_type="file", state="active", location=location, last=True)
 		self._properties[sound] = (properties) or ({})
+		self._durations[sound] = duration
 		if bank is not None:
 			self._bank_sounds.setdefault(bank, []).append(sound)
 
@@ -139,6 +144,9 @@ class InMemoryRepository:
 
 	def sound_properties(self, sound: int) -> dict[str, Any]:
 		return self._properties.get(sound, {})
+
+	def sound_duration(self, sound: int) -> timedelta | None:
+		return self._durations.get(sound)
 
 	def set_play_parameters(self, sound: int, parameters: Parameters, path: Path | str | None = None) -> None:
 		"""Ce que le test fait jouer pour ce sonore : ses paramètres et le chemin de sa voie."""

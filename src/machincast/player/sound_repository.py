@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Protocol
 
 from machincast.player.airplay_repository import AirplayRepository
@@ -133,4 +133,8 @@ class SoundRepository(Protocol):
 
 	def reading_parameters(self, choice: Choice, defects: Crossfades, key: str | None) -> Parameters:
 		"""Paramètres de lecture du sonore choisi, sans effet de bord : la réservation les lit avant de jouer."""
+		...
+
+	def sound_duration(self, sound: int) -> timedelta | None:
+		"""Durée du sonore ; None pour un stream, ou s'il n'existe pas."""
 		...
