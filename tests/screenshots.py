@@ -1021,6 +1021,7 @@ def opened_demonstration(
 		audio=audio,
 		repository=PostgresGrid(connection, plugins.active().points),
 		sound_ports=gstreamer_sound_ports(),
+		offered=plugins.active().offered,
 	)
 	try:
 		yield Opened(window, connection, audio, configuration, demonstration)

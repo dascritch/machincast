@@ -25,9 +25,10 @@ import logging
 import shutil
 import sys
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from itertools import chain
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -143,6 +144,11 @@ class Plugin:
 		self.points.repository(self.name, build)
 		return opener(self.context, build)
 
+	def watch_banks(self, names: Iterable[str]) -> None:
+		"""Suit ces banques, par leur nom interne : « player.before_choice » donne le dernier passage de chacune
+		(https://github.com/dascritch/machincast/issues/1155)."""
+		self.points.watch_banks(names)
+
 	def declare(self, point: str, description: str) -> None:
 		"""Déclare un point d'extension du plugin, « <nom>.… », pour les plugins qui le demandent."""
 		self.points.declare(self.name, point, description)
@@ -183,10 +189,11 @@ class Loaded:
 		self.virtual_outputs[:] = sorted({*self.virtual_outputs} - {name})
 		self.points.forget(name)
 
-	def enabled(self, name: str) -> bool:
-		"""Le plugin est-il chargé dans ce binaire ? Pour un plugin virtuel : la fonction du cœur est-elle offerte
-		(https://github.com/dascritch/machincast/issues/374) ?"""
-		return name in self.names()
+	@property
+	def offered(self) -> frozenset[str]:
+		"""Les fonctions du cœur que ces plugins activent, parmi machincast.plugins.manifest.FUNCTIONS. Le point d'entrée
+		du binaire les donne à ce qui en dépend (https://github.com/dascritch/machincast/issues/1169)."""
+		return frozenset(chain.from_iterable(plugin.manifest.offers for plugin in self.plugins.values()))
 
 
 _active = Loaded()

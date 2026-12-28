@@ -15,14 +15,20 @@ from tests.database_fixtures import sample_configuration_path
 
 scenarios("installation_nginx.feature")
 
+INSTALL = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
 SHARED = ("choisir_couleurs", "etape", "info", "annonce", "avertissement", "echec", "executer")
 """Les fonctions d'install.sh dont toutes les autres se servent."""
 
 
 def _function(name: str) -> str:
-	text = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
-	start = text.index(f"\n{name}() {{")
-	return text[start : text.index("\n}\n", start)] + "\n}"
+	start = INSTALL.index(f"\n{name}() {{")
+	return INSTALL[start : INSTALL.index("\n}\n", start)] + "\n}"
+
+
+def _packages(name: str) -> str:
+	"""La ligne d'install.sh qui donne cette liste de paquets."""
+	(line,) = [line for line in INSTALL.splitlines() if line.startswith(f"{name}=(")]
+	return line
 
 
 @dataclass
@@ -42,6 +48,7 @@ class Context:
 			"RESEAU=true",
 			"DEV=false",
 			"PAQUETS=(postgresql)",
+			_packages("PAQUETS_DEV"),
 			f'PAQUETS_DU_SERVICE=(nginx)\nCOMPTE_INTRANET="{service.INTRANET_ACCOUNT}"\nCOMPTE_NGINX="{service.NGINX_ACCOUNT}"',
 			"getent() { false; }",
 		]
@@ -157,9 +164,10 @@ def computer(context: Context, state: str) -> None:
 	context.variables = {"PROGRAMME_NGINX": str(program)}
 
 
-@when(parsers.re(r"install.sh installe les paquets, (?P<mode>avec|sans) le service, en simulation"))
+@when(parsers.re(r"install.sh installe les paquets, (?P<mode>.+), en simulation"))
 def install_packages(context: Context, mode: str) -> None:
-	context.variables["SERVICE"] = str(mode == "avec").lower()
+	context.variables["SERVICE"] = str(mode == "avec le service").lower()
+	context.variables["DEV"] = str(mode == "avec --dev").lower()
 	context.simulate("installer_paquets")
 
 

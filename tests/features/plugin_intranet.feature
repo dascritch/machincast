@@ -77,6 +77,10 @@ Fonctionnalité: Les pages et les routes des plugins dans Machin webserver
 		Quand le compte « regie » envoie « POST /api/v1/plugins/horloge/sonner » depuis « https://ailleurs.example »
 		Alors l'API répond 403
 
+	Scénario: Une route GET d'un plugin ne demande rien à Machin player pour un compte « consulter »
+		Quand je demande à l'API « GET /api/v1/plugins/horloge/demander », avec le jeton « jeton-d-invite »
+		Alors l'API répond 409, avec l'erreur « Ce compte ne peut pas agir sur l'antenne. »
+
 	Scénario: Le schéma OpenAPI de l'API décrit aussi les routes des plugins, avec leur rôle
 		https://github.com/dascritch/machincast/issues/602
 		Quand je demande à l'API « GET /api/v1/openapi.json », avec le jeton « jeton-d-invite »

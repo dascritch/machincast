@@ -31,6 +31,7 @@ Fonctionnalité: Le socle des plugins
 			| la langue « tlh »                       | l10n : langue inconnue « tlh »                                            |
 			| la sortie virtuelle « peut-être »       | virtual_output : true ou false est attendu                                |
 			| le plugin virtuel « peut-être »         | virtual : true ou false est attendu                                       |
+			| la fonction « cafetiere »               | offers : inconnu cafetiere                                                |
 
 	Scénario: Un répertoire au nom invalide est refusé
 		Étant donné le répertoire de plugin « mon plugin »

@@ -15,9 +15,16 @@ Fonctionnalité: Règles d'architecture
 			| règle               |
 			| port-incomplet      |
 			| registre-du-lecteur |
+			| nom-de-plugin       |
 			| qt                  |
 			| regle-metier        |
 			| shared              |
+			| charge              |
+			| contrat-fige        |
+			| etat-de-module      |
+			| interne-du-lecteur  |
+			| fil-de-plugin       |
+			| question-figee      |
 
 	Plan du scénario: Une règle qui a encore des écarts avertit, sans échouer
 		Alors la règle « <règle> » avertit de ses écarts
@@ -29,9 +36,7 @@ Fonctionnalité: Règles d'architecture
 			| connexion-optionnelle |
 			| lignes-brutes         |
 			| registre-global       |
-			| nom-de-plugin         |
 			| binaires              |
-			| charge                |
 
 	Scénario: Chaque règle que lit le harnais est jouée ici
 		Alors les règles de cette page sont celles du harnais

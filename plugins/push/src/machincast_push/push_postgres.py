@@ -15,7 +15,7 @@ from machincast.shared.grid import Event
 from machincast.shared.grid_postgres import current_grid
 from machincast_push import model
 from machincast_push.model import Destination, Publication
-from machincast_push.push_repository import Masks, References
+from machincast_push.push_repository import MOST_INCIDENTS, LogEntry, Masks, References
 
 Connection = psycopg.Connection[Any]
 
@@ -73,6 +73,14 @@ class PostgresPush:
 		event: int | None = found[0]
 		return event
 
+	def incidents(self, levels: Collection[str], after: int, since: datetime, until: datetime) -> list[LogEntry]:
+		found = self._connection.execute(
+			"SELECT id, logged_at, level::text, kind, message FROM log WHERE level = ANY(%s::log_level[]) AND id > %s"
+			" AND logged_at BETWEEN %s AND %s ORDER BY id LIMIT %s",
+			(list(levels), after, since, until, MOST_INCIDENTS),
+		).fetchall()
+		return [LogEntry(*line) for line in found]
+
 	# ─── Les destinations et les publications ──────────────
 
 	def destinations(self) -> dict[str, Destination]:
@@ -105,6 +113,22 @@ class PostgresPush:
 
 	def delete_publication(self, name: str) -> None:
 		parameters.delete(self._connection, model.PUBLICATIONS, name)
+		for told in parameters.read_scope(self._connection, model.TOLD + name, None):
+			parameters.delete(self._connection, model.TOLD + name, told.name)
 
 	def note_incident(self, kind: str, message: str, instant: datetime) -> None:
 		record(self._connection, "incident", kind, message, instant)
+
+	def last_logged(self) -> int:
+		found = self._connection.execute("SELECT COALESCE(max(id), 0) FROM log").fetchone()
+		assert found is not None
+		return int(found[0])
+
+	def told(self, publication: str, destination: str) -> int | None:
+		found = parameters.read(self._connection, model.TOLD + publication, destination, None)
+		if found is None:
+			return None
+		return int(found.public["last"])
+
+	def tell(self, publication: str, destination: str, last: int) -> None:
+		parameters.write(self._connection, (model.TOLD + publication, destination), {"last": last}, {}, None)

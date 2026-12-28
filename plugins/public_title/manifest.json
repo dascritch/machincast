@@ -5,6 +5,7 @@
 	"machincast": ">=0.9",
 	"binaries": ["Machin_interface"],
 	"virtual": true,
+	"offers": ["public_titles"],
 	"l10n": {
 		"en": {
 			"name": "Public titling"

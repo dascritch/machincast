@@ -100,6 +100,7 @@ tail -12 /tmp/dev-test.txt                           # le bilan, un résultat pa
 	Le compte qui les lance doit déjà endosser les quatre rôles de MachinCast (`WITH INHERIT FALSE, SET TRUE`), comme après `install.sh`, sans aucun droit particulier sur le serveur.
 	Sinon, `empty_database` ignore les scénarios de base en indiquant la commande `postgres` à lancer ([poste de développement](../developpement/poste.md#préparer-la-base-de-test-à-la-main)).
 	Un compte superutilisateur endosse les rôles sans autorisation : les scénarios de base passent, mais celui de `roles.feature` qui vérifie les autorisations du compte échoue, en expliquant pourquoi et en donnant les commandes à lancer.
+- Un message d'erreur du système suit la langue du poste : un test en attend le numéro, « [Errno 111] », jamais le texte, « Connection refused » ou « Connexion refusée » ([#680](https://github.com/dascritch/machincast/issues/680)).
 - Un ordre attendu ne dépend jamais de la collation de la base de test, qui suit la langue du poste : en `C.UTF-8`, « Élodie » vient après « Les Gaufres » ; en français, avant ([#134](https://github.com/dascritch/machincast/issues/134)).
 	Une liste rangée en base ne compare pas, dans un scénario, des noms qui commencent par une lettre accentuée, ou qui ne diffèrent que par les majuscules.
 	Pour vérifier, une configuration de test peut désigner une base créée en collation française : `CREATE DATABASE … TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'fr-FR' LOCALE 'C.UTF-8'`, puis `MACHINCAST_CONFIG_TEST`.

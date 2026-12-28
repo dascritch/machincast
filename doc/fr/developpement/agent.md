@@ -10,10 +10,22 @@ Cette page s'adresse à qui développe MachinCast avec un agent de code, Claude 
 | --- | --- |
 | [`AGENTS.md`](../../../AGENTS.md) | Les commandes du quotidien, la règle à lire selon le code modifié, ce qui ne s'ouvre pas, et les impératifs. L'agent le charge à chaque session : 6 Ko au plus. |
 | [`CLAUDE.md`](../../../CLAUDE.md) | Une ligne, `@AGENTS.md`, par laquelle Claude Code le charge. `.cursorrules` et `.github/copilot-instructions.md` y envoient Cursor et Copilot. |
+| [`.claude/settings.json`](../../../.claude/settings.json) | [Le contrôle après chaque modification](#le-contrôle-après-chaque-modification). |
 | [`doc/fr/regles`](../regles/developpement.md) | Le texte des règles, une page par sujet. L'agent n'ouvre que celle du code qu'il modifie. |
 | [`doc/fr/spec.md`](../spec.md) | Le sommaire de la spécification, qui a une page par chapitre ou par écran. |
 
 Une consigne nouvelle s'écrit dans la règle de son sujet. `AGENTS.md` n'en reçoit qu'une ligne et un lien, et seulement si l'oublier coûte cher : au-delà de 6 Ko, un scénario échoue.
+
+### Le contrôle après chaque modification
+
+Après chaque fichier qu'il modifie dans `src/machincast/player/`, `src/machincast/plugins/` ou `plugins/`, Claude Code lance `harness/hook.py` ([#1155](https://github.com/dascritch/machincast/issues/1155)). Il y joue les [règles d'architecture](../regles/architecture.md#où-sont-les-écarts) que tout le dépôt suit déjà, sur ce seul fichier, en un dixième de seconde. Si l'une est enfreinte, l'agent reçoit le fichier, la ligne et la règle, et corrige avant de continuer :
+
+```
+Règles d'architecture enfreintes, doc/fr/regles/architecture.md :
+src/machincast/player/rundown.py:1163 : lit plugins.active() (règle 9, Machin player reçoit les points des plugins de son point d'entrée)
+```
+
+Le contrôle ne fait que lire. Il demande le `python3` du poste, sans venv. Claude Code demande une fois d'approuver le dépôt avant de le lancer ; `/hooks` le montre. Un autre agent de code ne lit pas ce réglage : la CI joue les mêmes règles à chaque PR.
 
 ## Ce qui reste sur chaque poste
 
@@ -25,7 +37,7 @@ Une consigne nouvelle s'écrit dans la règle de son sujet. `AGENTS.md` n'en re�
 | `.code-review-graph/` | Le [graphe du code](#code-review-graph-facultatif), s'il est installé : environ 90 Mo. |
 | `~/.claude/` et `~/.claude.json` | La configuration de Claude Code pour le compte : réglages, serveurs MCP, et la mémoire que Claude écrit lui-même sur chaque projet. |
 
-Git ignore les quatre premiers. Le dépôt n'a ni `.claude/settings.json` ni `.mcp.json`, que Claude Code partagerait entre tous les postes : en ajouter un passe par un ticket.
+Git ignore les quatre premiers. `.claude/settings.json` est au contraire dans le dépôt, le même pour tous les postes : le changer passe par un ticket, comme ajouter un `.mcp.json`, que le dépôt n'a pas.
 
 ## Mesurer le contexte
 

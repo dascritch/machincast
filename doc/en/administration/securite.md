@@ -65,6 +65,7 @@ Machin player publishes its state and receives requests (cutting the on-air outp
 - A socket does not separate reading from writing: whoever can connect can also send requests. That is why the intranet server has a socket of its own, rather than a place in the `machincast` group.
 - Machin player believes the account of a request only on the socket of the intranet, where nobody else connects. The intranet server takes it from the session of the person logged in.
 - The log of the database tells, for each on-air action requested, where it comes from (`interface` or `intranet`) and which API account made it. The name of the account stays, even once the account is deleted.
+- The journal of Machin webserver notes each identified request to the player: the account, the identifier, the command and the outcome (`done`, `refused` or `unknown`), without sensitive data ([#1173](https://github.com/dascritch/machincast/issues/1173), [#1174](https://github.com/dascritch/machincast/issues/1174)). Machin player keeps the reply in memory by `(account, identifier)` for one minute: sending the same request again within that time does not replay it.
 
 ## For the network of the radio, never for the Internet
 

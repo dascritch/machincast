@@ -3,16 +3,10 @@
 
 Une séquence se place comme un élément de la liste d'un événement. Elle joue ses éléments dans l'ordre de leur
 position ; chaque élément est un sonore ou une banque, jamais une autre séquence. Son déroulé est dans
-machincast.player.rundown : ce module ne fait que la lire, avec le rôle de la lecture.
+machincast.player.rundown : ce module ne fait que porter ses valeurs et la règle de reprise.
 """
 
 from dataclasses import dataclass
-
-import psycopg
-from psycopg.rows import TupleRow
-
-from machincast.conversion import integer_or_none
-from machincast.player import queries
 
 
 @dataclass(frozen=True)
@@ -32,34 +26,6 @@ class Sequence:
 	name: str
 	items: list[SequenceItem]
 	"""Dans l'ordre de leur position."""
-
-
-def read_sequence(connection: psycopg.Connection[TupleRow], identifier: int) -> Sequence | None:
-	"""La séquence et ses éléments, dans leur ordre ; None si elle n'est pas en base."""
-	line = queries.sequence_name(connection, identifier)
-	if line is None:
-		return None
-	lines = queries.sequence_items(connection, identifier)
-	items = []
-	for item, position, sound, bank in lines:
-		items.append(
-			SequenceItem(
-				id=int(str(item)),
-				sequence=identifier,
-				position=int(str(position)),
-				sound=integer_or_none(sound),
-				bank=integer_or_none(bank),
-			)
-		)
-	return Sequence(identifier, str(line[0]), items)
-
-
-def sequence_of_item(connection: psycopg.Connection[TupleRow], item: int) -> int | None:
-	"""La séquence de cet élément de séquence ; None s'il n'est plus en base."""
-	line = queries.sequence_of_item(connection, item)
-	if line is None:
-		return None
-	return int(str(line[0]))
 
 
 def items_after(sequence: Sequence, last: int | None) -> list[SequenceItem]:

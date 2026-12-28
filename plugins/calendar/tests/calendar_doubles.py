@@ -114,7 +114,7 @@ class Base:
 				event.end,
 				[DAYS[day] for day in event.days],
 				event.deleted_at,
-				json.dumps(dict(event.properties)),
+				json.dumps(dict(event.properties), default=dict),
 			),
 		).fetchone()
 		assert found is not None

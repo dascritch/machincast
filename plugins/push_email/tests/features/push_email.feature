@@ -162,4 +162,4 @@ Fonctionnalité: Envoyer les documents de Push par e-mail (https://github.com/da
 			| empêchement                         | raison                                  |
 			| un mauvais mot de passe             | le serveur refuse le compte « antenne » |
 			| un chiffrement qu'il ne connaît pas | STARTTLS extension not supported        |
-			| un serveur arrêté                   | Connection refused                      |
+			| un serveur arrêté                   | [Errno 111]                             |

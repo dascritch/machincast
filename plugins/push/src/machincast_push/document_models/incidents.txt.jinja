@@ -1,0 +1,3 @@
+{% for incident in incidents() -%}
+{{ incident.at | short_date }} {{ incident.at | hour }}, {{ incident.kind }} : {{ incident.message }}
+{% endfor %}

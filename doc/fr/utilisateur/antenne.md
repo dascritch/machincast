@@ -99,7 +99,7 @@ Les sonores s'enchaînent selon leurs **crossfades** :
 
 Un fichier disparu au moment de le jouer n'est pas joué : l'incident `fichier introuvable` est noté, la diffusion passe au sonore suivant, et ne le repropose pas pendant une heure.
 
-Un fichier dont la lecture ne démarre pas, faute de son au bout de 10 secondes, est remplacé par le sonore suivant : l'incident `lecture bloquée` est noté. C'est rare et fortuit : le sonore rejoue normalement à son tour suivant.
+Quand le poste est très chargé, il arrive qu'un fichier ne démarre pas. MachinCast le relance au bout de 2 secondes, et il joue alors en entier. S'il n'a toujours pas démarré 10 secondes après son premier essai, le sonore suivant le remplace, et l'incident `lecture bloquée` est noté. C'est fortuit : le sonore rejoue normalement à son tour suivant.
 
 ## Blanc dans un sonore
 
@@ -234,6 +234,8 @@ La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** e
 
 ![L'onglet Incidents : un fichier introuvable, un événement terminé plus tôt, un blanc](../captures/incidents.png)
 
+Pour ne pas avoir à le surveiller, le plugin Push envoie un e-mail [à chaque incident](../../../plugins/push/doc/push.md#être-prévenu-dun-incident), ou [leur bilan chaque jour](../../../plugins/push/doc/push.md#recevoir-le-bilan-du-jour).
+
 - **Montrer aussi les informations** ajoute les opérations normales : démarrages, débuts et fins d'événements, interruptions manuelles…
 - **Filtre** : comme dans les listes, sans tenir compte des majuscules ni des accents.
 - **Double-clic** sur le sonore, la banque ou l'événement d'une ligne : sa fiche.
@@ -263,7 +265,7 @@ La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** e
 | `socket d'état indisponible` | alerte | L'onglet Antenne ne peut pas suivre la diffusion, qui continue sans lui. |
 | `fichier illisible` | alerte | Sur le poste d'antenne, le service de diffusion n'a pas le droit de lire le fichier ; il n'est pas joué ([Ajouter un sonore](sonores.md#ajouter-un-sonore)). |
 | `fichier introuvable` | incident | Le fichier a disparu ; il n'est pas joué. |
-| `lecture bloquée` | incident | La lecture d'un fichier n'a pas démarré au bout de 10 secondes ; le sonore suivant le remplace ([Enchaînements](#enchaînements)). |
+| `lecture bloquée` | incident | La lecture d'un fichier n'a pas démarré au bout de 10 secondes, même relancée ; le sonore suivant le remplace ([Enchaînements](#enchaînements)). |
 | `lecture interrompue` | incident | La lecture d'un fichier s'est arrêtée sur une erreur. |
 | `blanc dans un sonore` | incident | Le sonore en cours ne donne plus de son ([Blanc dans un sonore](#blanc-dans-un-sonore)) ; le message dit où, dans le fichier, et à quel niveau. |
 | `blanc entendu à l'antenne` | incident | La carte de l'antenne n'a rien donné pendant qu'un sonore jouait ([Blanc entendu à l'antenne](#blanc-entendu-à-lantenne)). |

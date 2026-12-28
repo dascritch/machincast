@@ -30,10 +30,17 @@ PUBLICATIONS = "push_publication"
 """Les portées des destinations et des publications dans la table parameters."""
 DEFAULT_TRANSPORT = "http"
 """Le mode d'envoi d'une destination qui n'en dit pas."""
-ON_AIR, GRID = "on_air", "grid"
-TRIGGERS = (ON_AIR, GRID)
-"""Les déclencheurs : le changement d'événement ou de titre, ou celui de la grille, relue aussi chaque heure
-(https://github.com/dascritch/machincast/issues/303) ; les autres viendront avec leurs tickets."""
+TOLD = "push_told-"
+"""Le début de la portée où Machin cast retient, pour une publication d'incidents, « push_told-alerte », le dernier reçu par
+chaque destination (https://github.com/dascritch/machincast/issues/687), ou l'heure de son dernier bilan."""
+ON_AIR, GRID, INCIDENT, DAILY = "on_air", "grid", "incident", "daily_incidents"
+TRIGGERS = (ON_AIR, GRID, INCIDENT, DAILY)
+"""Les déclencheurs : le changement d'événement ou de titre, celui de la grille, relue aussi chaque heure
+(https://github.com/dascritch/machincast/issues/303), un incident noté au log
+(https://github.com/dascritch/machincast/issues/687), ou l'heure du bilan quotidien des incidents
+(https://github.com/dascritch/machincast/issues/688)."""
+LOG_LEVELS = {INCIDENT: ("incident",), DAILY: ("incident", "warning")}
+"""Les lignes du log que dit chaque déclencheur qui le suit."""
 TEMPLATE, FILE = "template", "file"
 SOURCES = (TEMPLATE, FILE)
 """Ce que rend le template d'un document : le document lui-même, ou le chemin d'un fichier du poste à envoyer tel quel."""
@@ -50,6 +57,8 @@ MOST_ATTEMPTS = 10
 GRID_DAYS, MOST_GRID_DAYS = 14, 92
 """Les jours de la grille que publie une publication déclenchée par la grille : 14 par défaut, de 1 à 92
 (https://github.com/dascritch/machincast/issues/303)."""
+GAP, LONGEST_GAP = 5, 1440
+"""Les minutes entre deux envois d'une publication d'incidents : 5 par défaut, un jour au plus."""
 LONGEST_DELAY = 300.0
 SLUG_FORBIDDEN = re.compile(r"[^a-z0-9_-]+")
 OWN_SETTINGS = ("label", "transport", "url", "attempts", "delay")
@@ -157,6 +166,10 @@ class Publication:
 	reruns: bool = False
 	"""Pour une publication de la grille, signaler les rediffusions : show.rerun, le début de la session rejouée
 	(https://github.com/dascritch/machincast/issues/664) ; sans lui, une rediffusion est une session comme une autre."""
+	gap: int = GAP
+	"""Pour une publication d'incidents, les minutes entre deux envois : ceux d'entre-temps partent ensemble."""
+	empty: bool = False
+	"""Pour le bilan quotidien, l'envoyer aussi quand il n'a rien à dire (https://github.com/dascritch/machincast/issues/688)."""
 
 
 def text(value: object, default: str) -> str:
@@ -171,22 +184,17 @@ def choice(value: object, choices: tuple[str, ...], default: str) -> str:
 	return default
 
 
-def _count(value: object) -> int:
-	if (isinstance(value, int)) and (not isinstance(value, bool)) and (1 <= value <= MOST_ATTEMPTS):
-		return value
-	return DEFAULT_ATTEMPTS
-
-
 def _seconds(value: object) -> float:
 	if (isinstance(value, (int, float))) and (not isinstance(value, bool)) and (0 <= value <= LONGEST_DELAY):
 		return float(value)
 	return DEFAULT_DELAY
 
 
-def _days(value: object) -> int:
-	if (isinstance(value, int)) and (not isinstance(value, bool)) and (1 <= value <= MOST_GRID_DAYS):
+def _within(value: object, most: int, default: int) -> int:
+	"""Un entier de 1 à most ; la valeur par défaut sinon."""
+	if (isinstance(value, int)) and (not isinstance(value, bool)) and (1 <= value <= most):
 		return value
-	return GRID_DAYS
+	return default
 
 
 def names(value: object) -> tuple[str, ...]:
@@ -203,7 +211,7 @@ def destination_from(parameter: parameters.Parameter) -> Destination:
 		label=text(public.get("label"), "").strip(),
 		transport=(text(public.get("transport"), "")) or (DEFAULT_TRANSPORT),
 		url=text(public.get("url"), ""),
-		attempts=_count(public.get("attempts")),
+		attempts=_within(public.get("attempts"), MOST_ATTEMPTS, DEFAULT_ATTEMPTS),
 		delay=_seconds(public.get("delay")),
 		settings={key: value for key, value in public.items() if key not in OWN_SETTINGS},
 		secrets=dict(parameter.secret),
@@ -256,8 +264,10 @@ def publication_from(parameter: parameters.Parameter) -> Publication:
 		trigger=choice(public.get("trigger"), TRIGGERS, ON_AIR),
 		destinations=names(public.get("destinations")),
 		documents=tuple(documents),
-		days=_days(public.get("days")),
+		days=_within(public.get("days"), MOST_GRID_DAYS, GRID_DAYS),
 		reruns=public.get("reruns") is True,
+		gap=_within(public.get("gap"), LONGEST_GAP, GAP),
+		empty=public.get("empty") is True,
 	)
 
 
@@ -282,6 +292,8 @@ def publication_public(publication: Publication) -> dict[str, Any]:
 		"documents": documents,
 		"days": publication.days,
 		"reruns": publication.reruns,
+		"gap": publication.gap,
+		"empty": publication.empty,
 	}
 
 

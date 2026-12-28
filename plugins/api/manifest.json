@@ -5,6 +5,7 @@
 	"machincast": ">=0.9",
 	"binaries": ["Machin_interface", "Machin_webserver"],
 	"virtual": true,
+	"offers": ["api"],
 	"l10n": {
 		"en": {
 			"name": "API"

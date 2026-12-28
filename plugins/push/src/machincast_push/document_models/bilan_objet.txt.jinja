@@ -1,0 +1,1 @@
+MachinCast, {{ now | short_date }} : {% if incidents() %}{{ incidents() | length }} incident{% if incidents() | length > 1 %}s{% endif %} ou alerte{% if incidents() | length > 1 %}s{% endif %}{% else %}rien à signaler{% endif %}

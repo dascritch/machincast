@@ -28,7 +28,6 @@ Chacun de ces points défait en partie ce que [#848](https://github.com/dascritc
 `machincast.plugins` garde l'état dans une variable de module, `_active`, que `load` remplace (`global _active`). Le code l'atteint par `plugins.active()`.
 
 - Dans le lecteur, `__main__.py` lit le registre une fois et passe `points` à `Broadcast`. `Scheduler._before_choice` (`rundown.py`, ligne 1165) relit `plugins.active().points`. Deux chemins pour la même chose : un test qui injecte `points` dans `Broadcast` ne change rien pour l'ordonnanceur.
-- Dans l'interface, `window.py` appelle `plugins.active().enabled("feed")`, `enabled("api")` et, depuis la [PR #896](https://github.com/dascritch/machincast/pull/896), `enabled("simulation")`.
 - Les tests de l'interface compensent par un drapeau par plugin dans le contexte (`tests/interface_steps.py` : `feed_plugin`, `api_plugin`, `simulation_plugin`) et par `plugins.load_late`. Chaque plugin virtuel ajoute un drapeau.
 
 Le recensement par `git grep` (motif approximatif) trouve des appels à l'API des plugins dans 23 fichiers de `src/machincast`, dont quatre du lecteur : `broadcast.py`, `rundown.py`, `plugin_points.py` et `__main__.py`.
@@ -57,8 +56,7 @@ Le [plan de travail](plan-de-travail-refactorisation.md) précise qu'aucun servi
 
 Un plugin virtuel garde sa fonction dans le cœur, qui lit l'état du plugin avant de l'offrir ([plugins.md](plugins.md)).
 
-- Le test `plugins.active().enabled(nom)` se répète à chaque point d'usage : menu, réouverture d'onglet, démarrage.
-- Il n'existe aucun port pour ce test, donc aucun fake : le contexte de test simule l'état par un drapeau.
+- La fenêtre reçoit les fonctions offertes en paramètre ([#1169](https://github.com/dascritch/machincast/issues/1169)) : un test lui donne l'ensemble qu'il veut.
 - Le coût d'un plugin virtuel est faible en complexité (+1 pour la [PR #896](https://github.com/dascritch/machincast/pull/896)). Il croît avec leur nombre : feed, api, web, simulation, titrage public.
 
 ## Pourquoi cela rend les tests plus difficiles
@@ -84,7 +82,7 @@ Elles suivent le motif existant. Je les propose dans cet ordre.
 
 - Les pistes forment la [tranche 7](plan-de-travail-refactorisation.md#tranche-7--découplage-des-plugins) du plan de travail. La section suivante la découpe en lots.
 - Les pistes 1 et 2 touchent les fichiers de [#848](https://github.com/dascritch/machincast/issues/848) (`rundown.py`, `broadcast.py`, `plugin_points.py`). Leurs lots attendent ce ticket.
-- Une règle peut s'écrire dès maintenant : tout nouveau plugin virtuel de [#374](https://github.com/dascritch/machincast/issues/374) lit son état par un objet injecté, jamais par `plugins.active()` dans le code d'une fenêtre. La [PR #896](https://github.com/dascritch/machincast/pull/896) est fusionnée avec l'appel direct. Le [guide des plugins](plugins.md) donne les règles à suivre en attendant.
+- Une règle peut s'écrire dès maintenant : tout nouveau plugin virtuel de [#374](https://github.com/dascritch/machincast/issues/374) lit son état par un objet injecté, jamais par `plugins.active()` dans le code d'une fenêtre. Le [guide des plugins](plugins.md#un-plugin-virtuel--une-fonction-du-cœur) donne la règle.
 
 ## Plan de travail de la tranche 7
 
@@ -107,7 +105,7 @@ Ce plan découpe les pistes en lots, pour les confier à des agents qui travaill
 | --- | --- | --- | --- | --- |
 | A0 | Ratchet du harnais | `harness/`, `harness/tests/`, [metriques.md](metriques.md) | rien | tout |
 | A1 | `points` injecté dans `Scheduler` | `player/rundown.py`, `player/__main__.py`, `tests/lecture/` | [#848](https://github.com/dascritch/machincast/issues/848), étape de l'ordonnanceur | A0, A2, A3, A5 |
-| A2 | État des plugins virtuels injecté dans l'interface | `interface/offered.py` (nouveau), `interface/window.py`, `tests/interface_steps.py`, tests de `api`, `feed`, `simulation`, `web_space` | rien | A0, A1, A3, A5 |
+| A2, fait ([#1169](https://github.com/dascritch/machincast/issues/1169)) | Fonctions des plugins virtuels injectées dans l'interface | `plugins/manifest.py`, `interface/window.py`, les fiches, `tests/interface_steps.py` | rien | A0, A1, A3, A5 |
 | A3 | Suite de contrat des points | `tests/doubles/points.py`, `tests/contrat/test_points.py` | rien | tout |
 | A4 | Charges du lecteur sans connexion | `player/plugin_points.py`, `player/rundown.py`, `plugins/points.py`, deux plugins | A1, A3 | phase B, sauf B03 et B04 |
 | A5 | Tests des plugins sans `sys.path` | `plugins/*/tests/conftest.py`, `tests/plugins_support.py` (nouveau) | rien | A0 à A3 |
@@ -129,13 +127,9 @@ Critère d'acceptation : une PR qui ajoute un appel voit le compteur monter dans
 - `player/__main__.py` passe le même `points` à `Broadcast` et à `Scheduler`.
 - Test : un `Scheduler` construit avec un `Points()` neuf et un abonné de test sur `player.before_choice` voit l'abonné consulté. Le registre global reste vide pendant le test.
 
-#### A2 : état des plugins virtuels injecté dans l'interface
+#### A2 : fonctions des plugins virtuels injectées dans l'interface
 
-- Un objet `Offered` (dataclass figée) répond à `feed`, `api`, `simulation` et aux plugins virtuels à venir. `Offered.from_loaded(plugins.active())` le construit au démarrage.
-- `window.py` reçoit `Offered` et ne lit plus `plugins.active().enabled(...)`.
-- `tests/interface_steps.py` remplace les drapeaux `feed_plugin`, `api_plugin` et `simulation_plugin` par un `Offered`, et ses étapes « sans le plugin … » construisent un `Offered` sans ce plugin.
-- `plugins.load_late` reste pour les tests qui chargent un plugin réel.
-- Critère d'acceptation : plus aucun `enabled("…")` dans `interface/window.py`, et les scénarios des quatre plugins virtuels passent sans changer ce qu'ils attendent.
+Fait par [#1169](https://github.com/dascritch/machincast/issues/1169), sur la proposition de Guillaume : le manifest d'un plugin virtuel nomme la fonction du cœur qu'il active, et la fenêtre reçoit l'ensemble des fonctions offertes ([guide des plugins](plugins.md#un-plugin-virtuel--une-fonction-du-cœur)).
 
 #### A3 : suite de contrat des points
 

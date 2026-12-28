@@ -398,10 +398,16 @@ error_log {directory}/poste.log;
 events {{}}
 http {{
 	access_log off;
+	client_body_temp_path {directory}/poste-body;
+	proxy_temp_path {directory}/poste-proxy;
+	fastcgi_temp_path {directory}/poste-fastcgi;
+	uwsgi_temp_path {directory}/poste-uwsgi;
+	scgi_temp_path {directory}/poste-scgi;
 	server {{ listen 127.0.0.1:{port}; return 200 "un autre site"; }}
 	include {runtime}/site*.conf;
 }}
 """
+"""Ses fichiers temporaires sont ceux du test : le compte qui lance les tests n'écrit pas dans /var/lib/nginx."""
 
 
 @dataclass

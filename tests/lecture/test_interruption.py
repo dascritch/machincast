@@ -270,12 +270,12 @@ def _answered(waiting: dict[str, Any]) -> live.Answer:
 
 @then(parsers.parse("le serveur intranet apprend que sa demande est refusée : « {reason} »"))
 def learns_refusal(waiting: dict[str, Any], reason: str) -> None:
-	assert _answered(waiting) == live.Answer(False, reason)
+	assert _answered(waiting) == live.Answer(live.Outcome.REFUSED, reason)
 
 
 @then("le serveur intranet apprend que sa demande est faite")
 def learns_done(waiting: dict[str, Any]) -> None:
-	assert _answered(waiting) == live.Answer(True)
+	assert _answered(waiting) == live.Answer(live.Outcome.DONE)
 
 
 @then("le serveur intranet n'a reçu que des états")

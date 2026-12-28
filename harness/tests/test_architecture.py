@@ -4,11 +4,12 @@ from pathlib import Path
 
 import pytest
 from harness import architecture
-from harness.architecture import Source
+from harness.source_code import Source
 
 SCREEN = "src/machincast/interface/ecran.py"
 ADAPTER = "src/machincast/player/airplay_postgres.py"
 ENTRY = "src/machincast/player/__main__.py"
+CONTRACT = "src/machincast/plugins/on_air.py"
 PLUGIN = "plugins/essai/src/machincast_essai/section.py"
 
 
@@ -42,8 +43,8 @@ def gaps(key: str, path: str, text: str) -> list[int]:
 		("registre-global", ENTRY, "points = plugins.active().points\n", []),
 		("registre-du-lecteur", "src/machincast/player/rundown.py", "points = plugins.active().points\n", [1]),
 		("registre-du-lecteur", SCREEN, "points = plugins.active().points\n", []),
-		("nom-de-plugin", SCREEN, "if plugins.active().enabled('feed'):\n\tpass\n", [1]),
-		("nom-de-plugin", SCREEN, "bouton.enabled(actif)\n", []),
+		("nom-de-plugin", SCREEN, "if 'feed' in plugins.active().names():\n\tpass\n", [1]),
+		("nom-de-plugin", SCREEN, "if 'feeds' in self.offered:\n\tpass\n", []),
 		("qt", "src/machincast/shared/grille.py", "from PySide6.QtCore import QTimer\n", [1]),
 		("qt", SCREEN, "from PySide6.QtCore import QTimer\n", []),
 		("qt", PLUGIN, "from PySide6.QtCore import QTimer\n", []),
@@ -61,6 +62,22 @@ def gaps(key: str, path: str, text: str) -> list[int]:
 		("shared", "src/machincast/shared/grille.py", "from machincast.shared import grid\n", []),
 		("charge", SCREEN, "points.collect('p', {'connection': connection})\n", [1]),
 		("charge", SCREEN, "points.collect('p', {'parent': parent})\n", []),
+		("contrat-fige", "src/machincast/plugins/cast.py", "@dataclass\nclass Sound:\n\tidentifier: int\n", [2]),
+		(
+			"contrat-fige",
+			"src/machincast/plugins/cast.py",
+			"@dataclass(frozen=True)\nclass Sound:\n\tplaying: contract.PlayingSound\n",
+			[3],
+		),
+		("contrat-fige", CONTRACT, "@dataclass(frozen=True)\nclass A:\n\tsound: int\n\tbanks: Mapping[str, int]\n", []),
+		("contrat-fige", CONTRACT, "@dataclass\nclass A:\n\tsound: int\n", [2]),
+		("contrat-fige", CONTRACT, "@dataclass(frozen=True)\nclass A:\n\tbanks: dict[str, int]\n", [3]),
+		("contrat-fige", CONTRACT, "@dataclass(frozen=True)\nclass A:\n\tlast_play: Callable[[int], int]\n", [3]),
+		("contrat-fige", CONTRACT, "@dataclass(frozen=True)\nclass A:\n\tconnection: psycopg.Connection\n", [3]),
+		("contrat-fige", SCREEN, "class A:\n\tbanks: dict[str, int]\n", []),
+		("question-figee", "src/machincast/player/rundown.py", "points.collect(POINT, {'sound': 1})\n", [1]),
+		("question-figee", "src/machincast/player/rundown.py", "points.collect(POINT, candidate)\n", []),
+		("question-figee", SCREEN, "points.collect(POINT, {'sound': 1})\n", []),
 	],
 )
 def test_a_rule_finds_its_gaps(key: str, path: str, text: str, lines: list[int]) -> None:

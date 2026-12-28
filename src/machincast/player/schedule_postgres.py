@@ -1,26 +1,26 @@
 """Adaptateur PostgreSQL du port de l'ordonnanceur (https://github.com/dascritch/machincast/issues/773).
 
-Façade : il délègue aux fonctions existantes (machincast.player.banks, shared.grid_postgres, queries, rundown),
+Façade : il délègue aux fonctions existantes (machincast.player.banks, shared.grid_postgres, queries),
 sans changer le SQL. Le défaut de l'ordonnanceur, qui reçoit la connexion de la lecture.
 """
 
 from __future__ import annotations
 
-from collections.abc import Generator
+from collections.abc import Collection, Generator
 from contextlib import contextmanager
-from typing import TYPE_CHECKING
+from typing import Any
 
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
 from machincast.player import banks, queries
+from machincast.player.schedule_repository import Item
+from machincast.player.sequences import Sequence, SequenceItem
 from machincast.plugins.points import Points
 from machincast.shared.grid import Event
 from machincast.shared.grid_postgres import PostgresGrid
 from machincast.shared.queries import sequence_name_taken
-
-if TYPE_CHECKING:
-	from machincast.player.rundown import Item
 
 
 class PostgresRepository(PostgresGrid):
@@ -55,16 +55,17 @@ class PostgresRepository(PostgresGrid):
 		return list(self._known_grid)
 
 	def items(self, event_id: int) -> list[Item]:
-		from machincast.player.rundown import read_items
-
 		with self.connection.transaction():
-			return read_items(self.connection, event_id)
+			lines = queries.event_items(self.connection, event_id)
+		return _items(lines)
 
 	def item(self, item_id: int) -> Item | None:
-		from machincast.player.rundown import read_item
-
 		with self.connection.transaction():
-			return read_item(self.connection, item_id)
+			lines = queries.event_item(self.connection, item_id)
+		items = _items(lines)
+		if items:
+			return items[0]
+		return None
 
 	def grid_fingerprint(self) -> str:
 		with self.connection.transaction():
@@ -80,17 +81,121 @@ class PostgresRepository(PostgresGrid):
 	def sequence_name(self, sequence_id: int) -> str | None:
 		with self.connection.transaction():
 			line = queries.sequence_name(self.connection, sequence_id)
-		if (line is None) or (line[0] is None):
+		if line is None:
 			return None
-		return str(line[0])
+		return text_or_none(line[0])
 
-	def sequence_and_bank_names(self, sequence_id: int, bank_id: int | None) -> tuple[str, str | None] | None:
+	def sequence(self, sequence_id: int) -> Sequence | None:
+		"""La séquence et ses éléments dans leur ordre ; None si elle n'existe pas."""
 		with self.connection.transaction():
-			return queries.sequence_and_bank_names(self.connection, sequence_id, bank_id)
+			line = queries.sequence_name(self.connection, sequence_id)
+			if line is None:
+				return None
+			lines = queries.sequence_items(self.connection, sequence_id)
+		items = []
+		for identifier, position, sound, bank in lines:
+			items.append(
+				SequenceItem(
+					id=int(str(identifier)),
+					sequence=sequence_id,
+					position=int(str(position)),
+					sound=integer_or_none(sound),
+					bank=integer_or_none(bank),
+				)
+			)
+		return Sequence(sequence_id, str(line[0]), items)
+
+	def sequence_of_item(self, item_id: int) -> int | None:
+		with self.connection.transaction():
+			line = queries.sequence_of_item(self.connection, item_id)
+		if line is None:
+			return None
+		return int(str(line[0]))
+
+	def sequence_and_bank_names(self, sequence_id: int | None, bank_id: int | None) -> tuple[str | None, str | None]:
+		with self.connection.transaction():
+			line = queries.sequence_and_bank_names(self.connection, sequence_id, bank_id)
+		if line is None:
+			return (None, None)
+		return (text_or_none(line[0]), text_or_none(line[1]))
+
+	def event_properties(self, event_id: int) -> dict[str, Any]:
+		with self.connection.transaction():
+			return queries.event_properties(self.connection, event_id)
+
+	def bank_properties(self, bank_id: int) -> dict[str, Any]:
+		with self.connection.transaction():
+			return queries.bank_properties(self.connection, bank_id)
+
+	def banks_named(self, names: Collection[str]) -> dict[str, int]:
+		with self.connection.transaction():
+			return queries.banks_named(self.connection, list(names))
 
 	def event_public_name(self, event_id: int) -> str | None:
 		with self.connection.transaction():
 			line = queries.event_public_name(self.connection, event_id)
-		if (line is None) or (line[0] is None):
+		if line is None:
 			return None
-		return str(line[0])
+		return text_or_none(line[0])
+
+	def present_sequence_name(self, sequence_id: int) -> str | None:
+		with self.connection.transaction():
+			line = queries.present_sequence_name(self.connection, sequence_id)
+		if line is None:
+			return None
+		return text_or_none(line[0])
+
+	def bank_name(self, bank_id: int | None) -> str | None:
+		with self.connection.transaction():
+			line = queries.bank_name(self.connection, bank_id)
+		if line is None:
+			return None
+		return text_or_none(line[0])
+
+	def feed_stream(self, feed_id: int | None) -> tuple[str, int | None] | None:
+		with self.connection.transaction():
+			line = queries.feed_stream(self.connection, feed_id)
+		if line is None:
+			return None
+		name, stream = line
+		return (str(name), integer_or_none(stream))
+
+	def sequence_names(self, sequence_id: int) -> tuple[str | None, str | None]:
+		with self.connection.transaction():
+			line = queries.sequence_names(self.connection, sequence_id)
+		if line is None:
+			return (None, None)
+		return (text_or_none(line[0]), text_or_none(line[1]))
+
+	def public_context(
+		self, event_id: int | None, sequence_id: int | None, bank_id: int | None, sound_id: int | None
+	) -> tuple[str | None, str | None, str | None, bool | None, bool | None, bool | None, bool | None]:
+		"""Les noms publics et le masquage des quatre niveaux ; des None pour ce qui n'existe pas."""
+		with self.connection.transaction():
+			line = queries.public_context(self.connection, event_id, sequence_id, bank_id, sound_id)
+		if line is None:
+			return (None, None, None, None, None, None, None)
+		return (
+			text_or_none(line[0]),
+			text_or_none(line[1]),
+			text_or_none(line[2]),
+			boolean_or_none(line[3]),
+			boolean_or_none(line[4]),
+			boolean_or_none(line[5]),
+			boolean_or_none(line[6]),
+		)
+
+
+def _items(lines: list[TupleRow]) -> list[Item]:
+	items = []
+	for identifier, position, sound, bank, sequence in lines:
+		items.append(
+			Item(
+				id=int(str(identifier)),
+				position=int(str(position)),
+				sound=integer_or_none(sound),
+				bank=integer_or_none(bank),
+				sequence=integer_or_none(sequence),
+			)
+		)
+	return items

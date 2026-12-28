@@ -17,8 +17,8 @@ Machin -h | --help | --binaries
 	Placé après le binaire, il est transmis tel quel.
 - `-h` affiche une aide minimale de deux lignes, `--help` l'aide complète.
 - `Machin prepare` ([#372](https://github.com/dascritch/machincast/issues/372), `machincast.prepare`) est la prise en main d'une installation neuve : une application graphique indépendante de l'interface, qui écrit dans `machincast.toml` (`created_files`) et, pour les scénarios qui ont des banques, dans la base de production.
-	Son assistant a trois pages : la langue des services (`service.language`), le nom de la radio (`metadata.public_text`, obligatoire), puis le scénario d'usage.
-	Un scénario qui a des banques ajoute une quatrième page, les répertoires de ses banques, un par banque, qui doivent tous exister.
+	Son assistant commence par trois pages : la langue des services (`service.language`), le nom de la radio (`metadata.public_text`, obligatoire), puis le scénario d'usage ; les suivantes dépendent du scénario.
+	Un scénario qui a des banques a une page pour leurs répertoires, un par banque, qui doivent tous exister.
 	Il crée alors, dans la base de production et avec le rôle de l'interface, ses banques aléatoires, chacune sur son répertoire, puis les événements du scénario, leurs éléments dans l'ordre et avec les répétitions du scénario : un fil musical permanent qui enchaîne les banques, ou, pour la syndication, des événements de feeds et de secours.
 	Les répertoires ne sont que notés : aucun fichier n'y est lu, ni touché.
 	Un répertoire choisi dans un répertoire personnel (`machincast.access.personal_home`), que le service de diffusion ne lit jamais, est signalé sous la liste, avec les banques concernées : l'assistant propose de le placer ailleurs, par exemple dans le répertoire d'accueil des sonores, ou de laisser `install.sh --service` l'y déplacer avec l'accord de l'administrateur (`machincast.personal`).
@@ -48,7 +48,6 @@ Machin -h | --help | --binaries
 	`Machin prepare --test` déroule les questions sans rien écrire, ni la base ni `machincast.toml` : il dit seulement ce qui serait créé, et la reprise se joue à blanc (le fichier est lu, la sauvegarde n'est pas restaurée).
 	`--test` ne va pas avec `--reset`.
 	Sans affichage graphique, le code de sortie est 1.
-	À venir dans le ticket : les banques et événements des scénarios restants, les plugins en plus, les sorties son, la ré-installation par une sauvegarde, et le lancement par l'installation neuve.
 	L'aide d'un binaire s'obtient par `Machin BINAIRE --help`.
 - `Machin logs` suit en direct le journal du service de lecture, `machincast.service`, et celui de ses envois, `machincast-cast.service` (`journalctl --unit=… --unit=… --follow`).
 	Les options qui suivent sont transmises à `journalctl`, par exemple `--since "1 hour ago"`.
@@ -87,7 +86,7 @@ Machin -h | --help | --binaries
 	Les migrations qui manquent à une sauvegarde plus ancienne sont ensuite appliquées (`maintenance.update_schema`).
 	Code 0 si tout est fait, 1 sinon.
 - `Machin purge` ([#268](https://github.com/dascritch/machincast/issues/268), `machincast.purge`) efface de la base de production, avec le compte propriétaire de la base, sans endosser de rôle, ce qui précède la limite : l'heure du lancement moins `database.retention` jours.
-	Les passages de l'airplay dont la dernière ligne la précède, un passage à cheval restant entier ; les lignes du log ; les sonores, banques, séquences et événements dont `deleted_at` la précède ; les sonores à l'état `missing` dont `missing_at` la précède ; les sessions sautées d'un jour qui la précède ([#273](https://github.com/dascritch/machincast/issues/273)), sans les compter dans le bilan.
+	Les passages de l'airplay finis avant la limite, ou commencés avant elle et jamais finis, une ligne par passage ([#674](https://github.com/dascritch/machincast/issues/674)) ; un passage à cheval reste ; les lignes du log ; les sonores, banques, séquences et événements dont `deleted_at` la précède ; les sonores à l'état `missing` dont `missing_at` la précède ; les sessions sautées d'un jour qui la précède ([#273](https://github.com/dascritch/machincast/issues/273)), sans les compter dans le bilan.
 	Une seule transaction, qui écrit aussi son bilan dans le log (`purge`), annoncé sur la sortie standard : « purge de la base machincast, au-delà de 60 jours (avant le 21/10/2026 12:00) : 412 passages de l'airplay, 37 lignes du log, 2 sonores, 1 banque, 0 séquence, 1 événement effacés ».
 	Aucun fichier ni répertoire n'est touché.
 	Code 0 si la purge est faite, 1 si la base est injoignable ou refuse, rien n'étant alors effacé.

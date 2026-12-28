@@ -143,8 +143,8 @@ DEFAULT_ICON = _("MachinCast icon")
 PREVIEW_SIZE = 48
 
 
-INTRANET_PLUGINS = {"api", "web_space"}
-"""Les plugins que l'intranet demande (https://github.com/dascritch/machincast/issues/996)."""
+INTRANET_FUNCTIONS = frozenset({"api", "web_space"})
+"""Les fonctions que l'intranet demande (https://github.com/dascritch/machincast/issues/996)."""
 INTRANET_REMINDER = _(
 	"The intranet does not work without the “API” plugin, for its accounts, and the “Web space” plugin, for its pages: "
 	"they are ticked on the Plugins page."
@@ -979,7 +979,7 @@ class PreferencesWindow(QDialog):
 	def _remind_plugins(self) -> None:
 		"""La page « Intranet » rappelle les plugins que l'intranet demande, et avertit s'il en manque un."""
 		mark = ""
-		if not INTRANET_PLUGINS.issubset(self._plugins()):
+		if (self.plugins_page is not None) and (INTRANET_FUNCTIONS - self.plugins_page.functions()):
 			mark = "⚠️ "
 		self.ui.intranet_plugins.setText(mark + INTRANET_REMINDER)
 

@@ -10,14 +10,27 @@ Ce module n'importe ni psycopg ni la base : il se charge seul.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from contextlib import AbstractContextManager
-from typing import TYPE_CHECKING, Protocol
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Protocol
 
 from machincast.shared.grid_repository import GridRepository
 from machincast.shared.sequence_rules import SequenceNames
 
 if TYPE_CHECKING:
-	from machincast.player.rundown import Item
+	from machincast.player.sequences import Sequence
+
+
+@dataclass(frozen=True)
+class Item:
+	"""Un élément de la liste d'un événement : un sonore, une banque ou une séquence."""
+
+	id: int
+	position: int
+	sound: int | None
+	bank: int | None
+	sequence: int | None = None
 
 
 class ScheduleRepository(GridRepository, SequenceNames, Protocol):
@@ -50,13 +63,57 @@ class ScheduleRepository(GridRepository, SequenceNames, Protocol):
 		...
 
 	def sequence_name(self, sequence_id: int) -> str | None:
-		"""Nom interne de la séquence."""
+		"""Nom interne de la séquence ; None si elle n'existe pas."""
 		...
 
-	def sequence_and_bank_names(self, sequence_id: int, bank_id: int | None) -> tuple[str, str | None] | None:
-		"""Noms de la séquence et de la banque pour l'état et la publication."""
+	def sequence(self, sequence_id: int) -> Sequence | None:
+		"""La séquence et ses éléments, dans leur ordre ; None si elle n'existe pas."""
+		...
+
+	def sequence_of_item(self, item_id: int) -> int | None:
+		"""La séquence de cet élément de séquence ; None s'il n'existe pas."""
+		...
+
+	def sequence_and_bank_names(self, sequence_id: int | None, bank_id: int | None) -> tuple[str | None, str | None]:
+		"""Noms de la séquence et de la banque pour l'état et la publication ; None pour chacune si elle n'existe
+		pas."""
 		...
 
 	def event_public_name(self, event_id: int) -> str | None:
 		"""Nom public d'un événement pour les plugins."""
+		...
+
+	def present_sequence_name(self, sequence_id: int) -> str | None:
+		"""Nom interne d'une séquence qui n'est pas supprimée ; None si elle l'est, ou n'existe pas."""
+		...
+
+	def bank_name(self, bank_id: int | None) -> str | None:
+		"""Nom interne d'une banque qui n'est pas supprimée ; None si elle l'est, ou n'existe pas."""
+		...
+
+	def feed_stream(self, feed_id: int | None) -> tuple[str, int | None] | None:
+		"""Le nom du feed et son plus ancien stream actif ; None si le feed n'existe pas."""
+		...
+
+	def sequence_names(self, sequence_id: int) -> tuple[str | None, str | None]:
+		"""Les noms interne et public d'une séquence ; (None, None) si elle n'existe pas."""
+		...
+
+	def public_context(
+		self, event_id: int | None, sequence_id: int | None, bank_id: int | None, sound_id: int | None
+	) -> tuple[str | None, str | None, str | None, bool | None, bool | None, bool | None, bool | None]:
+		"""Les noms publics de l'événement, de la séquence et de la banque, puis le masquage de l'événement, de la
+		séquence, de la banque et du sonore ; des None pour ce qui n'existe pas."""
+		...
+
+	def event_properties(self, event_id: int) -> dict[str, Any]:
+		"""La colonne properties d'un événement, pour les plugins (https://github.com/dascritch/machincast/issues/1155) ; vide s'il est absent."""
+		...
+
+	def bank_properties(self, bank_id: int) -> dict[str, Any]:
+		"""La colonne properties d'une banque, pour les plugins ; vide si elle est absente."""
+		...
+
+	def banks_named(self, names: Collection[str]) -> dict[str, int]:
+		"""L'identifiant de chaque banque de ce nom interne ; une banque absente ou supprimée n'y est pas."""
 		...

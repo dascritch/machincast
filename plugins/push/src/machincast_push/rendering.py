@@ -5,6 +5,7 @@ internes de Python. Une variable inconnue est une erreur ; un champ vide, ou d'u
 
 Balises : event(rang) et title(rang), 0 pour celui en cours, -1 pour le suivant, 1 pour le précédent
 (machincast_push.antenna), chacun avec name, public_name, internal_name, artist, title, start, end et duration ;
+incidents(), ceux d'une publication d'incidents, chacun avec at, level, kind et message (https://github.com/dascritch/machincast/issues/687) ;
 now, l'heure du rendu ; channel, le nom de la publication.
 
 Filtres, en plus de ceux de Jinja2 : xml, le texte échappé pour XML et HTML, selon l'échappement du document (aucun ;
@@ -181,6 +182,7 @@ def render(template: str, antenna: Antenna, channel: str = "", escaping: str = M
 			title=antenna.title,
 			grid=antenna.grid,
 			hour_grid=antenna.hour_grid,
+			incidents=antenna.incidents,
 			now=antenna.now,
 			channel=channel,
 		)

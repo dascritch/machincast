@@ -11,6 +11,7 @@ de `scheduled` à `active` et d'`active` à `expired`.
 import uuid
 from collections.abc import Collection
 from datetime import datetime, timedelta
+from typing import Any
 
 import psycopg
 from psycopg.rows import TupleRow
@@ -216,10 +217,6 @@ def sequence_hidings(connection: Connection, sequences: list[int | None]) -> lis
 	).fetchall()
 
 
-def event_name(connection: Connection, event: int) -> TupleRow | None:
-	return connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
-
-
 def event_hidings(connection: Connection, events: list[int | None]) -> list[TupleRow]:
 	"""Le nom, le nom public et le masquage de chacun de ces événements."""
 	return connection.execute(
@@ -345,6 +342,40 @@ def listed_files(connection: Connection, events: list[int]) -> list[TupleRow]:
 def sound_properties(connection: Connection, sound: int) -> TupleRow | None:
 	"""La colonne properties d'un sonore (https://github.com/dascritch/machincast/issues/643)."""
 	return connection.execute("SELECT properties FROM sounds WHERE id = %s", (sound,)).fetchone()
+
+
+def event_properties(connection: Connection, event: int) -> dict[str, Any]:
+	"""La colonne properties d'un événement (https://github.com/dascritch/machincast/issues/1155)."""
+	return _object(connection.execute("SELECT properties FROM events WHERE id = %s", (event,)).fetchone())
+
+
+def bank_properties(connection: Connection, bank: int) -> dict[str, Any]:
+	"""La colonne properties d'une banque (https://github.com/dascritch/machincast/issues/1155)."""
+	return _object(connection.execute("SELECT properties FROM banks WHERE id = %s", (bank,)).fetchone())
+
+
+def _object(line: TupleRow | None) -> dict[str, Any]:
+	"""L'objet JSON d'une ligne d'une colonne ; vide sans elle."""
+	if line is None:
+		return {}
+	return dict(line[0])
+
+
+def banks_named(connection: Connection, names: list[str]) -> dict[str, int]:
+	"""L'identifiant de chaque banque de ce nom qui n'est pas supprimée (https://github.com/dascritch/machincast/issues/1155)."""
+	found = connection.execute(
+		"SELECT internal_name, id FROM banks WHERE internal_name = ANY(%s) AND deleted_at IS NULL", (names,)
+	).fetchall()
+	return {str(name): int(str(identifier)) for name, identifier in found}
+
+
+def sound_duration(connection: Connection, sound: int) -> timedelta | None:
+	"""La durée d'un sonore ; None pour un stream, ou s'il est absent."""
+	line = connection.execute("SELECT duration FROM sounds WHERE id = %s", (sound,)).fetchone()
+	if line is None:
+		return None
+	duration: timedelta | None = line[0]
+	return duration
 
 
 def last_play_of_banks(connection: Connection, banks: list[int]) -> TupleRow | None:

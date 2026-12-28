@@ -14,7 +14,6 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from machincast.i18n import N_, _, logged
-from machincast.player import queries
 from machincast.player.broadcast_plan import (
 	_continues_sequence,
 )
@@ -121,6 +120,11 @@ class Interruptions:
 			return None
 		return self.asked.user
 
+	def _announce(self, kind: str, message: str) -> None:
+		"""L'annonce de la demande, par le port de publication."""
+		if self.broadcast.publisher is not None:
+			self.broadcast.publisher.announce(kind, message)
+
 	def advance(self, event: int | None) -> bool:
 		"""L'événement suivant commence aussitôt (https://github.com/dascritch/machincast/issues/257), s'il est bien
 		celui que la demande attend : l'interface nomme celui que Machin player a publié. Le sonore en cours
@@ -156,8 +160,7 @@ class Interruptions:
 			origin=self._origin(),
 			api_user=self._user(),
 		)
-		if self.broadcast.outputs is not None:
-			self.broadcast.outputs.announce(ADVANCED_EVENT, message)
+		self._announce(ADVANCED_EVENT, message)
 		self.broadcast._following = None
 		if current is not None:
 			# Une séquence en cours ne continue pas : l'occurrence avancée a commencé après son dernier passage.
@@ -175,12 +178,10 @@ class Interruptions:
 		"""L'événement qu'attendait une demande d'avance, pour le journal."""
 		if event is None:
 			return _("none")
-		assert self.broadcast.connection is not None
-		with self.broadcast.connection.transaction():
-			line = queries.event_name(self.broadcast.connection, event)
-		if line is None:
+		found = self.broadcast.schedule_port.event(event)
+		if found is None:
 			return _("event no. {event}, unknown").format(event=event)
-		return _("“{line}”").format(line=line[0])
+		return _("“{line}”").format(line=found.name)
 
 	def the_following_event(self, instant: datetime) -> Occurrence | None:
 		"""L'événement suivant à publier, cherché de nouveau quand il a pu changer : au début d'un sonore, après une
@@ -230,8 +231,7 @@ class Interruptions:
 			origin=self._origin(),
 			api_user=self._user(),
 		)
-		if self.broadcast.outputs is not None:
-			self.broadcast.outputs.announce(MANUAL_INTERRUPTION, message)
+		self._announce(MANUAL_INTERRUPTION, message)
 		if item not in ("sound", "restart_sound", "restart_sequence"):
 			self.broadcast.scheduler.abandon_sequence(current.play.id)
 		following = None
@@ -325,8 +325,7 @@ class Interruptions:
 			origin=self._origin(),
 			api_user=self._user(),
 		)
-		if self.broadcast.outputs is not None:
-			self.broadcast.outputs.announce(MANUAL_INSERTION, message)
+		self._announce(MANUAL_INSERTION, message)
 		# Le prochain sonore et ceux à venir changent : ils se choisissent de nouveau, comme au début d'un sonore.
 		self.broadcast._expected = None
 		self.broadcast.upcoming = []
@@ -336,17 +335,11 @@ class Interruptions:
 
 	def _inserted_name(self, sequence: int | None, bank: int | None, sound: int | None = None) -> str | None:
 		"""Le nom de la séquence, de la banque ou du sonore à insérer ; None s'il n'est pas en base, ou supprimé."""
-		assert self.broadcast.connection is not None
-		with self.broadcast.connection.transaction():
-			if sound is not None:
-				line = queries.present_sound_name(self.broadcast.connection, sound)
-			if (sound is None) and (sequence is not None):
-				line = queries.present_sequence_name(self.broadcast.connection, sequence)
-			if (sound is None) and (sequence is None):
-				line = queries.bank_name(self.broadcast.connection, bank)
-		if line is None:
-			return None
-		return str(line[0])
+		if sound is not None:
+			return self.broadcast.sound_port.present_sound_name(sound)
+		if sequence is not None:
+			return self.broadcast.schedule_port.present_sequence_name(sequence)
+		return self.broadcast.schedule_port.bank_name(bank)
 
 	def cut_by_fallback(self, event: int | None) -> bool:
 		"""Coupe l'antenne par cet événement de secours (https://github.com/dascritch/machincast/issues/323) ; False si
@@ -361,15 +354,13 @@ class Interruptions:
 	def cut_by_feed(self, feed: int | None) -> bool:
 		"""Coupe l'antenne par le stream actif qui suit ce feed, le plus ancien
 		(https://github.com/dascritch/machincast/issues/323) ; False si la demande est ignorée."""
-		assert self.broadcast.connection is not None
-		with self.broadcast.connection.transaction():
-			line = queries.feed_stream(self.broadcast.connection, feed)
+		line = self.broadcast.schedule_port.feed_stream(feed)
 		if line is None:
 			return self._refuse(IGNORED, N_("feed no. {feed} does not exist").format(feed=feed))
 		name, stream = line
 		if stream is None:
 			return self._refuse(IGNORED, N_("no active stream follows the feed “{name}”").format(name=name))
-		return self._cut_by(None, int(str(stream)), str(name))
+		return self._cut_by(None, stream, name)
 
 	def _cut_by(self, fallback: Event | None, stream: int | None, by: str) -> bool:
 		"""Comme une interruption de l'événement, mais le secours ou le stream remplace la grille jusqu'à la fin de
@@ -399,8 +390,7 @@ class Interruptions:
 			origin=self._origin(),
 			api_user=self._user(),
 		)
-		if self.broadcast.outputs is not None:
-			self.broadcast.outputs.announce(MANUAL_INTERRUPTION, message)
+		self._announce(MANUAL_INTERRUPTION, message)
 		self.broadcast._following = None
 		self.broadcast.scheduler.abandon_sequence(current.play.id)
 		self.broadcast.scheduler.cut_by(instant, fallback, stream)
@@ -441,9 +431,7 @@ class Interruptions:
 		return None
 
 	def _sound_name(self, sound: int) -> str:
-		assert self.broadcast.connection is not None
-		with self.broadcast.connection.transaction():
-			line = queries.sound_name(self.broadcast.connection, sound)
-		if (line is None) or (line[0] is None):
+		name = self.broadcast.sound_port.sound_name(sound)
+		if name is None:
 			return str(sound)
-		return str(line[0])
+		return name

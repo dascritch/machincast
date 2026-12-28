@@ -1,0 +1,5 @@
+{% for incident in incidents() -%}
+{{ incident.at | short_date }} {{ incident.at | hour }}, {{ incident.level }}, {{ incident.kind }} : {{ incident.message }}
+{% else -%}
+Aucun incident ni alerte depuis hier.
+{% endfor %}

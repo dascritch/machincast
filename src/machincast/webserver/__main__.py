@@ -98,9 +98,9 @@ def guarded(settings: Intranet, *, production: bool) -> Intranet:
 
 
 def _web_space(connect: Callable[[], psycopg.Connection[TupleRow]]) -> bool:
-	"""Les pages de l'espace web sont servies : le plugin virtuel « web_space » est activé, ou une connexion par le
-	navigateur a déjà eu lieu ; une base qui ne répond pas les sert (https://github.com/dascritch/machincast/issues/374)."""
-	if plugins.active().enabled("web_space"):
+	"""Les pages de l'espace web sont servies : un plugin les active, ou une connexion par le navigateur a déjà eu lieu ;
+	une base qui ne répond pas les sert (https://github.com/dascritch/machincast/issues/374)."""
+	if "web_space" in plugins.active().offered:
 		return True
 	try:
 		with connect() as connection, connection.transaction():

@@ -3,7 +3,7 @@
 À lire avant toute modification de `src/` ou de `plugins/` ([#738](https://github.com/dascritch/machincast/issues/738)).
 Ces règles reprennent les décisions déjà appliquées depuis [#773](https://github.com/dascritch/machincast/issues/773). Le pourquoi et les exemples sont dans le [motif port, adaptateurs et suite de contrat](../developpement/motif-port-adaptateur.md) et le [mémo de découplage](../developpement/memo-decouplage-ports-adaptateurs.md).
 
-Le code existant ne suit pas encore ces règles partout. Un changement ne doit pas aggraver l'écart : le contrôle d'architecture du harnais compte les écarts et refuse une PR qui en ajoute. Un exemple de code de l'existant ne vaut pas permission.
+Le code existant ne suit pas encore ces règles partout. Un changement ne doit pas aggraver l'écart. Le [contrôle d'architecture](#vérification) du harnais compte les écarts, et refuse une PR qui enfreint une règle déjà suivie partout. Un exemple de code de l'existant ne vaut pas permission.
 
 ## Vocabulaire
 
@@ -21,7 +21,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 2. **Le code métier reçoit un port, jamais une connexion.** Une nouvelle fonction hors des adaptateurs ne prend pas de paramètre `connection`. Elle reçoit le port dont elle a besoin, par son constructeur ou ses paramètres.
 3. **Aucune connexion optionnelle.** Pas de `if connection is not None`, de `assert connection is not None`, ni de double chemin entre un port et un accès direct. Le port remplace la connexion, en production comme en test.
 4. **Un nouvel accès aux données crée ou étend un port.** Le port vient avec trois pièces : son adaptateur PostgreSQL, son fake dans `tests/doubles/` et une suite de contrat dans `tests/contrat/`, jouée sur le fake et sur PostgreSQL par Testcontainers. Pour un plugin, les trois pièces sont dans son répertoire ([son dépôt en base](../developpement/plugins.md#son-dépôt-en-base)). Les dépôts existants sont incomplets : en créer un ou en étendre un se discute d'abord avec l'auteur du ticket ([dépôts et ports](base-de-donnees.md#dépôts-et-ports)).
-5. **Le SQL reste dans les adaptateurs.** Un adaptateur ne contient pas de règle métier : il lit, écrit, et rend des valeurs typées.
+5. **Le SQL reste dans les adaptateurs.** Un adaptateur ne contient pas de règle métier : il lit, écrit, et rend des valeurs typées, dès les modules `queries` ([#1016](https://github.com/dascritch/machincast/issues/1016)).
 6. **Une transaction appartient à l'appelant de plus haut niveau.** C'est le point d'entrée, ou le service qui coordonne une action. Un port ne l'ouvre pas à l'insu de son appelant.
 7. **Les tests d'une règle métier se passent de PostgreSQL.** Ils utilisent le fake. Un test qui demande `empty_database` vérifie un adaptateur ou un parcours complet, jamais une règle.
 
@@ -29,7 +29,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 8. **Les dépendances sont injectées.** Une classe reçoit ses collaborateurs par son constructeur : ports, horloge, `points` des plugins, état des plugins. Elle ne les lit pas dans une variable de module.
 9. **`plugins.active()` ne se lit que dans les points d'entrée.** Une fenêtre, un service ou l'ordonnanceur reçoit `points` ou l'état des plugins en paramètre.
-10. **Un plugin virtuel se teste par un objet injecté**, jamais par un appel `enabled("…")` dans le code d'une fenêtre ([#374](https://github.com/dascritch/machincast/issues/374)).
+10. **Le cœur teste une fonction offerte, jamais un plugin** : `"feeds" in offered`, l'ensemble que le point d'entrée injecte ([#1169](https://github.com/dascritch/machincast/issues/1169)). Le manifest du plugin nomme la fonction qu'il active ; le cœur ne connaît pas les plugins.
 11. **L'horloge et le hasard sont injectés** (`machincast.clock`, `machincast.randomness`), pour les tests en temps virtuel.
 
 ## Couches
@@ -37,7 +37,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 12. **Le métier n'importe ni Qt ni GStreamer.** Qt ne s'importe que dans `interface/`, GStreamer que dans les modules qui lisent ou jouent du son. Une règle métier n'importe ni l'un ni l'autre.
 13. **Les binaires ne s'importent pas entre eux.** `player/`, `indexer/` et `webserver/` n'importent pas `interface/`, et inversement. Le code commun va dans `shared/`.
 14. **`shared/` ne dépend d'aucun binaire.**
-15. **Un plugin dépend des points d'extension et de ports, pas des modules internes du cœur.** Il reçoit dans la charge utile les valeurs dont il a besoin, ou une fonction de lecture limitée, comme `last_play`. Pour la base, il déclare son dépôt, que le cœur construit et lui donne ([#925](https://github.com/dascritch/machincast/issues/925)). La connexion dans une charge utile est un héritage, à ne pas étendre ([plugins et ports](../developpement/plugins-et-ports.md)). D'un autre plugin, il n'importe que le contrat, ses modules `api` et `api_panel`, et le demande dans son manifest avant sa version majeure suivante ([#1138](https://github.com/dascritch/machincast/issues/1138), [offrir un point](../developpement/plugins.md#offrir-un-point-à-dautres-plugins)).
+15. **Un plugin dépend des points d'extension et de ports, pas des modules internes du cœur.** Il reçoit dans la charge utile les valeurs dont il a besoin, jamais une fonction du cœur. Pour la base, il déclare son dépôt, que le cœur construit et lui donne ([#925](https://github.com/dascritch/machincast/issues/925)). Aucune charge utile ne contient la connexion. D'un autre plugin, il n'importe que le contrat, ses modules `api` et `api_panel`, et le demande dans son manifest avant sa version majeure suivante ([#1138](https://github.com/dascritch/machincast/issues/1138), [offrir un point](../developpement/plugins.md#offrir-un-point-à-dautres-plugins)).
 
 ## Documentation
 
@@ -45,13 +45,13 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 ## Cœur audio et plugins
 
-17. **Aucun état modifiable n'est partagé entre le cœur audio et un plugin, ni entre fils** ([#1155](https://github.com/dascritch/machincast/issues/1155)). Entre `Machin player` et un plugin ne passent que des valeurs immuables : le cœur donne une photographie, le plugin rend une réponse, le cœur la valide. `Points` fige les données de chaque point (`machincast.plugins.frozen`) ; un type du contrat est une `dataclass(frozen=True)`. L'immutabilité protège des erreurs, pas d'un plugin malveillant, qui a les droits du processus.
+17. **Aucun état modifiable n'est partagé entre le cœur audio et un plugin, ni entre fils** ([#1155](https://github.com/dascritch/machincast/issues/1155)). Entre `Machin player`, ou `Machin cast`, et un plugin ne passent que des valeurs immuables, jamais un message protobuf : le cœur donne une photographie, le plugin rend une réponse, le cœur la valide. `Points` fige les données de chaque point (`machincast.plugins.frozen`) ; un type du contrat est une `dataclass(frozen=True)`. Un module de plugin que `Machin player` charge ne garde rien dans ses variables, ne lance ni fil ni processus, et n'importe pas `machincast.player`. L'immutabilité protège des erreurs, pas d'un plugin malveillant, qui a les droits du processus.
 
 ## Vérification
 
-`python -m harness.architecture` compte les écarts à ces règles et les compare à la référence de `preprod`. Le contrôle est joué par la CI et par `bin/Machin dev-test`. Ce contrôle est à venir ([#906](https://github.com/dascritch/machincast/issues/906)).
+`python -m harness.architecture` compte les écarts à ces règles ; la CI et `bin/Machin dev-test` jouent les mêmes contrôles ([où sont les écarts](#où-sont-les-écarts)).
 
-Une PR qui ajoute un écart échoue. Si l'écart est inévitable, la PR met à jour la référence et explique pourquoi dans sa description.
+Pour une règle qui a encore des écarts, il avertit seulement : rien ne refuse encore une PR qui en ajoute un. Ce sera l'objet de [#906](https://github.com/dascritch/machincast/issues/906), qui comparera le compte à celui de `preprod`. D'ici là, la relecture y veille, et une PR qui ajoute un écart inévitable l'explique dans sa description.
 
 Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dans `src/machincast` :
 
@@ -68,7 +68,7 @@ Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dan
 Des tests lisent le code, règle par règle, comme ceux d'ArchUnit ([#1160](https://github.com/dascritch/machincast/issues/1160), `harness/architecture.py`, [`architecture.feature`](../../../tests/features/architecture.feature)) :
 
 - une règle qui a encore des écarts **avertit** sans échouer : l'avertissement dit combien, et dans quels fichiers ;
-- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14).
+- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), un plugin cherché par son nom (10), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14), la connexion dans une charge utile (15), une question de Machin player aux plugins qui n'est pas d'un type figé, un module de plugin de Machin player qui garde un état, importe `machincast.player` ou lance un fil ou un processus (17).
 
 ```bash
 python -m harness.architecture                    # chaque écart, avec son fichier et sa ligne
@@ -77,4 +77,5 @@ python -m harness.architecture --rule connexion   # une seule règle
 ```
 
 La CI les joue à chaque PR (job « Règles du code »), et donne le compte dans son résumé.
+Claude Code joue les règles qui échouent après chaque fichier de `player/` ou de plugin qu'il modifie ([agent de code](../developpement/agent.md#le-contrôle-après-chaque-modification)).
 Une règle qui n'a plus d'écart le dit : la passer à `blocking=True` dans `harness/architecture.py`, et la déplacer dans `architecture.feature`.

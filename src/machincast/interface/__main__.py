@@ -115,6 +115,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			repository=PostgresGrid(connection, plugins.active().points),
 			sound_ports=gstreamer_sound_ports(),
 			demo=launched_by_demo(),
+			offered=plugins.active().offered,
 		)
 		with heeded(window):
 			window.show()

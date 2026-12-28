@@ -1037,6 +1037,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		repository=PostgresGrid(interface.connection, plugins.active().points),
 		sound_ports=interface.sound_ports,
 		demo=interface.demo,
+		offered=plugins.active().offered,
 	)
 	interface.window.requested_detail.connect(
 		lambda category, number: interface.requests.append((SCENARIO.get(category, category), number))

@@ -15,8 +15,10 @@ Au démarrage, le serveur demande à chaque plugin chargé abonné au point POIN
 
 Pages et routes passent par la même application (machincast.webserver.app) : mêmes en-têtes de sécurité, même
 politique de contenu, même refus d'un formulaire d'un autre site. Leurs fonctions reçoivent un Tools : la session, de
-quoi se servir du dépôt du plugin dans un fil à part, l'état de l'antenne, et les demandes à Machin player, au nom du compte de la session
-(machincast.webserver.live.ask, https://github.com/dascritch/machincast/issues/593).
+quoi se servir du dépôt du plugin dans un fil à part, l'état de l'antenne, l'agenda, le rendu, et les demandes à
+Machin player, au nom du compte de la session, réservées au rôle « actions »
+(machincast.webserver.live.ask, https://github.com/dascritch/machincast/issues/593,
+https://github.com/dascritch/machincast/issues/1175).
 """
 
 import asyncio
@@ -61,12 +63,14 @@ STATIC = {
 
 @dataclass
 class Tools:
-	"""Ce qu'une page ou une route d'un plugin reçoit du serveur."""
+	"""Ce qu'une page ou une route d'un plugin reçoit du serveur : sa session, et de quoi lire l'antenne, l'agenda et
+	demander une action, sans atteindre directement la base ni Machin player
+	(https://github.com/dascritch/machincast/issues/1175)."""
 
 	session: Session
-	connect: Connect
-	state_socket: Path
-	grid_of: GridOf
+	_connect: Connect
+	_state_socket: Path
+	_grid_of: GridOf
 
 	async def repository[R, T](self, opened: Opener[R], action: Callable[[R], T]) -> T:
 		"""Une action sur le dépôt du plugin, celui que rend plugin.repository, au rôle machincast_webserver, dans un fil à
@@ -80,7 +84,7 @@ class Tools:
 
 	async def state(self) -> contract.State:
 		"""Le dernier état publié par Machin player ; à l'arrêt sans lui."""
-		return await asyncio.to_thread(live.read_state, self.state_socket)
+		return await asyncio.to_thread(live.read_state, self._state_socket)
 
 	async def agenda(self, first: date) -> list[dict[str, Any]]:
 		"""L'agenda de la semaine de first, une seule couche d'événements à venir, à reprendre à un autre usage ;
@@ -88,8 +92,8 @@ class Tools:
 		now = SystemClock().now()
 
 		def read() -> list[dict[str, Any]]:
-			with self.connect() as connection:
-				return agenda.week(self.grid_of(connection), first, now)
+			with self._connect() as connection:
+				return agenda.week(self._grid_of(connection), first, now)
 
 		return await asyncio.to_thread(read)
 
@@ -99,8 +103,12 @@ class Tools:
 		return rendering.render(template_, **context)
 
 	async def ask(self, request: contract.Request) -> live.Answer:
-		"""Une demande à Machin player, au nom du compte de la session, et sa réponse."""
-		return await asyncio.to_thread(live.ask, self.state_socket, request, self.session.user)
+		"""Une demande à Machin player, au nom du compte de la session, et sa réponse. Sans le rôle « actions » de la
+		session, elle est refusée sans rien envoyer : même une route ouverte aux comptes « consulter » ne peut pas agir
+		sur l'antenne (https://github.com/dascritch/machincast/issues/1175)."""
+		if self.session.role != ACTIONS:
+			return live.Answer(live.Outcome.REFUSED, _("This account cannot act on the antenna."))
+		return await asyncio.to_thread(live.ask, self._state_socket, request, self.session.user)
 
 
 Render = Callable[[Tools, Request], Awaitable[str]]

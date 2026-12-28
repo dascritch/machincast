@@ -27,11 +27,11 @@ se comptent depuis ce début : le fichier n'est jamais modifié.
 Stream gelé (https://github.com/dascritch/machincast/issues/278) : un stream dont la position n'avance plus pendant
 GUARD_DELAY est gelé (gelee) ; la diffusion le tient pour tombé, et sa sonde, pour injoignable.
 
-Lecteur bloqué (https://github.com/dascritch/machincast/issues/281) : playbin se bloquait au démarrage d'un AIFF,
-sans erreur ni son, avec GStreamer 1.24 comme avec 1.28 (36 fois sur 300 en temps réel). playbin3, qui le remplace,
-ne s'est jamais bloqué (https://github.com/dascritch/machincast/issues/284) ; la garde reste, contre tout lecteur
-qui ne démarre pas. Une voie qui n'a pas atteint l'état PLAYING
-GUARD_DELAY après son démarrage est bloquée (bloquee) : la diffusion la remplace par le sonore suivant.
+Lecteur bloqué (https://github.com/dascritch/machincast/issues/281) : sous charge, playbin3 ne branche parfois jamais
+de décodeur, sans erreur ni son (https://github.com/dascritch/machincast/issues/504). Un fichier qui n'a pas atteint
+l'état PLAYING STARTUP_DELAY après son démarrage est relancé, une fois
+(https://github.com/dascritch/machincast/issues/1202). S'il ne l'a toujours pas atteint GUARD_DELAY après son premier
+démarrage, la voie est bloquée (blocked) : la diffusion la remplace par le sonore suivant.
 
 Blanc dans un sonore (https://github.com/dascritch/machincast/issues/122) : un élément level, avant l'élément volume,
 mesure le niveau du sonore lui-même, sans ses fondus, toutes les LEVEL_MEASURE. Le sonore qui reste
@@ -84,9 +84,9 @@ ONLY_AUDIO_PLAYBACK = 0x00000002
 BUFFERING = 0x00000100
 """Drapeau de playbin3 : la mise en mémoire tampon d'un stream, qui publie son remplissage (messages BUFFERING)."""
 
-PREROLL_DELAY = timedelta(seconds=2)
-"""Délai accordé à la pré-lecture d'un fichier rogné, avant la recherche de son début détecté : au-delà, la voie joue
-le fichier depuis son début."""
+STARTUP_DELAY = timedelta(seconds=2)
+"""Délai accordé à un fichier pour démarrer, celui de la pré-écoute de l'interface : il y faut d'ordinaire moins de
+0,1 s, même sous charge. Au-delà, la voie est relancée (https://github.com/dascritch/machincast/issues/1202)."""
 
 GUARD_DELAY = timedelta(seconds=10)
 """Le même délai de garde dans tous les cas, celui d'un flux HTTP/1.1 qui ne répond plus (DELAI_CONNEXION_SECONDES) :
@@ -352,10 +352,12 @@ class Track:
 		self._started_to: float | None = None
 		"""Instant du démarrage, à l'horloge de la voie : pour constater un lecteur bloqué."""
 		self._has_played = False
+		"""La voie a atteint l'état PLAYING : elle n'est plus bloquée au démarrage."""
+		self._relaunchable = not isinstance(path, str)
+		"""Un fichier bloqué au démarrage peut être relancé, une fois ; un stream a son propre délai de connexion."""
 		self._last_position = timedelta(0)
 		self._advance_at: float | None = None
 		"""Instant où la position a avancé pour la dernière fois, à l'horloge de la voie ; son démarrage d'abord."""
-		"""La voie a atteint l'état PLAYING : elle n'est plus bloquée au démarrage."""
 		self._dead_air = (dead_air) or (DeadAirSettings())
 		self._under_threshold: list[tuple[float, float]] = []
 		"""Mesures du blanc en cours (RMS en dB, durée en secondes), depuis la dernière mesure au-dessus du seuil."""
@@ -416,14 +418,18 @@ class Track:
 		return max(timedelta(0), timedelta(microseconds=nanoseconds / 1000) - self.offset)
 
 	def start(self) -> None:
-		"""Lance la voie : une entrée audio introuvable la met en erreur aussitôt ; un fichier rogné est d'abord borné ;
-		le stream d'un feed attend sa mémoire tampon, en pause."""
+		"""Démarre la voie : une entrée audio introuvable la met en erreur aussitôt."""
 		self.state = "playing"
 		self._started_to = self._clock()
 		self._advance_at = self._started_to
 		if (self.capture is not None) and (self._input_present is not None) and (not self._input_present(self.capture)):
 			self.state, self.error = "error", _("audio input {device} not found").format(device=self.capture)
 			return
+		self._launch()
+
+	def _launch(self) -> None:
+		"""Lance le lecteur : un fichier rogné est d'abord borné ; le stream d'un feed attend sa mémoire tampon, en
+		pause."""
 		if self._trimmed:
 			self._bound()
 		target = Gst.State.PLAYING
@@ -469,14 +475,28 @@ class Track:
 
 	def blocked(self) -> bool:
 		"""Le lecteur n'a pas atteint l'état PLAYING GUARD_DELAY après son démarrage, sans erreur ni fin : il
-		ne jouera rien (https://github.com/dascritch/machincast/issues/281). Jamais bloquée une fois qu'elle a joué."""
+		ne jouera rien (https://github.com/dascritch/machincast/issues/281)."""
+		return self._not_started_after(self._grace())
+
+	def _not_started_after(self, delay: float) -> bool:
+		"""La voie en cours n'a pas atteint l'état PLAYING ce délai après son démarrage ; jamais une fois qu'elle a joué."""
 		if (self.state != "playing") or (self._started_to is None) or (self._has_played):
 			return False
 		_result, current, _expected = self._player.get_state(0)
-		if current == Gst.State.PLAYING:
-			self._has_played = True
-			return False
-		return self._clock() - self._started_to >= self._grace()
+		self._has_played = current == Gst.State.PLAYING
+		return (not self._has_played) and (self._clock() - self._started_to >= delay)
+
+	def _relaunch(self) -> None:
+		"""Relance, une seule fois, un fichier bloqué au démarrage (https://github.com/dascritch/machincast/issues/1202).
+		La garde (blocked) continue de se compter depuis le premier démarrage."""
+		self._relaunchable = False
+		log.warning(
+			_("{path}: no sound {delay:g} s after its start, playback relaunched").format(
+				path=self.path, delay=STARTUP_DELAY.total_seconds()
+			)
+		)
+		self._player.set_state(Gst.State.NULL)
+		self._launch()
 
 	def frozen(self) -> bool:
 		"""Aucun son depuis GUARD_DELAY : la position n'a pas avancé depuis le démarrage de la voie, ou depuis sa
@@ -535,12 +555,12 @@ class Track:
 
 	def _bound(self) -> None:
 		"""Pré-lit le fichier, puis borne sa lecture : du début détecté à la fin détectée
-		(https://github.com/dascritch/machincast/issues/146). Un fichier qui ne se pré-lit pas est joué en entier ;
-		son erreur viendra à la lecture."""
+		(https://github.com/dascritch/machincast/issues/146). Un fichier en erreur est laissé tel quel : son erreur
+		viendra à la lecture. Un fichier qui ne se pré-lit pas à temps aussi : il sera relancé."""
 		if self._player.set_state(Gst.State.PAUSED) == Gst.StateChangeReturn.FAILURE:
 			return
-		result, _state, _expected = self._player.get_state(_nanoseconds(PREROLL_DELAY))
-		if result == Gst.StateChangeReturn.FAILURE:
+		result, _state, _expected = self._player.get_state(_nanoseconds(STARTUP_DELAY))
+		if result != Gst.StateChangeReturn.SUCCESS:
 			return
 		type_end, end = Gst.SeekType.NONE, -1
 		if self._duration is not None:
@@ -554,7 +574,7 @@ class Track:
 			type_end,
 			end,
 		)
-		self._player.get_state(_nanoseconds(PREROLL_DELAY))
+		self._player.get_state(_nanoseconds(STARTUP_DELAY))
 
 	def cut(self) -> None:
 		"""Arrêt net, sans fondu."""
@@ -565,7 +585,9 @@ class Track:
 
 	def handle(self) -> None:
 		"""Lit les messages du pipeline : fin du sonore, ou erreur de lecture ; arrête la voie à la fin d'un fondu
-		de sortie."""
+		de sortie, et relance un fichier bloqué au démarrage."""
+		if (self._relaunchable) and (self._not_started_after(STARTUP_DELAY.total_seconds())):
+			self._relaunch()
 		if (self.state == "playing") and (self.planned_stop is not None) and (self.position() >= self.planned_stop):
 			self.state = "finished"
 			self._player.set_state(Gst.State.NULL)

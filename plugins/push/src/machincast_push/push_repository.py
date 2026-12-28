@@ -15,6 +15,9 @@ from machincast.player.outputs import Line
 from machincast.shared.grid import Event
 from machincast_push.model import Destination, Publication
 
+MOST_INCIDENTS = 200
+"""Les incidents d'un seul envoi ; les suivants partent avec le prochain."""
+
 
 @dataclass(frozen=True)
 class References:
@@ -36,8 +39,19 @@ class Masks:
 	"""Les noms publics de l'événement, de la séquence et de la banque."""
 
 
+@dataclass(frozen=True)
+class LogEntry:
+	"""Une ligne du log (https://github.com/dascritch/machincast/issues/687) ; level, kind et message sont en anglais."""
+
+	identifier: int
+	at: datetime
+	level: str
+	kind: str
+	message: str
+
+
 class AirRepository(Protocol):
-	"""Ce que les documents disent de l'antenne et de la grille, qu'il ne fait que lire."""
+	"""Ce que les documents disent de l'antenne, de la grille et des incidents, qu'il ne fait que lire."""
 
 	def grid(self) -> list[Event]:
 		"""La grille en vigueur, telle que Machin player la lit."""
@@ -60,6 +74,11 @@ class AirRepository(Protocol):
 
 	def ongoing_event(self) -> int | None:
 		"""L'événement du passage en cours, sans fin ; None sans passage en cours."""
+		...
+
+	def incidents(self, levels: Collection[str], after: int, since: datetime, until: datetime) -> list[LogEntry]:
+		"""Les lignes du log de ces niveaux, après celle-ci, notées entre ces deux instants, dans leur ordre ;
+		MOST_INCIDENTS au plus, les plus anciennes d'abord."""
 		...
 
 
@@ -98,4 +117,18 @@ class PushRepository(AirRepository, Protocol):
 
 	def note_incident(self, kind: str, message: str, instant: datetime) -> None:
 		"""Un incident au log."""
+		...
+
+	def last_logged(self) -> int:
+		"""La dernière ligne du log ; 0 pour un log vide."""
+		...
+
+	def told(self, publication: str, destination: str) -> int | None:
+		"""Le dernier incident que cette destination a reçu de cette publication, ou l'heure de son dernier bilan ; None si
+		elle n'en suit pas encore."""
+		...
+
+	def tell(self, publication: str, destination: str, last: int) -> None:
+		"""Retient le dernier incident que cette destination a reçu, ou l'heure de son bilan ; il s'oublie avec la
+		publication."""
 		...

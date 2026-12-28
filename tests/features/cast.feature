@@ -27,7 +27,7 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 		Et Machin player joue « Matin clair » de l'événement « Matinale », avec le texte public « Aube »
 		Et Machin player s'arrête
 		Et 30 secondes passent, sans lui
-		Alors le plugin a reçu chaque point de Machin cast, sauf ceux du blanc et des ordres
+		Alors le plugin a reçu chaque point de Machin cast, sauf ceux du blanc, des ordres et du programme lui-même
 		Et rien de ce qu'il a reçu ne peut être changé
 
 	Plan du scénario: Un sonore et son événement se donnent en types du contrat
@@ -146,6 +146,7 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 		Quand Machin cast est arrêté
 		Alors le plugin a reçu « cast.air_stop » 1 fois
 		Et Machin cast rend le code 0
+		Et le plugin a reçu « cast.start » avant tout, et « cast.stop » en dernier
 
 	Scénario: Machin player relancé, Machin cast le retrouve
 		Étant donné Machin player ouvre l'antenne, et joue « Café à minuit »

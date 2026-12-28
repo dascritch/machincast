@@ -35,3 +35,10 @@ Fonctionnalité: Le plugin virtuel « feed » : utiliser des flux externes comme
 		Quand la fenêtre de l'interface s'ouvre
 		Alors le menu « Affichage » n'offre pas l'entrée « Ouvrir l'onglet Feeds »
 		Et aucun onglet « Feeds » n'est ouvert
+
+	Scénario: Un autre plugin qui offre la même fonction offre aussi l'onglet Feeds
+		https://github.com/dascritch/machincast/issues/1169 : le cœur connaît la fonction « feeds », pas le plugin « feed ».
+		Étant donné que le plugin « feed » n'est pas activé
+		Mais que le plugin « tuner » offre la fonction « feeds »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors le menu « Affichage » offre l'entrée « Ouvrir l'onglet Feeds »

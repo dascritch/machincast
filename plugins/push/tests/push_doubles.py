@@ -12,7 +12,7 @@ from typing import Any, Protocol
 import psycopg
 from machincast_push import model
 from machincast_push.model import Destination, Publication
-from machincast_push.push_repository import Masks, PushRepository, References
+from machincast_push.push_repository import MOST_INCIDENTS, LogEntry, Masks, PushRepository, References
 from tests.doubles.grid import InMemoryGrid
 
 from machincast import plugins
@@ -62,7 +62,11 @@ class Scene(Protocol):
 
 	def parameters(self, scope: str, key: str | None) -> dict[str, Parameter]: ...
 
-	def incidents(self) -> list[tuple[str, str]]:
+	def add_log(self, level: str, kind: str, message: str, at: datetime) -> int:
+		"""Une ligne de plus au log."""
+		...
+
+	def noted(self) -> list[tuple[str, str]]:
 		"""Le genre et le message de chaque incident du log."""
 		...
 
@@ -101,7 +105,8 @@ class InMemoryPush:
 		self._named: dict[str, dict[int, _Named]] = {"events": {}, "sequences": {}, "banks": {}, "sounds": {}}
 		self._plays: list[Play] = []
 		self._stored: dict[tuple[str, str], _Stored] = {}
-		self._incidents: list[tuple[str, str]] = []
+		self._log: list[LogEntry] = []
+		self._told: dict[tuple[str, str], int] = {}
 		self.reachable = True
 		self._saves = 0
 		self.decrypted: list[str] = []
@@ -162,8 +167,12 @@ class InMemoryPush:
 				)
 		return found
 
-	def incidents(self) -> list[tuple[str, str]]:
-		return list(self._incidents)
+	def add_log(self, level: str, kind: str, message: str, at: datetime) -> int:
+		self._log.append(LogEntry(len(self._log) + 1, at, level, kind, message))
+		return len(self._log)
+
+	def noted(self) -> list[tuple[str, str]]:
+		return [(entry.kind, entry.message) for entry in self._log if entry.level == "incident"]
 
 	# ─── Le port ───────────────────────────────────────────
 
@@ -226,6 +235,22 @@ class InMemoryPush:
 				return (play.lender) or (play.references.event)
 		return None
 
+	def incidents(self, levels: Collection[str], after: int, since: datetime, until: datetime) -> list[LogEntry]:
+		found = []
+		for entry in self._log:
+			if (entry.level in levels) and (entry.identifier > after) and (since <= entry.at <= until):
+				found.append(entry)
+		return found[:MOST_INCIDENTS]
+
+	def last_logged(self) -> int:
+		return len(self._log)
+
+	def told(self, publication: str, destination: str) -> int | None:
+		return self._told.get((publication, destination))
+
+	def tell(self, publication: str, destination: str, last: int) -> None:
+		self._told[publication, destination] = last
+
 	def destinations(self) -> dict[str, Destination]:
 		found = self.parameters(model.DESTINATIONS, None)
 		return {name: model.destination_from(parameter) for name, parameter in found.items()}
@@ -273,9 +298,10 @@ class InMemoryPush:
 
 	def delete_publication(self, name: str) -> None:
 		self._stored.pop((model.PUBLICATIONS, name), None)
+		self._told = {key: last for key, last in self._told.items() if key[0] != name}
 
 	def note_incident(self, kind: str, message: str, instant: datetime) -> None:
-		self._incidents.append((kind, message))
+		self.add_log("incident", kind, message, instant)
 
 
 class Base:
@@ -356,5 +382,11 @@ class Base:
 	def parameters(self, scope: str, key: str | None) -> dict[str, Parameter]:
 		return {found.name: found for found in parameters.read_scope(self.connection, scope, key)}
 
-	def incidents(self) -> list[tuple[str, str]]:
+	def add_log(self, level: str, kind: str, message: str, at: datetime) -> int:
+		return self._created(
+			"INSERT INTO log (level, kind, message, logged_at) VALUES (%s, %s, %s, %s) RETURNING id",
+			(level, kind, message, at),
+		)
+
+	def noted(self) -> list[tuple[str, str]]:
 		return self.connection.execute("SELECT kind, message FROM log WHERE level = 'incident' ORDER BY id").fetchall()
