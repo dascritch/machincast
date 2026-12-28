@@ -106,3 +106,61 @@ Fonctionnalité: nginx devant l'intranet : HTTPS seulement, même sur une simple
 		Quand le service lance Machin webserver, et nginx devant lui
 		Et nginx reçoit SIGTERM
 		Alors nginx s'arrête avec le code 0
+
+	# ─── Le nginx du poste, à la place de celui de MachinCast ──
+
+	Plan du scénario: Par défaut, l'intranet a son propre nginx ; celui du poste se choisit
+		Quand je charge la configuration de l'intranet, avec : <valeurs>
+		Alors l'intranet passe par <nginx>
+
+		Exemples:
+			| valeurs                               | nginx               |
+			| enabled = true                        | son propre nginx    |
+			| enabled = true, system_nginx = true   | le nginx du poste   |
+			| enabled = true, system_nginx = false  | son propre nginx    |
+
+	Scénario: Le nginx du poste sert l'intranet, avec le même port et le même certificat, à côté de ses autres sites
+		Étant donné l'outil « nginx » du poste
+		Et un nginx du poste, qui sert déjà un autre site
+		Quand le service lance Machin webserver, et l'intranet par le nginx du poste
+		Alors une requête HTTPS « GET /login » reçoit 200, une page « Machin webserver »
+		Et la réponse demande de rester en HTTPS, une seule fois
+		Et une requête en HTTP clair ne reçoit aucune réponse HTTP
+		Et l'autre site du poste répond toujours
+
+	Scénario: Éteint, l'intranet quitte le nginx du poste, qui garde ses autres sites
+		Étant donné l'outil « nginx » du poste
+		Et un nginx du poste, qui sert déjà un autre site
+		Quand le service lance Machin webserver, et l'intranet par le nginx du poste
+		Et nginx reçoit SIGTERM
+		Alors nginx s'arrête avec le code 0
+		Et rien ne répond plus sur le port de l'intranet
+		Et l'autre site du poste répond toujours
+
+	Scénario: Un port déjà pris est dit, et le nginx du poste retrouve ses seuls sites
+		nginx, qui relit sa configuration, ne dit pas qu'un port lui a manqué : seul le certificat que donne ce port le
+		prouve.
+		Étant donné l'outil « nginx » du poste
+		Et un nginx du poste, qui sert déjà un autre site
+		Et un autre programme sur le port de l'intranet
+		Quand le service lance l'intranet par le nginx du poste
+		Alors le lancement de nginx s'arrête avec le code 3, et dit « journalctl -u nginx »
+		Et son site n'est plus proposé au nginx du poste
+		Et l'autre site du poste répond toujours
+
+	Scénario: Un nginx du poste à l'arrêt est dit, et n'est pas démarré
+		Étant donné un nginx du poste à l'arrêt
+		Quand le service lance l'intranet par le nginx du poste
+		Alors le lancement de nginx s'arrête avec le code 3, et dit « nginx.service is not active »
+		Et son site n'est plus proposé au nginx du poste
+
+	Plan du scénario: Machin webserver n'ouvre sa socket qu'au nginx choisi
+		Les processus du nginx du poste tournent sous www-data, comme souvent les autres sites du poste : ils n'ont rien
+		tant qu'il n'est pas choisi (installation.feature dit les droits des deux répertoires).
+		Quand le service lance Machin webserver, <choix> le nginx du poste
+		Alors sa socket n'est que dans le répertoire « <répertoire> »
+
+		Exemples:
+			| choix | répertoire |
+			| avec  | web-system |
+			| sans  | web        |

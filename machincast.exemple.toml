@@ -240,6 +240,10 @@ fallback = false
 # (https://github.com/dascritch/machincast/issues/601): "none", by default; "totp", the code of the authentication
 # app of the account, set in the API tab; "desk", accepted at the studio desk, without a code.
 # second_factor = "none"
+# With the service, makes the nginx of the computer, which already serves other sites, answer the network, rather than
+# the one of MachinCast: same port, same certificate (https://github.com/dascritch/machincast/issues/1183). It must be
+# running, and read /etc/nginx/conf.d. Also set by ./install.sh --system-nginx and --own-nginx; false by default.
+# system_nginx = false
 # A certificate of the internal certification authority, and its private key, in PEM; a relative path starts from
 # this file. Both, or none; the machincast-nginx account must be able to read them.
 # certificate = "tls/intranet.pem"

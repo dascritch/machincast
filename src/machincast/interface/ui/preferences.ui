@@ -692,6 +692,16 @@
         </layout>
        </item>
        <item>
+        <widget class="QCheckBox" name="intranet_system_nginx">
+         <property name="text">
+          <string>Go through the &amp;nginx of the computer, instead of one of its own</string>
+         </property>
+         <property name="toolTip">
+          <string>For a computer that already serves other sites with nginx: the intranet keeps its port and its certificate. This nginx must be running; MachinCast never starts nor stops it.</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="QLabel" name="intranet_explanation">
          <property name="text">
           <string>Off by default. Switched on, with the broadcast service installed, Machin webserver serves the intranet and its API to the other computers of the network, in HTTPS only, even on a simple IP address; without a certificate given in machincast.toml, it generates a self-signed one. Only the accounts of the API tab connect. The first connection of a browser goes through the validation chosen here: by default, it is accepted at the studio desk, which then gives a 6-digit code, within the time set here.</string>

@@ -353,6 +353,7 @@ Montrée avec le plugin **API**, cette page allume l'[intranet](intranet.md), qu
 | Allumer le serveur intranet | Décochée par défaut. Dessous, la page dit s'il est en marche, et les adresses à donner aux autres postes. Sans le service de diffusion, sur un poste d'essai, l'intranet ne répond qu'à ce poste. |
 | Port | 8443 par défaut ; à ne changer qu'avec la personne qui gère le réseau. |
 | Validation d'une connexion sous | Le délai pour accepter une connexion au studio, 30 minutes par défaut. |
+| Passer par le nginx du poste, au lieu d'un nginx à lui | Décochée par défaut, et montrée seulement avec le service de diffusion. Pour un poste qui sert déjà d'autres sites : à cocher seulement avec la personne qui l'administre. |
 | Première connexion | Ce que passe un navigateur jamais vu : `Validation au pupitre, avec un code` (par défaut), `Validation au pupitre`, ou `Aucune validation`, impossible sur le poste d'antenne. |
 | Second facteur | Ce que passe ensuite chaque connexion : `Aucun` (par défaut), `Application d'authentification`, réglée pour chaque compte dans l'[onglet API](aide/api.md), ou `Validation au pupitre`. |
 

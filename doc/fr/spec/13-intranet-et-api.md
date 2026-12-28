@@ -12,8 +12,15 @@ MachinCast fonctionne hors ligne ; un serveur intranet et son API s'ouvrent à l
 - **nginx** (`machincast.webserver.nginx`) : l'unité `machincast-nginx.service` lance ce module, sous le compte `machincast-nginx`, qui choisit le certificat, écrit la configuration de nginx d'après la section `[intranet]` dans son répertoire d'exécution, `/run/machincast-nginx`, puis laisse sa place à `/usr/sbin/nginx`, dans le même processus.
 	**HTTPS seulement**, même par une simple adresse IP de sous-réseau : une connexion en clair n'obtient aucune réponse HTTP (444), et aucune redirection.
 	TLS 1.2 et 1.3, un corps de 64 Kio au plus (413), 10 secondes pour envoyer ses en-têtes ou son corps, 502 tant que Machin webserver ne répond pas.
-	Ses codes de sortie : 4, l'intranet éteint ; 1, un certificat illisible ou un port déjà pris ; 127, nginx absent.
-	C'est un nginx à part : ni `/etc/nginx`, ni un nginx ou un Apache du poste ne sont lus ou changés.
+	Ses codes de sortie : 4, l'intranet éteint ; 3, le nginx du poste, choisi, ne le sert pas ; 1, un certificat illisible ou un port déjà pris ; 127, nginx absent.
+	C'est un nginx à part : un nginx ou un Apache du poste continue à côté.
+- **Le nginx du poste** (`machincast.webserver.system_nginx`, `intranet.system_nginx`), au choix : la même unité écrit alors, au lieu d'une configuration entière, le seul site de l'intranet, le même (`nginx.server`), dans `/run/machincast-nginx/site.conf`.
+	`/etc/nginx/conf.d/machincast.conf`, le seul fichier de MachinCast dans la configuration de ce nginx, qu'installe `install.sh --service`, inclut `/run/machincast-nginx/site*.conf` : rien, tant qu'il n'est pas choisi.
+	L'unité lui fait relire sa configuration (`systemctl reload nginx.service`), seule action que la règle polkit permette au compte `machincast-nginx`, sans mot de passe ; elle ne le démarre, ne l'arrête ni ne le redémarre jamais.
+	nginx ne dit qu'à son journal qu'un port lui a manqué : l'unité s'assure donc, pendant quelques secondes, que le port donne bien le certificat de l'intranet.
+	Sinon, ou s'il refuse la configuration, elle retire le site, le lui fait relire, et s'arrête au code 3, sans que systemd la relance.
+	Elle reste en marche tant que l'intranet est servi ; arrêtée, elle retire le site.
+	Machin webserver ouvre alors sa socket dans `/run/machincast-web-system`, que tmpfiles.d prépare au groupe `www-data`, celui de ce nginx ; sinon, ce répertoire reste vide.
 - **Sans le service, HTTP, pour le poste seulement** ([#1183](https://github.com/dascritch/machincast/issues/1183)) : lancé à la main, par l'interface ou par `Machin demo`, Machin webserver n'écoute que `127.0.0.1`, et `::1` sur un poste qui a l'IPv6 (`network.loopbacks`), sur `intranet.port` ; ni `intranet.address`, ni le certificat ne servent.
 	Son journal donne l'adresse, `intranet sur http://localhost:8443/, pour ce poste seulement`.
 	Un script de test s'y connecte ainsi sans certificat ; les cookies gardent `Secure`, que les navigateurs acceptent en clair d'une adresse du poste lui-même.
@@ -51,7 +58,8 @@ MachinCast fonctionne hors ligne ; un serveur intranet et son API s'ouvrent à l
 - **`--keep-open`** : un arrêt sur une erreur garde le terminal ouvert sur sa raison, jusqu'à sa fermeture ; pour la fenêtre qu'ouvre l'interface.
 - **Paramètres du service**, page « Intranet » (`preferences.ui`, `PreferencesWindow._show_intranet`) : « Allumer le serveur intranet », le port et le délai de validation, grisés serveur éteint, et les adresses à donner aux autres postes, pour l'intranet et son API : une liste à puces, chacune en lien, qui s'ouvre dans le navigateur (`preferences.address_list`, [#604](https://github.com/dascritch/machincast/issues/604)).
 	Sans le service, elle ne donne que `http://localhost:<port>/`, « pour ce poste seulement » (`intranet_switch.reachable_at`, [#1183](https://github.com/dascritch/machincast/issues/1183)).
-	« OK » écrit `enabled`, `port` et `validation` (`preferences._write_intranet` ; une section absente ne reçoit pas les valeurs par défaut) ; l'adresse d'écoute et le certificat restent ceux du fichier.
+	« Passer par le nginx du poste, au lieu d'un nginx à lui » n'est montrée qu'avec le service ([#1183](https://github.com/dascritch/machincast/issues/1183)).
+	« OK » écrit `enabled`, `port`, `validation` et `system_nginx` (`preferences._write_intranet` ; une section absente ne reçoit pas les valeurs par défaut) ; l'adresse d'écoute et le certificat restent ceux du fichier.
 	Un réglage changé redémarre l'unité, ou l'arrête, l'intranet éteint (`machincast.interface.intranet_switch`) ; la barre d'état et une alerte (`dialogs.warn_intranet`) disent la réponse de systemctl s'il refuse, avec ce que devient le réglage enregistré : le serveur démarrera, ou non, avec le poste ([#558](https://github.com/dascritch/machincast/issues/558)).
 	L'authentification se demande comme pour le service de diffusion ([§ 8.11](8-interface-graphique/8.11-menu.md)) : systemctl dans sa propre session, sinon dans une fenêtre de terminal, sinon une alerte donne la commande `sudo systemctl …` à lancer.
 	Sous la case, la page dit l'état réel du serveur, « Serveur intranet : en marche. » ou « arrêté. » (`intranet_switch.running` : l'unité avec le service, le PID noté sans lui), quel que soit le réglage.

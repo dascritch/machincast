@@ -459,6 +459,11 @@ class Ui_PreferencesWindow(object):
 
         self.intranet_layout.addLayout(self.intranet_form)
 
+        self.intranet_system_nginx = QCheckBox(self.intranet_page)
+        self.intranet_system_nginx.setObjectName(u"intranet_system_nginx")
+
+        self.intranet_layout.addWidget(self.intranet_system_nginx)
+
         self.intranet_explanation = QLabel(self.intranet_page)
         self.intranet_explanation.setObjectName(u"intranet_explanation")
         self.intranet_explanation.setWordWrap(True)
@@ -794,6 +799,10 @@ class Ui_PreferencesWindow(object):
         self.intranet_second_factor_caption.setText(QCoreApplication.translate("PreferencesWindow", u"&Second factor", None))
 #if QT_CONFIG(tooltip)
         self.intranet_second_factor.setToolTip(QCoreApplication.translate("PreferencesWindow", u"What each connection goes through after the password, even from a known browser", None))
+#endif // QT_CONFIG(tooltip)
+        self.intranet_system_nginx.setText(QCoreApplication.translate("PreferencesWindow", u"Go through the &nginx of the computer, instead of one of its own", None))
+#if QT_CONFIG(tooltip)
+        self.intranet_system_nginx.setToolTip(QCoreApplication.translate("PreferencesWindow", u"For a computer that already serves other sites with nginx: the intranet keeps its port and its certificate. This nginx must be running; MachinCast never starts nor stops it.", None))
 #endif // QT_CONFIG(tooltip)
         self.intranet_explanation.setText(QCoreApplication.translate("PreferencesWindow", u"Off by default. Switched on, with the broadcast service installed, Machin webserver serves the intranet and its API to the other computers of the network, in HTTPS only, even on a simple IP address; without a certificate given in machincast.toml, it generates a self-signed one. Only the accounts of the API tab connect. The first connection of a browser goes through the validation chosen here: by default, it is accepted at the studio desk, which then gives a 6-digit code, within the time set here.", None))
         self.pages.setTabText(self.pages.indexOf(self.intranet_page), QCoreApplication.translate("PreferencesWindow", u"Intranet", None))

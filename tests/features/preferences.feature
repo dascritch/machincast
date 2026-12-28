@@ -848,6 +848,25 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Alors le fichier règle le second facteur à « desk »
 		Et changer le second facteur fait rallumer le serveur intranet
 
+	Plan du scénario: Avec le service, la page « Intranet » propose le nginx du poste
+		https://github.com/dascritch/machincast/issues/1183 : sans le service, l'intranet ne répond qu'au poste, sans nginx.
+		Étant donné l'unité du serveur intranet <unité>
+		Quand la fenêtre des paramètres du service s'ouvre sur l'intranet allumé
+		Alors le nginx du poste <verdict>
+
+		Exemples:
+			| unité         | verdict                  |
+			| installée     | se choisit, décoché      |
+			| non installée | n'est pas proposé        |
+
+	Scénario: Le nginx du poste s'écrit dans machincast.toml, et fait rallumer le serveur
+		Étant donné un fichier de configuration sans section [intranet]
+		Et l'unité du serveur intranet installée
+		Quand la fenêtre des paramètres du service s'ouvre sur l'intranet allumé
+		Et je coche le nginx du poste, puis j'enregistre
+		Alors le fichier fait passer l'intranet par le nginx du poste
+		Et changer de nginx fait rallumer le serveur intranet
+
 	Scénario: La sécurité de la première connexion s'écrit dans machincast.toml, et fait rallumer le serveur
 		Étant donné un fichier de configuration sans section [intranet]
 		Quand j'enregistre la première connexion « desk »

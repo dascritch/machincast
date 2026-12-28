@@ -50,7 +50,7 @@ L'interface règle presque tout, dans **Fichier → Préférences de l'interface
 | `[service]` | La [langue des services](#langue-des-services) | Paramètres du service, « Préférences locales » |
 | `[schedule]` | L'heure de la [tâche quotidienne](commandes.md#tâches-régulières--machin-tasks) | Paramètres du service, « Tâches » |
 | `[backup]` | Le répertoire des [sauvegardes](commandes.md#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db) | Paramètres du service, « Tâches » |
-| `[intranet]` | Le [serveur intranet](commandes.md#serveur-intranet--machin-webserver) ; l'adresse d'écoute et le certificat, qui ne servent qu'avec le service, et la durée d'une session, dans le fichier seulement | Paramètres du service, « Intranet » |
+| `[intranet]` | Le [serveur intranet](commandes.md#serveur-intranet--machin-webserver) ; l'adresse d'écoute et le certificat, qui ne servent qu'avec le service, et la durée d'une session, dans le fichier seulement ; `system_nginx`, pour [passer par le nginx du poste](commandes.md#quel-nginx-répond) | Paramètres du service, « Intranet » |
 | `[plugins]` | Les [plugins](#plugins) activés, et leurs réglages | Paramètres du service, « Plugins », et le menu **Plugins** |
 | `[parameters]` | La clé des secrets, et les [paramètres](#paramètres-des-plugins-et-leurs-secrets) à importer en base | — |
 

@@ -93,13 +93,17 @@ DOSSIER_D_EXECUTION_SERVICE="/run/machincast"
 COMPTE_INTRANET="machincast-webserver"
 DOSSIER_D_EXECUTION_INTRANET="/run/machincast-webserver"
 # nginx, devant le serveur intranet (https://github.com/dascritch/machincast/issues/1183), sous son propre compte : un
-# nginx à part, qui ne touche ni à /etc/nginx, ni au serveur web du poste. Les mêmes noms dans machincast.service.
+# nginx à part du serveur web du poste. Les mêmes noms dans machincast.service.
 COMPTE_NGINX="machincast-nginx"
 UNITE_NGINX="machincast-nginx.service"
 FICHIER_UNITE_NGINX="/etc/systemd/system/${UNITE_NGINX}"
 ETAT_NGINX="/var/lib/machincast-nginx"
 DOSSIER_D_EXECUTION_WEB="/run/machincast-web"
 PROGRAMME_NGINX="/usr/sbin/nginx"
+# Le seul fichier de MachinCast dans la configuration du nginx du poste : sans effet, sauf si l'intranet passe par lui.
+FICHIER_INCLUSION_NGINX="/etc/nginx/conf.d/machincast.conf"
+# Le nginx de l'intranet : demander, poste (--system-nginx) ou machincast (--own-nginx).
+NGINX_CHOISI=demander
 # Le certificat et la clé que le lancement de nginx génère dans son répertoire d'état, à sauvegarder : inscrits d'avance
 # dans la liste des fichiers créés, qu'il ne fait que lire (https://github.com/dascritch/machincast/issues/652). Les
 # mêmes noms dans machincast.installation (NGINX_STATE) et machincast.webserver.certificate.
@@ -216,7 +220,7 @@ choisir_couleurs() {
 choisir_couleurs
 
 aide() {
-	tf 'Usage: ./install.sh [--simulation] [--verbose] [--dev] [--service [--dedicated] [--no-timers] | --remove-service] [--desktop | --no-desktop]
+	tf 'Usage: ./install.sh [--simulation] [--verbose] [--dev] [--service [--dedicated] [--no-timers] [--system-nginx | --own-nginx] | --remove-service] [--desktop | --no-desktop]
                     [--stop-programs | --leave-programs] [--restore FILE | --no-restore]
 
 Installs MachinCast in place, from this directory (%s), after checking the network access, without
@@ -275,6 +279,10 @@ Options:
   --dev         also installs the tools of the development computer
   --service     also installs the broadcast service (computer dedicated to the on-air output only);
                 once installed, install.sh updates it even without --service
+  --system-nginx, --own-nginx
+                with --service, makes the intranet go through the nginx of the computer, which already serves
+                other sites, or through one of its own, the default: asked, without them, on the first
+                installation of the service, if an nginx already runs; then set in the service settings
   --no-timers   with --service, installs neither timer of the tasks, and removes those installed before:
                 the tasks are run by another tool, such as Ansible
   --remove-service
@@ -624,7 +632,7 @@ adopter_les_fichiers() {
 	bureau="$(dossier_du_bureau)"
 	sortie="$(fichiers_crees adopt "${designes[@]}" "${FICHIER_UNITE}" "${FICHIER_REGLE}" \
 		"${FICHIER_POLITIQUE}" "${FICHIER_LOGIND}" "${FICHIER_SYSTEME}" "${FICHIER_MODPROBE}" "${FICHIER_USB}" \
-		"${FICHIER_UNITE_TACHES}" "${FICHIER_UNITE_CAST}" "${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_NGINX}" "${ANCIEN_FICHIER_UNITE_INTRANET}" "${FICHIER_MINUTEUR_TACHES}" "${FICHIER_UNITE_INDEXATION}" \
+		"${FICHIER_UNITE_TACHES}" "${FICHIER_UNITE_CAST}" "${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_NGINX}" "${FICHIER_INCLUSION_NGINX}" "${ANCIEN_FICHIER_UNITE_INTRANET}" "${FICHIER_MINUTEUR_TACHES}" "${FICHIER_UNITE_INDEXATION}" \
 		"${FICHIER_MINUTEUR_INDEXATION}" "${FICHIER_ANCIENNE_UNITE_PURGE}" "${FICHIER_ANCIEN_MINUTEUR_PURGE}" \
 		"${FICHIER_UNITE_PIPEWIRE}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_TMPFILES}" "${FICHIER_LOGROTATE}" \
 		"${FICHIER_PROFIL}" "${FICHIER_WIREPLUMBER_SERVICE}" "${FICHIER_WIREPLUMBER_BUREAU}" \
@@ -956,6 +964,10 @@ fichiers_du_service_perimes() {
 		"power-save:${FICHIER_MODPROBE}" "usb-power:${FICHIER_USB}"; do
 		fichier_a_jour "${paire%%:*}" "${paire#*:}" || printf '%s\n' "${paire#*:}"
 	done
+	# Sans nginx, ou sans son répertoire, il n'y a rien où l'inclure (https://github.com/dascritch/machincast/issues/1183).
+	if [[ -e "${PROGRAMME_NGINX}" ]]; then
+		fichier_a_jour nginx-include "${FICHIER_INCLUSION_NGINX}" || printf '%s\n' "${FICHIER_INCLUSION_NGINX}"
+	fi
 	# Les minuteurs ne se vérifient que s'ils sont installés : le choix de --no-timers tient
 	# (https://github.com/dascritch/machincast/issues/455).
 	if [[ -e "${FICHIER_MINUTEUR_TACHES}" ]]; then
@@ -1090,6 +1102,30 @@ creer_un_compte_isole() {
 creer_les_comptes_de_l_intranet() {
 	creer_un_compte_isole "${COMPTE_INTRANET}" 'MachinCast web server'
 	creer_un_compte_isole "${COMPTE_NGINX}" 'MachinCast nginx, in front of the web server'
+}
+
+# L'intranet passe par un nginx à lui, sauf si l'administrateur préfère celui du poste
+# (https://github.com/dascritch/machincast/issues/1183) : demandé au premier service, si ce nginx tourne déjà ; ensuite, le
+# choix tient, et se change dans les paramètres du service. --dedicated, qui accepte tout, n'y répond pas.
+choisir_le_nginx() {
+	case "${NGINX_CHOISI}" in
+		poste)
+			installation system-nginx
+			systemctl is-active --quiet nginx.service ||
+				avertissement 'the nginx of the computer does not run: sudo systemctl enable --now nginx, otherwise the intranet does not answer'
+			;;
+		machincast) installation own-nginx ;;
+		*)
+			if "${SERVICE_DEJA_INSTALLE}" || ! systemctl is-active --quiet nginx.service || ! peut_demander; then
+				return 0
+			fi
+			if interroger "$(t 'An nginx already runs on this computer. Should the intranet go through it, rather than through an nginx of its own? [y/N]')" n; then
+				installation system-nginx
+			else
+				installation own-nginx
+			fi
+			;;
+	esac
 }
 
 # Vrai si le fichier existe, même dans un répertoire que ce compte ne lit pas ; la simulation ne demande pas sudo.
@@ -1468,6 +1504,7 @@ installer_service() {
 	creer_les_comptes_de_l_intranet
 	autoriser_l_intranet_en_base
 	confier_le_certificat_a_nginx
+	"${SIMULATION}" || choisir_le_nginx
 	inscrire "${CERTIFICATS_INTRANET[@]}"
 	creer_l_accueil
 	traiter_les_sonores_personnels
@@ -1500,6 +1537,7 @@ installer_service() {
 	if "${unites_changees}"; then
 		executer sudo systemctl daemon-reload
 	fi
+	[[ ! -e "${PROGRAMME_NGINX}" ]] || installer_fichier nginx-include "${FICHIER_INCLUSION_NGINX}" || true
 	installer_fichier rule "${FICHIER_REGLE}" || true
 	installer_fichier policy "${FICHIER_POLITIQUE}" || true
 	proteger_le_poste
@@ -1639,7 +1677,7 @@ retirer_service() {
 	done
 	local fichier
 	for fichier in "${FICHIER_UNITE}" "${FICHIER_UNITE_CAST}" "${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_NGINX}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_UNITE_PIPEWIRE}" \
-		"${FICHIER_REGLE}" "${FICHIER_POLITIQUE}" "${FICHIER_TMPFILES}" \
+		"${FICHIER_INCLUSION_NGINX}" "${FICHIER_REGLE}" "${FICHIER_POLITIQUE}" "${FICHIER_TMPFILES}" \
 		"${FICHIER_LOGROTATE}" "${FICHIER_PROFIL}" "${FICHIER_WIREPLUMBER_SERVICE}" "${FICHIER_LOGIND}" "${FICHIER_SYSTEME}" \
 		"${FICHIER_MODPROBE}" "${FICHIER_USB}"; do
 		retirer_fichier "${fichier}" || true
@@ -1694,7 +1732,7 @@ retirer_service() {
 	fi
 	if getent passwd "${COMPTE_NGINX}" >/dev/null; then
 		executer sudo userdel "${COMPTE_NGINX}"
-		retirer_repertoires --sudo "${DOSSIER_D_EXECUTION_WEB}"
+		retirer_repertoires --sudo "${DOSSIER_D_EXECUTION_WEB}" "${DOSSIER_D_EXECUTION_WEB}-system"
 	else
 		info 'account %s missing' "${COMPTE_NGINX}"
 	fi
@@ -1732,6 +1770,8 @@ principal() {
 			--service) SERVICE=true ;;
 			--remove-service) RETIRER_SERVICE=true ;;
 			--no-timers) MINUTEURS=false ;;
+			--system-nginx) NGINX_CHOISI=poste ;;
+			--own-nginx) NGINX_CHOISI=machincast ;;
 			--dedicated) DEDIE=true ;;
 			--desktop) BUREAU=oui ;;
 			--no-desktop) BUREAU=non ;;

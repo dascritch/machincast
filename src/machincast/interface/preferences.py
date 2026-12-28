@@ -469,16 +469,7 @@ def _write_intranet(document: tomlkit.TOMLDocument, intranet: Intranet) -> None:
 	ceux du fichier."""
 	section = document.get("intranet")
 	default = Intranet()
-	if (section is None) and (
-		(intranet.enabled, intranet.port, intranet.validation, intranet.first_login, intranet.second_factor)
-		== (
-			default.enabled,
-			default.port,
-			default.validation,
-			default.first_login,
-			default.second_factor,
-		)
-	):
+	if (section is None) and (intranet == default):
 		return
 	if section is None:
 		document.add("intranet", tomlkit.table())
@@ -487,6 +478,7 @@ def _write_intranet(document: tomlkit.TOMLDocument, intranet: Intranet) -> None:
 	section["enabled"] = intranet.enabled
 	section["port"] = intranet.port
 	section["validation"] = intranet.validation
+	section["system_nginx"] = intranet.system_nginx
 	if (intranet.first_login != default.first_login) or ("first_login" in section):
 		section["first_login"] = intranet.first_login
 	if (intranet.second_factor != default.second_factor) or ("second_factor" in section):
@@ -502,16 +494,8 @@ def intranet(path: Path) -> Intranet:
 
 
 def intranet_changed(before: Settings, after: Settings) -> bool:
-	"""Le serveur intranet est à rallumer ou à éteindre : allumé, éteint, port, durée de validation, sécurité de la
-	première connexion ou second facteur changés."""
-	first, second = before.intranet, after.intranet
-	return (first.enabled, first.port, first.validation, first.first_login, first.second_factor) != (
-		second.enabled,
-		second.port,
-		second.validation,
-		second.first_login,
-		second.second_factor,
-	)
+	"""Le serveur intranet est à rallumer ou à éteindre : un de ses réglages est changé."""
+	return before.intranet != after.intranet
 
 
 def _write_backup(document: tomlkit.TOMLDocument, directory: Path) -> None:
@@ -789,6 +773,8 @@ class PreferencesWindow(QDialog):
 		for factor, text in SECOND_FACTORS.items():
 			ui.intranet_second_factor.addItem(text, factor)
 		ui.intranet_second_factor.setCurrentIndex(ui.intranet_second_factor.findData(all_.intranet.second_factor))
+		ui.intranet_system_nginx.setChecked(all_.intranet.system_nginx)
+		ui.intranet_system_nginx.setVisible(intranet_switch.service_installed())
 		ui.intranet_enabled.toggled.connect(self._show_intranet)
 		ui.intranet_port.valueChanged.connect(self._show_intranet)
 		self._show_intranet()
@@ -889,7 +875,13 @@ class PreferencesWindow(QDialog):
 		distants (https://github.com/dascritch/machincast/issues/538)."""
 		ui = self.ui
 		enabled = ui.intranet_enabled.isChecked()
-		for widget in (ui.intranet_port, ui.intranet_validation, ui.intranet_first_login, ui.intranet_second_factor):
+		for widget in (
+			ui.intranet_port,
+			ui.intranet_validation,
+			ui.intranet_first_login,
+			ui.intranet_second_factor,
+			ui.intranet_system_nginx,
+		):
 			widget.setEnabled(enabled)
 		ui.intranet_addresses.setVisible(enabled)
 		# Sans le service, sous le compte qui le lance, sans cloisonnement (https://github.com/dascritch/machincast/issues/549).
@@ -1148,6 +1140,7 @@ class PreferencesWindow(QDialog):
 				validation=ui.intranet_validation.value(),
 				first_login=self._first_login(),
 				second_factor=self._second_factor(),
+				system_nginx=ui.intranet_system_nginx.isChecked(),
 			),
 			self._plugins(),
 			self._inputs(),

@@ -388,6 +388,9 @@ class Intranet:
 	second_factor: SecondFactor = "none"
 	"""Le second facteur de chaque connexion, même d'un navigateur connu
 	(https://github.com/dascritch/machincast/issues/601)."""
+	system_nginx: bool = False
+	"""Avec le service, le nginx du poste répond au réseau, au lieu de celui de MachinCast
+	(https://github.com/dascritch/machincast/issues/1183)."""
 
 
 @dataclass(frozen=True)
@@ -491,7 +494,18 @@ KEYS: dict[str, frozenset[str]] = {
 	"service": frozenset({"language"}),
 	"backup": frozenset({"directory"}),
 	"intranet": frozenset(
-		{"enabled", "address", "port", "validation", "session", "certificate", "key", "first_login", "second_factor"}
+		{
+			"enabled",
+			"address",
+			"port",
+			"validation",
+			"session",
+			"certificate",
+			"key",
+			"first_login",
+			"second_factor",
+			"system_nginx",
+		}
 	),
 	"plugins": frozenset({"enabled", "directory"}),
 	"blank_cards": blank_cards.KEYS,
@@ -942,6 +956,7 @@ class _Player:
 			key=key,
 			first_login=self.first_login(),
 			second_factor=self.second_factor(),
+			system_nginx=self.optional_boolean("intranet", "system_nginx", default=False),
 		)
 
 	def first_login(self) -> FirstLogin:

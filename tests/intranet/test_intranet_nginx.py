@@ -6,11 +6,14 @@ import logging
 import os
 import shutil
 import signal
+import socket
 import ssl
 import subprocess
 import sys
 import threading
+import time
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -373,3 +376,140 @@ def front_stopped(context: Context, code: int) -> None:
 	assert context.front is not None
 	said = context.front.communicate(timeout=STARTUP)[0]
 	assert context.front.returncode == code, said
+
+
+# ─── Le nginx du poste, à la place de celui de MachinCast ──
+
+
+@when(parsers.parse("je charge la configuration de l'intranet, avec : {values}"))
+def load_intranet(context: Context, values: str) -> None:
+	context.configuration = load(write_configuration(context, "[intranet]\n" + "\n".join(values.split(", ")) + "\n"))
+
+
+@then(parsers.re(r"l'intranet passe par (?P<chosen>son propre nginx|le nginx du poste)"))
+def chosen_nginx(context: Context, chosen: str) -> None:
+	assert context.configuration is not None
+	assert context.configuration.intranet.system_nginx is (chosen == "le nginx du poste")
+
+
+SYSTEM_NGINX = """{account}
+pid {directory}/poste.pid;
+error_log {directory}/poste.log;
+events {{}}
+http {{
+	access_log off;
+	server {{ listen 127.0.0.1:{port}; return 200 "un autre site"; }}
+	include {runtime}/site*.conf;
+}}
+"""
+
+
+@dataclass
+class SystemNginx:
+	"""Le nginx du poste, et systemctl, qui le fait relire sa configuration."""
+
+	port: int
+	commands: Path
+
+
+def _imitate_systemctl(context: Context, script: str) -> Path:
+	commands = context.directory / "commandes"
+	commands.mkdir()
+	(commands / "systemctl").write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+	(commands / "systemctl").chmod(0o755)
+	return commands
+
+
+@given("un nginx du poste, qui sert déjà un autre site", target_fixture="system_nginx")
+def running_system_nginx(context: Context) -> Iterator[SystemNginx]:
+	port = free_port()
+	account = ""
+	if os.getuid() == 0:
+		account = "user root;"
+	configuration = context.directory / "poste.conf"
+	configuration.write_text(
+		SYSTEM_NGINX.format(
+			account=account, directory=context.directory, port=port, runtime=context.directory / "nginx"
+		),
+		encoding="utf-8",
+	)
+	command = [nginx.NGINX, "-e", "stderr", "-c", str(configuration)]
+	commands = _imitate_systemctl(
+		context, f'case "$*" in "--job-mode=fail "*"reload nginx.service") exec {" ".join(command)} -s reload ;; esac'
+	)
+	launched = intranet_launch.launch(context, [*command, "-g", "daemon off;"])
+	intranet_launch.wait_until(launched, lambda: socket.create_connection(("127.0.0.1", port), timeout=5))
+	yield SystemNginx(port, commands)
+	intranet_launch.stop(launched)
+
+
+@given("un nginx du poste à l'arrêt", target_fixture="system_nginx")
+def stopped_system_nginx(context: Context) -> SystemNginx:
+	script = 'echo "nginx.service is not active, cannot reload." >&2; exit 1'
+	return SystemNginx(0, _imitate_systemctl(context, script))
+
+
+@given("un autre programme sur le port de l'intranet")
+def occupied(context: Context) -> Iterator[None]:
+	with socket.create_server(("127.0.0.1", 0)) as listening:
+		context.port = listening.getsockname()[1]
+		yield
+
+
+@when("le service lance l'intranet par le nginx du poste")
+def launch_through_system(context: Context, system_nginx: SystemNginx) -> None:
+	context.port = (context.port) or (free_port())
+	section = f'enabled = true\nsystem_nginx = true\naddress = "127.0.0.1"\nport = {context.port}'
+	_launch_nginx(context, section, PATH=f"{system_nginx.commands}:{os.environ['PATH']}")
+
+
+@when("le service lance Machin webserver, et l'intranet par le nginx du poste")
+def launch_both_through_system(context: Context, system_nginx: SystemNginx) -> None:
+	launch_through_system(context, system_nginx)
+	command = [str(EXECUTABLE), "--config", str(context.directory / "machincast.toml"), "--service"]
+	context.process = intranet_launch.launch(context, command)
+	assert context.front is not None
+	intranet_launch.wait_until(context.process, lambda: intranet_launch.to_webserver(context))
+	intranet_launch.wait_until(context.front, lambda: intranet_launch.to_port(context))
+
+
+@then("l'autre site du poste répond toujours")
+def other_site(system_nginx: SystemNginx) -> None:
+	connection = http.client.HTTPConnection("127.0.0.1", system_nginx.port, timeout=5)
+	connection.request("GET", "/")
+	assert connection.getresponse().read() == b"un autre site"
+	connection.close()
+
+
+@then("rien ne répond plus sur le port de l'intranet")
+def port_closed(context: Context) -> None:
+	"""nginx relit sa configuration sans se faire attendre."""
+	deadline = time.monotonic() + STARTUP
+	while (_answers(context)) and (time.monotonic() < deadline):
+		time.sleep(0.05)
+	assert not _answers(context)
+
+
+def _answers(context: Context) -> bool:
+	try:
+		intranet_launch.to_port(context).close()
+	except OSError:
+		return False
+	return True
+
+
+@then("son site n'est plus proposé au nginx du poste")
+def site_removed(context: Context) -> None:
+	assert list((context.directory / "nginx").glob("site*.conf")) == []
+
+
+@when(parsers.re(r"le service lance Machin webserver, (?P<choice>avec|sans) le nginx du poste"))
+def launch_webserver(context: Context, choice: str) -> None:
+	path = write_configuration(context, f"[intranet]\nenabled = true\nsystem_nginx = {str(choice == 'avec').lower()}\n")
+	context.process = intranet_launch.launch(context, [str(EXECUTABLE), "--config", str(path), "--service"])
+	intranet_launch.wait_until(context.process, lambda: intranet_launch.to_webserver(context))
+
+
+@then(parsers.parse("sa socket n'est que dans le répertoire « {name} »"))
+def socket_only_in(context: Context, name: str) -> None:
+	assert list(context.directory.glob("web*/*")) == [context.directory / name / service.WEB_SOCKET]

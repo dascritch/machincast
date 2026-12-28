@@ -1758,6 +1758,32 @@ def written_first_login(intranet_file: Path, value: str) -> None:
 	assert tomllib.loads(intranet_file.read_text(encoding="utf-8"))["intranet"]["first_login"] == value
 
 
+@then(parsers.re(r"le nginx du poste (?P<verdict>se choisit, décoché|n'est pas proposé)"))
+def system_nginx_offered(opened: Opened, verdict: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1183"""
+	box = the_window(opened).ui.intranet_system_nginx
+	assert (box.isHidden(), box.isChecked()) == (verdict == "n'est pas proposé", False)
+
+
+@when("je coche le nginx du poste, puis j'enregistre")
+def choose_system_nginx(opened: Opened, intranet_file: Path) -> None:
+	window = the_window(opened)
+	window.ui.intranet_system_nginx.setChecked(True)
+	_write_intranet(intranet_file, window.settings().intranet)
+
+
+@then("le fichier fait passer l'intranet par le nginx du poste")
+def written_system_nginx(intranet_file: Path) -> None:
+	assert tomllib.loads(intranet_file.read_text(encoding="utf-8"))["intranet"]["system_nginx"] is True
+
+
+@then("changer de nginx fait rallumer le serveur intranet")
+def nginx_restarts() -> None:
+	before = Settings(Crossfades(), None, TEST_PREVIEW)
+	after = dataclasses.replace(before, intranet=Intranet(system_nginx=True))
+	assert preferences.intranet_changed(before, after)
+
+
 @then("changer la première connexion fait rallumer le serveur intranet")
 def first_login_restarts() -> None:
 	before = Settings(Crossfades(), None, TEST_PREVIEW)

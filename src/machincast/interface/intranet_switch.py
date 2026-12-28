@@ -49,6 +49,7 @@ LAST_LINES = {INTRANET_UNIT: 1, NGINX_UNIT: 2}
 """Ce qui dit pourquoi, à la fin du journal : nginx donne sa raison juste avant de dire qu'il renonce."""
 CODES = {
 	2: _("Its configuration is invalid."),
+	3: _("The nginx of the computer does not serve the intranet: it must be running, and the port must be free."),
 	4: _("It is switched off in machincast.toml of the MachinCast directory, which the service reads."),
 	127: _("A program is missing: after an update of MachinCast, run ./install.sh again, which updates the service."),
 }
