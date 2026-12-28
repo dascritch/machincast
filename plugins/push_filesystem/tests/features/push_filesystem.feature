@@ -104,14 +104,14 @@ Fonctionnalité: Publier les documents de Push dans un répertoire (https://gith
 		Et j'y publie « onair.xml » : « un »
 		Et le disque se remplit
 		Quand j'y publie « onair.xml » : « deux »
-		Alors la publication est refusée, en disant « No space left »
+		Alors la publication est refusée, en disant « [Errno 28] »
 		Et le répertoire ne contient que « onair.xml » : « un »
 
 	Scénario: Un refus d'écrire n'inscrit rien à la liste : un fichier posé là ensuite n'est pas à MachinCast
 		Étant donné un vrai répertoire
 		Et le compte n'a pas le droit d'y écrire
 		Quand j'y publie « index.html » : « l'antenne »
-		Alors la publication est refusée, en disant « Permission denied »
+		Alors la publication est refusée, en disant « [Errno 13] »
 		Et « index.html » n'est pas dans la liste des fichiers de MachinCast
 
 	Plan du scénario: Un partage réseau se reconnaît à son montage
