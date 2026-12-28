@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Un document qui descend dans un dossier</title>
+	<rect width="100" height="100" rx="18" fill="#2f6f73"/>
+	<path fill="#ffffff" d="M14 42H38L45 50H86V84H14Z"/>
+	<path fill="#ffffff" d="M42 12H62L70 20V42H42Z"/>
+	<path fill="none" stroke="#2f6f73" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M50 58V74M42 67L50 75L58 67"/>
+</svg>

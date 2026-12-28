@@ -1,11 +1,12 @@
-"""Un mode d'envoi qu'un plugin ajoute à « push » : le pigeon voyageur, doublure en mémoire du port
-machincast_push.api.Transport (https://github.com/dascritch/machincast/issues/1138)."""
+"""Les modes d'envoi que des plugins ajoutent à « push », doublures en mémoire du port machincast_push.api.Transport :
+le pigeon voyageur (https://github.com/dascritch/machincast/issues/1138), aux champs faits à la main ; le tiroir, qui garde
+les documents ; le crieur, qui publie des messages (https://github.com/dascritch/machincast/issues/1152)."""
 
 from collections.abc import Sequence
 from typing import Any
 
-from machincast_push.api import Destination, Outcome, Rendered, Transport
-from machincast_push.api_panel import Editor, Panel
+from machincast_push.api import Destination, Message, Outcome, Rendered, Social, Transport
+from machincast_push.api_panel import Editor, Field, FormPanel, NotePanel, Panel, gap_field
 from PySide6.QtWidgets import QLineEdit
 
 
@@ -57,3 +58,54 @@ class Pigeon(Transport):
 
 	def advice(self, destination: Destination, outcome: Outcome) -> str:
 		return " Il est rentré."
+
+
+class Drawer(Transport):
+	name = "tiroir"
+
+	def __init__(self) -> None:
+		self.kept: dict[tuple[str, str], str] = {}
+		"""Le dernier texte de chaque document, par la destination et son nom de fichier."""
+
+	def label(self) -> str:
+		return "Tiroir"
+
+	def attempt(self, destination: Destination, documents: Sequence[Rendered]) -> Outcome:
+		for document in documents:
+			self.kept[destination.name, document.filename] = document.content.decode()
+		return Outcome(success=True, reason="rangé")
+
+	def panel(self, editor: Editor) -> Panel:
+		return NotePanel(editor, "tiroir_note", lambda: "")
+
+
+class Crier(Social):
+	name = "crieur"
+
+	def __init__(self) -> None:
+		self.now = 0.0
+		super().__init__(lambda: self.now)
+		self.cried: list[Message] = []
+		self.voiceless = False
+
+	def label(self) -> str:
+		return "Crieur"
+
+	def publish(self, destination: Destination, message: Message) -> Outcome:
+		if self.voiceless:
+			return Outcome(success=False, reason="aphone")
+		self.cried.append(message)
+		return Outcome(success=True, reason="crié")
+
+	def check(self, destination: Destination) -> Outcome:
+		return Outcome(success=True, reason="crieur assermenté")
+
+	def panel(self, editor: Editor) -> Panel:
+		fields = (
+			Field("place", "Place"),
+			Field("voice", "Voix", "high", choices=(("high", "Aiguë"), ("low", "Grave"))),
+			Field("bell", "Cloche", default=False),
+			gap_field(0),
+			Field("password", "Mot de passe", secret=True),
+		)
+		return FormPanel(editor, self.name, fields)

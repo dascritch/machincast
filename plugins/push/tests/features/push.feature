@@ -58,15 +58,15 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| title | -1   | Rita – Tango |
 
 	Scénario: La grille ne publie que les émissions et les spéciaux, sans les sessions annulées
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Étant donné un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{{ "\n" }}{% endfor %} »
 		Et dans la grille, l'émission « Matinale », au nom public « La matinale », chaque jour de 07:00 à 09:00, depuis le 2026-12-01
 		Et dans la grille, l'émission « Matinale » a sa session du 2026-12-02 annulée
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le fil musical « Nuit », chaque jour de 00:00 à 06:00
 		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
-		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
+		Alors le tiroir de « agenda » contient bientôt « grille.txt » :
 			"""
 			La matinale 2026-12-01
 			La matinale 2026-12-03

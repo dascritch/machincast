@@ -184,44 +184,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| 307  |
 			| 308  |
 
-	# ─── Test local ─────────────────────────────────────────
-
-	Scénario: Une destination « test local » écrit les documents dans un répertoire de /tmp, sans rien envoyer
-		Pour les essais du technicien d'antenne, et ceux des scénarios : rien ne part chez le partenaire.
-
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « essai », en test local
-		Et la publication « emission », vers « essai », avec les documents :
-			| fichier       | template                   |
-			| emission.xml  | <e>{{ event(0).name }}</e> |
-			| emission.json | {"e": "{{ event(0).name }}"} |
-		Et l'antenne :
-			| quoi  | rang | nom         | début | fin |
-			| event | 0    | La matinale |       |     |
-		Quand Machin cast annonce un nouvel événement
-		Alors le répertoire local de « essai » contient bientôt « emission.xml » : « <e>La matinale</e> »
-		Et le répertoire local de « essai » contient bientôt « emission.json » : « {"e": "La matinale"} »
-		Et le serveur a reçu 0 demandes
-
-	Scénario: Une destination « test local » refuse un nom de fichier qui sortirait de son répertoire
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « essai », en test local
-		Quand la destination « essai » reçoit le document « ../dehors.xml »
-		Alors l'envoi échoue, en disant « invalid file name »
-		Et le répertoire des tests locaux n'a pas de « dehors.xml »
-
 	# ─── Tester la destination ──────────────────────────────
-
-	Scénario: « Tester la destination » écrit le document d'essai d'une destination « test local »
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Quand la fenêtre du plugin s'ouvre
-		Et je crée la destination « essai »
-		Et je règle la destination :
-			| champ        | valeur     |
-			| Mode d'envoi | Test local |
-		Et je clique sur « Tester la destination »
-		Alors le résultat dit bientôt « “essai”: Envoyé : »
-		Et le répertoire local de « essai » contient bientôt le document d'essai « machincast_test.json »
 
 	Scénario: « Tester la destination » envoie le document d'essai en HTTP, et dit la réponse
 		Quand la fenêtre du plugin s'ouvre
@@ -468,15 +431,15 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et le document rendu, déplié, contient « UID: »
 
 	Scénario: La grille ne publie que les émissions et les spéciaux, sans les sessions annulées
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Étant donné un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{{ "\n" }}{% endfor %} »
 		Et dans la grille, l'émission « Matinale », au nom public « La matinale », chaque jour de 07:00 à 09:00, depuis le 2026-12-01
 		Et dans la grille, l'émission « Matinale » a sa session du 2026-12-02 annulée
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le fil musical « Nuit », chaque jour de 00:00 à 06:00
 		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
-		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
+		Alors le tiroir de « agenda » contient bientôt « grille.txt » :
 			"""
 			La matinale 2026-12-01
 			La matinale 2026-12-03
@@ -495,30 +458,30 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			"""
 
 	Scénario: Une publication de la grille ne publie que les jours qu'elle règle
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Étant donné un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « semaine », déclenchée par la grille sur 3 jours, vers « agenda », avec le document « semaine.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{{ "\n" }}{% endfor %} »
 		Et la publication « mois », déclenchée par la grille sur 28 jours, vers « agenda », avec le document « mois.txt » : « {{ grid() | length }} »
 		Et dans la grille, l'émission « Matinale », au nom public « La matinale », chaque jour de 07:00 à 09:00, depuis le 2026-12-01
 		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
-		Alors le répertoire local de « agenda » contient bientôt « semaine.txt » :
+		Alors le tiroir de « agenda » contient bientôt « semaine.txt » :
 			"""
 			La matinale 2026-12-01
 			La matinale 2026-12-02
 			La matinale 2026-12-03
 			"""
-		Et le répertoire local de « agenda » contient bientôt « mois.txt » : « 28 »
+		Et le tiroir de « agenda » contient bientôt « mois.txt » : « 28 »
 
 	Scénario: Une session de la grille a la couleur que lui donne un plugin, et le texte le plus lisible dessus
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Étant donné un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.txt » : « {% for show in grid() %}{{ show.name }}:{{ show.colour }}:{{ show.text_colour }}{{ "\n" }}{% endfor %} »
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le spécial « Bal », le 2026-12-04 de 20:00 à 22:00
 		Et dans la grille, le spécial « Fanfare », le 2026-12-05 de 20:00 à 22:00
 		Et un plugin qui colore « Concert » en « #3d3d3d », « Bal » en « #f2c14e », et rien d'autre
 		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
-		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
+		Alors le tiroir de « agenda » contient bientôt « grille.txt » :
 			"""
 			Concert:#3d3d3d:#ffffff
 			Bal:#f2c14e:#000000
@@ -528,14 +491,14 @@ Fonctionnalité: Les règles du plugin « push », sans base
 	Scénario: Une session de la grille a les métadonnées que lui donne un plugin ; un champ sans valeur est vide
 		https://github.com/dascritch/machincast/issues/649 : show.metadata.podcast, par le point « grid.event_metadata ».
 
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Étant donné un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.txt » : « {% for show in grid() %}{{ show.name }}:{{ show.metadata.podcast }}:{{ show.metadata.sponsor }}{{ "\n" }}{% endfor %} »
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le spécial « Bal », le 2026-12-04 de 20:00 à 22:00
 		Et un plugin qui donne à « Concert » le podcast « https://radio.example/concert », et rien d'autre
 		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
-		Alors le répertoire local de « agenda » contient bientôt « grille.txt » :
+		Alors le tiroir de « agenda » contient bientôt « grille.txt » :
 			"""
 			Concert:https://radio.example/concert:
 			Bal::
@@ -545,14 +508,14 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		https://github.com/dascritch/machincast/issues/715 : hour_grid("podcast"), un document HTML autonome, une semaine
 		après l'autre, sa feuille de style incluse, sans script.
 
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Étant donné un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.html » : « {{ hour_grid("podcast") }} »
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et un plugin qui colore « Concert » en « #3d3d3d », et rien d'autre
 		Et un plugin qui donne à « Concert » le podcast « https://radio.example/concert », et rien d'autre
 		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
-		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+		Alors le tiroir de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                                                          |
 			| <section class="semaine"><h2>Semaine du 30/11/2026</h2>                                          |
 			| <section class="semaine"><h2>Semaine du 14/12/2026</h2>                                          |
@@ -569,8 +532,8 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		publiés disent jusqu'où va la grille, pas d'où elle part ; ce qui finit avant ce lundi n'y est pas. Demandée le
 		jeudi, la grille garde ce qui a déjà été diffusé depuis lundi.
 
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Étant donné un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
 		Et la publication « liste », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « liste.txt » : « {% for show in grid() %}{{ show.name }}{{ "\n" }}{% endfor %} »
 		Et dans la grille, le spécial « Dimanche d'avant », le 2026-11-29 de 20:00 à 22:00
@@ -579,7 +542,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et dans la grille, le spécial « Fête du dimanche », le 2026-12-13 de 20:00 à 22:00
 		Et dans la grille, le spécial « Trop loin », le 2026-12-14 de 20:00 à 22:00
 		Quand Machin cast lit la grille, le 2026-12-03 à 08:00
-		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+		Alors le tiroir de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                |
 			| <section class="semaine"><h2>Semaine du 30/11/2026</h2> |
 			| <section class="semaine"><h2>Semaine du 07/12/2026</h2> |
@@ -589,7 +552,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et « grille.html » de « agenda » ne contient pas « Semaine du 14/12/2026 »
 		Et « grille.html » de « agenda » ne contient pas « Trop loin »
 		Et « grille.html » de « agenda » ne contient pas « Dimanche d'avant »
-		Et le répertoire local de « agenda » contient bientôt « liste.txt » :
+		Et le tiroir de « agenda » contient bientôt « liste.txt » :
 			"""
 			Concert de lundi
 			Bal
@@ -599,8 +562,8 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		https://github.com/dascritch/machincast/issues/762 : le premier jour de la semaine réglé, [grid] first_day.
 
 		Étant donné la semaine commence le dimanche
-		Et le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Et un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
 		Et la publication « liste », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « liste.txt » : « {% for show in grid() %}{{ show.name }}{{ "\n" }}{% endfor %} »
 		Et dans la grille, le spécial « Samedi d'avant », le 2026-11-28 de 20:00 à 22:00
@@ -609,7 +572,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et dans la grille, le spécial « Samedi suivant », le 2026-12-12 de 20:00 à 22:00
 		Et dans la grille, le spécial « Dimanche suivant », le 2026-12-13 de 20:00 à 22:00
 		Quand Machin cast lit la grille, le 2026-12-03 à 08:00
-		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+		Alors le tiroir de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                 |
 			| <section class="semaine"><h2>Semaine du 29/11/2026</h2> |
 			| <section class="semaine"><h2>Semaine du 06/12/2026</h2> |
@@ -617,7 +580,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| <span class="summary p-name">Samedi suivant</span>      |
 		Et « grille.html » de « agenda » ne contient pas « Samedi d'avant »
 		Et « grille.html » de « agenda » ne contient pas « Dimanche suivant »
-		Et le répertoire local de « agenda » contient bientôt « liste.txt » :
+		Et le tiroir de « agenda » contient bientôt « liste.txt » :
 			"""
 			Dimanche
 			Bal
@@ -627,12 +590,12 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		https://github.com/dascritch/machincast/issues/817 : l'heure où commence un jour du calendrier, [grid] day_start.
 
 		Étant donné un jour du calendrier commence à 4 h
-		Et le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Et un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
 		Et dans la grille, le spécial « Aurore », le 2026-12-07 de 02:00 à 03:00
 		Quand Machin cast lit la grille, le 2026-12-03 à 08:00
-		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+		Alors le tiroir de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                                   |
 			| y="0.0000%" dominant-baseline="hanging" text-anchor="end">04:00</text>    |
 			| <svg class="bloc special" x="0.0000%" y="91.6667%"                       |
@@ -642,12 +605,12 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		https://github.com/dascritch/machincast/issues/817
 
 		Étant donné un jour du calendrier commence à 4 h
-		Et le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Et un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
 		Et dans la grille, le spécial « Veille », le 2026-12-06 de 20:00 à 22:00
 		Quand Machin cast lit la grille, le 2026-12-07 à 02:30
-		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+		Alors le tiroir de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                 |
 			| <section class="semaine"><h2>Semaine du 30/11/2026</h2> |
 			| <span class="summary p-name">Veille</span>              |
@@ -657,8 +620,8 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		https:// fait du bloc entier un lien, au nom de l'émission ; une autre valeur est ignorée, sans erreur. Dans un bloc
 		qui est un lien, les métadonnées s'écrivent en texte : un lien n'en contient pas d'autre.
 
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Étant donné un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.html » : « {{ hour_grid("site", link="site") }} »
 		Et dans la grille, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
 		Et dans la grille, le spécial « Bal », le 2026-12-04 de 20:00 à 22:00
@@ -668,7 +631,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| Concert   | https://radio.example/concert |
 			| Bal       | radio.example/bal             |
 		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
-		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+		Alors le tiroir de « agenda » a bientôt « grille.html », qui contient :
 			| extrait                                                                     |
 			| <a class="lien" href="https://radio.example/concert" aria-label="Concert"> |
 			| <div class="details">https://radio.example/concert</div>                    |
@@ -707,22 +670,22 @@ Fonctionnalité: Les règles du plugin « push », sans base
 	Scénario: Une publication de la grille peut signaler les rediffusions, que les modèles écrivent
 		https://github.com/dascritch/machincast/issues/664 : show.rerun, le début de la session rejouée.
 
-		Étant donné le répertoire des tests locaux dans le répertoire du scénario
-		Et la destination « agenda », en test local
+		Étant donné un plugin qui ajoute le mode d'envoi « Tiroir »
+		Et la destination « agenda », du mode « tiroir »
 		Et la publication « signalee », déclenchée par la grille, qui signale les rediffusions, vers « agenda », avec le document « signalee.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{% if show.rerun %} (rediffusion du {{ show.rerun | short_date }}){% endif %}{{ "\n" }}{% endfor %} »
 		Et la publication « muette », déclenchée par la grille sur 3 jours, vers « agenda », avec le document « muette.txt » : « {% for show in grid() %}{{ show.name }} {{ show.start | date }}{% if show.rerun %} (rediffusion du {{ show.rerun | short_date }}){% endif %}{{ "\n" }}{% endfor %} »
 		Et dans la grille, l'émission « Matinale », au nom public « La matinale », chaque jour de 07:00 à 09:00, depuis le 2026-12-01
 		Et dans la grille, le spécial « Rediffusion », le 2026-12-02 de 20:00 à 22:00
 		Et un plugin qui fait rejouer à « Rediffusion » la session de « Matinale » de la veille
 		Quand Machin cast lit la grille, le 2026-12-01 à 08:00
-		Alors le répertoire local de « agenda » contient bientôt « muette.txt » :
+		Alors le tiroir de « agenda » contient bientôt « muette.txt » :
 			"""
 			La matinale 2026-12-01
 			La matinale 2026-12-02
 			La matinale 2026-12-02
 			La matinale 2026-12-03
 			"""
-		Et le fichier local « signalee.txt » de « agenda » contient la ligne « La matinale 2026-12-02 (rediffusion du 01/12/2026) »
+		Et le document « signalee.txt » du tiroir de « agenda » contient la ligne « La matinale 2026-12-02 (rediffusion du 01/12/2026) »
 
 	Scénario: Une publication de la grille ne part pas aux changements de titre, ni une publication de l'antenne quand la grille se relit
 		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »
@@ -874,7 +837,6 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| HTTP        | Identifiant et mot de passe | Mode d'envoi, Adresse, Méthode, Authentification, Identifiant, Mot de passe, Tentatives, Attente entre les tentatives        |
 			| HTTP        | Jeton                       | Mode d'envoi, Adresse, Méthode, Authentification, Jeton, Tentatives, Attente entre les tentatives                             |
 			| HTTP        | En-têtes libres             | Mode d'envoi, Adresse, Méthode, Authentification, En-têtes, Tentatives, Attente entre les tentatives                          |
-			| Test local  | Jeton                       | Mode d'envoi, Tentatives, Attente entre les tentatives                                                                       |
 
 	Plan du scénario: Un document ne montre l'encodage que pour un template rendu en document
 		Quand la fenêtre du plugin s'ouvre
@@ -1112,6 +1074,162 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et j'enregistre la destination
 		Alors la destination « site » est enregistrée, sous le nom « Site web »
 		Et la destination « site » garde le mode « pigeon », le réglage « voliere » = « nord » et le secret « bague » = « 42 »
+
+	Scénario: Un mode déclare ses champs, rangés sous son nom, sans se mêler à ceux d'un autre
+		(https://github.com/dascritch/machincast/issues/1152)
+
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la clé des secrets « clé »
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « place »
+		Et je règle la destination :
+			| champ        | valeur      |
+			| Mode d'envoi | Crieur      |
+			| Place        | du marché   |
+			| Voix         | Grave       |
+			| Cloche       | oui         |
+			| Au plus un message par | 45 |
+			| Mot de passe | sésame      |
+		Alors la destination montre les champs « Mode d'envoi, Place, Voix, Cloche, Au plus un message par, Mot de passe, Tentatives, Attente entre les tentatives »
+		Quand j'enregistre la destination
+		Alors la destination « place » garde sous « crieur » les réglages {"place": "du marché", "voice": "low", "bell": true, "gap": 45} et les secrets {"password": "sésame"}
+		Et la destination « place » n'a aucun réglage d'un autre mode
+
+	Scénario: Un secret laissé vide garde celui qui est enregistré, et ne se réaffiche pas
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la clé des secrets « clé »
+		Et la destination « place », du mode « crieur »
+		Quand la fenêtre du plugin s'ouvre
+		Alors le champ secret « Mot de passe » est vide, et dit « enregistré, laisser vide pour le garder »
+		Quand je règle la destination :
+			| champ | valeur   |
+			| Place | de l'église |
+		Et j'enregistre la destination
+		Alors la destination « place » garde sous « crieur » les réglages {"place": "de l'église", "voice": "high", "bell": false, "gap": 0} et les secrets {"password": "sésame"}
+
+	# ─── Messages (https://github.com/dascritch/machincast/issues/1152) ───
+
+	Scénario: Un message ne part pas au démarrage de Machin cast, seulement quand son contenu change
+		Un fichier renvoyé remplace le même ; un message renvoyé se lirait deux fois.
+
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la destination « place », du mode « crieur »
+		Et la publication « annonce », vers « place », avec le document « message.txt » : « En ce moment : {{ event(0).name }} »
+		Quand l'événement « La matinale » passe à l'antenne
+		Alors rien n'est crié
+		Quand l'événement « Le journal » passe à l'antenne
+		Alors le crieur a crié bientôt « En ce moment : Le journal »
+		Quand l'événement « Le journal » passe à l'antenne
+		Alors le crieur a crié 1 fois
+
+	Scénario: Une destination modifiée ne fait pas répéter un message
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la destination « place », du mode « crieur »
+		Et la publication « annonce », vers « place », avec le document « message.txt » : « {{ event(0).name }} »
+		Quand l'événement « La matinale » passe à l'antenne
+		Et l'événement « Le journal » passe à l'antenne
+		Et le crieur a crié bientôt « Le journal »
+		Et la destination « place », du mode « crieur », change de place
+		Et l'événement « Le journal » passe à l'antenne
+		Alors le crieur a crié 1 fois
+
+	Scénario: Un message part avec tous ses documents, même si un seul a changé
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la destination « place », du mode « crieur »
+		Et la publication « annonce », vers « place », avec les documents :
+			| fichier     | template             |
+			| entete.txt  | Radio de test        |
+			| message.txt | {{ event(0).name }}  |
+		Quand l'événement « La matinale » passe à l'antenne
+		Et l'événement « Le journal » passe à l'antenne
+		Alors le crieur a crié bientôt « Radio de test / Le journal »
+
+	Scénario: Un message qui n'a pas pu partir n'est pas crié plus tard, quand il est faux
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la destination « place », du mode « crieur »
+		Et la publication « annonce », vers « place », avec le document « message.txt » : « {{ event(0).name }} »
+		Et le crieur est aphone
+		Quand l'événement « La matinale » passe à l'antenne
+		Et l'événement « Le journal » passe à l'antenne
+		Alors le log a 1 incident « push failed » : « “place”: annonce: aphone »
+		Quand le crieur retrouve sa voix
+		Et l'événement « Le journal » passe à l'antenne
+		Alors rien n'est crié
+		Quand l'événement « Concert » passe à l'antenne
+		Alors le crieur a crié bientôt « Concert »
+
+	Scénario: Un message dont un document ne se rend pas ne part pas incomplet
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la destination « place », du mode « crieur »
+		Et la publication « annonce », vers « place », avec les documents :
+			| fichier     | template             |
+			| message.txt | {{ event(0).name }}  |
+			| suite.txt   | {{ rien }}           |
+		Quand l'événement « La matinale » passe à l'antenne
+		Et l'événement « Le journal » passe à l'antenne
+		Alors rien n'est crié
+
+	Scénario: Le modèle de message dit l'émission et ses heures
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « annonce »
+		Et j'ajoute un document du modèle « Émission à l'antenne, en message »
+		Et je clique sur « Tester les documents »
+		Alors l'aperçu montre « 📻 La matinale, 08:00 → 09:00 »
+
+	Scénario: Un template vide ne publie rien, sans incident
+		Il sert à ne pas annoncer un événement, comme le fil musical.
+
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la destination « place », du mode « crieur »
+		Et la publication « annonce », vers « place », avec le document « message.txt » : « {% if event(0).name != "Nuit" %}{{ event(0).name }}{% endif %} »
+		Quand l'événement « La matinale » passe à l'antenne
+		Et l'événement « Nuit » passe à l'antenne
+		Alors rien n'est crié
+		Et le log n'a aucun incident
+
+	Scénario: Au plus un message par intervalle : ceux d'entre-temps ne partent pas
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la destination « place », du mode « crieur », au plus un message par 60 minutes
+		Et la publication « annonce », vers « place », avec le document « message.txt » : « {{ event(0).name }} »
+		Quand l'événement « La matinale » passe à l'antenne
+		Et l'événement « Le journal » passe à l'antenne
+		Alors le crieur a crié bientôt « Le journal »
+		Quand 59 minutes passent pour le crieur
+		Et l'événement « Concert » passe à l'antenne
+		Alors le crieur a crié 1 fois
+		Quand 1 minutes passent pour le crieur
+		Et l'événement « La nuit » passe à l'antenne
+		Alors le crieur a crié bientôt « La nuit »
+		Et le crieur a crié 2 fois
+
+	Scénario: Une image part avec sa description, le document texte du même nom
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Quand la destination « place », du mode « crieur », reçoit les documents :
+			| fichier      | contenu                  |
+			| message.txt  | En ce moment             |
+			| affiche.jpg  | image                    |
+			| affiche.txt  | Deux micros sur un bureau |
+		Alors le crieur a crié « En ce moment », avec l'image « affiche.jpg » : « Deux micros sur un bureau »
+
+	Scénario: Un essai vérifie le compte, sans rien publier
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la destination « place », du mode « crieur »
+		Et la publication « annonce », vers « place », avec le document « message.txt » : « {{ event(0).name }} »
+		Quand la fenêtre du plugin s'ouvre
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “place”: Envoyé : crieur assermenté ; un essai ne publie rien »
+		Quand je clique sur « Tester l'envoi »
+		Alors le résultat dit bientôt « “place”: Envoyé : crieur assermenté ; un essai ne publie rien »
+		Et rien n'est crié
+
+	Scénario: Un document qu'un message ne peut porter ne s'enregistre pas
+		Étant donné un plugin qui ajoute le mode d'envoi « Crieur »
+		Et la destination « place », du mode « crieur »
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « emission »
+		Et je coche la destination « place »
+		Et j'enregistre la publication
+		Alors le résultat dit « « place » publie des textes, en .txt, et des images, en .jpg, .jpeg, .png ou .webp : onair.xml »
 
 	Scénario: Un changement de titre sans base joignable n'envoie rien, et n'arrête pas les suivants
 		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} »

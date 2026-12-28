@@ -47,6 +47,7 @@ Each has its guide:
 | [Metadata](../../../plugins/metadata/doc/metadonnees.en.md) | Links, texts, e-mail addresses and images of the shows and of the radio. |
 | [Push](../../../plugins/push/doc/push.en.md) | The information of the air, pushed towards the partners of the radio. |
 | [PHP implant for Push](../../../plugins/php_implant/doc/implant-php.en.md) | A sending mode of Push: a small PHP script drops the documents onto a website. |
+| [Directory for Push](../../../plugins/push_filesystem/doc/repertoire.en.md) | A sending mode of Push: into a directory of the computer, or of an NFS share. |
 | [Cartwall](../../../plugins/cartwall/doc/cartouchier.en.md) | Touch buttons, in the intranet, that act on the air. |
 | [Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.en.md) | The level of the sounds brought to the same loudness. |
 | [Regular station ID](../../../plugins/timely_station_id/doc/station-id.en.md) | A station ID about every quarter of an hour. |

@@ -13,7 +13,15 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		# Rendu et envois
 		"Push": "Push",
 		"HTTP": "HTTP",
-		"Local test": "Test local",
+		"nothing to publish, the documents are empty": "rien à publier, les documents sont vides",
+		"not published, less than {minutes} minutes after the last": (
+			"pas publié, moins de {minutes} minutes après le dernier"
+		),
+		"{account}; a trial publishes nothing": "{account} ; un essai ne publie rien",
+		"“{destination}” publishes texts, in .txt, and images, in .jpg, .jpeg, .png or .webp: {name}": (
+			"« {destination} » publie des textes, en .txt, et des images, en .jpg, .jpeg, .png ou .webp : {name}"
+		),
+		"At most one message per": "Au plus un message par",
 		"The address contains a password, which would be stored in clear: remove it, and use the field for it.": (
 			"L'adresse contient un mot de passe, qui serait enregistré en clair : le retirer, et le donner dans son champ."
 		),
@@ -23,9 +31,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Test the destination": "Tester la destination",
 		"Sends a small trial document, machincast_test.json, to check that it gets through": (
 			"Envoie un petit document d'essai, machincast_test.json, pour vérifier que la communication passe"
-		),
-		"Nothing is sent: the documents are written in {directory}, to look at them.": (
-			"Rien n'est envoyé : les documents sont écrits dans {directory}, pour les regarder."
 		),
 		"Create a destination with “➕ New destination…”, or choose one, to set it.": (
 			"Créez une destination par « ➕ Nouvelle destination… », ou choisissez-en une, pour la régler."
@@ -109,6 +114,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Empty document": "Document vide",
 		"Start from:": "Partir de :",
 		"On air, in XML": "Antenne, en XML",
+		"Show on air, in a message": "Émission à l'antenne, en message",
 		"Grid, in iCalendar": "Grille, en iCalendar",
 		"Grid, in HTML": "Grille, en HTML",
 		"Documents": "Documents",

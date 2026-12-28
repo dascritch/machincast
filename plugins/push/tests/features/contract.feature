@@ -6,62 +6,113 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 
 	Scénario: Ce que « push » promet à un mode d'envoi, dans Machin cast et dans Machin interface
 		Alors le contrat « machincast_push.api » est :
-			| nom                    | forme                                                                           |
-			| POINT                  | 'push.transports'                                                               |
-			| Destination            | class()                                                                         |
-			| Destination.name       | str                                                                             |
-			| Destination.label      | str = ''                                                                        |
-			| Destination.transport  | str = DEFAULT_TRANSPORT                                                         |
-			| Destination.url        | str = ''                                                                        |
-			| Destination.attempts   | int = DEFAULT_ATTEMPTS                                                          |
-			| Destination.delay      | float = DEFAULT_DELAY                                                           |
-			| Destination.settings   | Mapping[str, Any] = field(default_factory=dict)                                 |
-			| Destination.secrets    | Mapping[str, Any] = field(default_factory=dict, repr=False)                     |
-			| Destination.has_secret | bool = False                                                                    |
-			| Destination.kept       | Mapping[str, Any] = field(default_factory=dict, compare=False)                  |
-			| Destination.revision   | str = field(default='', compare=False)                                          |
-			| Destination.display    | (self) -> str                                                                   |
-			| Destination.setting    | (self, name: str) -> str                                                        |
-			| Destination.secret     | (self, name: str) -> str                                                        |
-			| Outcome                | class()                                                                         |
-			| Outcome.success        | bool                                                                            |
-			| Outcome.status         | int \| None = None                                                              |
-			| Outcome.reason         | str = ''                                                                        |
-			| Outcome.attempts       | int = 1                                                                         |
-			| Outcome.answer         | Mapping[str, str] = field(default_factory=dict)                                 |
-			| Rendered               | class()                                                                         |
-			| Rendered.filename      | str                                                                             |
-			| Rendered.content_type  | str                                                                             |
-			| Rendered.content       | bytes                                                                           |
-			| Transport              | class(Protocol)                                                                 |
-			| Transport.name         | str                                                                             |
-			| Transport.label        | (self) -> str                                                                   |
-			| Transport.attempt      | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome      |
-			| Transport.panel        | (self, editor: 'Editor') -> 'Panel'                                             |
-			| Transport.refusal      | (self, destination: Destination, filename: str) -> str                          |
-			| Transport.advice       | (self, destination: Destination, outcome: Outcome) -> str                       |
-			| Transport.notice       | (self, destinations: Sequence[Destination]) -> str                              |
-			| post                   | (url: str, body: bytes, headers: dict[str, str], method: str='POST') -> Outcome |
+			| nom                    | forme                                                                                                           |
+			| POINT                  | 'push.transports'                                                                                               |
+			| Destination            | class()                                                                                                         |
+			| Destination.name       | str                                                                                                             |
+			| Destination.label      | str = ''                                                                                                        |
+			| Destination.transport  | str = DEFAULT_TRANSPORT                                                                                         |
+			| Destination.url        | str = ''                                                                                                        |
+			| Destination.attempts   | int = DEFAULT_ATTEMPTS                                                                                          |
+			| Destination.delay      | float = DEFAULT_DELAY                                                                                           |
+			| Destination.settings   | Mapping[str, Any] = field(default_factory=dict)                                                                 |
+			| Destination.secrets    | Mapping[str, Any] = field(default_factory=dict, repr=False)                                                     |
+			| Destination.has_secret | bool = False                                                                                                    |
+			| Destination.kept       | Mapping[str, Any] = field(default_factory=dict, compare=False)                                                  |
+			| Destination.revision   | str = field(default='', compare=False)                                                                          |
+			| Destination.display    | (self) -> str                                                                                                   |
+			| Destination.setting    | (self, name: str) -> str                                                                                        |
+			| Destination.secret     | (self, name: str) -> str                                                                                        |
+			| Destination.option     | (self, key: str, default: T) -> T                                                                               |
+			| Destination.hidden     | (self, key: str) -> str                                                                                         |
+			| Image                  | class()                                                                                                         |
+			| Image.filename         | str                                                                                                             |
+			| Image.content_type     | str                                                                                                             |
+			| Image.content          | bytes                                                                                                           |
+			| Image.description      | str = ''                                                                                                        |
+			| Message                | class()                                                                                                         |
+			| Message.text           | str                                                                                                             |
+			| Message.images         | tuple[Image, ...] = ()                                                                                          |
+			| Message.attachments    | tuple[Rendered, ...] = ()                                                                                       |
+			| Message.empty          | (self) -> bool                                                                                                  |
+			| Outcome                | class()                                                                                                         |
+			| Outcome.success        | bool                                                                                                            |
+			| Outcome.status         | int \| None = None                                                                                              |
+			| Outcome.reason         | str = ''                                                                                                        |
+			| Outcome.attempts       | int = 1                                                                                                         |
+			| Outcome.answer         | Mapping[str, str] = field(default_factory=dict)                                                                 |
+			| Outcome.body           | bytes = field(default=b'', repr=False)                                                                          |
+			| Rendered               | class()                                                                                                         |
+			| Rendered.filename      | str                                                                                                             |
+			| Rendered.content_type  | str                                                                                                             |
+			| Rendered.content       | bytes                                                                                                           |
+			| Social                 | class(Transport)                                                                                                |
+			| Social.message         | True                                                                                                            |
+			| Social.__init__        | (self, clock: Callable[[], float]=time.monotonic) -> None                                                       |
+			| Social.publish         | (self, destination: Destination, message: Message) -> Outcome                                                   |
+			| Social.check           | (self, destination: Destination) -> Outcome                                                                     |
+			| Social.attempt         | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome                                      |
+			| Social.trial           | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome                                      |
+			| Social.refusal         | (self, destination: Destination, filename: str) -> str                                                          |
+			| Transport              | class(Protocol)                                                                                                 |
+			| Transport.name         | str                                                                                                             |
+			| Transport.message      | bool = False                                                                                                    |
+			| Transport.label        | (self) -> str                                                                                                   |
+			| Transport.attempt      | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome                                      |
+			| Transport.panel        | (self, editor: 'Editor') -> 'Panel'                                                                             |
+			| Transport.trial        | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome                                      |
+			| Transport.refusal      | (self, destination: Destination, filename: str) -> str                                                          |
+			| Transport.advice       | (self, destination: Destination, outcome: Outcome) -> str                                                       |
+			| Transport.notice       | (self, destinations: Sequence[Destination]) -> str                                                              |
+			| Web                    | class(Protocol)                                                                                                 |
+			| answered               | (outcome: Outcome) -> dict[str, Any]                                                                            |
+			| ask                    | (web: Web, url: str, headers: Mapping[str, str], value: Any=None) -> Outcome                                    |
+			| compose                | (documents: Sequence[Rendered]) -> Message                                                                      |
+			| explained              | (outcome: Outcome) -> Outcome                                                                                   |
+			| plain_name             | (filename: str) -> bool                                                                                         |
+			| post                   | (url: str, body: bytes \| None, headers: dict[str, str], method: str='POST', timeout: float=TIMEOUT) -> Outcome |
+			| shortened              | (text: str, longest: int) -> str                                                                                |
+			| suffix                 | (filename: str) -> str                                                                                          |
 
 	Scénario: Ce que « push » promet aux champs d'un mode d'envoi, dans Machin interface
 		Alors le contrat « machincast_push.api_panel » est :
-			| nom                  | forme                                         |
-			| Editor               | class(Protocol)                               |
-			| Editor.widget        | (self) -> QWidget                             |
-			| Editor.current_name  | (self) -> str                                 |
-			| Editor.save          | (self) -> bool                                |
-			| Editor.keeps_secrets | (self) -> bool                                |
-			| Editor.tell          | (self, text: str) -> None                     |
-			| Editor.notify        | (self, text: str, *, failure: bool) -> None   |
-			| Panel                | class(QObject)                                |
-			| Panel.changed        | Signal()                                      |
-			| Panel.arranged       | Signal()                                      |
-			| Panel.addressed      | False                                         |
-			| Panel.__init__       | (self, editor: Editor) -> None                |
-			| Panel.shows          | (self, field: QWidget) -> bool                |
-			| Panel.fill           | (self, destination: Destination) -> None      |
-			| Panel.settings       | (self) -> dict[str, Any]                      |
-			| Panel.secrets        | (self, stored: Destination) -> dict[str, Any] |
+			| nom                  | forme                                                                                                     |
+			| Editor               | class(Protocol)                                                                                           |
+			| Editor.widget        | (self) -> QWidget                                                                                         |
+			| Editor.current_name  | (self) -> str                                                                                             |
+			| Editor.save          | (self) -> bool                                                                                            |
+			| Editor.keeps_secrets | (self) -> bool                                                                                            |
+			| Editor.tell          | (self, text: str) -> None                                                                                 |
+			| Editor.notify        | (self, text: str, *, failure: bool) -> None                                                               |
+			| Field                | class()                                                                                                   |
+			| Field.key            | str                                                                                                       |
+			| Field.label          | str                                                                                                       |
+			| Field.default        | str \| int \| bool = ''                                                                                   |
+			| Field.hint           | str = ''                                                                                                  |
+			| Field.secret         | bool = False                                                                                              |
+			| Field.choices        | Sequence[tuple[str, str]] = ()                                                                            |
+			| Field.suffix         | str = ''                                                                                                  |
+			| Field.largest        | int = 65535                                                                                               |
+			| Field.widget         | (self, parent: QWidget) -> QWidget                                                                        |
+			| FormPanel            | class(Panel)                                                                                              |
+			| FormPanel.__init__   | (self, editor: Editor, mode: str, fields: Sequence[Field], *, address_hint: str='', note: str='') -> None |
+			| FormPanel.fill       | (self, destination: Destination) -> None                                                                  |
+			| FormPanel.settings   | (self) -> dict[str, Any]                                                                                  |
+			| FormPanel.secrets    | (self, stored: Destination) -> dict[str, Any]                                                             |
+			| NotePanel            | class(Panel)                                                                                              |
+			| NotePanel.__init__   | (self, editor: Editor, name: str, text: Callable[[], str]) -> None                                        |
+			| NotePanel.fill       | (self, destination: Destination) -> None                                                                  |
+			| Panel                | class(QObject)                                                                                            |
+			| Panel.changed        | Signal()                                                                                                  |
+			| Panel.arranged       | Signal()                                                                                                  |
+			| Panel.addressed      | False                                                                                                     |
+			| Panel.address_hint   | 'https://…'                                                                                               |
+			| Panel.__init__       | (self, editor: Editor) -> None                                                                            |
+			| Panel.shows          | (self, field: QWidget) -> bool                                                                            |
+			| Panel.fill           | (self, destination: Destination) -> None                                                                  |
+			| Panel.settings       | (self) -> dict[str, Any]                                                                                  |
+			| Panel.secrets        | (self, stored: Destination) -> dict[str, Any]                                                             |
+			| gap_field            | (minutes: int) -> Field                                                                                   |
 
 	Scénario: Machin cast charge un mode d'envoi sans charger Qt
 		Alors importer « machincast_push.api » ne charge pas « PySide6 »

@@ -185,7 +185,7 @@ Ce que son point attend est un port, un `Protocol`. L'autre plugin l'importe de 
 - `api_panel` : la partie Qt, si le point ajoute des champs à une fenêtre.
 
 ```python
-# plugins/push : le port, et ses propres adaptateurs, HTTP et le test local
+# plugins/push : le port, et son propre adaptateur, HTTP
 plugin.declare("push.transports", "asked at each use of the sending modes, …")
 modes = plugin.points.collect("push.transports")
 
@@ -201,6 +201,7 @@ plugin.on(POINT, lambda data: ImplantTransport())
 - Le plugin qui déclare le point ne nomme jamais celui qui y répond : ce que l'autre range chez lui, réglages ou secrets, reste sous les clés de l'autre.
 - L'autre peut ne pas être activé : ce qui dépendait de lui est gardé tel quel, et dit pourquoi il ne marche pas.
 - Les tests du premier jouent le port avec une doublure, comme `plugins/push/tests/pigeon.py` ; ceux du second peuvent reprendre ses étapes, `plugins/push/tests/push_steps.py`.
+- Un mode d'envoi qui se connecte à un service le fait derrière un second port, à lui, et ses scénarios jouent sur une doublure en mémoire, sans réseau ([#1152](https://github.com/dascritch/machincast/issues/1152)) : `machincast_push.api.Web` pour ceux qui parlent HTTP, et sa doublure, `plugins/push/tests/fake_web.py`.
 
 ## Être prévenu de ce que joue Machin player
 

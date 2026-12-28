@@ -1,0 +1,24 @@
+{
+	"name": "push_filesystem",
+	"version": "0.1.0",
+	"description": "Adds a sending mode to Push: into a directory of the computer, or of an NFS share mounted there",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_cast",
+		"Machin_interface"
+	],
+	"requires": {
+		"plugins": {
+			"push": ">=0.4,<1"
+		}
+	},
+	"l10n": {
+		"en": {
+			"name": "Directory for Push"
+		},
+		"fr": {
+			"name": "Répertoire pour Push",
+			"description": "Ajoute un mode d'envoi à Push : dans un répertoire du poste, ou d'un partage NFS qui y est monté"
+		}
+	}
+}

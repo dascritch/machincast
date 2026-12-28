@@ -30,6 +30,8 @@ FILE_NAME_PLACEHOLDER = "{filename}"
 """Dans l'adresse de la destination, le nom du fichier du document envoyé."""
 TIMEOUT = 10.0
 """Le délai d'une demande, en secondes."""
+LONGEST_ANSWER = 1024 * 1024
+"""Octets gardés d'une réponse, au plus."""
 SCHEMES = ("http://", "https://")
 
 
@@ -106,7 +108,9 @@ def _refusal(url: str, error: urllib.error.HTTPError) -> str:
 	return f"HTTP {error.code} → {address.geturl()}"
 
 
-def post(url: str, body: bytes, headers: dict[str, str], method: str = "POST") -> Outcome:
+def post(
+	url: str, body: bytes | None, headers: dict[str, str], method: str = "POST", timeout: float = TIMEOUT
+) -> Outcome:
 	"""Une demande HTTP ; une réponse 2xx est un succès."""
 	if not url.startswith(SCHEMES):
 		return Outcome(success=False, reason=f"not an HTTP address: {url}")
@@ -114,14 +118,15 @@ def post(url: str, body: bytes, headers: dict[str, str], method: str = "POST") -
 		url, data=body, headers={"User-Agent": "MachinCast push", **headers}, method=method
 	)
 	try:
-		with OPENER.open(request, timeout=TIMEOUT) as answer:
+		with OPENER.open(request, timeout=timeout) as answer:
 			status = int(answer.status)
 			received = {name.lower(): value for name, value in answer.headers.items()}
+			content = answer.read(LONGEST_ANSWER)
 	except urllib.error.HTTPError as error:
-		return Outcome(success=False, status=error.code, reason=_refusal(url, error))
+		return Outcome(success=False, status=error.code, reason=_refusal(url, error), body=error.read(LONGEST_ANSWER))
 	except (urllib.error.URLError, OSError, ValueError) as error:
 		return Outcome(success=False, reason=str(getattr(error, "reason", error)))
-	return Outcome(success=200 <= status < 300, status=status, reason=f"HTTP {status}", answer=received)
+	return Outcome(success=200 <= status < 300, status=status, reason=f"HTTP {status}", answer=received, body=content)
 
 
 class Http(Transport):

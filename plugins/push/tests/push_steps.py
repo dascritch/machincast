@@ -26,7 +26,7 @@ from zoneinfo import ZoneInfo
 import machincast_push
 import psycopg
 import pytest
-from machincast_push import antenna, charsets, http_transport, local_transport, model, rendering
+from machincast_push import antenna, charsets, http_transport, model, rendering
 from machincast_push.antenna import Antenna, Item, Show
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.orders import Orders
@@ -37,7 +37,7 @@ from machincast_push.rendering import Rendered
 from machincast_push.transport import POINT, Outcome
 from machincast_push.transports import Transports
 from machincast_push.window import PushWindow
-from pigeon import Pigeon
+from pigeon import Crier, Drawer, Pigeon
 from push_doubles import Base, InMemoryPush, Play, Scene
 from PySide6.QtWidgets import (
 	QCheckBox,
@@ -101,7 +101,6 @@ class Context:
 	encoding: str = "utf-8"
 	images: Path | None = None
 	configuration_file: Path | None = None
-	local_root: Path | None = None
 	clock: FixedClock = field(default_factory=lambda: FixedClock(NOW))
 	pusher: Pusher | None = None
 	window: PushWindow | None = None
@@ -188,6 +187,7 @@ def pusher(context: Context) -> Pusher:
 			clock=context.clock,
 			incidents=Incidents(write_incident),
 			attempt=context.transports.attempt,
+			is_message=context.transports.is_message,
 			grid=lambda repository, days: antenna.grid_shows(repository, context.clock.now(), days),
 			weeks=lambda repository, days: antenna.week_shows(repository, context.clock.now(), days),
 			settle=0.0,
@@ -876,16 +876,30 @@ def chooses_destination(context: Context, name: str) -> None:
 
 
 def _field(form: QFormLayout, label: str) -> QWidget:
+	"""Le champ à cette étiquette. Deux modes d'envoi peuvent avoir un « Mot de passe » : celui qui est montré, d'abord."""
+	found = {}
 	for row in range(form.rowCount()):
 		item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
-		if (item is not None) and (isinstance(item.widget(), QLabel)):
+		if item is not None:
 			shown = item.widget()
-			assert isinstance(shown, QLabel)
-			if shown.text() == label:
+			if (isinstance(shown, QLabel)) and (shown.text() == label):
 				field_item = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
 				assert field_item is not None
-				return field_item.widget()
-	raise AssertionError(label)
+				found.setdefault(form.isRowVisible(row), field_item.widget())
+	assert found != {}, label
+	return found.get(True, found.get(False))
+
+
+def _set_field(field: QWidget, value: str) -> None:
+	match field:
+		case QCheckBox():
+			field.setChecked(value == "oui")
+		case QSpinBox():
+			field.setValue(int(value))
+		case QLineEdit():
+			field.setText(value)
+		case _:
+			raise AssertionError(type(field))
 
 
 @when("je règle la destination :")
@@ -897,8 +911,7 @@ def sets_destination(context: Context, datatable: list[list[str]]) -> None:
 			assert index >= 0, value
 			found.setCurrentIndex(index)
 		else:
-			assert isinstance(found, QLineEdit)
-			found.setText(value)
+			_set_field(found, value)
 
 
 @then(parsers.parse("le bouton « Enregistrer » de la destination est {state}"))
@@ -1237,61 +1250,12 @@ def no_publication(context: Context) -> None:
 	assert _stored_names(context, model.PUBLICATIONS) == []
 
 
-# ─── Test local et « Tester la destination » ───
-
-
-@given("le répertoire des tests locaux dans le répertoire du scénario")
-def local_root(context: Context, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-	context.local_root = tmp_path / "tmp"
-	monkeypatch.setattr(local_transport, "LOCAL_ROOT", context.local_root)
-
-
-@given(parsers.parse("la destination « {name} », en test local"))
-def local_destination(context: Context, name: str) -> None:
-	context.destination = Destination(name, transport=local_transport.Local.name, attempts=1, delay=0.0)
-	save_parameter(context, model.DESTINATIONS, name, model.destination_public(context.destination), {})
-
-
-@when(parsers.parse("la destination « {name} » reçoit le document « {filename} »"))
-def receives_document(context: Context, name: str, filename: str) -> None:
-	assert (context.destination is not None) and (context.destination.name == name)
-	context.outcome = context.transports.attempt(context.destination, (Rendered(filename, "application/xml", b"<x/>"),))
-
-
-@then(parsers.parse("l'envoi échoue, en disant « {reason} »"))
-def sending_fails(context: Context, reason: str) -> None:
-	assert context.outcome is not None
-	assert (context.outcome.success, reason in context.outcome.reason) == (False, True), context.outcome
-
-
-@then(parsers.parse("le répertoire des tests locaux n'a pas de « {filename} »"))
-def nowhere(context: Context, filename: str) -> None:
-	assert context.local_root is not None
-	assert list(context.local_root.parent.rglob(filename)) == []
-
-
-def _local(name: str) -> Path:
-	return local_transport.local_directory(name)
-
-
-@then(parsers.parse("le répertoire local de « {name} » contient bientôt « {filename} » : « {content} »"))
-def locally_written(name: str, filename: str, content: str) -> None:
-	path = _local(name) / filename
-
-	def written() -> bool:
-		return (path.is_file()) and (path.read_text(encoding="utf-8") == content)
-
-	eventually(written, f"{path}")
+# ─── « Tester la destination » ───
 
 
 def is_trial(path: Path) -> bool:
 	"""Le document d'essai de « Tester la destination » est là."""
 	return (path.is_file()) and (json.loads(path.read_text(encoding="utf-8"))["machincast"] == "test")
-
-
-@then(parsers.parse("le répertoire local de « {name} » contient bientôt le document d'essai « {filename} »"))
-def local_trial(name: str, filename: str) -> None:
-	eventually(lambda: is_trial(_local(name) / filename), f"{_local(name) / filename}")
 
 
 @then(parsers.parse("le serveur a reçu « {path} », le document d'essai"))
@@ -1423,41 +1387,44 @@ def grid_reread(context: Context, day: str, hour: str) -> None:
 	pusher(context).push(model.GRID)
 
 
-@then(parsers.parse("le répertoire local de « {name} » contient bientôt « {filename} » :"))
-def locally_written_lines(name: str, filename: str, docstring: str) -> None:
-	path = _local(name) / filename
-
-	def written() -> bool:
-		return (path.is_file()) and (path.read_text(encoding="utf-8").removesuffix("\n") == docstring)
-
-	eventually(written, f"{path}")
+@then(parsers.parse("le tiroir de « {name} » contient bientôt « {filename} » : « {content} »"))
+def kept_text(drawer: Drawer, name: str, filename: str, content: str) -> None:
+	eventually(lambda: drawer.kept.get((name, filename)) == content, f"{drawer.kept}")
 
 
-@then(parsers.parse("le répertoire local de « {name} » a bientôt « {filename} », qui contient :"))
-def locally_written_parts(name: str, filename: str, datatable: list[list[str]]) -> None:
+@then(parsers.parse("le tiroir de « {name} » contient bientôt « {filename} » :"))
+def kept_lines(drawer: Drawer, name: str, filename: str, docstring: str) -> None:
+	eventually(lambda: drawer.kept.get((name, filename), "").removesuffix("\n") == docstring, f"{drawer.kept}")
+
+
+def _kept(drawer: Drawer, name: str, filename: str) -> str:
+	eventually(lambda: (name, filename) in drawer.kept, f"{list(drawer.kept)}")
+	return drawer.kept[name, filename]
+
+
+@then(parsers.parse("le tiroir de « {name} » a bientôt « {filename} », qui contient :"))
+def kept_parts(drawer: Drawer, name: str, filename: str, datatable: list[list[str]]) -> None:
 	"""https://github.com/dascritch/machincast/issues/715"""
-	path = _local(name) / filename
-	eventually(path.is_file, f"{path}")
-	text = path.read_text(encoding="utf-8")
+	text = _kept(drawer, name, filename)
 	for (part,) in datatable[1:]:
 		assert part.strip() in text, part
 
 
 @then(parsers.parse("« {filename} » de « {name} » contient {count:d} fois « {text} »"))
-def text_count(filename: str, name: str, count: int, text: str) -> None:
+def text_count(drawer: Drawer, filename: str, name: str, count: int, text: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/761"""
-	assert (_local(name) / filename).read_text(encoding="utf-8").count(text) == count
+	assert _kept(drawer, name, filename).count(text) == count
 
 
 @then(parsers.parse("« {filename} » de « {name} » ne contient pas « {text} »"))
-def without_text(filename: str, name: str, text: str) -> None:
+def without_text(drawer: Drawer, filename: str, name: str, text: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/760"""
-	assert text not in (_local(name) / filename).read_text(encoding="utf-8")
+	assert text not in _kept(drawer, name, filename)
 
 
 @then(parsers.parse("« {filename} » de « {name} » n'a pas de script"))
-def without_script(filename: str, name: str) -> None:
-	assert "<script" not in (_local(name) / filename).read_text(encoding="utf-8")
+def without_script(drawer: Drawer, filename: str, name: str) -> None:
+	assert "<script" not in _kept(drawer, name, filename)
 
 
 @when(parsers.parse("j'ajoute un document du modèle « {label} »"))
@@ -1597,22 +1564,17 @@ def replaying(context: Context, rerun: str, source: str) -> None:
 	plugins.active().points.subscribe("rediffusion", SUBSTITUTIONS, lambda _data: found)
 
 
-@then(parsers.parse("le fichier local « {filename} » de « {name} » contient la ligne « {line} »"))
-def local_line(name: str, filename: str, line: str) -> None:
-	path = _local(name) / filename
-
-	def written() -> bool:
-		return (path.is_file()) and (line in path.read_text(encoding="utf-8").splitlines())
-
-	eventually(written, f"{path}")
-
-
 def _box(context: Context, label: str) -> QCheckBox:
 	tab = window(context).publications
 	for box in tab.findChildren(QCheckBox):
 		if box.text() == label:
 			return box
 	raise AssertionError(label)
+
+
+@then(parsers.parse("le document « {filename} » du tiroir de « {name} » contient la ligne « {line} »"))
+def kept_line(drawer: Drawer, name: str, filename: str, line: str) -> None:
+	eventually(lambda: line in drawer.kept.get((name, filename), "").splitlines(), f"{drawer.kept}")
 
 
 @then(parsers.parse("la case « {label} » est masquée"))
@@ -1686,6 +1648,131 @@ def carried(pigeon: Pigeon, ring: str, filename: str, content: str) -> None:
 @then(parsers.parse("le mode d'envoi montré est « {label} »"))
 def mode_shown(context: Context, label: str) -> None:
 	assert window(context).destinations.transport.currentText() == label
+
+
+@given("un plugin qui ajoute le mode d'envoi « Tiroir »", target_fixture="drawer")
+def drawer_plugin(context: Context) -> Drawer:
+	drawer = Drawer()
+	context.points.subscribe("bureau", POINT, lambda _data: drawer)
+	return drawer
+
+
+@given(parsers.re(r"la destination « (?P<name>[^»]+) », du mode « (?P<mode>[^»]+) »$"))
+def mode_destination(context: Context, name: str, mode: str) -> None:
+	settings = {}
+	secrets = {}
+	if mode == Crier.name:
+		context.key = (context.key) or ("clé")
+		settings, secrets = {mode: {"place": "du marché"}}, {mode: {"password": "sésame"}}
+	destination = Destination(name, transport=mode, attempts=1, delay=0.0, settings=settings)
+	save_parameter(context, model.DESTINATIONS, name, model.destination_public(destination), secrets)
+
+
+# ─── Messages, et champs déclarés (https://github.com/dascritch/machincast/issues/1152) ───
+
+
+@given("un plugin qui ajoute le mode d'envoi « Crieur »", target_fixture="crier")
+def crier_plugin(context: Context) -> Crier:
+	crier = Crier()
+	context.points.subscribe("garde champêtre", POINT, lambda _data: crier)
+	return crier
+
+
+@given(parsers.parse("la destination « {name} », du mode « crieur », au plus un message par {minutes:d} minutes"))
+def paced_destination(context: Context, name: str, minutes: int) -> None:
+	mode_destination(context, name, Crier.name)
+	_change_own(context, name, {"gap": minutes})
+
+
+@when(parsers.parse("la destination « {name} », du mode « crieur », change de place"))
+def moves_place(context: Context, name: str) -> None:
+	_change_own(context, name, {"place": "de l'église"})
+
+
+def _change_own(context: Context, name: str, changes: dict[str, Any]) -> None:
+	"""Change des réglages propres au crieur, sans toucher au reste."""
+	found = stored_parameter(context, model.DESTINATIONS, name)
+	public = {**found.public, Crier.name: {**found.public[Crier.name], **changes}}
+	save_parameter(context, model.DESTINATIONS, name, public, dict(found.secret))
+
+
+@when(parsers.parse("l'événement « {name} » passe à l'antenne"))
+def event_on_air(context: Context, name: str) -> None:
+	"""Les envois du passage précédent sont finis : ceux d'une même publication se fondraient."""
+	context.antenna = Antenna(now=NOW, events={0: Item(name)})
+	pusher(context).push()
+	quiet(None, 50, reason="un envoi en cours")
+
+
+@given("le crieur est aphone")
+def voiceless(crier: Crier) -> None:
+	crier.voiceless = True
+
+
+@when("le crieur retrouve sa voix")
+def voice_back(crier: Crier) -> None:
+	crier.voiceless = False
+
+
+@when(parsers.parse("{minutes:d} minutes passent pour le crieur"))
+def minutes_pass(crier: Crier, minutes: int) -> None:
+	crier.now += minutes * 60
+
+
+@when(parsers.parse("la destination « {name} », du mode « crieur », reçoit les documents :"))
+def receives_documents(crier: Crier, name: str, datatable: list[list[str]]) -> None:
+	documents = []
+	for filename, content in datatable[1:]:
+		documents.append(Rendered(filename, "", content.encode()))
+	assert crier.attempt(Destination(name, transport=Crier.name), documents).success
+
+
+@then("rien n'est crié")
+def nothing_cried(crier: Crier) -> None:
+	assert crier.cried == []
+
+
+@then(parsers.parse("le crieur a crié {count:d} fois"))
+def cried_count(crier: Crier, count: int) -> None:
+	assert len(crier.cried) == count, crier.cried
+
+
+@when(parsers.parse("le crieur a crié bientôt « {text} »"))
+@then(parsers.parse("le crieur a crié bientôt « {text} »"))
+def cried(crier: Crier, text: str) -> None:
+	"""Ses paragraphes séparés par « / »."""
+	wanted = text.replace(" / ", "\n\n")
+	eventually(lambda: [message.text for message in crier.cried][-1:] == [wanted], f"{crier.cried}")
+
+
+@then(parsers.parse("le crieur a crié « {text} », avec l'image « {filename} » : « {description} »"))
+def cried_image(crier: Crier, text: str, filename: str, description: str) -> None:
+	(message,) = crier.cried
+	((image,)) = message.images
+	assert (message.text, image.filename, image.description) == (text, filename, description)
+
+
+@then(parsers.parse("la destination « {name} » garde sous « {mode} » les réglages {settings} et les secrets {secrets}"))
+def kept_under(context: Context, name: str, mode: str, settings: str, secrets: str) -> None:
+	found = stored_parameter(context, model.DESTINATIONS, name)
+	assert (found.public["transport"], found.public[mode], found.secret) == (
+		mode,
+		json.loads(settings),
+		{mode: json.loads(secrets)},
+	)
+
+
+@then(parsers.parse("la destination « {name} » n'a aucun réglage d'un autre mode"))
+def no_other_mode(context: Context, name: str) -> None:
+	public = stored_parameter(context, model.DESTINATIONS, name).public
+	assert set(public) == {*model.OWN_SETTINGS, public["transport"]}
+
+
+@then(parsers.parse("le champ secret « {label} » est vide, et dit « {hint} »"))
+def secret_kept(context: Context, label: str, hint: str) -> None:
+	field = _field(window(context).destinations.form, label)
+	assert isinstance(field, QLineEdit)
+	assert (field.text(), field.placeholderText()) == ("", hint)
 
 
 # ─── Qui voit les secrets (https://github.com/dascritch/machincast/issues/1153) ───

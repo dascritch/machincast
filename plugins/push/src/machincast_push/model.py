@@ -56,6 +56,14 @@ OWN_SETTINGS = ("label", "transport", "url", "attempts", "delay")
 """Les réglages de toute destination ; les autres sont ceux de son mode d'envoi."""
 
 
+def _own(values: Mapping[str, Any], mode: str) -> Mapping[str, Any]:
+	"""Ce que ce mode d'envoi range sous son nom."""
+	found = values.get(mode)
+	if isinstance(found, dict):
+		return found
+	return {}
+
+
 @dataclass(frozen=True)
 class Destination:
 	"""Où et comment envoyer : name est sa clé en base, label le nom que l'équipe lui donne, « site web »."""
@@ -88,6 +96,18 @@ class Destination:
 	def secret(self, name: str) -> str:
 		"""Un secret d'une seule valeur ; vide sans lui."""
 		return text(self.secrets.get(name), "")
+
+	def option[T: str | int | bool](self, key: str, default: T) -> T:
+		"""Un réglage de son mode d'envoi, rangé sous le nom du mode (machincast_push.panel.FormPanel) ; la valeur par
+		défaut s'il manque, ou n'est pas du même type."""
+		value = _own(self.settings, self.transport).get(key)
+		if type(value) is type(default):
+			return value
+		return default
+
+	def hidden(self, key: str) -> str:
+		"""Un secret de son mode d'envoi, rangé sous le nom du mode ; vide sans lui."""
+		return text(_own(self.secrets, self.transport).get(key), "")
 
 
 def plain_name(filename: str) -> bool:

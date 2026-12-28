@@ -1,11 +1,15 @@
 """Le port des modes d'envoi du plugin « push » (https://github.com/dascritch/machincast/issues/1138).
 
 Un mode d'envoi (Transport) dit comment les documents partent vers une destination, et quels champs le règlent dans
-l'onglet « Destinations ». « push » a les siens, HTTP (machincast_push.http_transport) et le test local
-(machincast_push.local_transport) ; un autre plugin en ajoute un en répondant au point POINT, comme « php_implant ».
+l'onglet « Destinations ». « push » n'a que le sien, HTTP (machincast_push.http_transport) ; un autre plugin en ajoute un
+en répondant au point POINT, comme « php_implant ».
 
-Les réglages propres à un mode sont dans Destination.settings, ses secrets dans Destination.secrets, chacun sous ses
-propres clés : « push » les garde et les enregistre sans les connaître, même quand le plugin du mode n'est pas activé.
+Les réglages propres à un mode sont dans Destination.settings, ses secrets dans Destination.secrets, sous le nom du mode :
+« push » les garde et les enregistre sans les connaître, même quand le plugin du mode n'est pas activé.
+
+Un mode dépose des fichiers, ou envoie des messages (https://github.com/dascritch/machincast/issues/1152). Un fichier
+renvoyé remplace le même : au moindre doute, « push » le renvoie. Un message renvoyé se lirait deux fois : il ne part que
+quand son contenu change (machincast_push.pushing).
 """
 
 from collections.abc import Mapping, Sequence
@@ -31,6 +35,8 @@ class Outcome:
 	attempts: int = 1
 	answer: Mapping[str, str] = field(default_factory=dict)
 	"""Les en-têtes de la réponse, leurs noms en minuscules."""
+	body: bytes = field(default=b"", repr=False)
+	"""Le corps de la réponse."""
 
 
 @runtime_checkable
@@ -39,6 +45,8 @@ class Transport(Protocol):
 
 	name: str
 	"""Sa valeur dans les réglages d'une destination, « http »."""
+	message: bool = False
+	"""Vrai si un envoi est un message, qu'on lit une fois ; faux si c'est un dépôt de fichiers."""
 
 	def label(self) -> str:
 		"""Son nom dans la fenêtre, traduit."""
@@ -51,6 +59,10 @@ class Transport(Protocol):
 	def panel(self, editor: "Editor") -> "Panel":
 		"""Ses champs, dans l'onglet « Destinations » ; seul endroit où il importe Qt."""
 		...
+
+	def trial(self, destination: Destination, documents: Sequence[Rendered]) -> Outcome:
+		"""Un essai, commandé de la fenêtre : un envoi comme un autre, sauf pour un mode dont les messages sont publics."""
+		return self.attempt(destination, documents)
 
 	def refusal(self, destination: Destination, filename: str) -> str:
 		"""Pourquoi il ne peut pas envoyer un fichier de ce nom ; vide s'il le peut."""

@@ -17,7 +17,7 @@ Onglet **Destinations**.
 
 1. **➕ Nouvelle destination…**, puis le nom qu'on lui donne pour s'y retrouver, par exemple « site web » ou « RDS FM » ; il se change ensuite dans le champ **Nom**.
 2. Régler :
-	- **Mode d'envoi** : **HTTP**, vers l'adresse d'un partenaire, **Test local**, pour essayer sans rien envoyer : les documents sont écrits dans `/tmp/machincast-push-<compte>/<destination>`, un répertoire par compte, celui du service de diffusion (`machincast`) ou le sien pour les essais depuis la fenêtre, ou un mode qu'[un autre plugin ajoute](#ajouter-un-mode-denvoi) ;
+	- **Mode d'envoi** : **HTTP**, vers l'adresse d'un partenaire, ou un mode qu'[un autre plugin ajoute](#ajouter-un-mode-denvoi) ;
 	- **Adresse** : celle que donne le partenaire, `https://…` ; `{filename}` y devient le nom du fichier de chaque document, `https://rds.example/push/{filename}`, car chaque document part dans sa propre demande ;
 	- **Méthode**, `POST` ou `PUT` ;
 	- **Authentification** : aucune, **Identifiant et mot de passe**, **Jeton**, ou **En-têtes libres**, un par ligne, `X-Api-Key: …` ;
@@ -43,8 +43,10 @@ Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui
 ## Ajouter un mode d'envoi
 
 Un autre plugin peut ajouter un mode d'envoi au choix **Mode d'envoi**, avec ses propres champs.
+Tous déposent les documents, chacun sous son nom, à la place du précédent :
 
-- [Implant PHP pour Push](../../php_implant/doc/implant-php.md) dépose les documents sur un site, par un petit script PHP.
+- [Implant PHP pour Push](../../php_implant/doc/implant-php.md) : sur un site, par un petit script PHP ;
+- [Répertoire pour Push](../../push_filesystem/doc/repertoire.md) : dans un répertoire du poste, ou d'un partage NFS qui y est monté ; sans répertoire, un essai, dans `/tmp`.
 
 Si le plugin d'un mode n'est pas activé, ses destinations gardent leurs réglages et leurs secrets, mais n'envoient plus rien.
 L'incident `push failed` et le menu **Plugins** le disent : « le plugin du mode d'envoi « implant » n'est pas activé ».
@@ -57,7 +59,7 @@ Onglet **Publications**.
 1. **➕ Nouvelle publication…**, puis son nom, par exemple `emission`. Elle commence avec un document d'exemple, `onair.xml`.
 2. **Déclencheur** : **À chaque changement d'événement ou de titre**, pour l'antenne, ou **À chaque changement de la grille, et chaque heure**, pour la grille (ci-dessous).
 3. **Destinations** : cocher celles qui la reçoivent.
-4. **Documents** : **➕ Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
+4. **Documents** : **➕ Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Émission à l'antenne, en message**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
 	- **Le template donne** : **Le document**, rendu tel quel, ou **Le chemin d'un fichier du poste, envoyé tel quel**, par exemple l'image de l'émission en cours, `/srv/images/{{ event(0).internal_name }}.jpg` ;
 	- **Type de contenu**, par exemple `application/xml`, `application/json`, `text/html; charset=utf-8` ou `image/jpeg` ;
 	- **Encodage**, le jeu de caractères du document, `UTF-8` par défaut : `UTF-8 avec BOM`, `UCS-2`, `UCS-2 avec BOM`, `UTF-16`, `UTF-16 avec BOM`, `ISO-8859-15` pour un équipement ancien, `ISO-8859-1` et `Windows-1252` (gardés pour les publications déjà réglées avec eux), `US-ASCII` (7 bits) ou `MS-DOS CP437`.

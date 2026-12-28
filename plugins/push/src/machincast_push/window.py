@@ -11,7 +11,7 @@ import threading
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import QLabel, QMessageBox, QVBoxLayout, QWidget
 
 from machincast.clock import Clock, SystemClock
@@ -145,6 +145,8 @@ class PushWindow(QWidget):
 		self.result = QLabel(self)
 		self.result.setObjectName("result")
 		self.result.setWordWrap(True)
+		# Une adresse ou une empreinte que donne un essai se copie.
+		self.result.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 		self.shared = Shared(
 			configuration, open_push, transports, ask, (clock) or (SystemClock()), self.result, popups=popups
 		)

@@ -28,6 +28,8 @@ class Receiver:
 		"""Le nombre de demandes à refuser encore, par 503 ; -1 : toutes."""
 		self.redirection = 0
 		"""Le code qui redirige toutes les demandes vers REDIRECTED ; 0, aucune redirection."""
+		self.answer = b""
+		"""Le corps de ses réponses."""
 		self.lock = threading.Lock()
 		receiver = self
 
@@ -50,8 +52,9 @@ class Receiver:
 				self.send_response(status)
 				if status == receiver.redirection:
 					self.send_header("Location", f"{REDIRECTED}?jeton=secret")
-				self.send_header("Content-Length", "0")
+				self.send_header("Content-Length", str(len(receiver.answer)))
 				self.end_headers()
+				self.wfile.write(receiver.answer)
 
 			def do_GET(self) -> None:
 				self._receive()
