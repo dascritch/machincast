@@ -23,8 +23,10 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.clock import FixedClock
 from machincast.configuration import Intranet as Settings
+from machincast.player.state import StateSocket
 from machincast.plugins.points import Points
 from machincast.shared.grid_postgres import PostgresGrid
+from machincast.shared.protocol import player_pb2 as contract
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet, Request
 from machincast.webserver.extensions import POINT, Endpoint, Extension, Extensions, HomeSection, Page, Tools
@@ -82,13 +84,21 @@ async def _ring(tools: Tools, request: Request) -> tuple[int, Any]:
 	return 202, {"sonne": tools.session.user}
 
 
+async def _asks(tools: Tools, request: Request) -> tuple[int, Any]:
+	answer = await tools.ask(contract.Request(reread_grid=contract.RereadGrid(), id="demande"))
+	return 409, {"error": answer.reason}
+
+
 def _horloge(static: Path) -> Extension:
 	return Extension(
 		pages=(
 			Page("", "Horloge", _clock, navigation="Horloge", assets=("horloge.css", "horloge.js")),
 			Page("reglages", "Réglages", _settings, role="actions"),
 		),
-		endpoints=(Endpoint("post", "sonner", _ring, role="actions", summary="Fait sonner l'horloge"),),
+		endpoints=(
+			Endpoint("post", "sonner", _ring, role="actions", summary="Fait sonner l'horloge"),
+			Endpoint("get", "demander", _asks, summary="Demande une action à Machin player"),
+		),
 		static=static,
 		home=(
 			HomeSection(_dial, assets=("cadran.css",)),
@@ -294,3 +304,15 @@ def asks_agenda(tomorrow: date) -> list[dict[str, Any]]:
 @then(parsers.parse("l'agenda a « {name} »"))
 def agenda_has(agenda: list[dict[str, Any]], name: str) -> None:
 	assert name in str(agenda)
+
+
+def test_ask_d_un_compte_consult_n_envoie_rien_sur_la_socket(socket_path: Path) -> None:
+	state = StateSocket(socket_path)
+	state.open_()
+	try:
+		tools = Tools(Session(1, "invite", "consult", "valid", None), connect, socket_path, partial(PostgresGrid))
+		answer = asyncio.run(tools.ask(contract.Request(reread_grid=contract.RereadGrid(), id="a1")))
+		assert answer.outcome == "refused"
+		assert state.requests() == []
+	finally:
+		state.shut_down()

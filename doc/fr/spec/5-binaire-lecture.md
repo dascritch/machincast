@@ -158,8 +158,15 @@ Mise en œuvre ([#20](https://github.com/dascritch/machincast/issues/20), `machi
 	Chaque demande y nomme le compte de l'API qui la fait, `user`, obligatoire : le serveur intranet le tient de la session, et le binaire ne le croit que là, où rien d'autre ne se connecte ; sur la socket d'état, une demande qui nomme un compte est ignorée.
 	Le log dit, pour chaque action d'antenne demandée, d'où elle vient, et le compte de l'API qui l'a faite (`log.origin`, `log.api_user`).
 	Une demande de l'intranet peut aussi donner un identifiant, `id`, de 1 à 64 lettres, chiffres, `_` ou `-` ([#593](https://github.com/dascritch/machincast/issues/593)) : le binaire lui répond, sur la même connexion, entre deux états, par un `Reply` du contrat qui le reprend : la demande est faite, ou refusée avec sa raison, en anglais, que le serveur intranet traduit (`live.ask`, qui attend la réponse 5 secondes au plus).
+	L'appelant HTTP qui veut pouvoir renvoyer sa demande sans qu'elle soit rejouée lui donne un identifiant, `Request.id`, transmis tel quel ; `live.ask` en donne un à une demande qui n'en a pas ([#1174](https://github.com/dascritch/machincast/issues/1174)).
+	`Machin player` retient la réponse par compte et identifiant pendant une minute (`machincast.player.replies`) : la même demande, renvoyée d'ici là, reçoit la même réponse, sans être rejouée ; passé ce délai, elle est une nouvelle demande.
+	Un identifiant déjà donné depuis moins d'une minute à une autre demande est refusé.
+	Cette mémoire est celle du processus : un redémarrage de `Machin player` l'efface.
+	Seule la diffusion la lit et l'écrit, en prenant les demandes dans la file : rien n'est partagé avec les fils des clients ([règle 17](../regles/architecture.md#cœur-audio-et-plugins)).
 	Une demande incomplète ou inconnue qui donne un identifiant valide reçoit aussi son refus ; sur la socket d'état, une demande qui donne un identifiant est ignorée.
 	Un refus d'une demande de l'intranet se consigne au log, au niveau `warning`, avec son origine et son compte, comme une demande faite (`Interruptions._refuse`).
+	`live.ask` distingue trois issues ([#1173](https://github.com/dascritch/machincast/issues/1173)) : `done` quand Machin player l'a faite ; `refused` quand il l'a refusée avec sa raison, ou quand la connexion a été refusée avant tout envoi ; `unknown` quand la demande est partie sans réponse reçue à temps.
+	Chaque demande identifiée laisse une ligne d'audit au journal, avec le compte, l'identifiant, la commande et l'issue, sans donnée sensible.
 	À l'arrêt, un dernier état `STATUS_STOPPED` part, puis la socket est fermée et effacée.
 - **Prochain sonore** : il est réservé dès le début du sonore en cours (décidé en relecture de [#20](https://github.com/dascritch/machincast/issues/20)) : c'est lui qui est joué ensuite, tiré au hasard compris.
 	La réservation tombe si un événement coupe la diffusion, si son événement n'est plus actif, ou s'il n'est plus jouable (désactivé, expiré) : le suivant est alors choisi à ce moment-là.

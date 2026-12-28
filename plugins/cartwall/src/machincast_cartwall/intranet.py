@@ -6,17 +6,21 @@
 - GET /api/v1/plugins/cartwall/buttons : les boutons du compte, et pourquoi chacun ne peut pas servir maintenant, une
   banque « ne pas répéter » qui a donné le sonore à l'antenne, une cible supprimée ; le script de la page les relit pour
   les griser.
-- POST /api/v1/plugins/cartwall/press, {"button": <identifiant>}, pour un compte « actions API » : la demande du bouton
-  à Machin player, au nom du compte, qui la consigne avec lui ; la réponse dit si elle est faite, ou pourquoi elle est
-  refusée. Un compte n'appuie que sur ses propres boutons.
+- POST /api/v1/plugins/cartwall/press, {"button": <identifiant>, "request_id": "<identifiant>"}, pour un compte
+  « actions API » : la demande du bouton à Machin player, au nom du compte, avec l'identifiant fourni par l'appelant
+  (https://github.com/dascritch/machincast/issues/1174), qui la consigne avec lui ; la réponse donne son issue :
+  200 faite, 409 refusée avec sa raison, 504 d'issue inconnue, quand Machin player n'a pas répondu
+  (https://github.com/dascritch/machincast/issues/1173). Un compte n'appuie que sur ses propres boutons.
 """
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 from machincast import templating
 from machincast.plugins.repository import Opener
+from machincast.webserver import live
 from machincast.webserver.app import Request
 from machincast.webserver.extensions import ACTIONS, Endpoint, Extension, HomeSection, Tools
 from machincast_cartwall.buttons import Button, as_json, request
@@ -24,6 +28,8 @@ from machincast_cartwall.buttons_repository import ButtonsRepository
 from machincast_cartwall.texts import t
 
 STATIC = Path(__file__).resolve().parents[2] / "static"
+REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+"""L'identifiant d'une demande, celui qu'accepte le contrat de Machin player (Request.id)."""
 
 
 TEMPLATES = templating.Templates("machincast_cartwall", gettext=t)
@@ -36,8 +42,8 @@ def _buttons(buttons: list[Button], *, active: bool) -> str:
 	return TEMPLATES.render("section.html.jinja", buttons=buttons, active=active).rstrip("\n")
 
 
-def _asked(body: bytes) -> int | None:
-	"""L'identifiant du bouton demandé ; None si le corps ne le donne pas."""
+def _asked(body: bytes) -> tuple[int, str] | None:
+	"""L'identifiant du bouton demandé et celui de la demande ; None si le corps ne les donne pas."""
 	try:
 		value = json.loads(body.decode())
 	except (UnicodeDecodeError, json.JSONDecodeError):
@@ -47,7 +53,12 @@ def _asked(body: bytes) -> int | None:
 	button = value.get("button")
 	if (not isinstance(button, int)) or (isinstance(button, bool)):
 		return None
-	return button
+	identifier = value.get("request_id")
+	if identifier is None:
+		identifier = value.get("id")
+	if (not isinstance(identifier, str)) or (REQUEST_ID.fullmatch(identifier) is None):
+		return None
+	return button, identifier
 
 
 class Cartwall:
@@ -71,23 +82,35 @@ class Cartwall:
 		return 200, {"buttons": [as_json(button) for button in await self._own(tools)]}
 
 	async def press(self, tools: Tools, request_: Request) -> tuple[int, Any]:
-		"""Appuie sur un bouton du compte : 200 si Machin player l'a fait, 409 s'il l'a refusé, avec sa raison."""
+		"""Appuie sur un bouton du compte : 200 si Machin player l'a fait, 409 s'il l'a refusé, avec sa raison, 504
+		s'il n'a pas répondu (issue inconnue, inviter à vérifier l'antenne)."""
 		asked = _asked(request_.body)
 		if asked is None:
-			return 400, {"error": t('A button is asked: {"button": <identifier>}.')}
+			return 400, {
+				"error": t(
+					'A button and its request identifier are asked: {"button": <identifier>, "request_id": "<identifier>"}.'
+				)
+			}
+		button_id, identifier = asked
 		# Un compte ne demande que ses propres actions.
-		button = {own.id: own for own in await self._own(tools)}.get(asked)
+		button = {own.id: own for own in await self._own(tools)}.get(button_id)
 		if button is None:
 			return 404, {"error": t("Unknown button.")}
 		if button.unusable is not None:
-			return 409, {"done": False, "reason": button.unusable}
+			return 409, {"outcome": "refused", "reason": button.unusable}
 		sent = request(button, await tools.state())
 		if sent is None:
-			return 409, {"done": False, "reason": t("no next event")}
+			return 409, {"outcome": "refused", "reason": t("no next event")}
+		sent.id = identifier
 		answer = await tools.ask(sent)
-		if not answer.done:
-			return 409, {"done": False, "reason": answer.reason}
-		return 200, {"done": True}
+		if answer.outcome is live.Outcome.DONE:
+			return 200, {"outcome": "done"}
+		if answer.outcome is live.Outcome.REFUSED:
+			return 409, {"outcome": "refused", "reason": answer.reason}
+		return 504, {
+			"outcome": "unknown",
+			"reason": t("Machin player did not answer: check the antenna before pressing again."),
+		}
 
 
 def extension(open_buttons: Opener[ButtonsRepository]) -> Extension:

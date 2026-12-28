@@ -45,6 +45,7 @@ Fonctionnalité: Le cartouchier : des boutons tactiles dans Machin webserver qui
 		Et la page a l'antenne en direct, puis la section « Cartouchier »
 		Et la page a les boutons « Jingle » #aa3300, « Chronique » #336699, « Couper » #990000, « Suivant » #3a6ea5, « Avancer » #3a6ea5
 		Et la page charge la feuille de style « /plugins/cartwall/static/cartwall.css » et le script « /plugins/cartwall/static/cartwall.js »
+		Et la page donne au script le texte d'une demande sans réponse, « Machin player n'a pas répondu : vérifiez l'antenne avant d'appuyer de nouveau. »
 		Et le bandeau n'a pas d'entrée « Cartouchier »
 		Quand je demande à l'API « GET /plugins/cartwall », avec le jeton « jeton-de-regie »
 		Alors l'API répond 404
@@ -73,10 +74,10 @@ Fonctionnalité: Le cartouchier : des boutons tactiles dans Machin webserver qui
 
 	# ─── Appuyer ───────────────────────────────────────────
 
-	Scénario: Un bouton demande son action à Machin player, au nom du compte
+	Scénario: Un bouton demande son action à Machin player, au nom du compte, avec l'identifiant fourni
 		Quand j'appuie sur le bouton « Jingle », avec le jeton « jeton-de-regie »
 		Alors l'API répond 200, faite
-		Et Machin player a reçu, de « regie », la demande « {"insert": {"bank_id": 1, "blank": "INSERTION_BLANK_AFTER"}} »
+		Et Machin player a reçu, de « regie », d'identifiant « demande-1 », la demande « {"insert": {"bank_id": 1, "blank": "INSERTION_BLANK_AFTER"}} »
 
 	Scénario: Un compte n'appuie que sur ses propres boutons
 		Quand j'appuie sur le bouton « Suivant » de « invite », avec le jeton « jeton-de-regie »

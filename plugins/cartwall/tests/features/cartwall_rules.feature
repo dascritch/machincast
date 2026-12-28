@@ -78,6 +78,12 @@ Fonctionnalité: Les règles du cartouchier, sans base
 		Quand « regie » appuie sur « Chronique »
 		Alors c'est refusé, 409, parce que « aucune séquence à l'antenne »
 
+	Scénario: Une demande sans réponse est annoncée d'issue inconnue, sans inviter à réappuyer
+		Étant donné Machin player, qui ne répond pas
+		Quand « regie » appuie sur « Jingle »
+		Alors l'issue est inconnue, 504 : « Machin player n'a pas répondu : vérifiez l'antenne avant d'appuyer de nouveau. »
+		Et Machin player a reçu, de « regie », d'identifiant « demande-1 », la demande « {"insert": {"bank_id": 1, "blank": "INSERTION_BLANK_AFTER"}} »
+
 	Scénario: Sans événement suivant, avancer ne demande rien
 		Étant donné Machin player, qui ne publie pas d'événement suivant
 		Quand « regie » appuie sur « Avancer »
@@ -89,13 +95,15 @@ Fonctionnalité: Les règles du cartouchier, sans base
 		Alors c'est une erreur, 404 : « Bouton inconnu. »
 		Et Machin player n'a reçu aucune demande
 
-	Plan du Scénario: Une demande sans bouton lisible est refusée
+	Plan du Scénario: Une demande sans bouton ou sans identifiant lisible est refusée
 		Quand « regie » envoie « <corps> »
-		Alors c'est une erreur, 400 : « Un bouton est demandé : {"button": <identifiant>}. »
+		Alors c'est une erreur, 400 : « Un bouton et son identifiant de demande sont demandés : {"button": <identifiant>, "request_id": "<identifiant>"}. »
 
 		Exemples:
-			| corps            |
-			| pas du JSON      |
-			| []               |
-			| {"button": "1"}  |
-			| {"button": true} |
+			| corps                                          |
+			| pas du JSON                                    |
+			| []                                              |
+			| {"button": "1", "request_id": "demande-1"}    |
+			| {"button": true, "request_id": "demande-1"}   |
+			| {"button": 1}                                  |
+			| {"button": 1, "request_id": "demande 1"}       |

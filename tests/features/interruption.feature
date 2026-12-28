@@ -375,14 +375,14 @@ Fonctionnalité: Interruption manuelle de l'antenne
 		Et la socket d'état et celle de l'intranet dans un répertoire temporaire
 		Quand la diffusion démarre sur un moteur simulé
 		Et la diffusion avance de 10 secondes
-		Et le serveur intranet demande « {"interrupt": {"item": "INTERRUPTION_SEQUENCE"}} » pour le compte « regie », et attend
+		Et le serveur intranet demande « {"interrupt": {"item": "INTERRUPTION_SEQUENCE"}, "id": "w1"} » pour le compte « regie », et attend
 		Et la diffusion avance de 5 secondes
 		Alors le serveur intranet apprend que sa demande est refusée : « aucune séquence à l'antenne »
-		Quand le serveur intranet demande « {"interrupt": {"item": "INTERRUPTION_SOUND"}} » pour le compte « regie », et attend
+		Quand le serveur intranet demande « {"interrupt": {"item": "INTERRUPTION_SOUND"}, "id": "w2"} » pour le compte « regie », et attend
 		Et la diffusion avance de 5 secondes
 		Alors le serveur intranet apprend que sa demande est faite
 		Quand la diffusion s'arrête
-		Et le serveur intranet demande « {"interrupt": {"item": "INTERRUPTION_SOUND"}} » pour le compte « regie », et attend
+		Et le serveur intranet demande « {"interrupt": {"item": "INTERRUPTION_SOUND"}, "id": "w3"} » pour le compte « regie », et attend
 		Alors le serveur intranet apprend que sa demande est refusée : « Machin player ne diffuse pas »
 
 	Plan du scénario: L'identifiant d'une demande ne vient que de la socket de l'intranet, et se lit

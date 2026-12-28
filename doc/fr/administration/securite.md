@@ -67,6 +67,7 @@ Machin player publie son état et reçoit des demandes (couper l'antenne, interr
 - Une socket ne sépare pas la lecture de l'écriture : qui peut s'y connecter peut aussi envoyer des demandes. C'est pourquoi le serveur intranet a sa socket à lui, plutôt qu'une place dans le groupe `machincast`.
 - Machin player ne croit le compte d'une demande que sur la socket de l'intranet, où personne d'autre ne se connecte. Le serveur intranet le tient de la session de la personne connectée.
 - Le log de la base dit, pour chaque action d'antenne demandée, d'où elle vient (`interface` ou `intranet`) et quel compte de l'API l'a faite. Le nom du compte reste, même une fois le compte supprimé.
+- Le journal de Machin webserver note chaque demande identifiée au player : le compte, l'identifiant, la commande et l'issue (`done`, `refused` ou `unknown`), sans donnée sensible ([#1173](https://github.com/dascritch/machincast/issues/1173), [#1174](https://github.com/dascritch/machincast/issues/1174)). Machin player garde en mémoire la réponse par `(compte, identifiant)` pendant une minute : renvoyer la même demande d'ici là ne la rejoue pas.
 
 ## Réservé au réseau de la radio, jamais à Internet
 

@@ -7,6 +7,7 @@ imité par FakePlayer.
 """
 
 import asyncio
+import html
 import json
 import re
 import socket
@@ -85,6 +86,7 @@ class FakePlayer:
 	path: Path
 	state: contract.State
 	refusal: str | None = None
+	silent: bool = False
 	received: list[contract.Request] = field(default_factory=list)
 	server: socket.socket | None = None
 
@@ -119,6 +121,8 @@ class FakePlayer:
 			return
 		asked = contract.Request.FromString(found[0])
 		self.received.append(asked)
+		if self.silent:
+			return
 		reply = contract.Reply(request_id=asked.id, done=self.refusal is None, reason=self.refusal)
 		client.sendall(framed(contract.Publication(reply=reply)))
 
@@ -177,6 +181,11 @@ def refusing(player: FakePlayer, reason: str) -> None:
 	player.refusal = reason
 
 
+@given("Machin player, qui ne répond pas")
+def silent(player: FakePlayer) -> None:
+	player.silent = True
+
+
 @given("Machin player, qui ne publie pas d'événement suivant")
 def without_following(player: FakePlayer) -> None:
 	player.state = _state(following=False)
@@ -215,6 +224,14 @@ def live_then_section(api: Api, title: str) -> None:
 	assert 'id="direct"' in text
 	assert text.index('id="direct"') < text.index('<section id="cartouchier"'), text
 	assert f"<h2>{title}</h2>" in text
+
+
+@then(parsers.parse("la page donne au script le texte d'une demande sans réponse, « {text} »"))
+def unknown_text(api: Api, text: str) -> None:
+	assert f'data-inconnue="{text}"' in html.unescape(_page(api))
+	assert "antenne avant" not in (intranet.STATIC / "cartwall.js").read_text(encoding="utf-8"), (
+		"un texte du script ne se traduit pas"
+	)
 
 
 @then(parsers.parse("le bandeau n'a pas d'entrée « {label} »"))
@@ -311,18 +328,28 @@ def _press(api: Api, body: str, token: str) -> None:
 	)
 )
 def press(api: Api, stage: Stage, label: str, user: str | None, token: str) -> None:
-	_press(api, json.dumps({"button": _identifier(stage, (user) or ("regie"), label)}), token)
+	_press(
+		api,
+		json.dumps({"button": _identifier(stage, (user) or ("regie"), label), "request_id": "demande-1"}),
+		token,
+	)
 
 
 @then("l'API répond 200, faite")
 def done(api: Api) -> None:
-	assert (_answer(api).status, _json(api)) == (200, {"done": True}), _answer(api).text()
+	assert (_answer(api).status, _json(api)) == (200, {"outcome": "done"}), _answer(api).text()
 
 
-@then(parsers.parse("Machin player a reçu, de « {user} », la demande « {request} »"))
-def received(player: FakePlayer, user: str, request: str) -> None:
+@then(
+	parsers.re(
+		r"Machin player a reçu, de « (?P<user>[^»]+) »(?:, d'identifiant « (?P<identifier>[^»]+) »)?, la demande « (?P<request>.+) »$"
+	)
+)
+def received(player: FakePlayer, user: str, identifier: str | None, request: str) -> None:
 	(asked,) = player.received
 	assert asked.user == user
+	if identifier is not None:
+		assert asked.id == identifier
 	asked.ClearField("user")
 	asked.ClearField("id")
 	assert asked == json_format.Parse(request, contract.Request())
@@ -370,7 +397,7 @@ def reads(asked: Asked, stage: Stage, player: FakePlayer, user: str) -> None:
 @when(parsers.re(r"« (?P<user>[^»]+) » appuie sur « (?P<label>[^»]+) »(?: de « (?P<owner>[^»]+) »)?$"))
 def presses(asked: Asked, stage: Stage, player: FakePlayer, user: str, label: str, owner: str | None) -> None:
 	button = _identifier(stage, (owner) or (user), label)
-	_call(asked, stage, player, user, ("press", json.dumps({"button": button}).encode()))
+	_call(asked, stage, player, user, ("press", json.dumps({"button": button, "request_id": "demande-1"}).encode()))
 
 
 @when(parsers.parse("« {user} » envoie « {body} »"))
@@ -390,12 +417,17 @@ def usable(asked: Asked, label: str, reason: str | None) -> None:
 
 @then("c'est fait")
 def is_done(asked: Asked) -> None:
-	assert (asked.status, asked.value) == (200, {"done": True})
+	assert (asked.status, asked.value) == (200, {"outcome": "done"})
 
 
 @then(parsers.parse("c'est refusé, 409, parce que « {reason} »"))
 def is_refused(asked: Asked, reason: str) -> None:
-	assert (asked.status, asked.value) == (409, {"done": False, "reason": reason})
+	assert (asked.status, asked.value) == (409, {"outcome": "refused", "reason": reason})
+
+
+@then(parsers.parse("l'issue est inconnue, 504 : « {reason} »"))
+def is_unknown(asked: Asked, reason: str) -> None:
+	assert (asked.status, asked.value) == (504, {"outcome": "unknown", "reason": reason})
 
 
 @then(parsers.parse("c'est une erreur, {status:d} : « {message} »"))
