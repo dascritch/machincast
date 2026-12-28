@@ -137,6 +137,28 @@ class PostgresRepository(PostgresGrid):
 			return None
 		return text_or_none(line[0])
 
+	def present_sequence_name(self, sequence_id: int) -> str | None:
+		with self.connection.transaction():
+			line = queries.present_sequence_name(self.connection, sequence_id)
+		if line is None:
+			return None
+		return text_or_none(line[0])
+
+	def bank_name(self, bank_id: int | None) -> str | None:
+		with self.connection.transaction():
+			line = queries.bank_name(self.connection, bank_id)
+		if line is None:
+			return None
+		return text_or_none(line[0])
+
+	def feed_stream(self, feed_id: int | None) -> tuple[str, int | None] | None:
+		with self.connection.transaction():
+			line = queries.feed_stream(self.connection, feed_id)
+		if line is None:
+			return None
+		name, stream = line
+		return (str(name), integer_or_none(stream))
+
 
 def _items(lines: list[TupleRow]) -> list[Item]:
 	items = []

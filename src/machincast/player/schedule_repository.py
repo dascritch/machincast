@@ -83,6 +83,18 @@ class ScheduleRepository(GridRepository, SequenceNames, Protocol):
 		"""Nom public d'un événement pour les plugins."""
 		...
 
+	def present_sequence_name(self, sequence_id: int) -> str | None:
+		"""Nom interne d'une séquence qui n'est pas supprimée ; None si elle l'est, ou n'existe pas."""
+		...
+
+	def bank_name(self, bank_id: int | None) -> str | None:
+		"""Nom interne d'une banque qui n'est pas supprimée ; None si elle l'est, ou n'existe pas."""
+		...
+
+	def feed_stream(self, feed_id: int | None) -> tuple[str, int | None] | None:
+		"""Le nom du feed et son plus ancien stream actif ; None si le feed n'existe pas."""
+		...
+
 	def event_properties(self, event_id: int) -> dict[str, Any]:
 		"""La colonne properties d'un événement, pour les plugins (https://github.com/dascritch/machincast/issues/1155) ; vide s'il est absent."""
 		...

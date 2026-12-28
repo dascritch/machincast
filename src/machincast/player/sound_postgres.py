@@ -136,6 +136,20 @@ class PostgresRepository:
 		with self.connection.transaction():
 			return queries.sound_duration(self.connection, sound)
 
+	def present_sound_name(self, sound: int) -> str | None:
+		with self.connection.transaction():
+			line = queries.present_sound_name(self.connection, sound)
+		if line is None:
+			return None
+		return _text_or_none(line[0])
+
+	def sound_name(self, sound: int) -> str | None:
+		with self.connection.transaction():
+			line = queries.sound_name(self.connection, sound)
+		if line is None:
+			return None
+		return _text_or_none(line[0])
+
 
 def _text_or_none(value: object) -> str | None:
 	"""La colonne en texte, ou None si elle est vide."""

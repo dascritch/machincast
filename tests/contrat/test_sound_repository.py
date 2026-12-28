@@ -43,6 +43,8 @@ class AddSound(Protocol):
 		location: str | None = None,
 		*,
 		duration: timedelta | None = timedelta(seconds=60),
+		title: str | None = None,
+		deleted: bool = False,
 	) -> int: ...
 
 
@@ -75,10 +77,12 @@ def memory_harness() -> Iterator[Harness]:
 		location: str | None = None,
 		*,
 		duration: timedelta | None = timedelta(seconds=60),
+		title: str | None = None,
+		deleted: bool = False,
 	) -> int:
 		sound_id = next(sound_ids)
 		path = (location) or (f"/path/{name}.flac")
-		repository.add_sound(sound_id, location=path, bank=bank, duration=duration)
+		repository.add_sound(sound_id, location=path, bank=bank, duration=duration, title=title, deleted=deleted)
 		# Ce que la base saurait du sonore : une durée de 60 s, sans crossfade.
 		repository.set_play_parameters(
 			sound_id,
@@ -150,11 +154,13 @@ def postgres_harness() -> Iterator[Harness]:
 				location: str | None = None,
 				*,
 				duration: timedelta | None = timedelta(seconds=60),
+				title: str | None = None,
+				deleted: bool = False,
 			) -> int:
 				row = owner.execute(
-					"INSERT INTO sounds (type, location, state, duration) VALUES ('file', %s, 'active', %s)"
-					" RETURNING id",
-					((location) or (f"/path/{name}.flac"), duration),
+					"INSERT INTO sounds (type, location, state, duration, title, deleted_at)"
+					" VALUES ('file', %s, 'active', %s, %s, CASE WHEN %s THEN now() END) RETURNING id",
+					((location) or (f"/path/{name}.flac"), duration, title, deleted),
 				).fetchone()
 				assert row is not None
 				sound_id = int(row[0])
@@ -245,6 +251,8 @@ def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness, t
 		"needs_audit": lambda: harness.repository.needs_audit(sound),
 		"sound_properties": lambda: harness.repository.sound_properties(sound),
 		"sound_duration": lambda: harness.repository.sound_duration(sound),
+		"sound_name": lambda: harness.repository.sound_name(sound),
+		"present_sound_name": lambda: harness.repository.present_sound_name(sound),
 		"listed_files": lambda: harness.repository.listed_files([event]),
 		"playable_sound": lambda: harness.repository.playable_sound(sound, instant, airplay, IN_DATABASE),
 		"choose_sound": lambda: harness.repository.choose_sound(
@@ -258,6 +266,21 @@ def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness, t
 		read()
 		if harness.connection is not None:
 			assert harness.connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE, name
+
+
+def test_noms_dun_sonore(harness: Harness) -> None:
+	titled = harness.add_sound("f1", title="Le titre")
+	plain = harness.add_sound("f2")
+	deleted = harness.add_sound("f3", title="Ancien titre", deleted=True)
+
+	assert harness.repository.sound_name(titled) == "Le titre"
+	assert harness.repository.present_sound_name(titled) == "Le titre"
+	assert harness.repository.sound_name(plain) == "/path/f2.flac"
+	assert harness.repository.present_sound_name(plain) == "/path/f2.flac"
+	assert harness.repository.sound_name(deleted) == "Ancien titre"
+	assert harness.repository.present_sound_name(deleted) is None
+	assert harness.repository.sound_name(ABSENT) is None
+	assert harness.repository.present_sound_name(ABSENT) is None
 
 
 def test_sonore_enregistre_rend_ses_informations_et_sa_sante(harness: Harness) -> None:

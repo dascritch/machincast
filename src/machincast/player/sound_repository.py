@@ -138,3 +138,11 @@ class SoundRepository(Protocol):
 	def sound_duration(self, sound: int) -> timedelta | None:
 		"""Durée du sonore ; None pour un stream, ou s'il n'existe pas."""
 		...
+
+	def present_sound_name(self, sound: int) -> str | None:
+		"""Titre d'un sonore qui n'est pas supprimé, sinon son emplacement ; None s'il l'est, ou n'existe pas."""
+		...
+
+	def sound_name(self, sound: int) -> str | None:
+		"""Titre d'un sonore, sinon son emplacement ; None s'il n'existe pas."""
+		...

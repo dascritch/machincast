@@ -48,6 +48,7 @@ class Harness:
 	add_event_item: Callable[..., int]
 	add_sequence_item: Callable[..., int]
 	facts: Facts
+	add_feed: Callable[..., tuple[int, str, int | None]]
 	connection: psycopg.Connection | None = None
 
 
@@ -125,6 +126,12 @@ def memory_harness() -> Iterator[Harness]:
 		repository.add_sequence_item(sequence, SequenceItem(identifier, sequence, position, sound, bank))
 		return identifier
 
+	def add_feed(name: str, with_stream: bool) -> tuple[int, str, int | None]:
+		feed = next(identifiers)
+		stream = next(identifiers) if with_stream else None
+		repository.add_feed(feed, name, stream)
+		return (feed, name, stream)
+
 	yield Harness(
 		repository=repository,
 		add_bank=add_bank,
@@ -134,6 +141,7 @@ def memory_harness() -> Iterator[Harness]:
 		add_event_item=add_event_item,
 		add_sequence_item=add_sequence_item,
 		facts=Facts(bank, event),
+		add_feed=add_feed,
 	)
 
 
@@ -222,6 +230,24 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
+			def add_feed(name: str, with_stream: bool) -> tuple[int, str, int | None]:
+				row = owner.execute(
+					"INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id",
+					(name, "http://example.test/flux"),
+				).fetchone()
+				assert row is not None
+				feed = int(row[0])
+				stream = None
+				if with_stream:
+					row = owner.execute(
+						"INSERT INTO sounds (type, stream_url, feed_id, state) VALUES ('stream', NULL, %s, 'active')"
+						" RETURNING id",
+						(feed,),
+					).fetchone()
+					assert row is not None
+					stream = int(row[0])
+				return (feed, name, stream)
+
 			def created(query: LiteralString, values: tuple[object, ...]) -> int:
 				row = owner.execute(query, values).fetchone()
 				assert row is not None
@@ -250,6 +276,7 @@ def postgres_harness() -> Iterator[Harness]:
 				add_event_item=add_event_item,
 				add_sequence_item=add_sequence_item,
 				facts=Facts(bank, event),
+				add_feed=add_feed,
 				connection=player,
 			)
 		finally:
@@ -390,6 +417,36 @@ def test_nom_public_dun_evenement(harness: Harness) -> None:
 	assert harness.repository.event_public_name(ABSENT) is None
 
 
+def test_nom_present_dune_sequence(harness: Harness) -> None:
+	sequence = harness.add_sequence("Accroche", False)
+	deleted = harness.add_sequence("Ancienne", True)
+
+	assert harness.repository.present_sequence_name(sequence) == "Accroche"
+	assert harness.repository.present_sequence_name(deleted) is None
+	assert harness.repository.sequence_name(deleted) == "Ancienne"
+	assert harness.repository.present_sequence_name(ABSENT) is None
+
+
+def test_nom_dune_banque_presente(harness: Harness) -> None:
+	bank = harness.add_bank("Musique", False)
+	deleted = harness.add_bank("Ancienne", False, deleted=True)
+
+	assert harness.repository.bank_name(bank) == "Musique"
+	assert harness.repository.bank_name(deleted) is None
+	assert harness.repository.bank_name(ABSENT) is None
+	assert harness.repository.bank_name(None) is None
+
+
+def test_feed_et_son_stream(harness: Harness) -> None:
+	feed, name, stream = harness.add_feed("Le feed", True)
+	bare_feed, bare_name, _stream = harness.add_feed("Feed nu", False)
+
+	assert harness.repository.feed_stream(feed) == (name, stream)
+	assert harness.repository.feed_stream(bare_feed) == (bare_name, None)
+	assert harness.repository.feed_stream(ABSENT) is None
+	assert harness.repository.feed_stream(None) is None
+
+
 def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness) -> None:
 	"""Chaque lecture ferme sa transaction, appelée seule comme dans une transaction de l'appelant : la connexion de la
 	diffusion reste inactive, et ce qu'elle écrit ensuite est validé. Le dépôt en mémoire n'a pas de connexion."""
@@ -418,6 +475,9 @@ def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness) -
 		"event_properties": lambda: harness.repository.event_properties(event),
 		"bank_properties": lambda: harness.repository.bank_properties(bank),
 		"banks_named": lambda: harness.repository.banks_named(["Accroche"]),
+		"present_sequence_name": lambda: harness.repository.present_sequence_name(sequence),
+		"bank_name": lambda: harness.repository.bank_name(bank),
+		"feed_stream": lambda: harness.repository.feed_stream(ABSENT),
 	}
 
 	for name, read in reads.items():
