@@ -69,17 +69,62 @@ Fonctionnalité: Le schéma SQL d'un plugin et son installation
 			| défaut                                       | raison                                                                                                        |
 			| la migration « 0002.alarmes »                | migration 0002.alarmes.sql : son nom commence par « horloge. »                                                 |
 			| la migration « horloge.0002.alarmes » sans son annulation | migration horloge.0002.alarmes.sql : son annulation horloge.0002.alarmes.rollback.sql manque     |
-			| la migration « horloge.0002.alarmes » qui donne à « machincast_indexer » | migration horloge.0002.alarmes.sql : elle donne des droits à machincast_indexer, le rôle d'un binaire où il ne s'accroche pas |
+			| la migration « horloge.0002.alarmes » qui donne à « machincast_indexer » | migration horloge.0002.alarmes.sql : elle laisse à machincast_indexer, le rôle d'un binaire où il ne s'accroche pas, des droits qu'une migration suivante doit lui retirer (REVOKE) : SELECT ON sounds |
 			| la migration « horloge.0002.alarmes » qui crée la table « alarmes » | migration horloge.0002.alarmes.sql : la table « alarmes » commence par « horloge__ » |
 			| la migration « horloge.0002.alarmes » qui crée la vue « horloge_alarmes » | migration horloge.0002.alarmes.sql : la table « horloge_alarmes » commence par « horloge__ » |
 			| des migrations, mais pas d'install.sh        | ses migrations n'ont pas de install.sh, qui crée ses tables                                                   |
 
-	Scénario: Un droit qu'une migration suivante retire n'empêche plus l'installation
-		https://github.com/dascritch/machincast/issues/1124 : un plugin qui quitte un binaire garde la migration qui lui donnait ses tables.
-		Étant donné que le plugin « horloge » a la migration « horloge.0002.alarmes » qui donne à « machincast_indexer »
-		Et que le plugin « horloge » a la migration « horloge.0003.silence » qui retire à « machincast_indexer »
+	# ─── Un plugin change de binaires (https://github.com/dascritch/machincast/issues/1124, issues/1138) ───
+
+	Scénario: Un plugin qui quitte un binaire retire ses droits à l'ancien rôle, sans quoi il est refusé
+		La migration qui les lui donnait reste, déjà appliquée ; une migration suivante les retire.
+		Étant donné le plugin « horloge » installé, et un sonore en base
+		Et que le plugin « horloge » ne s'accroche plus qu'à « Machin_interface »
+		Quand le plugin « horloge » est installé
+		Alors l'installation est refusée, code 2, parce que « migration horloge.0001.sonneries.sql : elle laisse à machincast_player, le rôle d'un binaire où il ne s'accroche pas, des droits qu'une migration suivante doit lui retirer (REVOKE) : SELECT ON horloge__sonneries », sans sauvegarde
+		Étant donné que la migration « horloge.0002.depart » du plugin dit :
+			"""
+			GRANT SELECT, INSERT ON horloge__sonneries TO machincast_interface;
+			REVOKE SELECT ON horloge__sonneries FROM machincast_player;
+			"""
 		Quand le plugin « horloge » est installé
 		Alors l'installation réussit
+		Et les droits sur la table « horloge__sonneries » sont :
+			| rôle                 | droits         |
+			| machincast_interface | INSERT, SELECT |
+
+	Scénario: Un plugin qui s'accroche à un binaire de plus donne ses droits au nouveau rôle, sans élargir ceux des autres
+		Étant donné le plugin « horloge » installé, et un sonore en base
+		Et que le plugin « horloge » ne s'accroche plus qu'à « Machin_player, Machin_interface »
+		Et que la migration « horloge.0002.arrivee » du plugin dit :
+			"""
+			GRANT SELECT, INSERT, DELETE ON horloge__sonneries TO machincast_interface;
+			"""
+		Quand le plugin « horloge » est installé
+		Alors l'installation réussit
+		Et les droits sur la table « horloge__sonneries » sont :
+			| rôle                 | droits                 |
+			| machincast_interface | DELETE, INSERT, SELECT |
+			| machincast_player    | SELECT                 |
+
+	Plan du scénario: Un droit résiduel se reconnaît, droit par droit, table par table, colonne par colonne
+		Quand les migrations d'un plugin de Machin interface disent « <migrations> »
+		Alors il reste à « machincast_player » : <reste>
+
+		Exemples:
+			| migrations                                                                                                       | reste                         |
+			| GRANT SELECT ON a TO machincast_player; REVOKE SELECT ON a FROM machincast_player;                               | rien                          |
+			| GRANT SELECT, INSERT ON a TO machincast_player; REVOKE SELECT ON a FROM machincast_player;                       | INSERT ON a                   |
+			| GRANT SELECT, INSERT ON a TO machincast_player; REVOKE ALL PRIVILEGES ON a FROM machincast_player CASCADE;       | rien                          |
+			| GRANT SELECT ON a, b TO machincast_player; REVOKE SELECT ON b FROM machincast_player;                            | SELECT ON a                   |
+			| GRANT SELECT ON a TO machincast_player, machincast_interface; REVOKE SELECT ON a FROM machincast_interface;      | SELECT ON a                   |
+			| GRANT UPDATE (jour, heure) ON a TO machincast_player; REVOKE UPDATE (jour) ON a FROM machincast_player;          | UPDATE (heure) ON a           |
+			| GRANT UPDATE (jour) ON a TO machincast_player; REVOKE UPDATE ON a FROM machincast_player;                        | rien                          |
+			| GRANT ALL ON a TO machincast_player; REVOKE SELECT ON a FROM machincast_player;                                  | ALL ON a                      |
+			| REVOKE SELECT ON a FROM machincast_player; GRANT SELECT ON a TO machincast_player;                               | SELECT ON a                   |
+			| GRANT SELECT ON TABLE public."a" TO "machincast_player"; REVOKE SELECT ON a FROM machincast_player;              | rien                          |
+			| GRANT machincast_interface TO machincast_player;                                                                 | MACHINCAST_INTERFACE          |
+			| GRANT SELECT ON a TO machincast_interface;                                                                       | rien                          |
 
 	Scénario: Machin maintenance-db ne crée pas les tables d'un plugin : seul son install.sh les crée
 		Étant donné les plugins activés « horloge »

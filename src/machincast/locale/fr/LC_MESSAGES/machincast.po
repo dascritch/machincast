@@ -9667,6 +9667,16 @@ msgstr "point d'extension inconnu « {point} »"
 
 #: machincast/plugins/schema.py
 #, python-brace-format
+msgid ""
+"migration {file}: it leaves {role}, the role of a binary it does not hook "
+"into, rights that a later migration must revoke: {rights}"
+msgstr ""
+"migration {file} : elle laisse à {role}, le rôle d'un binaire où il ne "
+"s'accroche pas, des droits qu'une migration suivante doit lui retirer "
+"(REVOKE) : {rights}"
+
+#: machincast/plugins/schema.py
+#, python-brace-format
 msgid "its migrations have no {script}, which creates its tables"
 msgstr "ses migrations n'ont pas de {script}, qui crée ses tables"
 
@@ -9679,15 +9689,6 @@ msgstr "migration {file} : son nom commence par « {name}. »"
 #, python-brace-format
 msgid "migration {file}: its cancellation {rollback} is missing"
 msgstr "migration {file} : son annulation {rollback} manque"
-
-#: machincast/plugins/schema.py
-#, python-brace-format
-msgid ""
-"migration {file}: it grants rights to {role}, the role of a binary it does "
-"not hook into"
-msgstr ""
-"migration {file} : elle donne des droits à {role}, le rôle d'un binaire où "
-"il ne s'accroche pas"
 
 #: machincast/plugins/schema.py
 #, python-brace-format

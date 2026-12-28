@@ -11,11 +11,15 @@ annuler celles d'un plugin ne touche à aucune autre.
 - Ses tables ne sont créées que par son install.sh (https://github.com/dascritch/machincast/issues/587), qui lance
   machincast.plugins.installation : la validation des paramètres du service qui l'activent, ou le install.sh du
   service, le lancent ; jamais Machin maintenance-db.
-- Ses GRANT ne donnent qu'aux rôles des binaires où il s'accroche (machincast.plugins.ROLES) ; problems le vérifie, et
-  install refuse un plugin qui donne à un autre.
+- Une fois ses migrations appliquées, seuls les rôles des binaires où il s'accroche ont des droits (machincast.plugins.ROLES).
+  Un plugin qui quitte un binaire les retire à son rôle par un REVOKE, dans une nouvelle migration ; problems dit ceux
+  qui restent, et install refuse alors le plugin.
 """
 
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass
+from itertools import product
 from pathlib import Path
 
 from yoyo import get_backend, read_migrations
@@ -27,9 +31,13 @@ from machincast.plugins.manifest import Manifest
 DIRECTORY = "migrations"
 ROLLBACK = ".rollback.sql"
 INSTALL = "install.sh"
-GRANT = re.compile(r"\bGRANT\b[^;]*?\bTO\b\s+([^;]+);", re.IGNORECASE | re.DOTALL)
-"""Un GRANT, et ses bénéficiaires, jusqu'au point-virgule."""
-REVOKE = re.compile(r"\bREVOKE\b[^;]*?\bFROM\b\s+([^;]+);", re.IGNORECASE | re.DOTALL)
+ORDER = re.compile(
+	r"\b(GRANT|REVOKE)\b([^;]*?)(?:\bON\b([^;]*?))?\b(?:TO|FROM)\b\s+([^;]+);", re.IGNORECASE | re.DOTALL
+)
+"""Un GRANT ou un REVOKE : ses droits, ce sur quoi ils portent, sauf pour l'appartenance à un rôle, et ses rôles."""
+PRIVILEGE = re.compile(r"([a-z_]+)[a-z_ ]*(?:\(([^)]*)\))?", re.IGNORECASE)
+"""Un droit, « SELECT », « ALL PRIVILEGES » ou « UPDATE (deleted_at) », et ses colonnes."""
+COMMENT = re.compile(r"--[^\n]*")
 CREATED = re.compile(
 	r"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:UNLOGGED\s+|TEMP(?:ORARY)?\s+|MATERIALIZED\s+)?(?:TABLE|VIEW|SEQUENCE|TYPE)\s+"
 	r"(?:IF\s+NOT\s+EXISTS\s+)?(?:\"?public\"?\.)?\"?([A-Za-z_][A-Za-z0-9_]*)",
@@ -68,29 +76,80 @@ def _roles(manifest: Manifest) -> set[str]:
 	return roles
 
 
-def _named(order: re.Pattern[str], text: str) -> list[str]:
-	"""Les rôles de MachinCast que nomme chaque GRANT, ou chaque REVOKE, d'un script."""
-	roles = []
-	for found in order.finditer(text):
-		for role in found.group(1).split(","):
-			name = role.strip().split()[0].strip('"').lower()
-			if name.startswith("machincast_"):
-				roles.append(name)
-	return roles
+@dataclass(frozen=True)
+class Right:
+	"""Un droit d'un rôle, sur une table, et sur une seule de ses colonnes si column la nomme."""
+
+	role: str
+	privilege: str
+	table: str
+	column: str
+
+	def covers(self, other: "Right") -> bool:
+		"""Retirer celui-ci retire l'autre : la table entière avec ses colonnes, ALL avec chaque droit."""
+		return (
+			(self.role == other.role)
+			and (self.table == other.table)
+			and (self.privilege in ("ALL", other.privilege))
+			and (self.column in ("", other.column))
+		)
+
+	def __str__(self) -> str:
+		text = self.privilege
+		if self.column != "":
+			text += f" ({self.column})"
+		if self.table != "":
+			text += f" ON {self.table}"
+		return text
 
 
-def _granted(plugin: Path) -> dict[str, str]:
-	"""Les rôles qui ont des droits une fois les migrations du plugin appliquées, et la dernière qui leur en donne : une
-	migration peut retirer ceux d'une précédente, quand le plugin quitte un binaire
-	(https://github.com/dascritch/machincast/issues/1124)."""
-	granted: dict[str, str] = {}
+def _names(text: str) -> list[str]:
+	"""Les noms d'une liste, sans guillemets, ni « TABLE », ni le schéma public."""
+	names = []
+	for name in text.replace('"', "").lower().split(","):
+		names.append(" ".join(name.split()).removeprefix("table ").removeprefix("public."))
+	return names
+
+
+def _rights(text: str) -> Iterator[tuple[bool, Right]]:
+	"""Chaque droit que donne (vrai) ou retire (faux) un script à un rôle de MachinCast, dans l'ordre."""
+	for verb, privileges, tables, roles in ORDER.findall(COMMENT.sub("", text)):
+		listed = [
+			(name.upper(), column) for name, columns in PRIVILEGE.findall(privileges) for column in _names(columns)
+		]
+		for role, table, (privilege, column) in product(_names(roles), _names(tables), listed):
+			if role.startswith("machincast_"):
+				yield verb.upper() == "GRANT", Right(role.split()[0], privilege, table, column)
+
+
+def kept_rights(plugin: Path) -> dict[Right, str]:
+	"""Les droits en place une fois les migrations du plugin appliquées, et celle qui les donne : une migration peut retirer
+	ceux d'une précédente, quand le plugin quitte un binaire (https://github.com/dascritch/machincast/issues/1124)."""
+	kept: dict[Right, str] = {}
 	for path in files(plugin):
-		text = path.read_text(encoding="utf-8")
-		for role in _named(REVOKE, text):
-			granted.pop(role, None)
-		for role in _named(GRANT, text):
-			granted[role] = path.name
-	return granted
+		for given, right in _rights(path.read_text(encoding="utf-8")):
+			if given:
+				kept[right] = path.name
+			else:
+				kept = {known: name for known, name in kept.items() if not right.covers(known)}
+	return kept
+
+
+def _residual(plugin: Path, allowed: set[str]) -> list[str]:
+	"""Ce que les migrations laissent au rôle d'un binaire où le plugin ne s'accroche pas, ou plus."""
+	left: dict[tuple[str, str], list[str]] = {}
+	for right, name in kept_rights(plugin).items():
+		if right.role not in allowed:
+			left.setdefault((name, right.role), []).append(str(right))
+	found = []
+	for (name, role), rights in left.items():
+		found.append(
+			_(
+				"migration {file}: it leaves {role}, the role of a binary it does not hook into, rights that a later"
+				" migration must revoke: {rights}"
+			).format(file=name, role=role, rights=", ".join(rights))
+		)
+	return found
 
 
 def prefix(name: str) -> str:
@@ -100,7 +159,7 @@ def prefix(name: str) -> str:
 
 def problems(plugin: Path, manifest: Manifest) -> list[str]:
 	"""Ce qui empêche d'appliquer les migrations du plugin : un nom de fichier sans son préfixe, une table sans le sien,
-	une annulation qui manque, un droit donné au rôle d'un binaire où il ne s'accroche pas, un install.sh qui manque."""
+	une annulation qui manque, un droit laissé au rôle d'un binaire où il ne s'accroche pas, un install.sh qui manque."""
 	found = []
 	allowed = _roles(manifest)
 	if (files(plugin) != []) and (not (plugin / INSTALL).is_file()):
@@ -124,14 +183,7 @@ def problems(plugin: Path, manifest: Manifest) -> list[str]:
 					file=path.name, rollback=rollback.name
 				)
 			)
-	for role, name in _granted(plugin).items():
-		if role not in allowed:
-			found.append(
-				_("migration {file}: it grants rights to {role}, the role of a binary it does not hook into").format(
-					file=name, role=role
-				)
-			)
-	return found
+	return [*found, *_residual(plugin, allowed)]
 
 
 def _migrations(plugin: Path) -> object:

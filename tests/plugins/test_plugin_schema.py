@@ -106,11 +106,7 @@ def plugin(
 	(directory / "install.sh").write_text(INSTALL, encoding="utf-8")
 	(directory / "install.sh").chmod(0o755)
 	yield directory
-	# Les migrations du plugin, appliquées par le scénario, ne restent pas pour le suivant ; seulement la première,
-	# celle du contexte : les fautives ne sont jamais appliquées.
-	for path in sorted((directory / "migrations").glob("*.sql")):
-		if path.name not in (f"{identifier}.sql", f"{identifier}.rollback.sql"):
-			path.unlink()  # fichier de MachinCast : migration fautive du scénario
+	# Les migrations du plugin, appliquées par le scénario, ne restent pas pour le suivant ; les fautives ne l'ont jamais été.
 	schema.cancel(_url(), directory)
 
 
@@ -120,11 +116,6 @@ FAULTS: dict[str, tuple[str, str, str | None]] = {
 	"la migration « horloge.0002.alarmes » qui donne à « machincast_indexer »": (
 		"horloge.0002.alarmes",
 		"GRANT SELECT ON sounds TO machincast_indexer;\n",
-		"SELECT 1;\n",
-	),
-	"la migration « horloge.0003.silence » qui retire à « machincast_indexer »": (
-		"horloge.0003.silence",
-		"REVOKE SELECT ON horloge__sonneries FROM machincast_indexer;\n",
 		"SELECT 1;\n",
 	),
 	"la migration « horloge.0002.alarmes » qui crée la table « alarmes »": (
@@ -153,6 +144,47 @@ def faulty(plugin: Path, fault: str) -> None:
 		return
 	identifier, script, rollback = FAULTS[fault]
 	_migration(plugin, identifier, script, rollback=rollback)
+
+
+@given(parsers.parse("la migration « {identifier} » du plugin dit :"))
+def migration(plugin: Path, identifier: str, docstring: str) -> None:
+	"""Son annulation ne rend rien : le scénario efface ensuite la table, et ses droits avec elle."""
+	_migration(plugin, identifier, docstring, rollback="SELECT 1;\n")
+
+
+@given(parsers.parse("le plugin « {name} » ne s'accroche plus qu'à « {binaries} »"))
+def other_binaries(plugin: Path, name: str, binaries: str) -> None:
+	manifest = json.loads((plugin / "manifest.json").read_text(encoding="utf-8"))
+	manifest["binaries"] = binaries.split(", ")
+	(plugin / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+
+@when(parsers.parse("les migrations d'un plugin de Machin interface disent « {scripts} »"), target_fixture="kept")
+def said_by_migrations(tmp_path: Path, scripts: str) -> dict[str, list[str]]:
+	"""Une migration par instruction."""
+	for number, script in enumerate(scripts.removesuffix(";").split(";")):
+		_migration(tmp_path, f"horloge.{number:04}.droits", f"{script.strip()};\n", rollback=None)
+	kept: dict[str, list[str]] = {}
+	for right in schema.kept_rights(tmp_path):
+		kept.setdefault(right.role, []).append(str(right))
+	return kept
+
+
+@then(parsers.parse("il reste à « {role} » : {rights}"))
+def kept_by(kept: dict[str, list[str]], role: str, rights: str) -> None:
+	assert ", ".join(kept.get(role, ["rien"])) == rights
+
+
+@then(parsers.parse("les droits sur la table « {table} » sont :"))
+def table_rights(database: Connection, table: str, datatable: list[list[str]]) -> None:
+	"""Ceux de chaque rôle de MachinCast, dans PostgreSQL."""
+	found = database.execute(
+		"SELECT grantee::text, string_agg(privilege_type::text, ', ' ORDER BY privilege_type::text)"
+		" FROM information_schema.role_table_grants WHERE table_name = %s AND grantee LIKE 'machincast\\_%%'"
+		" GROUP BY grantee ORDER BY grantee",
+		(table,),
+	).fetchall()
+	assert [list(line) for line in found] == datatable[1:]
 
 
 @given(parsers.re(r"les plugins activés « (?P<name>[^»]+) »$"))

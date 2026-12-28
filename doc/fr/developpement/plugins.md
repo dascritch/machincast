@@ -721,7 +721,15 @@ GRANT SELECT ON horloge__sonneries TO machincast_player;
 - Une table d'un plugin peut désigner celles du cœur ; jamais l'inverse : le cœur ignore ses plugins.
 	Une clé étrangère vers le cœur cascade (`ON DELETE CASCADE`) ou se met à `NULL`, pour que la suppression d'un élément du cœur ne dépende jamais d'un plugin.
 - Ses `GRANT` ne donnent qu'aux rôles des binaires où il s'accroche (`machincast_player` pour `Machin_player`…) : l'installation refuse un plugin qui donne à un autre.
-	Un plugin qui quitte un binaire garde la migration qui donnait à son rôle, et une migration suivante lui retire ses droits (`REVOKE … FROM …`) ([#1124](https://github.com/dascritch/machincast/issues/1124)).
+- Quand le plugin **quitte un binaire**, la migration qui donnait à son rôle reste, et une nouvelle migration lui retire tous ses droits ([#1124](https://github.com/dascritch/machincast/issues/1124)) :
+
+	```sql
+	-- plugins/horloge/migrations/horloge.0002.depart.sql
+	REVOKE SELECT ON horloge__sonneries FROM machincast_player;
+	```
+
+	Tant qu'il lui en reste un, sur une table ou sur une colonne, l'installation refuse le plugin, et nomme la migration, le rôle et chaque droit.
+- Quand il **s'accroche à un binaire de plus**, une nouvelle migration donne à son rôle les seuls droits dont ce binaire a besoin. Elle ne touche pas à ceux des autres.
 - Chaque table, vue, séquence ou type qu'il crée commence par son nom suivi de `__` : `horloge__sonneries`, `cartwall__buttons` ; un tiret du nom devient `_` (`mini-horloge` : `mini_horloge__`). L'installation refuse une migration qui crée une table sans ce préfixe : elle ne croise jamais celles du cœur ni d'un autre plugin.
 
 Ses tables ne sont créées que par son `install.sh` : un plugin qui a des migrations sans `install.sh` est refusé ([#587](https://github.com/dascritch/machincast/issues/587)).
