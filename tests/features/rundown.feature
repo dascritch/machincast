@@ -751,6 +751,19 @@ Fonctionnalité: Déroulé de la liste de lecture et transitions entre événeme
 			| 20:00 | a      | Continue  | entier |
 			| 20:10 | b      | Continue  | entier |
 
+	Scénario: Une banque qui n'existe pas laisse passer le sonore choisi
+		https://github.com/dascritch/machincast/issues/1155
+
+		Étant donné les événements :
+			| nom      | priorité               | début | fin | liste                      |
+			| Continue | background_programming |       |     | sonore « a », sonore « b » |
+		Et un plugin qui répond toujours la banque 999999
+		Quand la diffusion se déroule de 20:00 à 20:20
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | a      | Continue  | entier |
+			| 20:10 | b      | Continue  | entier |
+
 	# ─── Session rejouée (https://github.com/dascritch/machincast/issues/692) ───
 
 	Scénario: Une occurrence qui rejoue les mêmes sonores les joue dans le même ordre, sous le nom de la session rejouée

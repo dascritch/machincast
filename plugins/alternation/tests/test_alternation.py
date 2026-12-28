@@ -17,7 +17,7 @@ from typing import Any
 import machincast_alternation
 import psycopg
 import pytest
-from alternation_scenes import BaseScene, Dates, MemoryScene, Scene, event, identifier, update
+from alternation_scenes import BaseScene, Dates, MemoryScene, Scene, event, identifier, own_properties, update
 from machincast_alternation import cleanup, rotation, sharing
 from machincast_alternation.section import AlternationSection
 from PySide6.QtCore import QPoint, Qt
@@ -446,7 +446,7 @@ def stored(context: Context, name: str, docstring: str) -> None:
 
 
 def _properties(context: Context, name: str) -> dict[str, Any]:
-	return dict(event(context.scene, name).properties)
+	return own_properties(context.scene, name)
 
 
 # ─── Le plugin ─────────────────────────────────────────────

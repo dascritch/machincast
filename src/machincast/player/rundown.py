@@ -95,7 +95,7 @@ from psycopg.rows import TupleRow
 
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_, _
-from machincast.player import queries
+from machincast.player import plugin_answers, queries
 from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.banks import choose_sound, playable_sound
 from machincast.player.history import IN_DATABASE, AirplayHistory, History, HistoryInPlayback, LastPlay, PlannedHistory
@@ -1169,21 +1169,21 @@ class Scheduler:
 		# Une session rejouée a déjà ses sonores insérés (https://github.com/dascritch/machincast/issues/692).
 		if (points.subscribers(BEFORE_CHOICE) == []) or (choice.item.id == REPLAYED):
 			return choice
-		for _plugin, answer in points.collect(BEFORE_CHOICE, self._candidate(instant, choice)):
-			if (isinstance(answer, int)) and (not isinstance(answer, bool)):
-				sound = _provide(
-					self.connection,
-					None,
-					answer,
-					instant,
-					self.randomness,
-					excluded_list,
-					self.history,
-					self.sound_repository,
-					self.airplay_repository,
-				)
-				if sound is not None:
-					return Choice(sound, Item(INSERTED, 0, None, answer), answer, choice.occurrence)
+		answers = points.collect(BEFORE_CHOICE, self._candidate(instant, choice))
+		for bank in plugin_answers.accepted(answers, BEFORE_CHOICE, plugin_answers.bank):
+			sound = _provide(
+				self.connection,
+				None,
+				bank,
+				instant,
+				self.randomness,
+				excluded_list,
+				self.history,
+				self.sound_repository,
+				self.airplay_repository,
+			)
+			if sound is not None:
+				return Choice(sound, Item(INSERTED, 0, None, bank), bank, choice.occurrence)
 		return choice
 
 	def _candidate(self, instant: datetime, choice: Choice) -> Candidate:

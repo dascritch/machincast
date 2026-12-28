@@ -245,6 +245,12 @@ def replaying(empty_database: Connection, rerun: str, source: str, mode: str) ->
 	plugins.active().points.subscribe("rediffusion", SUBSTITUTIONS, lambda _data: found)
 
 
+@given(parsers.parse("un plugin qui répond toujours la banque {identifier:d}"))
+def always(identifier: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/1155"""
+	plugins.active().points.subscribe("scenario", BEFORE_CHOICE, lambda _candidate: identifier)
+
+
 @when(parsers.parse("la banque « {name} » s'appelle désormais « {other} »"))
 def renamed(empty_database: Connection, name: str, other: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/1155"""

@@ -185,7 +185,7 @@ def read(properties: Mapping[str, object]) -> Alternation | None:
 		return None
 	candidates = []
 	given = found.get("candidates")
-	if isinstance(given, list):
+	if isinstance(given, (list, tuple)):
 		for value in given:
 			identifier = _identifier(value)
 			if (identifier is not None) and (identifier not in candidates):
