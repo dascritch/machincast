@@ -52,6 +52,7 @@ def follow(
 		with orders.desk(path, points):
 			log.info(_("following the antenna on {path}, stop with Ctrl-C or SIGTERM").format(path=path))
 			watch.start()
+			points.notify("cast.start", {"instant": clock.now()})
 			for state in link.states(path, stopping):
 				live.set(state)
 				silence.follow(state)
@@ -62,6 +63,7 @@ def follow(
 					break
 				antenna.follow(state, clock.now())
 			antenna.stop(clock.now())
+			points.notify("cast.stop", {"instant": clock.now()})
 			stopping.set()
 			watch.join(CLOSING)
 	return 0

@@ -27,7 +27,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 
 		Exemples:
 			| binaire          | points                                                                                          |
-			| Machin_cast      | « cast.air_start », « cast.air_back », « cast.air_stop », « cast.event_start », « cast.sound_start », « cast.grid_reread », « cast.order » |
+			| Machin_cast      | « cast.start », « cast.stop », « cast.air_start », « cast.air_back », « cast.air_stop », « cast.event_start », « cast.sound_start », « cast.grid_reread », « cast.order » |
 			| Machin_player    |                                                                                                 |
 			| Machin_interface | « interface.plugin_window », « interface.plugin_notice »                                          |
 

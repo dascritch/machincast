@@ -177,6 +177,21 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| machincast_cast      | ended_at         | ne peut pas |
 			| machincast_interface | ended_at         | ne peut pas |
 
+	Plan du scénario: Machin cast ne lit du log que ce qu'il envoie d'un incident
+		https://github.com/dascritch/machincast/issues/687 : ni le compte de l'API qui a demandé une action, ni d'où.
+		Alors le rôle "<rôle>" <verdict> lire la colonne "<colonne>" du log
+
+		Exemples:
+			| rôle                 | colonne   | verdict     |
+			| machincast_cast      | id        | peut        |
+			| machincast_cast      | logged_at | peut        |
+			| machincast_cast      | level     | peut        |
+			| machincast_cast      | kind      | peut        |
+			| machincast_cast      | message   | peut        |
+			| machincast_cast      | origin    | ne peut pas |
+			| machincast_cast      | api_user  | ne peut pas |
+			| machincast_player    | message   | ne peut pas |
+
 	Plan du scénario: L'indexation et la lecture, parmi les rôles, retrouvent le démarrage précédent d'un binaire
 		https://github.com/dascritch/machincast/issues/341 : la fonction machincast_previous_start ne rend que l'heure, le
 		pid et la fin du dernier démarrage noté ; elle lit le log avec les droits du propriétaire de la base.

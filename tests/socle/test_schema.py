@@ -252,11 +252,6 @@ def save_empty(context: Context, table: str) -> None:
 	save(context, table, "")
 
 
-@when("j'annule la dernière migration")
-def cancel_last() -> None:
-	cancel_lasts(1)
-
-
 @when(parsers.parse("j'annule les {count:d} dernières migrations"))
 def cancel_lasts(count: int) -> None:
 	"""La base de test reçoit de nouveau ses migrations au scénario suivant (purge_database)."""

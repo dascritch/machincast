@@ -114,6 +114,14 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Trigger": "Déclencheur",
 		"At each change of event or title": "À chaque changement d'événement ou de titre",
 		"At each change of the grid, and every hour": "À chaque changement de la grille, et chaque heure",
+		"At each incident": "À chaque incident",
+		"At most one sending every": "Au plus un envoi toutes les",
+		" minutes": " minutes",
+		"The incidents of the meantime leave together, in the next sending": (
+			"Les incidents d'entre-temps partent ensemble, à l'envoi suivant"
+		),
+		"push: the log could not be read": "push : le log n'a pas pu être lu",
+		"push: what was sent could not be noted: {error}": "push : ce qui est parti n'a pas pu être noté : {error}",
 		"Grid published": "Grille publiée",
 		"Mark the reruns: “(rerun of 02/12/2026)” in the models": (
 			"Signaler les rediffusions : « (rediffusion du 02/12/2026) » dans les modèles"
@@ -128,6 +136,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Start from:": "Partir de :",
 		"On air, in XML": "Antenne, en XML",
 		"Show on air, in a message": "Émission à l'antenne, en message",
+		"Incidents, the subject of the e-mail": "Incidents, l'objet de l'e-mail",
+		"Incidents, the text of the message": "Incidents, le texte du message",
 		"Grid, in iCalendar": "Grille, en iCalendar",
 		"Grid, in HTML": "Grille, en HTML",
 		"Documents": "Documents",
