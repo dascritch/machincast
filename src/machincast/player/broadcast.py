@@ -295,11 +295,12 @@ class Broadcast:
 	_grid_reread: datetime | None = field(default=None, init=False)
 	"""La dernière demande de relire la grille, que publie l'état (https://github.com/dascritch/machincast/issues/1121)."""
 	_reserved_details: tuple[Reserve, dict[str, Any]] | None = field(default=None, init=False)
+	"""Contexte du sonore réservé, lu une fois pour lui."""
 	_public_context: dict[tuple[int, int | None, int | None, int], tuple[str | None, tuple[bool | None, ...]]] = field(
 		default_factory=dict, init=False
 	)
-	"""Le nom public et le masquage de ce qui joue, par événement, séquence, banque et sonore, lus une fois."""
-	"""Contexte du sonore réservé, lu une fois pour lui."""
+	"""Le nom public et le masquage de ce qui joue et de ce qui est annoncé, par événement, séquence, banque et sonore :
+	relus à chaque début de sonore, un masquage changé depuis compte donc toujours."""
 	_on_air: Choice | None = field(default=None, init=False)
 	"""Le dernier passage commencé, pour noter les débuts et les fins d'événements et de séquences."""
 	_on_air_occurrence: Occurrence | None = field(default=None, init=False)
@@ -1358,6 +1359,7 @@ class Broadcast:
 		)
 		play = self.airplay_port.begin_play(start)
 		self._announced_lender = self.lender
+		self._public_context = {}
 		if self.publisher is not None:
 			self.publisher.lend(_lender_id(choice))
 			self.publisher.started_play(play)
@@ -1507,7 +1509,7 @@ class Broadcast:
 		position = current.track.position()
 		duration = parameters.duration
 		if current.details is None:
-			current.details = self._details(current.choice, current.play)
+			current.details = self._details(current.choice, parameters)
 		playing = {
 			**_display(current.choice, parameters),
 			**current.details,
@@ -1644,10 +1646,10 @@ class Broadcast:
 		if self.publisher is not None:
 			self.publisher.announce(kind, message)
 
-	def _details(self, choice: Choice, play: Play | None) -> dict[str, Any]:
+	def _details(self, choice: Choice, played: Parameters | None) -> dict[str, Any]:
 		"""Le contexte d'un sonore pour la socket d'état (https://github.com/dascritch/machincast/issues/144) :
-		l'occurrence de son événement, sa séquence et sa banque ; pour le sonore en cours, le texte que la page
-		publique affiche de son passage, masquage appliqué."""
+		l'occurrence de son événement, sa séquence et sa banque ; pour un sonore qui joue, avec ses paramètres de
+		lecture, le texte que la page publique affiche de son passage, masquage appliqué."""
 		occurrence = choice.occurrence
 		sequence = choice.item.sequence
 		sequence_name, bank_name = self.schedule_port.sequence_and_bank_names(sequence, choice.bank)
@@ -1661,9 +1663,8 @@ class Broadcast:
 			"bank": bank_name,
 			"bank_id": choice.bank,
 		}
-		current = self.current
-		if (play is not None) and (current is not None):
-			details["public_text"] = self._announced_text(choice, current.parameters)
+		if played is not None:
+			details["public_text"] = self._announced_text(choice, played)
 		return details
 
 	def _metadata(self) -> Metadata:
