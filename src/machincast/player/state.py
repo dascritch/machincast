@@ -258,6 +258,13 @@ class StateSocket:
 		"""Dernier message envoyé à chaque client, par identifiant de fil."""
 		self._feeds: list[threading.Thread] = []
 		self._requests: queue.SimpleQueue[Request] = queue.SimpleQueue()
+		self._replies: dict[tuple[str, str], contract.Reply] = {}
+		"""La réponse déjà donnée à une demande de l'intranet, par compte et identifiant
+		(https://github.com/dascritch/machincast/issues/1174) : une demande renvoyée avec les mêmes (user, id)
+		reçoit la même réponse, sans rejouer la commande."""
+		self._waiting: dict[tuple[str, str], list[Callable[[contract.Reply], None]]] = {}
+		"""Les clients qui attendent la réponse d'une demande en cours, par compte et identifiant."""
+		self._replies_lock = threading.Lock()
 
 	def requests(self) -> list[Request]:
 		"""Les demandes reçues depuis le dernier appel, dans l'ordre d'arrivée."""
@@ -429,15 +436,67 @@ class StateSocket:
 				return
 
 	def _receive(self, frame: bytes, origin: str, answer: Callable[[contract.Reply], None]) -> None:
-		"""Une demande reçue attend le pas suivant de la diffusion ; illisible ou incomplète, elle est ignorée."""
+		"""Une demande reçue attend le pas suivant de la diffusion ; illisible ou incomplète, elle est ignorée. Une
+		demande de l'intranet déjà reçue avec le même (user, id) reçoit sa réponse d'origine sans être rejouée."""
 		message = contract.Request()
 		try:
 			message.ParseFromString(frame)
-			self._requests.put(dataclasses.replace(read_request(message, origin), answer=answer))
+			received = read_request(message, origin)
 		except (DecodeError, ValueError) as error:
 			log.warning(_("{ignored_request}: {error}").format(ignored_request=IGNORED_REQUEST, error=error))
 			if (origin == INTRANET) and (REQUEST_ID.fullmatch(message.id) is not None):
 				answer(contract.Reply(request_id=message.id, done=False, reason=str(error)))
+			return
+		key = _request_key(received)
+		if key is None:
+			self._requests.put(dataclasses.replace(received, answer=answer))
+			return
+		with self._replies_lock:
+			previous = self._replies.get(key)
+			if previous is None:
+				listeners = self._waiting.setdefault(key, [])
+				listeners.append(answer)
+				first = len(listeners) == 1
+		if previous is not None:
+			self._audit(key, received, previous)
+			answer(previous)
+			return
+		if not first:
+			return
+
+		def settle(reply: contract.Reply) -> None:
+			with self._replies_lock:
+				self._replies[key] = reply
+				waiting = self._waiting.pop(key, [])
+			self._audit(key, received, reply)
+			for waiting_answer in waiting:
+				waiting_answer(reply)
+
+		self._requests.put(dataclasses.replace(received, answer=settle))
+
+	def _audit(self, key: tuple[str, str], request: Request, reply: contract.Reply) -> None:
+		"""Une ligne d'audit d'une demande identifiée : le compte, l'identifiant, la commande et l'issue, sans donnée
+		sensible (https://github.com/dascritch/machincast/issues/1174)."""
+		outcome = "done"
+		if not reply.done:
+			outcome = "refused"
+		log.info(
+			_(
+				"request to Machin player from “{user}”, identifier “{identifier}”, command “{command}”: {outcome}"
+			).format(
+				user=key[0],
+				identifier=key[1],
+				command=request.command,
+				outcome=outcome,
+			)
+		)
+
+
+def _request_key(request: Request) -> tuple[str, str] | None:
+	"""La clé de déduplication d'une demande de l'intranet : son compte et son identifiant ; None sinon."""
+	if (request.user is None) or (request.reply is None):
+		return None
+	return request.user, request.reply
 
 
 def _hang_up(client: socket.socket) -> None:
