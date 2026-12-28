@@ -48,6 +48,7 @@ from machincast.i18n import _, counted
 from machincast.interface import dialogs, kinds, scrolling
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
+from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.progress import ProgressFrame
 from machincast.interface.queries import events as queries
 from machincast.log import TIMESTAMP
@@ -229,7 +230,7 @@ class SimulationScreen(QWidget):
 		"""Rien à relire : le résultat est celui de la dernière simulation, que seul « Simuler » relance ; seules les
 		colonnes d'un genre que la base ne justifie pas se cachent (kinds)."""
 		if self.connection is not None:
-			self.columns.absent(kinds.read(self.connection).missing(FIELDS))
+			self.columns.absent(kinds.read(PostgresKinds(self.connection)).missing(FIELDS))
 
 	def launch(self) -> None:
 		"""Lance Machin player en simulation sur la période choisie, dans un processus dont la sortie remplit l'écran."""

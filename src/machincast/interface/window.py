@@ -131,8 +131,10 @@ from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.event_card import EventCard
 from machincast.interface.feed_card import FeedCard
 from machincast.interface.incidents import IncidentScreen
+from machincast.interface.incidents_postgres import PostgresIncidents
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
 from machincast.interface.intranet_switch import IntranetSwitch, reachable_at
+from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
@@ -481,7 +483,7 @@ class MainWindow(QMainWindow):
 
 		for title, source in self._tabs():
 			create_list(source, title)
-		self.incidents = IncidentScreen(connection)
+		self.incidents = IncidentScreen(PostgresIncidents(connection))
 		self.incidents.opened.connect(self._open)
 		self.tab_manager.add_fixed(self.incidents, _("Incidents"), "incidents")
 		self.ui.tabs.setCurrentIndex(0)
@@ -1181,7 +1183,7 @@ class MainWindow(QMainWindow):
 		événement borné dans le temps, ou une fois appelé par le menu « Affichage »
 		(https://github.com/dascritch/machincast/issues/882)."""
 		exists, bounded = self._presence()
-		shown = kinds.read(self.connection)
+		shown = kinds.read(PostgresKinds(self.connection))
 		self.home.show_kinds(shown)
 		self.on_air_menu.show_kinds(shown)
 		self.home.show_empty(empty=not exists)
