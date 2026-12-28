@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from harness import architecture
@@ -102,3 +103,14 @@ def test_the_repository_is_read_without_running_it() -> None:
 	code = "import sys; from harness.dependencies import repository; repository(); print('machincast' in sys.modules)"
 	said = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
 	assert said.stdout == "False\n"
+
+
+def test_an_import_written_outside_the_read_sources_is_not_in_the_graph(tmp_path: Path) -> None:
+	generated = tmp_path / "src/machincast/interface/ui/main_window.py"
+	generated.parent.mkdir(parents=True)
+	generated.write_text("from machincast.interface.window import Window\n", encoding="utf-8")
+	window = tmp_path / "src/machincast/interface/window.py"
+	window.write_text("VALUE = 1\n", encoding="utf-8")
+	for package in ("src/machincast", "src/machincast/interface", "src/machincast/interface/ui"):
+		(tmp_path / package / "__init__.py").touch()
+	assert repository(tmp_path) == ()

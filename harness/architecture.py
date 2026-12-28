@@ -23,7 +23,7 @@ from pathlib import Path, PurePosixPath
 
 from harness.dependencies import Import, Imports, Told, loops, module_of, package_of, passing_by, repository, told
 from harness.player_plugins import module_state, played_modules, player_internals, started_threads
-from harness.source_code import CORE, GENERATED, ROOT, Gap, Source, calls, functions, imported
+from harness.source_code import CORE, ROOT, Gap, Source, calls, functions, imported, source_paths
 
 BINARIES = ("player", "cast", "indexer", "webserver", "interface")
 """Les paquets qui sont chacun un programme : ils ne s'importent pas entre eux."""
@@ -568,13 +568,10 @@ EVERY_RULE: tuple[Rule | ImportRule, ...] = (*RULES, *IMPORT_RULES)
 @functools.cache
 def sources(root: Path = ROOT) -> tuple[Source, ...]:
 	"""Le code du cœur et des plugins, sans leurs tests ni le code généré."""
-	found = []
-	for pattern in ("src/machincast/**/*.py", "plugins/*/src/**/*.py"):
-		for path in sorted(root.glob(pattern)):
-			name = path.relative_to(root).as_posix()
-			if not any(part in name for part in GENERATED):
-				found.append(Source.from_text(name, path.read_text(encoding="utf-8")))
-	return tuple(found)
+	return tuple(
+		Source.from_text(path.relative_to(root).as_posix(), path.read_text(encoding="utf-8"))
+		for path in source_paths(root)
+	)
 
 
 def summary(rule: Rule | ImportRule, gaps: Sequence[Gap]) -> str:

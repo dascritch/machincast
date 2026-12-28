@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import NamedTuple
 
-from harness.source_code import ROOT
+from harness.source_code import ROOT, source_paths
 
 type Chain = tuple[str, ...]
 """Des modules, ou des paquets, dont chacun importe le suivant."""
@@ -98,9 +98,11 @@ def told(imports: Imports, chain: Chain) -> Told:
 
 @functools.cache
 def repository(root: Path = ROOT) -> tuple[Import, ...]:
-	"""Chaque import du cœur et des plugins, bibliothèques tierces comprises."""
+	"""Chaque import écrit dans le code du cœur et des plugins, bibliothèques tierces comprises."""
 	import grimp
 
+	paths = list(source_paths(root))
+	modules = {module_of(path.relative_to(root).as_posix()) for path in paths}
 	folders = [root / "src", *sorted(root.glob("plugins/*/src"))]
 	names = [path.parent.name for folder in folders for path in folder.glob("*/__init__.py")]
 	before = list(sys.path)
@@ -113,6 +115,7 @@ def repository(root: Path = ROOT) -> tuple[Import, ...]:
 		sys.path[:] = before
 	found = []
 	for one in graph.find_matching_direct_imports(import_expression="** -> **"):
-		for detail in graph.get_import_details(**one):
-			found.append(Import(detail["importer"], detail["line_number"], detail["imported"]))
+		if one["importer"] in modules:
+			for detail in graph.get_import_details(**one):
+				found.append(Import(detail["importer"], detail["line_number"], detail["imported"]))
 	return tuple(found)
