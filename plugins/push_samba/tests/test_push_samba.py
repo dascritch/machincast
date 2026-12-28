@@ -42,12 +42,12 @@ class InMemoryShare(Share):
 	files: dict[str, bytes] = field(default_factory=dict)
 
 	def deposit(self, place: Place, files: Mapping[str, bytes]) -> None:
-		if (place.host, place.share) != (self.host, self.share):
+		if not place.path.startswith(f"\\\\{self.host}\\{self.share}"):
 			raise Refused("partage introuvable")
 		if (place.username, place.password) != (self.username, self.password):
 			raise Refused("compte refusé")
 		for name, content in files.items():
-			self.files[f"{place.path()}\\{name}"] = content
+			self.files[f"{place.path}\\{name}"] = content
 
 
 @dataclass
@@ -102,7 +102,7 @@ def deposited(bench: Bench, path: str, text: str) -> None:
 @then(parsers.parse("elle dépose sur le port {port:d}, dans « {path} »"))
 def address(bench: Bench, port: int, path: str) -> None:
 	found = place_of(bench.chosen())
-	assert (found.port, found.path()) == (port, path)
+	assert (found.port, found.path) == (port, path)
 
 
 @then(parsers.parse("un document « {name} » est refusé : « {reason} »"))
@@ -164,7 +164,7 @@ def samba(tmp_path: Path) -> Iterator[Real]:
 		start_new_session=True,
 	)
 	eventually(lambda: _listens(port), "smbd n'écoute pas")
-	yield Real(directory, Place("127.0.0.1", "antenne", (), port, "radio", "secret"))
+	yield Real(directory, Place("127.0.0.1", r"\\127.0.0.1\antenne", port, "radio", "secret"))
 	os.killpg(process.pid, signal.SIGKILL)
 	process.wait(10)
 
@@ -181,8 +181,8 @@ def real_server(samba: Real) -> None:
 
 OBSTACLES: dict[str, dict[str, Any]] = {
 	"un mauvais mot de passe": {"password": "faux"},
-	"un répertoire qui n'existe pas": {"directory": ("ailleurs",)},
-	"un partage qui n'existe pas": {"share": "ailleurs"},
+	"un répertoire qui n'existe pas": {"path": r"\\127.0.0.1\antenne\ailleurs"},
+	"un partage qui n'existe pas": {"path": r"\\127.0.0.1\ailleurs"},
 	"un mauvais port": {"port": 1},
 }
 

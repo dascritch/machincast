@@ -169,11 +169,6 @@ def length(bench: Bench, count: int) -> None:
 	assert len(status["status"]) == count
 
 
-@then(parsers.parse("la limite du serveur a été demandée {count:d} fois"))
-def limit_asked(bench: Bench, count: int) -> None:
-	assert len(bench.web.sent("GET", f"{bench.web.server}/api/v2/instance")) == count
-
-
 @then(parsers.parse("l'image publiée est « {filename} », décrite par « {description} »"))
 def image_published(bench: Bench, filename: str, description: str) -> None:
 	assert bench.web.media == [(filename, description, b"\xff\xd8\r\n\x00")]

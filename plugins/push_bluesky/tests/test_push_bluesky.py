@@ -55,6 +55,8 @@ class FakeBluesky(FakeWeb):
 			DID,
 			"app.bsky.feed.post",
 		)
+		if [blob for _kind, blob in self.blobs if len(blob) > 2_000_000] != []:
+			return _json({"error": "InvalidRequest", "message": "blob too big (maximum 2000000, got 2000001)"}, 400)
 		self.posts.append(value["record"])
 		return _json({"uri": "at://…", "cid": "…"})
 
@@ -147,7 +149,7 @@ def nothing_published(bench: Bench) -> None:
 @then(parsers.parse("Bluesky publie bientôt « {text} », daté du « {moment} »"))
 def published(bench: Bench, text: str, moment: str) -> None:
 	eventually(lambda: bench.web.posts != [], "rien n'est publié")
-	assert bench.web.posts == [{"$type": "app.bsky.feed.post", "text": text, "createdAt": moment}]
+	assert bench.web.posts == [{"$type": "app.bsky.feed.post", "text": text, "createdAt": moment, "facets": []}]
 
 
 @then("les liens sont :")

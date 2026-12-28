@@ -4,11 +4,11 @@ L'adresse d'une destination est « sftp://serveur:port/répertoire » ; « /~/d�
 n'est envoyé à un serveur dont l'empreinte n'est pas enregistrée : l'essai la donne, à comparer avec celle du partenaire.
 """
 
+import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
-from urllib.parse import unquote, urlsplit
 
-from machincast_push.api import Deposit, Destination, Refused, Rendered
+from machincast_push.api import Deposit, Destination, Refused, Rendered, address_of
 
 from machincast_push_sftp.server import Account, Server, UnknownServer
 from machincast_push_sftp.texts import t
@@ -22,18 +22,13 @@ EXAMPLE = "sftp://sftp.partenaire.example/antenne"
 
 
 def account_of(destination: Destination) -> Account:
-	"""Le compte que règle la destination ; ValueError si son adresse n'en est pas une."""
-	address = urlsplit(destination.url)
-	if (address.scheme != "sftp") or (address.hostname is None):
-		raise ValueError(t("not an SFTP address, {example}: {url}").format(example=EXAMPLE, url=destination.url))
-	directory = (unquote(address.path)) or (".")
-	if (directory == "/~") or (directory.startswith("/~/")):
-		directory = (directory.removeprefix("/~").strip("/")) or (".")
+	"""Le compte que règle la destination ; lève Refused si son adresse n'en est pas une."""
+	address = address_of(destination.url, EXAMPLE, port=22)
 	return Account(
-		host=address.hostname,
-		port=(address.port) or (22),
+		host=address.host,
+		port=address.port,
 		username=destination.option(USERNAME, ""),
-		directory=directory,
+		directory=(re.sub(r"^/~(/+|$)", "", address.path)) or ("."),
 		password=destination.hidden(PASSWORD),
 		private_key=destination.hidden(PRIVATE_KEY),
 		fingerprint=destination.option(FINGERPRINT, ""),

@@ -36,8 +36,7 @@ class S3(Deposit):
 		return t("S3 storage")
 
 	def place(self, destination: Destination, documents: Sequence[Rendered]) -> str:
-		address = urlsplit(destination.url)
-		if (address.scheme not in ("https", "http")) or (address.netloc == ""):
+		if not destination.url.startswith(("https://", "http://")):
 			raise Refused(
 				t("not the address of a storage, {example}: {url}").format(example=EXAMPLE, url=destination.url)
 			)

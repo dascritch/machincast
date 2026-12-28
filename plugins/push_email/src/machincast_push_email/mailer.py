@@ -20,14 +20,10 @@ class Account:
 	password: str = field(default="", repr=False)
 
 
-class Refused(Exception):
-	"""Le message n'est parti à personne, et pourquoi."""
-
-
 class Mailer(Protocol):
 	def send(
 		self, account: Account, message: EmailMessage, sender: str, recipients: Sequence[str]
 	) -> Mapping[str, str]:
-		"""Envoie le message ; rend les destinataires que le serveur a refusés, et pourquoi. Lève Refused s'il n'est parti
-		à aucun."""
+		"""Envoie le message ; rend les destinataires que le serveur a refusés, et pourquoi. Lève Refused s'il refuse
+		l'e-mail."""
 		...

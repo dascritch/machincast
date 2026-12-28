@@ -45,7 +45,7 @@ Fonctionnalité: Envoyer les documents de Push par e-mail (https://github.com/da
 			| fichier    | type          | contenu         |
 			| grille.ics | text/calendar | BEGIN:VCALENDAR |
 		Alors son objet est « La grille de la semaine »
-		Et son texte est « En pièce jointe : grille.ics »
+		Et son texte est « Voir les pièces jointes, ou la version en HTML. »
 
 	Scénario: Une image est jointe avec sa description
 		Étant donné la destination « presse », de « antenne@radio.example » à « a@presse.example »
@@ -53,7 +53,7 @@ Fonctionnalité: Envoyer les documents de Push par e-mail (https://github.com/da
 			| fichier     | type       | contenu                 |
 			| affiche.jpg | image/jpeg | image                   |
 			| affiche.txt | text/plain | Deux micros, un piano à queue |
-		Alors son texte est « En pièce jointe : affiche.jpg »
+		Alors son texte est « Voir les pièces jointes, ou la version en HTML. »
 		Et la pièce jointe « affiche.jpg » est décrite par « Deux micros, un piano à queue »
 
 	Scénario: Plusieurs destinataires ne se voient pas
@@ -70,20 +70,19 @@ Fonctionnalité: Envoyer les documents de Push par e-mail (https://github.com/da
 		Quand la destination reçoit les documents :
 			| fichier   | type       | contenu |
 			| corps.txt | text/plain | Bonjour |
-		Alors l'envoi réussit, en disant « parti à 1 destinataire(s); refusé : inconnu@presse.example, 550 inconnu »
+		Alors l'envoi réussit, en disant « parti à 1 destinataire(s); inconnu@presse.example: 550 inconnu »
 
 	Plan du scénario: Un envoi sans adresse se dit
 		Étant donné la destination « presse », de « <expéditeur> » à « <destinataires> »
 		Quand la destination reçoit les documents :
 			| fichier   | type       | contenu |
 			| corps.txt | text/plain | Bonjour |
-		Alors l'envoi échoue, en disant « donner l'adresse de l'expéditeur, et celles des destinataires »
+		Alors l'envoi échoue, en disant « <raison> »
 
 		Exemples:
-			| expéditeur            | destinataires    |
-			| Radio                 | a@presse.example |
-			| antenne@radio.example | la presse        |
-			| antenne@radio.example | ,                |
+			| expéditeur            | destinataires    | raison                           |
+			| Radio                 | a@presse.example | donner l'adresse de l'expéditeur |
+			| antenne@radio.example | ,                | aucun destinataire               |
 
 	Scénario: Un objet sur plusieurs lignes ne change pas les en-têtes de l'e-mail
 		Étant donné la destination « presse », de « antenne@radio.example » à « a@presse.example »
@@ -119,15 +118,19 @@ Fonctionnalité: Envoyer les documents de Push par e-mail (https://github.com/da
 		Alors le serveur a reçu « Été à l'antenne », pour « a@presse.example »
 		Et « inconnu@presse.example » est refusé : « 550 inconnu »
 
+	Scénario: Le refus de tous les destinataires se dit pour chacun
+		Étant donné un vrai serveur d'envoi, sur ce poste
+		Quand j'envoie « Bonjour » à « inconnu@presse.example »
+		Alors « inconnu@presse.example » est refusé : « 550 inconnu »
+
 	Plan du scénario: Ce qui empêche un envoi se dit
 		Étant donné un vrai serveur d'envoi, sur ce poste
 		Et <empêchement>
-		Quand j'envoie « Bonjour » à « <destinataire> »
+		Quand j'envoie « Bonjour » à « a@presse.example »
 		Alors l'e-mail est refusé, en disant « <raison> »
 
 		Exemples:
-			| empêchement                          | destinataire           | raison                                      |
-			| un mauvais mot de passe              | a@presse.example       | le serveur refuse le compte « antenne »     |
-			| aucun empêchement                    | inconnu@presse.example | inconnu@presse.example: 550 inconnu         |
-			| un chiffrement qu'il ne connaît pas  | a@presse.example       | STARTTLS extension not supported            |
-			| un serveur arrêté                    | a@presse.example       | Connection refused                          |
+			| empêchement                         | raison                                  |
+			| un mauvais mot de passe             | le serveur refuse le compte « antenne » |
+			| un chiffrement qu'il ne connaît pas | STARTTLS extension not supported        |
+			| un serveur arrêté                   | Connection refused                      |

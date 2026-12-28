@@ -26,11 +26,6 @@ Fonctionnalité: Publier les documents de Push sur Mastodon (https://github.com/
 			| accepte 800 caractères      | 800      |
 			| ne dit pas sa limite        | 500      |
 
-	Scénario: La limite du serveur ne se demande qu'une fois
-		Quand la destination publie « un »
-		Et la destination publie « deux »
-		Alors la limite du serveur a été demandée 1 fois
-
 	Scénario: La visibilité est celle de la destination
 		Étant donné la visibilité « unlisted »
 		Quand la destination publie « La matinale »

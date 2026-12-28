@@ -88,7 +88,7 @@ Il n'importe que le contrat de `push` :
 
 | Module | Ce qu'il donne |
 | --- | --- |
-| `machincast_push.api`, sans Qt | `Transport`, le mode à écrire ; `Outcome`, le résultat d'une tentative ; `Destination` et `Rendered`, à qui et quoi envoyer ; `Deposit`, la base d'un mode qui dépose des fichiers, et `Refused`, pourquoi il ne l'a pas fait ; `Message`, `compose` et `Social`, un message à publier ; `Web`, `post` et `ask`, les demandes HTTP ; `POINT`, le nom du point |
+| `machincast_push.api`, sans Qt | `Transport`, le mode à écrire ; `Outcome`, le résultat d'une tentative ; `Destination` et `Rendered`, à qui et quoi envoyer ; `Deposit`, la base d'un mode qui dépose des fichiers, `Messenger`, celle d'un mode qui envoie des messages, et `Social`, celle d'un réseau social ; `Refused`, ce que lève un envoi qui n'a pas eu lieu ; `Web`, `post` et `ask`, les demandes HTTP ; `POINT`, le nom du point |
 | `machincast_push.api_panel` | `Field` et `FormPanel`, des champs à déclarer ; `Panel`, des champs à écrire ; `Editor`, ce que la fenêtre leur prête |
 
 Le reste du plugin, ses écrans, ses dépôts et ses adaptateurs, change sans prévenir.
@@ -98,5 +98,5 @@ Une addition demande une version mineure de `push`, une rupture une version maje
 - **Ses champs** ([#1152](https://github.com/dascritch/machincast/issues/1152)) : il les déclare (`FormPanel`), et ses réglages et ses secrets sont rangés sous son nom, dans ceux de la destination ; `destination.option("region", "")` et `destination.hidden("password")` les lisent.
 	Un mode qui veut des boutons ou des notes à lui écrit son `Panel`, comme [php_implant](../php_implant/README.md).
 - **Un message ou un fichier** : un mode dont les envois se lisent une fois, e-mail ou réseau social, met `message = True` ; ils ne partent alors que quand leur contenu change.
-	`compose` en fait un texte, des images et des pièces jointes.
+	`Messenger` le fait pour lui, et lui donne un `Message` : son texte, son objet, ses images et ses pièces jointes.
 - **Le réseau derrière un port** : ce qui se connecte reçoit un port, et ses scénarios jouent sur une doublure en mémoire.

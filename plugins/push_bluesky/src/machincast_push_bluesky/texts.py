@@ -5,7 +5,6 @@ from machincast import i18n
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		"account @{handle}": "compte @{handle}",
-		"{name} is too heavy for Bluesky: 2 MB at most": "{name} est trop lourde pour Bluesky : 2 Mo au plus",
 		"Account": "Compte",
 		"App password": "Mot de passe d'application",
 		"Each message is public. The app password is created in Bluesky, Settings, Privacy and security: never give"

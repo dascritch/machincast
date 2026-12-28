@@ -11,17 +11,12 @@ class Place:
 	"""Un répertoire d'un partage, et le compte qui y dépose."""
 
 	host: str
-	share: str
-	directory: tuple[str, ...] = ()
-	"""Ses répertoires, l'un dans l'autre ; vide, la racine du partage."""
+	path: str
+	"""Tel que Windows l'écrit : « \\\\serveur\\partage\\antenne »."""
 	port: int = 445
 	username: str = ""
 	password: str = field(default="", repr=False)
 	domain: str = ""
-
-	def path(self) -> str:
-		"""Tel que Windows l'écrit : « \\\\serveur\\partage\\antenne »."""
-		return "\\".join(["", "", self.host, self.share, *self.directory])
 
 
 class Share(Protocol):

@@ -53,7 +53,7 @@ Fonctionnalité: Déposer les documents de Push sur un serveur, par SFTP (https:
 	Scénario: Une adresse qui n'est pas du SFTP se dit
 		Étant donné la destination « rds », à l'adresse « https://sftp.example/depot », d'empreinte « SHA256:vraie »
 		Quand la destination reçoit « onair.xml »
-		Alors l'envoi échoue, en disant « pas une adresse SFTP »
+		Alors l'envoi échoue, en disant « pas une adresse comme sftp://sftp.partenaire.example/antenne : https://sftp.example/depot »
 
 	Plan du scénario: Un nom qui sortirait du répertoire, ou d'un fichier sonore, est refusé
 		Étant donné la destination « rds », à l'adresse « sftp://sftp.example/depot », d'empreinte « SHA256:vraie »

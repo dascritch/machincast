@@ -77,6 +77,7 @@ Ses documents le composent :
 | Document | Dans le message |
 | --- | --- |
 | `.txt` | Le texte. Plusieurs se suivent, séparés d'une ligne vide. |
+| `subject.txt` | L'objet, pour un e-mail ; un autre mode l'ignore. |
 | `.jpg`, `.jpeg`, `.png`, `.webp` | Une image. |
 | `.txt` du même nom qu'une image, `affiche.txt` pour `affiche.jpg` | La description de l'image, pour qui ne la voit pas ; elle n'est pas dans le texte. |
 

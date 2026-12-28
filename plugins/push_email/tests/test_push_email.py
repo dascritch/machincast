@@ -14,10 +14,11 @@ from email.message import EmailMessage
 
 import pytest
 from machincast_push import model
+from machincast_push.api import Refused
 from machincast_push.model import Destination
 from machincast_push.rendering import Rendered
 from machincast_push.transport import POINT, Outcome
-from machincast_push_email.mailer import CLEAR, STARTTLS, Account, Mailer, Refused
+from machincast_push_email.mailer import CLEAR, STARTTLS, Account, Mailer
 from machincast_push_email.smtp_mailer import SmtpMailer
 from machincast_push_email.transport import Email
 from mail_server import MailServer
@@ -206,7 +207,6 @@ def real_server(real: Real) -> None:
 
 OBSTACLES = {
 	"un mauvais mot de passe": {"password": "faux"},
-	"aucun empêchement": {},
 	"un chiffrement qu'il ne connaît pas": {"security": STARTTLS},
 	"un serveur arrêté": {},
 }

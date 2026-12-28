@@ -5,7 +5,7 @@ import hashlib
 import secrets
 from typing import TYPE_CHECKING
 
-from machincast_push.api import Destination, Image, Message, Outcome, Social, Web, answered, ask, explained, shortened
+from machincast_push.api import Destination, File, Message, Refused, Social, Web, accepted, ask, shortened
 
 from machincast_push_mastodon.texts import t
 
@@ -26,46 +26,35 @@ class Mastodon(Social):
 	def __init__(self, web: Web) -> None:
 		super().__init__()
 		self.web = web
-		self.longest: dict[str, int] = {}
-		"""La limite de chaque serveur, qui ne change pas d'un message à l'autre."""
 
 	def label(self) -> str:
 		return "Mastodon"
 
-	def check(self, destination: Destination) -> Outcome:
-		url = f"{_server(destination)}/api/v1/accounts/verify_credentials"
-		outcome = ask(self.web, url, _authorization(destination))
-		if not outcome.success:
-			return outcome
-		name = answered(outcome).get("acct", "")
-		return Outcome(
-			success=True, reason=t("account @{name}, on {server}").format(name=name, server=_server(destination))
-		)
+	def check(self, destination: Destination) -> str:
+		server = _server(destination)
+		account = ask(self.web, f"{server}/api/v1/accounts/verify_credentials", _authorization(destination))
+		return t("account @{name}, on {server}").format(name=account.get("acct", ""), server=server)
 
 	def _longest(self, server: str) -> int:
-		if server not in self.longest:
-			outcome = ask(self.web, f"{server}/api/v2/instance", {})
-			if not outcome.success:
-				return DEFAULT_LONGEST
-			configuration = answered(outcome).get("configuration", {})
-			self.longest[server] = int(configuration.get("statuses", {}).get("max_characters", DEFAULT_LONGEST))
-		return self.longest[server]
+		"""La limite du serveur ; un serveur qui ne parle pas de la même façon a celle de presque tous."""
+		try:
+			return int(ask(self.web, f"{server}/api/v2/instance", {})["configuration"]["statuses"]["max_characters"])
+		except (Refused, LookupError, TypeError):
+			return DEFAULT_LONGEST
 
-	def publish(self, destination: Destination, message: Message) -> Outcome:
+	def publish(self, destination: Destination, message: Message) -> None:
 		server, headers = _server(destination), _authorization(destination)
 		text = shortened(message.text, self._longest(server))
-		media = []
-		for image in message.images[:MOST_IMAGES]:
-			uploaded = self._upload(server, headers, image)
-			if not uploaded.success:
-				return uploaded
-			media.append(str(answered(uploaded).get("id", "")))
-		status = {"status": text, "media_ids": media, "visibility": destination.option(VISIBILITY, PUBLIC)}
+		status = {
+			"status": text,
+			"media_ids": [self._upload(server, headers, image) for image in message.images[:MOST_IMAGES]],
+			"visibility": destination.option(VISIBILITY, PUBLIC),
+		}
 		# Le serveur reconnaît pendant une heure un message qu'il a déjà : une réponse perdue ne le publie pas deux fois.
 		key = hashlib.sha256(f"{destination.name}\n{text}".encode()).hexdigest()
-		return ask(self.web, f"{server}/api/v1/statuses", {"Idempotency-Key": key, **headers}, status)
+		ask(self.web, f"{server}/api/v1/statuses", {"Idempotency-Key": key, **headers}, status)
 
-	def _upload(self, server: str, headers: dict[str, str], image: Image) -> Outcome:
+	def _upload(self, server: str, headers: dict[str, str], image: File) -> str:
 		boundary = secrets.token_hex(16)
 		parts = [
 			f'--{boundary}\r\nContent-Disposition: form-data; name="description"\r\n\r\n{image.description}\r\n'.encode(),
@@ -75,7 +64,7 @@ class Mastodon(Social):
 			f"\r\n--{boundary}--\r\n".encode(),
 		]
 		kind = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
-		return explained(self.web(f"{server}/api/v2/media", b"".join(parts), {**kind, **headers}))
+		return str(accepted(self.web(f"{server}/api/v2/media", b"".join(parts), {**kind, **headers})).get("id", ""))
 
 	def panel(self, editor: "Editor") -> "Panel":
 		from machincast_push.api_panel import Field, FormPanel, gap_field

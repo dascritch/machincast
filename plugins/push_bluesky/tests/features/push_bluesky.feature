@@ -34,7 +34,7 @@ Fonctionnalité: Publier les documents de Push sur Bluesky (https://github.com/d
 
 	Scénario: Une image trop lourde se dit, et rien n'est publié
 		Quand la destination publie « La matinale », avec une image de 2000001 octets
-		Alors l'envoi échoue, en disant « affiche.jpg est trop lourde pour Bluesky : 2 Mo au plus »
+		Alors l'envoi échoue, en disant « HTTP 400, blob too big (maximum 2000000, got 2000001) »
 		Et rien n'est publié
 
 	Scénario: Un mauvais mot de passe se dit, avec les mots de Bluesky

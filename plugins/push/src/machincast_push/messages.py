@@ -4,21 +4,23 @@ Un document en .txt est du texte, une image une image, tout autre document une p
 Plusieurs textes se suivent, séparés d'une ligne vide. Un texte du même nom qu'une image, « affiche.txt » pour
 « affiche.jpg », n'est pas dans le message : c'est la description de l'image, pour qui ne la voit pas.
 
-Social est la base des réseaux sociaux, Bluesky et Mastodon : au plus un message par intervalle, et un essai qui ne publie
-rien.
+« subject.txt » donne l'objet, à un mode qui en a un.
+
+Messenger est la base d'un mode qui envoie des messages, et Social celle des réseaux sociaux, Bluesky et Mastodon : au plus
+un message par intervalle, et un essai qui ne publie rien.
 """
 
-import dataclasses
 import math
+import re
 import time
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import PurePath
 
 from machincast_push.model import Destination
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
-from machincast_push.transport import Outcome, Transport
+from machincast_push.transport import Outcome, Refused, Transport, outcome_of
 
 TEXT = ".txt"
 IMAGES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -28,9 +30,12 @@ GAP = "gap"
 
 
 @dataclass(frozen=True)
-class Image:
+class File:
+	"""Une image, ou une pièce jointe."""
+
 	filename: str
 	content_type: str
+	"""Sans ses paramètres, comme « charset »."""
 	content: bytes
 	description: str = ""
 
@@ -38,9 +43,10 @@ class Image:
 @dataclass(frozen=True)
 class Message:
 	text: str
-	images: tuple[Image, ...] = ()
-	attachments: tuple[Rendered, ...] = ()
+	images: tuple[File, ...] = ()
+	attachments: tuple[File, ...] = ()
 	"""Les documents qui ne sont ni du texte, ni une image."""
+	subject: str = field(default="", compare=False)
 
 	def empty(self) -> bool:
 		return self == Message("")
@@ -57,19 +63,44 @@ def _stem(filename: str) -> str:
 def compose(documents: Sequence[Rendered]) -> Message:
 	"""Le message que font ces documents, dans leur ordre."""
 	texts = {_stem(one.filename): _text(one) for one in documents if suffix(one.filename) == TEXT}
+	subject = texts.pop("subject", "")
 	images = [
-		Image(one.filename, IMAGES[suffix(one.filename)], one.content, texts.get(_stem(one.filename), ""))
+		File(one.filename, IMAGES[suffix(one.filename)], one.content, texts.get(_stem(one.filename), ""))
 		for one in documents
 		if suffix(one.filename) in IMAGES
 	]
 	for image in images:
 		texts.pop(_stem(image.filename), None)
-	attachments = [one for one in documents if suffix(one.filename) not in (TEXT, *IMAGES)]
-	return Message("\n\n".join(filter(None, texts.values())), tuple(images), tuple(attachments))
+	attachments = [_attached(one) for one in documents if suffix(one.filename) not in (TEXT, *IMAGES)]
+	return Message("\n\n".join(filter(None, texts.values())), tuple(images), tuple(attachments), subject)
 
 
 def _text(document: Rendered) -> str:
 	return document.content.decode("utf-8-sig", errors="replace").strip()
+
+
+def _attached(document: Rendered) -> File:
+	kind = re.match(r"[\w.+-]+/[\w.+-]+", document.content_type)
+	if kind is None:
+		return File(document.filename, "application/octet-stream", document.content)
+	return File(document.filename, kind[0], document.content)
+
+
+def recipients_of(text: str) -> list[str]:
+	"""Des destinataires, séparés de virgules ou de points-virgules ; lève Refused s'il n'y en a pas."""
+	found = [one.strip() for one in re.split("[,;]", text) if one.strip() != ""]
+	if found == []:
+		raise Refused(t("no recipient"))
+	return found
+
+
+def delivered(recipients: Sequence[str], refused: Mapping[str, str]) -> str:
+	"""À combien un message est parti, et qui ne l'a pas eu, avec la raison. Ce n'est un refus que si personne ne l'a eu :
+	une nouvelle tentative le renverrait à ceux qui l'ont reçu."""
+	reasons = [f"{recipient}: {reason}" for recipient, reason in refused.items()]
+	if len(refused) == len(recipients):
+		raise Refused("; ".join(reasons))
+	return "; ".join([t("sent to {count} recipient(s)").format(count=len(recipients) - len(refused)), *reasons])
 
 
 def shortened(text: str, longest: int) -> str:
@@ -82,47 +113,51 @@ def shortened(text: str, longest: int) -> str:
 	return kept.rstrip() + "…"
 
 
-class Social(Transport):
-	"""Un réseau social : un message public, de texte et d'images. Un mode qui en hérite dit comment publier (publish) et
-	vérifier le compte (check)."""
+class Messenger(Transport):
+	"""Un mode qui envoie des messages : celui qui en hérite dit comment (send). Un message vide ne part pas, et n'est pas
+	un échec."""
 
 	message = True
+
+	def send(self, destination: Destination, message: Message) -> str:
+		"""Envoie ce message, et dit ce qu'il en est ; lève Refused."""
+		raise NotImplementedError
+
+	def attempt(self, destination: Destination, documents: Sequence[Rendered]) -> Outcome:
+		message = compose(documents)
+		if message.empty():
+			return Outcome(success=True, reason=t("nothing to send, the documents are empty"))
+		return outcome_of(lambda: self.send(destination, message))
+
+
+class Social(Messenger):
+	"""Un réseau social : un message public, de texte et d'images. Un mode qui en hérite dit comment publier (publish) et
+	vérifier le compte (check)."""
 
 	def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
 		self.clock = clock
 		self.last: dict[str, float] = {}
 		"""Quand chaque destination a publié, à cette horloge, en secondes."""
 
-	def publish(self, destination: Destination, message: Message) -> Outcome:
+	def publish(self, destination: Destination, message: Message) -> None:
+		"""Publie ce message ; lève Refused."""
 		raise NotImplementedError
 
-	def check(self, destination: Destination) -> Outcome:
-		"""Le compte répond-il ? Sa raison nomme le compte."""
+	def check(self, destination: Destination) -> str:
+		"""Le nom du compte, s'il répond ; lève Refused."""
 		raise NotImplementedError
 
-	def attempt(self, destination: Destination, documents: Sequence[Rendered]) -> Outcome:
-		"""Publie, sauf un message vide, ou trop tôt après le dernier : il ne part pas, et n'est pas un échec."""
-		message = compose(documents)
-		if message.empty():
-			return Outcome(success=True, reason=t("nothing to publish, the documents are empty"))
+	def send(self, destination: Destination, message: Message) -> str:
+		"""Publie, sauf trop tôt après le dernier : il ne part pas, et n'est pas un échec."""
 		minutes = destination.option(GAP, 0)
 		if self.clock() - self.last.get(destination.name, -math.inf) < minutes * 60:
-			return Outcome(
-				success=True,
-				reason=t("not published, less than {minutes} minutes after the last").format(minutes=minutes),
-			)
-		outcome = self.publish(destination, message)
-		if outcome.success:
-			self.last[destination.name] = self.clock()
-		return outcome
+			return t("not published, less than {minutes} minutes after the last").format(minutes=minutes)
+		self.publish(destination, message)
+		self.last[destination.name] = self.clock()
+		return t("published")
 
 	def trial(self, destination: Destination, documents: Sequence[Rendered]) -> Outcome:
-		outcome = self.check(destination)
-		if not outcome.success:
-			return outcome
-		return dataclasses.replace(
-			outcome, reason=t("{account}; a trial publishes nothing").format(account=outcome.reason)
-		)
+		return outcome_of(lambda: t("{account}; a trial publishes nothing").format(account=self.check(destination)))
 
 	def refusal(self, destination: Destination, filename: str) -> str:
 		if suffix(filename) in (TEXT, *IMAGES):

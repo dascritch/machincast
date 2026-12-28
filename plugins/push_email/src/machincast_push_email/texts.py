@@ -5,18 +5,10 @@ from machincast import i18n
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		"E-mail": "E-mail",
-		"give the address of the sender, and those of the recipients": (
-			"donner l'adresse de l'expéditeur, et celles des destinataires"
-		),
-		"nothing to send, the documents are empty": "rien à envoyer, les documents sont vides",
-		"sent to {count} recipient(s)": "parti à {count} destinataire(s)",
-		"refused: {address}, {reason}": "refusé : {address}, {reason}",
-		"the server refuses the account “{account}”: check its password": (
-			"le serveur refuse le compte « {account} » : vérifier son mot de passe"
-		),
-		"the certificate of {host} is not valid: {reason}": "le certificat de {host} n'est pas valide : {reason}",
-		"This message is in HTML.": "Ce message est en HTML.",
-		"Attached: {names}": "En pièce jointe : {names}",
+		"give the address of the sender": "donner l'adresse de l'expéditeur",
+		"the server refuses the account “{account}”: {said}": "le serveur refuse le compte « {account} » : {said}",
+		"the certificate of {host} is not valid: {said}": "le certificat de {host} n'est pas valide : {said}",
+		"See the attached files, or the version in HTML.": "Voir les pièces jointes, ou la version en HTML.",
 		"Sending server (SMTP)": "Serveur d'envoi (SMTP)",
 		"Port": "Port",
 		"Encryption": "Chiffrement",

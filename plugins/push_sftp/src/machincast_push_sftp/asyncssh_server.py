@@ -19,6 +19,16 @@ TIMEOUT = 30.0
 """Secondes laissées à un dépôt, connexion comprise."""
 
 
+REASONS: dict[type[Exception], str] = {
+	asyncssh.PermissionDenied: "the server refuses the account “{account}”: check its password, or its key",
+	asyncssh.SFTPNoSuchFile: "directory not found on the server: {directory}",
+	asyncssh.SFTPPermissionDenied: "the account “{account}” cannot write in {directory}",
+	asyncssh.KeyImportError: "private key that cannot be read: {error}",
+	TimeoutError: "no answer in {seconds:g} seconds",
+}
+"""Ce que veut dire une erreur du serveur ; une autre se dit telle quelle."""
+
+
 class _Visitor(asyncssh.SSHClient):
 	"""Ne reconnaît que les empreintes du compte, et retient celle du serveur."""
 
@@ -38,35 +48,17 @@ class AsyncsshServer:
 			asyncio.run(asyncio.wait_for(_deposit(account, files, visitor), TIMEOUT))
 		except asyncssh.HostKeyNotVerifiable as error:
 			raise UnknownServer(visitor.seen) from error
-		except asyncssh.PermissionDenied as error:
+		except (OSError, asyncssh.Error, asyncssh.KeyImportError) as error:
+			reason = t(REASONS.get(type(error), "{error}"))
 			raise Refused(
-				t("the server refuses the account “{account}”: check its password, or its key").format(
-					account=account.username
-				)
+				reason.format(account=account.username, directory=account.directory, seconds=TIMEOUT, error=error)
 			) from error
-		except asyncssh.SFTPNoSuchFile as error:
-			raise Refused(
-				t("directory not found on the server: {directory}").format(directory=account.directory)
-			) from error
-		except asyncssh.SFTPPermissionDenied as error:
-			raise Refused(
-				t("the account “{account}” cannot write in {directory}").format(
-					account=account.username, directory=account.directory
-				)
-			) from error
-		except TimeoutError as error:
-			raise Refused(t("no answer in {seconds:g} seconds").format(seconds=TIMEOUT)) from error
-		except (OSError, asyncssh.Error) as error:
-			raise Refused(str(error)) from error
 
 
 async def _deposit(account: Account, files: Mapping[str, bytes], visitor: _Visitor) -> None:
 	keys = []
 	if account.private_key != "":
-		try:
-			keys.append(asyncssh.import_private_key(account.private_key))
-		except asyncssh.KeyImportError as error:
-			raise Refused(t("private key that cannot be read: {error}").format(error=error)) from error
+		keys.append(asyncssh.import_private_key(account.private_key))
 	async with (
 		asyncssh.connect(
 			account.host,

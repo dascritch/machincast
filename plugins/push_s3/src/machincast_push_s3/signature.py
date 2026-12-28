@@ -26,7 +26,7 @@ class Key:
 
 def encoded(path: str) -> str:
 	"""Le chemin d'une adresse, tel que S3 le signe."""
-	return (quote(unquote(path), safe=UNRESERVED)) or ("/")
+	return quote(unquote(path), safe=UNRESERVED)
 
 
 def _hmac(key: bytes, text: str) -> bytes:

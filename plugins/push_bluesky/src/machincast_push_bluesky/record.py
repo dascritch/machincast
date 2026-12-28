@@ -13,8 +13,6 @@ COLLECTION = "app.bsky.feed.post"
 LONGEST = 300
 """Caractères d'un message, au plus."""
 MOST_IMAGES = 4
-HEAVIEST_IMAGE = 2_000_000
-"""Octets d'une image, au plus."""
 LINK = re.compile(r"https?://[^\s<>\"«»]+")
 HASHTAG = re.compile(r"(?<![\w/#&])#(\w*[^\W\d]\w*)")
 """Un mot-dièse, « #radio » ; un nombre seul n'en est pas un."""
@@ -42,9 +40,8 @@ def record(text: str, images: Sequence[tuple[dict[str, Any], str]], now: datetim
 		"$type": COLLECTION,
 		"text": text,
 		"createdAt": f"{now.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}",
+		"facets": facets(text),
 	}
-	if (where := facets(text)) != []:
-		found["facets"] = where
 	if images != []:
 		shown = [{"alt": description, "image": blob} for blob, description in images]
 		found["embed"] = {"$type": "app.bsky.embed.images", "images": shown}

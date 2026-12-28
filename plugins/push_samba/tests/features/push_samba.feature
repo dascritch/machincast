@@ -31,13 +31,13 @@ Fonctionnalité: Déposer les documents de Push sur un partage Windows ou Samba 
 	Plan du scénario: Une adresse sans partage se dit
 		Étant donné la destination « site », à l'adresse « <adresse> »
 		Quand la destination reçoit « onair.xml »
-		Alors l'envoi échoue, en disant « pas l'adresse d'un partage, smb://serveur/partage/antenne »
+		Alors l'envoi échoue, en disant « <raison> »
 
 		Exemples:
-			| adresse              |
-			| smb://nas            |
-			| https://nas/antenne  |
-			| /mnt/antenne         |
+			| adresse             | raison                                                                      |
+			| smb://nas           | pas l'adresse d'un partage, smb://serveur/partage/antenne : smb://nas       |
+			| https://nas/antenne | pas une adresse comme smb://serveur/partage/antenne : https://nas/antenne   |
+			| /mnt/antenne        | pas une adresse comme smb://serveur/partage/antenne : /mnt/antenne          |
 
 	Plan du scénario: Un nom qui sortirait du répertoire, ou d'un fichier sonore, est refusé
 		Étant donné la destination « site », à l'adresse « smb://nas/antenne »

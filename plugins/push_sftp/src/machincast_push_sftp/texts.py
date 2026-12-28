@@ -5,7 +5,6 @@ from machincast import i18n
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		"SFTP": "SFTP",
-		"not an SFTP address, {example}: {url}": "pas une adresse SFTP, {example} : {url}",
 		"placed in {directory}, on {host}": "déposé dans {directory}, sur {host}",
 		"{host} shows the fingerprint {fingerprint}: check it with your partner, then paste it in “Fingerprint of the"
 		" server”": (
