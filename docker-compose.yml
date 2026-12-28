@@ -1,0 +1,38 @@
+# Poste de développement et de test MachinCast dans Ubuntu 26.04 LTS, la cible du projet.
+#
+# Le dépôt est monté dans /work ; le venv Linux /work/.venv et le cache pip sont deux volumes nommés, pour
+# réutiliser le conteneur sans reperdre les dépendances. Le PostgreSQL de test tourne dans le même conteneur,
+# avec sa socket /var/run/postgresql et l'authentification peer attendue par tests/configuration-test.toml.
+#
+# Première utilisation :
+#   docker compose run --rm dev bash
+#   docker compose run --rm dev bin/Machin dev-test --scenarios interruption plugin_intranet
+#   docker compose run --rm dev .venv/bin/pytest -q plugins/cartwall/tests
+#
+# Pour garder un conteneur allumé et lancer plusieurs commandes dedans :
+#   docker compose up -d
+#   docker compose exec dev bin/Machin dev-test --scenarios interruption plugin_intranet
+#   docker compose exec dev bash
+services:
+  dev:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile
+    image: machincast-dev:26.04
+    working_dir: /work
+    init: true
+    tty: true
+    stdin_open: true
+    environment:
+      LANG: C.UTF-8
+      TZ: Europe/Paris
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - .:/work
+      - machincast-venv:/work/.venv
+      - machincast-pip-cache:/root/.cache/pip
+    command: ["sleep", "infinity"]
+
+volumes:
+  machincast-venv:
+  machincast-pip-cache:
