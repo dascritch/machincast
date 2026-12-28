@@ -2,13 +2,15 @@
 (https://github.com/dascritch/machincast/issues/1120).
 
 Machin player publie son état au moins chaque seconde, le plus souvent sans que rien n'ait changé : les plugins ne
-reçoivent que les changements, avec les messages du contrat (machincast/shared/protocol/player.proto).
+reçoivent que les changements, en types figés (machincast.plugins.cast) et non en messages, qu'un plugin pourrait changer
+(https://github.com/dascritch/machincast/issues/1155). Après une coupure, seul le présent se dit : rien ne se rejoue.
 """
 
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from machincast.plugins.cast import Event, Sound
 from machincast.shared.protocol import player_pb2 as contract
 
 AIR_START = "cast.air_start"
@@ -19,6 +21,24 @@ GRID_REREAD = "cast.grid_reread"
 SOUND_START = "cast.sound_start"
 GRACE = timedelta(seconds=30)
 """L'absence de Machin player qui fait une fin d'antenne : plus courte, c'est une relance, et rien ne se coupe."""
+
+
+def _event(reference: contract.Occurrence | contract.Reference) -> Event:
+	return Event(reference.id, reference.name)
+
+
+def _lender(sound: contract.Sound) -> Event | None:
+	if not sound.HasField("lender"):
+		return None
+	return _event(sound.lender)
+
+
+def _sound(playing: contract.PlayingSound) -> Sound:
+	sound = playing.sound
+	duration = None
+	if sound.HasField("duration_seconds"):
+		duration = timedelta(seconds=sound.duration_seconds)
+	return Sound(sound.id, sound.public_text, sound.artist, sound.title, playing.start.ToDatetime(UTC), duration)
 
 
 class Antenna:
@@ -55,9 +75,11 @@ class Antenna:
 		playing = state.current
 		sound = playing.sound
 		event = (sound.event.id, sound.event.wall_start, sound.lender.id)
-		self._change(EVENT_START, event, {"instant": instant, "event": sound.event, "lender": sound.lender})
+		self._change(EVENT_START, event, {"instant": instant, "event": _event(sound.event), "lender": _lender(sound)})
 		# Un sonore rejoué aussitôt est un autre passage : son début le distingue.
-		self._change(SOUND_START, (sound.id, playing.start.ToNanoseconds()), {"instant": instant, "playing": playing})
+		self._change(
+			SOUND_START, (sound.id, playing.start.ToNanoseconds()), {"instant": instant, "sound": _sound(playing)}
+		)
 
 	def _change(self, point: str, new: object, data: Mapping[str, Any]) -> None:
 		if self._told.get(point) != new:

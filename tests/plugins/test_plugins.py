@@ -1,12 +1,13 @@
 """Étapes du socle des plugins (https://github.com/dascritch/machincast/issues/585)."""
 
 import dataclasses
+import functools
 import json
 import logging
 import re
 import sys
 import threading
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -414,6 +415,63 @@ def subscribe_noting(points: Points, plugin_name: str, point: str, received: dic
 @given(parsers.parse("« {plugin_name} » s'abonne à « {point} » en répondant « {answer} »"))
 def subscribe_answering(points: Points, plugin_name: str, point: str, answer: str) -> None:
 	points.subscribe(plugin_name, point, lambda data: answer)
+
+
+def _nested() -> dict[str, Any]:
+	return {"sonore": 12, "metadata": {"tags": ["calme"]}, "banques": [3, 4], "vus": {1, 2}}
+
+
+CHANGES: dict[str, Callable[[Any], object]] = {
+	"une clé": lambda data: data.__setitem__("sonore", 13),
+	"une clé imbriquée": lambda data: data["metadata"].__setitem__("tags", []),
+	"une liste imbriquée": lambda data: data["metadata"]["tags"].append("triste"),
+	"une liste": lambda data: data["banques"].append(5),
+	"un ensemble": lambda data: data["vus"].add(9),
+}
+"""Ce qu'un plugin tente sur ses données (https://github.com/dascritch/machincast/issues/1155)."""
+
+
+@given(parsers.parse("« {plugin_name} » s'abonne à « {point} » en changeant ce qu'il reçoit"))
+def subscribe_changing(points: Points, plugin_name: str, point: str) -> None:
+	def changing(name: str, data: Mapping[str, Any]) -> None:
+		try:
+			CHANGES[name](data)
+		except (TypeError, AttributeError) as error:
+			raise RuntimeError(f"{name} refusée") from error
+
+	for name in CHANGES:
+		points.subscribe(plugin_name, point, functools.partial(changing, name))
+
+
+@when(parsers.re(r"le point « (?P<point>[^»]+) » est (?P<call>notifié|demandé) avec des données imbriquées"))
+def tell_nested(
+	points: Points, point: str, call: str, received: dict[str, Any], caplog: pytest.LogCaptureFixture
+) -> None:
+	received["core"] = _nested()
+	received["returned"].set()
+	{"notifié": points.notify, "demandé": points.collect}[call](point, received["core"])
+	assert received["done"].wait(10)
+
+
+@then(parsers.parse("« {plugin_name} » reçoit ces données, intactes"))
+def got_nested(received: dict[str, Any], plugin_name: str) -> None:
+	data = received["data"]
+	assert (data["sonore"], list(data["metadata"]["tags"]), list(data["banques"]), set(data["vus"])) == (
+		12,
+		["calme"],
+		[3, 4],
+		{1, 2},
+	)
+
+
+@then("les données du cœur sont intactes")
+def core_untouched(received: dict[str, Any]) -> None:
+	assert received["core"] == _nested()
+
+
+@then(parsers.parse("le journal dit que chaque changement tenté par « {plugin_name} » a échoué"))
+def all_refused(caplog: pytest.LogCaptureFixture, plugin_name: str) -> None:
+	assert [message.split(" : ")[-1] for message in caplog.messages] == [f"{name} refusée" for name in CHANGES]
 
 
 @when(parsers.parse("le point « {point} » est notifié avec « {key} » = « {value} »"))
