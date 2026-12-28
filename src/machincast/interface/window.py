@@ -1018,12 +1018,22 @@ class MainWindow(QMainWindow):
 
 	def _preview(self, sound: int | None) -> None:
 		"""La fenêtre de pré-écoute, au premier plan : le sonore demandé y remplace le précédent ; sans sonore, elle
-		garde le sien. Elle n'a pas de fenêtre parente (https://github.com/dascritch/machincast/issues/325) : le bureau
+		garde le sien."""
+		preview = self._preview_window()
+		if preview is None:
+			return
+		if (sound is not None) or (not preview.isVisible()):
+			preview.preview(sound)
+		self._show_preview(preview)
+
+	def _preview_window(self) -> PreviewWindow | None:
+		"""La fenêtre de pré-écoute, pas encore montrée : remplie avant, elle s'ouvre à la hauteur de son contenu
+		(https://github.com/dascritch/machincast/issues/1150). Elle n'a pas de fenêtre parente (https://github.com/dascritch/machincast/issues/325) : le bureau
 		lui donne sa propre entrée dans le gestionnaire des tâches, et ne la garde pas au-dessus de l'interface. Elle se
 		ferme avec l'interface (closeEvent), et disparaît avec elle. Désactivée, sur l'entrée « Sortie factice », elle
 		ne s'ouvre jamais (https://github.com/dascritch/machincast/issues/339)."""
 		if display.disabled_preview():
-			return
+			return None
 		if self.preview is None:
 			self.preview = PreviewWindow(
 				self.connection,
@@ -1038,18 +1048,20 @@ class MainWindow(QMainWindow):
 			self.full_check.finished.connect(self.preview.fine.finish_audit)
 			self.preview.closed.connect(self._refresh_stale_cards)
 			self.destroyed.connect(self.preview.deleteLater)
-		if (sound is not None) or (not self.preview.isVisible()):
-			self.preview.preview(sound)
-		self.preview.show()
-		self.preview.raise_()
-		self.preview.activateWindow()
+		return self.preview
+
+	def _show_preview(self, preview: PreviewWindow) -> None:
+		preview.show()
+		preview.raise_()
+		preview.activateWindow()
 
 	def _preview_source(self, source: PreviewSource) -> None:
 		"""La fenêtre de pré-écoute, au premier plan, sur une source qui n'est pas un sonore en base : le flux d'un feed
 		tel que sa fiche le règle (https://github.com/dascritch/machincast/issues/803)."""
-		self._preview(None)
-		if self.preview is not None:
-			self.preview.preview_source(source)
+		preview = self._preview_window()
+		if preview is not None:
+			preview.preview_source(source)
+			self._show_preview(preview)
 
 	def _switch_listening(self) -> None:
 		"""L'entrée d'écoute de l'antenne, ou Alt+P : l'arrête pendant l'écoute, la lance sinon."""
@@ -1093,11 +1105,10 @@ class MainWindow(QMainWindow):
 		"""Double clic sur le VU-mètre de l'onglet Antenne : l'antenne dans la fenêtre de pré-écoute
 		(https://github.com/dascritch/machincast/issues/24) ; par le bouton « Pré-écoute » de la fenêtre, lancée
 		aussitôt (https://github.com/dascritch/machincast/issues/223)."""
-		self._preview(None)
-		# Désactivée, la pré-écoute ne s'ouvre pas (https://github.com/dascritch/machincast/issues/339).
-		if self.preview is None:
-			return
-		self.preview.listen_on_air(self._public_text, launch=launch)
+		preview = self._preview_window()
+		if preview is not None:
+			preview.listen_on_air(self._public_text, launch=launch)
+			self._show_preview(preview)
 
 	def _follow_public_text(self, state: PlaybackState) -> None:
 		self._public_text = None
