@@ -9368,6 +9368,11 @@ msgstr "son check.py rend une liste de raisons"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
+msgid "it is not enabled, or does not hook into {executable}"
+msgstr "il n'est pas activé, ou ne s'accroche pas à {executable}"
+
+#: machincast/plugins/__init__.py
+#, python-brace-format
 msgid ""
 "its tables are not created: enable it in the settings of the broadcast "
 "service of Machin interface, which installs it, or run {script}"
@@ -9403,11 +9408,6 @@ msgstr "la table « {table} » manque : installez le plugin avec {script}"
 #, python-brace-format
 msgid "{module} has no register(plugin) function"
 msgstr "{module} n'a pas de fonction register(plugin)"
-
-#: machincast/plugins/__init__.py
-#, python-brace-format
-msgid "it is not enabled, or does not hook into {executable}"
-msgstr "il n'est pas activé, ou ne s'accroche pas à {executable}"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
@@ -9667,18 +9667,18 @@ msgstr "point d'extension inconnu « {point} »"
 
 #: machincast/plugins/schema.py
 #, python-brace-format
-msgid ""
-"migration {file}: it leaves {role}, the role of a binary it does not hook "
-"into, rights that a later migration must revoke: {rights}"
-msgstr ""
-"migration {file} : elle laisse à {role}, le rôle d'un binaire où il ne "
-"s'accroche pas, des droits qu'une migration suivante doit lui retirer "
-"(REVOKE) : {rights}"
+msgid "its migrations have no {script}, which creates its tables"
+msgstr "ses migrations n'ont pas de {script}, qui crée ses tables"
 
 #: machincast/plugins/schema.py
 #, python-brace-format
-msgid "its migrations have no {script}, which creates its tables"
-msgstr "ses migrations n'ont pas de {script}, qui crée ses tables"
+msgid ""
+"migration {file}: it leaves {role}, the role of a binary it does not hook "
+"into, a right that a later migration must revoke: {right} ON {table}"
+msgstr ""
+"migration {file} : elle laisse à {role}, le rôle d'un binaire où il ne "
+"s'accroche pas, un droit qu'une migration suivante doit lui retirer "
+"(REVOKE) : {right} ON {table}"
 
 #: machincast/plugins/schema.py
 #, python-brace-format

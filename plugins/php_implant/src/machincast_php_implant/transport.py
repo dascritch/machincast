@@ -90,10 +90,7 @@ class ImplantTransport(Transport):
 		return " " + t("The address must end with the name of the script: {name}").format(name=script)
 
 	def notice(self, destinations: Sequence[Destination]) -> str:
-		names = []
-		for destination in destinations:
-			if generated(destination).outdated():
-				names.append(destination.display())
+		names = [destination.display() for destination in destinations if generated(destination).outdated()]
 		if names == []:
 			return ""
 		return t("PHP implant to generate again: {destinations}").format(destinations=", ".join(names))

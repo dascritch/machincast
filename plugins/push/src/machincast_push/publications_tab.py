@@ -23,6 +23,7 @@ prochain envoi. Un nom de fichier que le mode d'envoi d'une destination cochée 
 import tempfile
 import threading
 from dataclasses import replace
+from itertools import product
 from pathlib import Path
 
 from PySide6.QtCore import QFileSystemWatcher, Qt, QUrl
@@ -507,15 +508,13 @@ class PublicationsTab(QWidget):
 	def _refusal(self, publication: Publication) -> str | None:
 		"""Pourquoi la publication ne s'enregistre pas : un nom de fichier vide ou en double, ou qu'une destination
 		cochée refuserait, par son mode d'envoi ; None si elle s'enregistre."""
-		names: list[str] = []
-		for document in publication.documents:
-			if (not model.plain_name(document.filename)) or (document.filename in names):
-				return t("Each document needs its own file name, without a directory.")
-			names.append(document.filename)
-			for name in publication.destinations:
-				refusal = self._refused_by(name, document.filename)
-				if refusal != "":
-					return refusal
+		names = [document.filename for document in publication.documents]
+		if (len(set(names)) < len(names)) or (not all(map(model.plain_name, names))):
+			return t("Each document needs its own file name, without a directory.")
+		for filename, destination in product(names, publication.destinations):
+			refusal = self._refused_by(destination, filename)
+			if refusal != "":
+				return refusal
 		return None
 
 	def _refused_by(self, name: str, filename: str) -> str:

@@ -256,18 +256,15 @@ def open_terminal(command: list[str]) -> bool:
 	return False
 
 
-def launched_by_demo() -> int | None:
-	"""Le processus de Machin demo, quand c'est lui qui a lancé l'interface. Retiré de l'environnement : les programmes
+def launched_by_demo() -> int:
+	"""Le processus de Machin demo, quand c'est lui qui a lancé l'interface ; 0 sans lui. Retiré de l'environnement : les programmes
 	qu'elle lance n'en héritent pas (https://github.com/dascritch/machincast/issues/1171)."""
-	process = os.environ.pop(DEMO, "")
-	if not process.isdecimal():
-		return None
-	return int(process)
+	return int(os.environ.pop(DEMO, "0"))
 
 
-def relaunch_by_demo(process: int | None) -> bool:
+def relaunch_by_demo(process: int) -> bool:
 	"""Demande à Machin demo de relancer Machin player et Machin cast ; False sans lui."""
-	if process is None:
+	if process == 0:
 		return False
 	try:
 		os.kill(process, signal.SIGUSR1)

@@ -845,6 +845,23 @@ def also_hooks(plugin_directory: Path, name: str, binary: str) -> None:
 	path.write_text(json.dumps(manifest), encoding="utf-8")
 
 
+@given(parsers.parse("le plugin « {name} » déclare une sortie virtuelle"))
+def declares_virtual_output(plugin_directory: Path, name: str) -> None:
+	path = plugin_directory / name / "manifest.json"
+	manifest = json.loads(path.read_text(encoding="utf-8"))
+	path.write_text(json.dumps({**manifest, "virtual_output": True}), encoding="utf-8")
+
+
+@then(parsers.parse("les sorties virtuelles de l'interface sont « {name} »"))
+def virtual_outputs(name: str) -> None:
+	assert plugins.active().virtual_outputs == [name]
+
+
+@then("l'interface n'a aucune sortie virtuelle")
+def no_virtual_output() -> None:
+	assert plugins.active().virtual_outputs == []
+
+
 @given(parsers.parse("le plugin « {name} » a l'install.sh du guide des plugins"))
 def guide_script(plugin_directory: Path, name: str) -> None:
 	_script(plugin_directory / name, INSTALL.removeprefix("#!/usr/bin/env bash\n"))

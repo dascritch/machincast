@@ -728,7 +728,8 @@ GRANT SELECT ON horloge__sonneries TO machincast_player;
 	REVOKE SELECT ON horloge__sonneries FROM machincast_player;
 	```
 
-	Tant qu'il lui en reste un, sur une table ou sur une colonne, l'installation refuse le plugin, et nomme la migration, le rôle et chaque droit.
+	Tant qu'il lui en reste un, l'installation refuse le plugin, et nomme la migration, le rôle et chaque droit.
+	Un droit donné sur des colonnes se retire avec les mêmes : `GRANT UPDATE (ring, sound_id)`, puis `REVOKE UPDATE (ring, sound_id)`.
 - Quand il **s'accroche à un binaire de plus**, une nouvelle migration donne à son rôle les seuls droits dont ce binaire a besoin. Elle ne touche pas à ceux des autres.
 - Chaque table, vue, séquence ou type qu'il crée commence par son nom suivi de `__` : `horloge__sonneries`, `cartwall__buttons` ; un tiret du nom devient `_` (`mini-horloge` : `mini_horloge__`). L'installation refuse une migration qui crée une table sans ce préfixe : elle ne croise jamais celles du cœur ni d'un autre plugin.
 

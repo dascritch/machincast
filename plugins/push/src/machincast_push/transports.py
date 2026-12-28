@@ -67,9 +67,5 @@ class Transports:
 		by_mode: dict[str, list[Destination]] = {}
 		for destination in sorted(destinations, key=Destination.display):
 			by_mode.setdefault(destination.transport, []).append(destination)
-		found = []
-		for theirs in by_mode.values():
-			notice = self.of(theirs[0]).notice(theirs)
-			if notice != "":
-				found.append(notice)
-		return found
+		notices = [self.of(theirs[0]).notice(theirs) for theirs in by_mode.values()]
+		return list(filter(None, notices))

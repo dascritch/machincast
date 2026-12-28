@@ -143,7 +143,7 @@ def application(configuration: Configuration) -> Application:
 	pages.home_sections = extensions.home
 	# Les gabarits des plugins chargés surchargent ceux de l'intranet (https://github.com/dascritch/machincast/issues/597).
 	directories = []
-	for plugin in plugins.active().plugins:
+	for plugin in plugins.active().plugins.values():
 		directories.append(plugin.directory)
 	rendering.configure(rendering.plugin_directories(directories))
 	routes = {**portal.routes(), **api.routes(), **pages.shared_routes(), **extensions.routes()}

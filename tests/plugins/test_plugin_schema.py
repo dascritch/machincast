@@ -159,14 +159,14 @@ def other_binaries(plugin: Path, name: str, binaries: str) -> None:
 	(plugin / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
 
-@when(parsers.parse("les migrations d'un plugin de Machin interface disent « {scripts} »"), target_fixture="kept")
+@when(parsers.parse("les migrations d'un plugin disent « {scripts} »"), target_fixture="kept")
 def said_by_migrations(tmp_path: Path, scripts: str) -> dict[str, list[str]]:
 	"""Une migration par instruction."""
 	for number, script in enumerate(scripts.removesuffix(";").split(";")):
 		_migration(tmp_path, f"horloge.{number:04}.droits", f"{script.strip()};\n", rollback=None)
 	kept: dict[str, list[str]] = {}
-	for right in schema.kept_rights(tmp_path):
-		kept.setdefault(right.role, []).append(str(right))
+	for role, table, right in schema.kept_rights(tmp_path):
+		kept.setdefault(role, []).append(f"{right} {table}".strip())
 	return kept
 
 

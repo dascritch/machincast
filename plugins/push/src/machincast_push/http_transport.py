@@ -64,14 +64,11 @@ def http_settings(settings: Mapping[str, Any]) -> HttpSettings:
 
 def header_values(destination: Destination) -> dict[str, str]:
 	"""La valeur de chaque en-tête libre de la destination, de ses secrets."""
-	values = destination.secrets.get(SECRET_HEADERS, {})
-	found: dict[str, str] = {}
-	if isinstance(values, dict):
-		for name in http_settings(destination.settings).headers:
-			value = values.get(name)
-			if isinstance(value, str):
-				found[name] = value
-	return found
+	values = destination.secrets.get(SECRET_HEADERS)
+	if not isinstance(values, dict):
+		return {}
+	names = http_settings(destination.settings).headers
+	return {name: values[name] for name in names if isinstance(values.get(name), str)}
 
 
 def authentication_headers(destination: Destination) -> dict[str, str]:

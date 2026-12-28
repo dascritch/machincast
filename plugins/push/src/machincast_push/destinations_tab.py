@@ -190,15 +190,8 @@ class DestinationsTab(QWidget):
 			self._offer(self.shared.transports.of(destination))
 			self._add_item(destination)
 		self.destination_list.blockSignals(False)
-		names = []
-		for destination in self._sorted():
-			names.append(destination.name)
-		if (chosen is None) and (names != []):
-			chosen = names[0]
-		if chosen is not None:
-			self.choose(chosen)
-		else:
-			self._show("")
+		first, *_others = [*(destination.name for destination in self._sorted()), ""]
+		self.choose((chosen) or (first))
 
 	def _sorted(self) -> list[Destination]:
 		found = list(self.stored.values())

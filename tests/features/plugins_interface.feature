@@ -252,6 +252,17 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 		Alors l'interface a chargé « horloge »
 		Et « horloge » lui répond
 
+	Scénario: Un plugin de sortie virtuelle désactivé ne permet plus une antenne sans carte son
+		https://github.com/dascritch/machincast/issues/822 : la page « Cartes son » lit cette liste.
+		Étant donné le plugin « horloge » apporte à sa fenêtre le réglage « Sonner les heures »
+		Et le plugin « horloge » déclare une sortie virtuelle
+		Et les plugins activés « horloge »
+		Quand l'interface charge ses plugins
+		Alors les sorties virtuelles de l'interface sont « horloge »
+		Quand je désactive « horloge » pendant que l'interface tourne
+		Et l'interface suit la liste des plugins
+		Alors l'interface n'a aucune sortie virtuelle
+
 	Scénario: Deux plugins activés ensemble se chargent dans l'ordre, celui qui est demandé d'abord
 		Étant donné le plugin « aiguilles » 1.0, pour « Machin_interface », décrit « Hands » et en français « Des aiguilles »
 		Et le plugin « aiguilles » demande le plugin « horloge » >=1

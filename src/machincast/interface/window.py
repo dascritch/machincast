@@ -263,7 +263,7 @@ class MainWindow(QMainWindow):
 		repository: GridRepository,
 		sound_ports: SoundPorts,
 		secrets_key: str | None = None,
-		demo: int | None = None,
+		demo: int = 0,
 	) -> None:
 		"""indexing_command : Machin indexer, avec la configuration de l'interface
 		(indexer.indexing_command). configuration : le fichier où « Préférences… » enregistre les réglages,
@@ -659,7 +659,6 @@ class MainWindow(QMainWindow):
 		# (https://github.com/dascritch/machincast/issues/587).
 		self.plugin_installer = plugins_page.Installer(self)
 		self.plugin_installer.finished.connect(self.statusBar().showMessage)
-		self.plugin_installer.finished.connect(self.follow_plugins)
 		# La lecture des sonores par le service de diffusion (https://github.com/dascritch/machincast/issues/381).
 		self.grant_read = maintenance.addAction(control.GRANT_READ)
 		self.grant_read.triggered.connect(self.broadcast.grant_read_files)
@@ -1634,8 +1633,6 @@ class MainWindow(QMainWindow):
 		changed = preferences.service_changed(shown_list, settings)
 		saved = self.apply_preferences(settings, for_player=changed)
 		text = saved
-		if settings.plugins != shown_list.plugins:
-			self.follow_plugins()
 		installed = plugins_page.newly_enabled(offered, shown_list.plugins, settings.plugins)
 		if installed != []:
 			# Les plugins activés s'installent, leurs tables créées après une sauvegarde : la barre d'état dira la fin.
@@ -1664,8 +1661,9 @@ class MainWindow(QMainWindow):
 		self._broadcast_takes(former, shown_list, text)
 
 	def _broadcast_takes(self, former: str, previous: preferences.Settings, text: str, said: str = "") -> None:
-		"""La diffusion prend les paramètres du service enregistrés, et la barre d'état le dit, après said ; text, si rien
-		ne la redémarre."""
+		"""Les plugins de l'interface, puis la diffusion, prennent les paramètres du service enregistrés, et la barre d'état
+		le dit, après said ; text, si rien ne redémarre la diffusion."""
+		self.follow_plugins()
 		if self.broadcast.take_settings(former, previous):
 			text = RESTARTING_FOR_SETTINGS
 		self.statusBar().showMessage(f"{said}{text}")

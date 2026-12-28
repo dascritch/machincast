@@ -18,7 +18,6 @@ annuler celles d'un plugin ne touche à aucune autre.
 
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 
@@ -32,12 +31,18 @@ DIRECTORY = "migrations"
 ROLLBACK = ".rollback.sql"
 INSTALL = "install.sh"
 ORDER = re.compile(
-	r"\b(GRANT|REVOKE)\b([^;]*?)(?:\bON\b([^;]*?))?\b(?:TO|FROM)\b\s+([^;]+);", re.IGNORECASE | re.DOTALL
+	r"\b(grant|revoke)\b([^;]*?)(?:\bon\b([^;]*?))?\b(?:to|from)\b([\w\s,]+?)(?:\b(?:cascade|restrict|with|granted)\b[^;]*)?;"
 )
-"""Un GRANT ou un REVOKE : ses droits, ce sur quoi ils portent, sauf pour l'appartenance à un rôle, et ses rôles."""
-PRIVILEGE = re.compile(r"([a-z_]+)[a-z_ ]*(?:\(([^)]*)\))?", re.IGNORECASE)
-"""Un droit, « SELECT », « ALL PRIVILEGES » ou « UPDATE (deleted_at) », et ses colonnes."""
-COMMENT = re.compile(r"--[^\n]*")
+"""Un GRANT ou un REVOKE, en minuscules : ses droits, ce sur quoi ils portent, sauf pour l'appartenance à un rôle, et ses
+rôles."""
+PRIVILEGE = re.compile(r"[a-z_]+(?:\s+[a-z_]+)*(?:\s*\([^)]*\))?")
+"""Un droit, « select », ou « update (jour, heure) », avec ses colonnes."""
+ALL = re.compile(r"\ball(\s+privileges)?\b")
+EVERY = "select, insert, update, delete, truncate, references, trigger, maintain"
+"""Ce que « ALL PRIVILEGES » donne ou retire sur une table."""
+IGNORED = re.compile(r"--[^\n]*|\"|\btable\b|\bpublic\.")
+"""Ce qui ne change rien à un droit : un commentaire, des guillemets, « TABLE », le schéma public."""
+COMMA = re.compile(r"\s*,\s*")
 CREATED = re.compile(
 	r"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:UNLOGGED\s+|TEMP(?:ORARY)?\s+|MATERIALIZED\s+)?(?:TABLE|VIEW|SEQUENCE|TYPE)\s+"
 	r"(?:IF\s+NOT\s+EXISTS\s+)?(?:\"?public\"?\.)?\"?([A-Za-z_][A-Za-z0-9_]*)",
@@ -69,92 +74,40 @@ def identifiers(plugin: Path) -> list[str]:
 	return found
 
 
-def _roles(manifest: Manifest) -> set[str]:
-	roles = set()
-	for binary in manifest.binaries:
-		roles.add(str(ROLES[binary]))
-	return roles
+def _rights(text: str) -> Iterator[tuple[str, tuple[str, str, str]]]:
+	"""Chaque « grant » ou « revoke » d'un script, dans l'ordre, et le droit qu'il donne ou retire : à quel rôle, sur quelle
+	table, et lequel."""
+	for verb, privileges, tables, roles in ORDER.findall(IGNORED.sub("", text.lower())):
+		listed = PRIVILEGE.findall(ALL.sub(EVERY, privileges))
+		for right in product(COMMA.split(roles.strip()), COMMA.split(tables.strip()), listed):
+			yield verb, right
 
 
-@dataclass(frozen=True)
-class Right:
-	"""Un droit d'un rôle, sur une table, et sur une seule de ses colonnes si column la nomme."""
-
-	role: str
-	privilege: str
-	table: str
-	column: str
-
-	def covers(self, other: "Right") -> bool:
-		"""Retirer celui-ci retire l'autre : la table entière avec ses colonnes, ALL avec chaque droit."""
-		return (
-			(self.role == other.role)
-			and (self.table == other.table)
-			and (self.privilege in ("ALL", other.privilege))
-			and (self.column in ("", other.column))
-		)
-
-	def __str__(self) -> str:
-		text = self.privilege
-		if self.column != "":
-			text += f" ({self.column})"
-		if self.table != "":
-			text += f" ON {self.table}"
-		return text
-
-
-def _names(text: str) -> list[str]:
-	"""Les noms d'une liste, sans guillemets, ni « TABLE », ni le schéma public."""
-	names = []
-	for name in text.replace('"', "").lower().split(","):
-		names.append(" ".join(name.split()).removeprefix("table ").removeprefix("public."))
-	return names
-
-
-def _privileges(text: str) -> list[tuple[str, str]]:
-	"""Chaque droit d'une liste, avec chacune de ses colonnes ; vide, toute la table."""
-	found = []
-	for name, columns in PRIVILEGE.findall(text):
-		for column in _names(columns):
-			found.append((name.upper(), column))
-	return found
-
-
-def _rights(text: str) -> Iterator[tuple[bool, Right]]:
-	"""Chaque droit que donne (vrai) ou retire (faux) un script à un rôle de MachinCast, dans l'ordre."""
-	for verb, privileges, tables, roles in ORDER.findall(COMMENT.sub("", text)):
-		for role, table, (privilege, column) in product(_names(roles), _names(tables), _privileges(privileges)):
-			if role.startswith("machincast_"):
-				yield verb.lower() == "grant", Right(role.split()[0], privilege, table, column)
-
-
-def kept_rights(plugin: Path) -> dict[Right, str]:
+def kept_rights(plugin: Path) -> dict[tuple[str, str, str], str]:
 	"""Les droits en place une fois les migrations du plugin appliquées, et celle qui les donne : une migration peut retirer
-	ceux d'une précédente, quand le plugin quitte un binaire (https://github.com/dascritch/machincast/issues/1124)."""
-	kept: dict[Right, str] = {}
+	ceux d'une précédente, quand le plugin quitte un binaire (https://github.com/dascritch/machincast/issues/1124). Un REVOKE
+	reprend les colonnes de son GRANT."""
+	kept: dict[tuple[str, str, str], str] = {}
 	for path in files(plugin):
-		for given, right in _rights(path.read_text(encoding="utf-8")):
-			if given:
+		for verb, right in _rights(path.read_text(encoding="utf-8")):
+			kept.pop(right, None)
+			if verb == "grant":
 				kept[right] = path.name
-			else:
-				kept = {known: name for known, name in kept.items() if not right.covers(known)}
 	return kept
 
 
-def _residual(plugin: Path, allowed: set[str]) -> list[str]:
-	"""Ce que les migrations laissent au rôle d'un binaire où le plugin ne s'accroche pas, ou plus."""
-	left: dict[tuple[str, str], list[str]] = {}
-	for right, name in kept_rights(plugin).items():
-		if right.role not in allowed:
-			left.setdefault((name, right.role), []).append(str(right))
+def _left_behind(plugin: Path, manifest: Manifest) -> list[str]:
+	"""Les droits que les migrations laissent au rôle d'un binaire où le plugin ne s'accroche pas, ou plus."""
+	foreign = {str(role) for binary, role in ROLES.items() if binary not in manifest.binaries}
 	found = []
-	for (name, role), rights in left.items():
-		found.append(
-			_(
-				"migration {file}: it leaves {role}, the role of a binary it does not hook into, rights that a later"
-				" migration must revoke: {rights}"
-			).format(file=name, role=role, rights=", ".join(rights))
-		)
+	for (role, table, right), name in kept_rights(plugin).items():
+		if role in foreign:
+			found.append(
+				_(
+					"migration {file}: it leaves {role}, the role of a binary it does not hook into, a right that a later"
+					" migration must revoke: {right} ON {table}"
+				).format(file=name, role=role, right=right.upper(), table=table)
+			)
 	return found
 
 
@@ -167,7 +120,6 @@ def problems(plugin: Path, manifest: Manifest) -> list[str]:
 	"""Ce qui empêche d'appliquer les migrations du plugin : un nom de fichier sans son préfixe, une table sans le sien,
 	une annulation qui manque, un droit laissé au rôle d'un binaire où il ne s'accroche pas, un install.sh qui manque."""
 	found = []
-	allowed = _roles(manifest)
 	if (files(plugin) != []) and (not (plugin / INSTALL).is_file()):
 		found.append(_("its migrations have no {script}, which creates its tables").format(script=INSTALL))
 	for path in files(plugin):
@@ -189,7 +141,7 @@ def problems(plugin: Path, manifest: Manifest) -> list[str]:
 					file=path.name, rollback=rollback.name
 				)
 			)
-	return [*found, *_residual(plugin, allowed)]
+	return [*found, *_left_behind(plugin, manifest)]
 
 
 def _migrations(plugin: Path) -> object:

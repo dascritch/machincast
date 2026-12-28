@@ -677,12 +677,12 @@ def environment(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:
 
 
 @when("l'interface cherche le Machin demo qui l'a lancée", target_fixture="launcher")
-def finds_demo() -> int | None:
+def finds_demo() -> int:
 	return control.launched_by_demo()
 
 
 @then(parsers.parse("elle trouve le processus {process:d}"))
-def found_demo(launcher: int | None, process: int) -> None:
+def found_demo(launcher: int, process: int) -> None:
 	assert launcher == process
 
 

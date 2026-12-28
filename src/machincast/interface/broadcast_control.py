@@ -40,11 +40,11 @@ if TYPE_CHECKING:
 class BroadcastControl(QObject):
 	"""L'état du service de diffusion, ses commandes, et les interruptions de l'antenne."""
 
-	def __init__(self, window: "MainWindow", demo: int | None) -> None:
+	def __init__(self, window: "MainWindow", demo: int) -> None:
 		super().__init__(window)
 		self.window = window
 		self.demo = demo
-		"""Le processus de Machin demo, s'il a lancé l'interface."""
+		"""Le processus de Machin demo, s'il a lancé l'interface ; sinon 0."""
 		self.control = control.Control(window)
 		self.control.finished.connect(self.finished_control)
 		self.control.restarted.connect(self.restarted)
@@ -235,7 +235,7 @@ class BroadcastControl(QObject):
 		par Machin demo (https://github.com/dascritch/machincast/issues/1171). False si rien ne la redémarre. former,
 		previous : le fichier de configuration et les réglages d'avant."""
 		self.reread_service()
-		if (self.service.installed) and (self.service.running):
+		if self.service.running:
 			# Le redémarrage demande le mot de passe d'un administrateur : refusé, les paramètres reviennent.
 			self.restoring = (former, previous)
 			self.control.control("restart")

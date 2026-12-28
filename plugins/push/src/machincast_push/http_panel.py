@@ -1,6 +1,7 @@
 """Les champs de l'envoi en HTTP : la méthode, l'authentification, et ce qu'elle demande. Un mot de passe, un jeton ou la
 valeur d'un en-tête ne sont jamais réaffichés : laissés vides, ils gardent la valeur enregistrée."""
 
+from collections.abc import Mapping
 from typing import Any
 
 from PySide6.QtWidgets import QComboBox, QLineEdit, QPlainTextEdit, QWidget
@@ -20,14 +21,19 @@ KEPT = "saved, leave empty to keep it"
 """Le texte d'un champ secret déjà enregistré."""
 
 
-def header_lines(text: str) -> list[tuple[str, str]]:
-	"""Les lignes « Nom: valeur » des en-têtes libres ; une valeur vide garde celle qui est enregistrée."""
-	found = []
+def header_lines(text: str) -> dict[str, str]:
+	"""Les en-têtes libres, une ligne « Nom: valeur » chacun ; une valeur vide garde celle qui est enregistrée."""
+	found = {}
 	for line in text.splitlines():
 		name, _separator, value = line.partition(":")
-		if name.strip() != "":
-			found.append((name.strip(), value.strip()))
+		found[name.strip()] = value.strip()
+	found.pop("", None)
 	return found
+
+
+def typed(values: Mapping[str, str]) -> dict[str, Any]:
+	"""Ce qui a été tapé : un champ laissé vide ne change rien."""
+	return {name: value for name, value in values.items() if value != ""}
 
 
 class HttpPanel(Panel):
@@ -97,31 +103,19 @@ class HttpPanel(Panel):
 			field.setPlaceholderText("")
 			if destination.secrets.get(secret):
 				field.setPlaceholderText(t(KEPT))
-		lines = []
-		for header in found.headers:
-			lines.append(f"{header}: ")
-		self.headers.setPlainText("\n".join(lines))
+		self.headers.setPlainText("\n".join(f"{header}: " for header in found.headers))
 
 	def settings(self) -> dict[str, Any]:
-		names = []
-		for header, _value in header_lines(self.headers.toPlainText()):
-			names.append(header)
 		return http.HttpSettings(
 			method=self.method.currentText(),
 			authentication=str(self.authentication.currentData()),
 			username=self.username.text(),
-			headers=tuple(names),
+			headers=tuple(header_lines(self.headers.toPlainText())),
 		).public()
 
 	def secrets(self, stored: Destination) -> dict[str, Any]:
-		changes: dict[str, Any] = {}
-		for field, secret in ((self.password, http.PASSWORD), (self.token, http.TOKEN)):
-			if field.text() != "":
-				changes[secret] = field.text()
-		typed = {}
-		for header, value in header_lines(self.headers.toPlainText()):
-			if value != "":
-				typed[header] = value
-		if typed != {}:
-			changes[http.SECRET_HEADERS] = {**http.header_values(stored), **typed}
+		changes = typed({http.PASSWORD: self.password.text(), http.TOKEN: self.token.text()})
+		headers = typed(header_lines(self.headers.toPlainText()))
+		if headers != {}:
+			changes[http.SECRET_HEADERS] = {**http.header_values(stored), **headers}
 		return changes
