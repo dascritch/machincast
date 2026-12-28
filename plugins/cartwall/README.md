@@ -41,4 +41,4 @@ enabled = ["cartwall"]
 ## L'API
 
 - `GET /api/v1/plugins/cartwall/buttons`, pour tout compte : `{"buttons": [{"id", "label", "colour", "action", "target", "blank", "usable", "reason"}]}`, les boutons du compte, et pourquoi chacun ne peut pas servir maintenant.
-- `POST /api/v1/plugins/cartwall/press`, `{"button": <identifiant>}`, pour un compte « actions API » : 200 `{"done": true}` si Machin player l'a fait ; 409 `{"done": false, "reason": …}` s'il l'a refusé ; 404 pour le bouton d'un autre compte ; 400 sans bouton lisible ; 403 pour un compte « consulter ».
+- `POST /api/v1/plugins/cartwall/press`, `{"button": <identifiant>, "request_id": "<identifiant>"}`, pour un compte « actions API » : l'identifiant de la demande est transmis tel quel à Machin player. 200 `{"outcome": "done"}` si Machin player l'a fait ; 409 `{"outcome": "refused", "reason": …}` s'il l'a refusée ; 504 `{"outcome": "unknown", "reason": …}` s'il n'a pas répondu, invitation à vérifier l'antenne avant d'appuyer de nouveau ; 404 pour le bouton d'un autre compte ; 400 sans bouton ou sans identifiant lisible ; 403 pour un compte « consulter ».

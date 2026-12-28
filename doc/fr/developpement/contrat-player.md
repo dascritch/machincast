@@ -56,6 +56,17 @@ answer = cast_orders.ask(state_socket, "push", {"order": "trial"})
 
 Dans `Machin cast`, le plugin répond au point « cast.order » ([§ 14.25](../spec/14-plugins/14.25-points-extension-cast.md)).
 
+## Les demandes identifiées
+
+- L'appelant HTTP fournit l'identifiant d'une demande dans `Request.id` ; le serveur intranet le transmet tel quel à `Machin player` ([#1174](https://github.com/dascritch/machincast/issues/1174)).
+	`machincast.webserver.live.ask` ne le régénère plus.
+- `Machin player` mémorise la réponse par `(user, id)` en mémoire et la renvoie sans rejouer la commande.
+	Cette mémoire dure la vie du processus : après un redémarrage du player, une demande de même identifiant est exécutée de nouveau.
+	Sa persistance demanderait un stockage à part.
+- `live.ask` rend un `Answer` dont `outcome` est `done`, `refused` (avec sa `reason`, traduite) ou `unknown` ([#1173](https://github.com/dascritch/machincast/issues/1173)).
+	Une connexion refusée avant tout envoi est un échec certain, `refused` ; une demande envoyée sans réponse à temps est `unknown`.
+- Chaque demande identifiée écrit une ligne d'audit dans le journal, avec le compte, l'identifiant, la commande et l'issue, sans donnée sensible.
+
 ## Le changer
 
 1. Modifier `player.proto`, ou `cast.proto`, avec un commentaire au-dessus de chaque champ et de chaque valeur.

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from machincast.i18n import _
 from machincast.player.state import (
 	ADVANCE,
 	CUT_BY_FALLBACK,
@@ -30,6 +31,7 @@ from machincast.player.state import (
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.framing import Frames, TooLong, framed
 from machincast.webserver import live
+from machincast.webserver.live import Answer, Outcome
 
 WAITING = 5.0
 ASKED = {
@@ -103,6 +105,14 @@ def received(player: StateSocket, count: int = 1) -> list[Request]:
 	return found
 
 
+def identified(request: contract.Request, identifier: str = "a1") -> contract.Request:
+	"""La demande, avec son identifiant, celui que fournit l'appelant HTTP."""
+	sent = contract.Request()
+	sent.CopyFrom(request)
+	sent.id = identifier
+	return sent
+
+
 def test_chaque_commande_du_contrat_a_son_cas() -> None:
 	commands = {field.name for field in contract.Request.DESCRIPTOR.oneofs_by_name["command"].fields}
 	assert {request.WhichOneof("command") for request, _read in ASKED.values()} == commands
@@ -123,15 +133,17 @@ def test_une_demande_de_l_intranet_porte_son_compte_et_recoit_sa_reponse(player:
 	answers: list[live.Answer] = []
 	assert player.intranet is not None
 	path = player.intranet
-	asking = threading.Thread(target=lambda: answers.append(live.ask(path, request, "regie", WAITING)))
+	asking = threading.Thread(
+		target=lambda: answers.append(live.ask(path, identified(request, "demande-1"), "regie", WAITING))
+	)
 	asking.start()
 
 	(read,) = received(player)
 	read.respond(None)
 	asking.join(WAITING)
 
-	assert read == replace(expected, origin=INTRANET, user="regie", reply=read.reply)
-	assert answers == [live.Answer(True)]
+	assert read == replace(expected, origin=INTRANET, user="regie", reply="demande-1")
+	assert answers == [live.Answer(Outcome.DONE)]
 	assert not request.HasField("user"), "la demande de l'appelant ne change pas"
 
 
@@ -139,10 +151,85 @@ def test_une_demande_de_l_intranet_porte_son_compte_et_recoit_sa_reponse(player:
 def test_une_demande_incomplete_de_l_intranet_est_refusee(player: StateSocket, case: str) -> None:
 	assert player.intranet is not None
 
-	answer = live.ask(player.intranet, REFUSED[case], "regie", WAITING)
+	answer = live.ask(player.intranet, identified(REFUSED[case]), "regie", WAITING)
 
-	assert (answer.done, player.requests()) == (False, [])
+	assert (answer.outcome, player.requests()) == (Outcome.REFUSED, [])
 	assert answer.reason not in (None, "")
+
+
+def test_sans_machin_player_la_demande_est_refusee(tmp_path: Path) -> None:
+	request = identified(contract.Request(reread_grid=contract.RereadGrid()))
+
+	answer = live.ask(tmp_path / "absente.sock", request, "regie", WAITING)
+
+	assert answer == Answer(Outcome.REFUSED, _("Machin player is not broadcasting"))
+
+
+def test_une_demande_envoyee_sans_reponse_est_d_issue_inconnue(player: StateSocket) -> None:
+	"""La demande est arrivée, mais la diffusion ne l'a pas traitée avant le délai : elle a pu être faite."""
+	assert player.intranet is not None
+	request = identified(contract.Request(reread_grid=contract.RereadGrid()))
+
+	answer = live.ask(player.intranet, request, "regie", 0.2)
+
+	assert answer == Answer(Outcome.UNKNOWN, _("Machin player did not answer"))
+	assert received(player) == [Request(command=REREAD_GRID, origin=INTRANET, user="regie", reply="a1")]
+
+
+@pytest.mark.parametrize("refusal", [None, "no sequence on air"])
+def test_une_demande_deja_recue_n_est_pas_rejouee(player: StateSocket, refusal: str | None) -> None:
+	"""Le même compte et le même identifiant reçoivent la réponse d'origine, sans nouvelle demande au player."""
+	assert player.intranet is not None
+	path = player.intranet
+	request = identified(contract.Request(interrupt=contract.Interrupt(item=contract.INTERRUPTION_SOUND)), "meme")
+	first: list[live.Answer] = []
+	asking = threading.Thread(target=lambda: first.append(live.ask(path, request, "regie", WAITING)))
+	asking.start()
+	(read,) = received(player)
+	read.respond(refusal)
+	asking.join(WAITING)
+
+	second = live.ask(path, request, "regie", WAITING)
+
+	assert first == [second]
+	assert player.requests() == []
+
+
+def test_le_meme_identifiant_d_un_autre_compte_est_une_autre_demande(player: StateSocket) -> None:
+	assert player.intranet is not None
+	path = player.intranet
+	request = identified(contract.Request(reread_grid=contract.RereadGrid()), "commun")
+	answers: list[live.Answer] = []
+
+	def ask_as(user: str) -> None:
+		answers.append(live.ask(path, request, user, WAITING))
+
+	for user in ("regie", "invite"):
+		asking = threading.Thread(target=ask_as, args=(user,))
+		asking.start()
+		(read,) = received(player)
+		assert read.user == user
+		read.respond(None)
+		asking.join(WAITING)
+
+	assert answers == [Answer(Outcome.DONE), Answer(Outcome.DONE)]
+	assert player.requests() == []
+
+
+def test_chaque_demande_est_notee_au_journal_d_audit(player: StateSocket, caplog: pytest.LogCaptureFixture) -> None:
+	assert player.intranet is not None
+	request = identified(contract.Request(reread_grid=contract.RereadGrid()), "audit-1")
+	with caplog.at_level(logging.INFO, logger="machincast.webserver.live"):
+		asking = threading.Thread(target=lambda: live.ask(player.intranet, request, "regie", WAITING))
+		asking.start()
+		(read,) = received(player)
+		read.respond(None)
+		asking.join(WAITING)
+
+	lines = [record.getMessage() for record in caplog.records if record.name == "machincast.webserver.live"]
+	assert len(lines) == 1
+	assert ("regie" in lines[0]) and ("audit-1" in lines[0])
+	assert ("reread_grid" in lines[0]) and ("done" in lines[0])
 
 
 @pytest.mark.parametrize("sender", [{"user": "regie"}, {"id": "a1"}])

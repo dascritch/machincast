@@ -609,8 +609,8 @@ async def cadran_accueil(tools, request):
 
 
 async def sonner(tools, request):
-	answer = await tools.ask(contract.Request(insert=contract.Insert(sequence_id=12)))
-	return 200, {"done": answer.done, "reason": answer.reason}
+	answer = await tools.ask(contract.Request(insert=contract.Insert(sequence_id=12), id="sonnerie-1"))
+	return 200, {"outcome": answer.outcome.value, "reason": answer.reason}
 
 
 def register(plugin):
@@ -634,7 +634,11 @@ def register(plugin):
 	L'intranet refuse les styles et les scripts écrits dans la page : ils vont dans ces fichiers, que la page charge par `assets`.
 - Avec le service, `Machin_webserver` n'a **aucun accès au réseau** ([#1183](https://github.com/dascritch/machincast/issues/1183)) : une page ou une route n'appelle donc aucun site.
 	Ce qui vient d'ailleurs se demande dans un autre binaire, comme `Machin_cast`, qui le range en base.
-- `tools` donne la session (`tools.session.user`, `tools.session.role`), [le dépôt du plugin](#son-dépôt-en-base), ouvert au rôle `machincast_webserver` dans un fil à part (`await tools.repository(open_genres, fonction)`, avec ce que rend `plugin.repository`), le dernier état de l'antenne (`await tools.state()`) et les demandes à Machin player, au nom du compte, avec leur réponse (`await tools.ask(demande)`) ; l'état et les demandes sont des messages du [contrat](contrat-player.md).
+- `tools` donne la session (`tools.session.user`, `tools.session.role`), [le dépôt du plugin](#son-dépôt-en-base), ouvert au rôle `machincast_webserver` dans un fil à part (`await tools.repository(open_genres, fonction)`, avec ce que rend `plugin.repository`), le dernier état de l'antenne (`await tools.state()`), l'agenda (`await tools.agenda(date)`) et le rendu des gabarits (`tools.render(...)`) ; l'état et les demandes sont des messages du [contrat](contrat-player.md).
+	Les demandes à Machin player se font au nom du compte par `await tools.ask(demande)`, avec l'identifiant de `demande.id` que fournit l'appelant et qui est transmis tel quel ([#1174](https://github.com/dascritch/machincast/issues/1174)).
+	Elle est réservée aux sessions du rôle `actions` : une session `consult` reçoit un refus sans rien envoyer sur la socket, même depuis une route GET déclarée `consult` ([#1175](https://github.com/dascritch/machincast/issues/1175)).
+	La réponse porte une issue, `answer.outcome` : `done`, `refused` avec `answer.reason`, ou `unknown` quand Machin player n'a pas répondu après l'envoi ([#1173](https://github.com/dascritch/machincast/issues/1173)).
+	`connect`, `state_socket` et `grid_of` sont internes au serveur, et ne sont plus exposés aux plugins.
 
 Détails : [spécification, § 14.3](../spec/14-plugins/14.3-pages-et-routes-intranet.md).
 

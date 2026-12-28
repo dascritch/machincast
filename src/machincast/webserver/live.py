@@ -13,10 +13,11 @@ Avec le service, le serveur intranet tourne sous son propre compte, et lit la so
 session, et attend sa réponse (https://github.com/dascritch/machincast/issues/593).
 """
 
-import secrets
+import logging
 import socket
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,8 @@ from machincast.shared.protocol.framing import Frames, TooLong, framed
 from machincast.shared.protocol.reading import LONGEST_PUBLICATION, given, last_state, local, reference, word
 from machincast.webserver import queries
 from machincast.webserver.queries import Connection
+
+log = logging.getLogger(__name__)
 
 FOLLOWING = 5
 """Sonores à venir, le prochain compris."""
@@ -172,30 +175,63 @@ ANSWER = 5.0
 """Secondes pour recevoir la réponse de Machin player à une demande."""
 
 
+class Outcome(StrEnum):
+	"""L'issue d'une demande à Machin player : faite, refusée, ou inconnue (envoyée sans réponse reçue)."""
+
+	DONE = "done"
+	REFUSED = "refused"
+	UNKNOWN = "unknown"
+
+
 @dataclass(frozen=True)
 class Answer:
-	"""La réponse de Machin player à une demande : faite, ou refusée avec sa raison, traduite."""
+	"""La réponse de Machin player à une demande : faite, refusée avec sa raison traduite, ou d'issue inconnue."""
 
-	done: bool
+	outcome: Outcome
 	reason: str | None = None
+
+	@property
+	def done(self) -> bool:
+		return self.outcome is Outcome.DONE
 
 
 def ask(path: Path, request: contract.Request, user: str, timeout: float = ANSWER) -> Answer:
-	"""Envoie une demande à Machin player, par la socket de l'intranet, au nom du compte de la session, et attend sa
-	réponse : les états qu'il publie entre-temps sont passés. Sans Machin player, ou sans réponse à temps, la demande
-	est refusée, avec sa raison."""
-	identifier = secrets.token_hex(8)
+	"""Envoie à Machin player, par la socket de l'intranet, la demande identifiée par Request.id, au nom du compte de
+	la session, et attend sa réponse : les états qu'il publie entre-temps sont passés. Une connexion refusée avant
+	tout envoi est un échec certain, refusé ; une absence de réponse après envoi est d'issue inconnue. Chaque demande
+	laisse une ligne d'audit : le compte, l'identifiant, la commande et l'issue, sans donnée sensible."""
 	sent = contract.Request()
 	sent.CopyFrom(request)
 	sent.user = user
-	sent.id = identifier
+	answer = _exchange(path, sent, timeout)
+	command = request.WhichOneof("command")
+	if command is None:
+		command = "none"
+	log.info(
+		_("request to Machin player from “{user}”, identifier “{identifier}”, command “{command}”: {outcome}").format(
+			user=user, identifier=sent.id, command=command, outcome=answer.outcome.value
+		)
+	)
+	return answer
+
+
+def _exchange(path: Path, sent: contract.Request, timeout: float) -> Answer:
+	"""Envoie la demande déjà identifiée et attend la réponse qui porte son identifiant."""
 	clock = SystemClock()
 	deadline = clock.now() + timedelta(seconds=timeout)
 	frames = Frames(LONGEST_PUBLICATION)
 	try:
-		with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+		client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+	except OSError:
+		return Answer(Outcome.REFUSED, _("Machin player is not broadcasting"))
+	with client:
+		try:
 			client.settimeout(timeout)
 			client.connect(str(path))
+		except OSError:
+			# Aucun octet n'est parti : l'échec est certain.
+			return Answer(Outcome.REFUSED, _("Machin player is not broadcasting"))
+		try:
 			client.sendall(framed(sent))
 			while clock.now() < deadline:
 				client.settimeout(max(0.01, (deadline - clock.now()).total_seconds()))
@@ -204,16 +240,15 @@ def ask(path: Path, request: contract.Request, user: str, timeout: float = ANSWE
 					break
 				for frame in frames.feed(chunk):
 					reply = contract.Publication.FromString(frame).reply
-					if reply.request_id == identifier:
-						return _answer(reply)
-	except (FileNotFoundError, ConnectionRefusedError):
-		return Answer(False, _("Machin player is not broadcasting"))
-	except (OSError, DecodeError, TooLong):
-		pass
-	return Answer(False, _("Machin player did not answer"))
+					if reply.request_id == sent.id:
+						return _reply(reply)
+		except (OSError, DecodeError, TooLong):
+			pass
+	# La demande est partie : sans réponse, son issue est inconnue.
+	return Answer(Outcome.UNKNOWN, _("Machin player did not answer"))
 
 
-def _answer(reply: contract.Reply) -> Answer:
+def _reply(reply: contract.Reply) -> Answer:
 	if reply.done:
-		return Answer(True)
-	return Answer(False, logged(reply.reason))
+		return Answer(Outcome.DONE)
+	return Answer(Outcome.REFUSED, logged(reply.reason))

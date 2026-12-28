@@ -31,7 +31,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"“{name}” is deleted": "« {name} » est supprimé",
 		"no next event": "aucun événement suivant",
 		"Unknown button.": "Bouton inconnu.",
-		'A button is asked: {"button": <identifier>}.': 'Un bouton est demandé : {"button": <identifiant>}.',
+		'A button and its request identifier are asked: {"button": <identifier>, "request_id": "<identifier>"}.': (
+			'Un bouton et son identifiant de demande sont demandés : {"button": <identifiant>, "request_id": "<identifiant>"}.'
+		),
+		"Machin player did not answer: check the antenna before pressing again.": (
+			"Machin player n'a pas répondu : vérifiez l'antenne avant d'appuyer de nouveau."
+		),
 		"Done: {label}": "Fait : {label}",
 		"Refused: {reason}": "Refusé : {reason}",
 		"Account": "Compte",

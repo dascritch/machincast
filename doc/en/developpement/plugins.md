@@ -526,8 +526,8 @@ async def cadran_accueil(tools, request):
 
 
 async def sonner(tools, request):
-	answer = await tools.ask({"command": "insert", "sequence": 12})
-	return 200, {"done": answer.done, "reason": answer.reason}
+	answer = await tools.ask(contract.Request(insert=contract.Insert(sequence_id=12), id="sonnerie-1"))
+	return 200, {"outcome": answer.outcome.value, "reason": answer.reason}
 
 
 def register(plugin):
@@ -549,7 +549,11 @@ def register(plugin):
 - The requested role (`role`) is `consult`, by default, or `actions`; without a session, a page leads to the login and a route answers 401; an insufficient role receives 403.
 - The static files are those of a single directory (`static`), served under `/plugins/<name>/static/`, of the types `.css`, `.js`, `.svg`, `.png`, `.woff2` and `.json`.
 	The intranet refuses the styles and the scripts written in the page: they go into these files, which the page loads through `assets`.
-- `tools` gives the session (`tools.session.user`, `tools.session.role`), the database under the `machincast_webserver` role (`await tools.database(function)`), the last on-air state (`await tools.state()`) and the requests to Machin player, in the name of the account, with their answer (`await tools.ask(request)`).
+- `tools` gives the session (`tools.session.user`, `tools.session.role`), the plugin repository under the `machincast_webserver` role in a separate thread (`await tools.repository(open_genres, function)`), the last on-air state (`await tools.state()`), the agenda (`await tools.agenda(date)`) and template rendering (`tools.render(...)`).
+	Requests to Machin player are made in the name of the account by `await tools.ask(request)`, with the identifier in `request.id` supplied by the caller and passed as is ([#1174](https://github.com/dascritch/machincast/issues/1174)).
+	It is reserved to sessions with the `actions` role: a `consult` session receives a refusal and sends nothing on the socket, even from a GET route declared `consult` ([#1175](https://github.com/dascritch/machincast/issues/1175)).
+	The answer carries an outcome, `answer.outcome`: `done`, `refused` with `answer.reason`, or `unknown` when Machin player did not answer after the request was sent ([#1173](https://github.com/dascritch/machincast/issues/1173)).
+	`connect`, `state_socket` and `grid_of` are internal to the server and are no longer exposed to plugins.
 
 Details: [specification, § 14.3](../spec/14-plugins/14.3-pages-et-routes-intranet.md).
 

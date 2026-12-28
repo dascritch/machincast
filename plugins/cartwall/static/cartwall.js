@@ -16,6 +16,15 @@
 			etat.textContent = texte;
 		}
 	};
+	// Un identifiant par demande, gardé tant que son issue est inconnue : un nouvel appui renvoie le même, que
+	// Machin player reconnaît pour ne pas rejouer la commande (https://github.com/dascritch/machincast/issues/1174).
+	const identifiants = new Map();
+	const identifiant = (bouton) => {
+		if (!identifiants.has(bouton)) {
+			identifiants.set(bouton, crypto.randomUUID());
+		}
+		return identifiants.get(bouton);
+	};
 
 	for (const bouton of zone.querySelectorAll(".carte")) {
 		bouton.style.backgroundColor = bouton.dataset.couleur;
@@ -26,16 +35,26 @@
 					method: "POST",
 					credentials: "same-origin",
 					headers: { "content-type": "application/json" },
-					body: JSON.stringify({ button: Number(bouton.dataset.bouton) }),
+					body: JSON.stringify({ button: Number(bouton.dataset.bouton), request_id: identifiant(bouton) }),
 				});
 				if (reponse.status === 401) {
+					identifiants.delete(bouton);
 					window.location.assign("/login");
 					return;
 				}
 				const valeur = await reponse.json();
-				dire(valeur.done ? `✓ ${bouton.textContent}` : `✗ ${bouton.textContent} : ${valeur.reason || valeur.error}`);
+				if (valeur.outcome === "unknown") {
+					dire(`⚠ ${bouton.textContent} : ${valeur.reason || "vérifiez l'antenne avant d'appuyer de nouveau."}`);
+					return;
+				}
+				identifiants.delete(bouton);
+				if (valeur.outcome === "done") {
+					dire(`✓ ${bouton.textContent}`);
+					return;
+				}
+				dire(`✗ ${bouton.textContent} : ${valeur.reason || valeur.error}`);
 			} catch {
-				dire(`✗ ${bouton.textContent}`);
+				dire(`⚠ ${bouton.textContent} : vérifiez l'antenne avant d'appuyer de nouveau.`);
 			} finally {
 				bouton.classList.remove("envoi");
 			}

@@ -18,7 +18,9 @@ A « consult » account sees the antenna, and its buttons greyed out: only an «
 
 ## Pressing
 
-Each button asks Machin player for an action, on behalf of the connected account, and the line under the buttons tells the answer: ✓ done, or ✗ refused, with its reason (for example « no sequence on air »).
+Each button asks Machin player for an action, on behalf of the connected account, and the line under the buttons tells the answer: ✓ done, ✗ refused with its reason (for example « no sequence on air »), or ⚠ unknown outcome when Machin player did not answer.
+In that last case, check the antenna before pressing again: the cartwall sends the same request again, which Machin player recognises so it does not replay it as long as it has not restarted.
+A restart of Machin player erases that memory, and a request sent again with the old identifier would then be replayed.
 The log of MachinCast records each action with the account that asked for it; the Incidents tab shows the action, or the reason of its refusal.
 
 The possible actions are those of the « Broadcast » menu of the interface, except starting and stopping the broadcast:
