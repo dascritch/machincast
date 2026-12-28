@@ -16,9 +16,9 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
 from machincast.database import Role, open_connection
+from machincast.player.repositories import postgres_repositories
 from machincast.player.rundown import BEFORE_CHOICE, INSERTED, OUTSIDE_LIST, REPLAYED, Ongoing, Scheduler
 from machincast.player.saving import LEVELS
-from machincast.player.schedule_postgres import PostgresRepository
 from machincast.plugins.on_air import Candidate
 from machincast.randomness import create_randomness
 from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
@@ -283,10 +283,13 @@ def _item(identifier: int) -> int | None:
 
 def unroll(context: Context, database: Connection, playback: Connection, start: datetime, end: datetime) -> None:
 	if context.scheduler is None:
+		repositories = postgres_repositories(playback, plugins.active().points)
 		context.scheduler = Scheduler(
 			playback,
 			create_randomness(0),
-			repository=PostgresRepository(playback, plugins.active().points),
+			repository=repositories.schedule,
+			sound_repository=repositories.sound,
+			airplay_repository=repositories.airplay,
 			points=plugins.active().points,
 		)
 	ongoing: Ongoing | None = None

@@ -27,10 +27,7 @@ compresseur LV2 ; celles de plusieurs plugins s'enchaînent, dans leur ordre de 
 from datetime import datetime, timedelta
 from typing import Any
 
-import psycopg
-from psycopg.rows import TupleRow
-
-from machincast.player import plugin_answers, queries
+from machincast.player import plugin_answers
 from machincast.player.broadcast_types import Parameters
 from machincast.player.plugin_answers import accepted
 from machincast.player.rundown import Choice
@@ -53,8 +50,6 @@ SOUND_STOP = "player.sound_stop"
 SOUND_GAIN = "player.sound_gain"
 SOUND_EFFECTS = "player.sound_effects"
 
-Connection = psycopg.Connection[TupleRow]
-
 
 def iso(instant: datetime | None) -> str | None:
 	"""L'instant en ISO 8601, avec son décalage ; une heure murale, sans fuseau, est celle du poste."""
@@ -71,14 +66,10 @@ def seconds(duration: timedelta | None) -> float | None:
 	return duration.total_seconds()
 
 
-def event_data(connection: Connection, occurrence: Occurrence, instant: datetime) -> dict[str, Any]:
+def event_data(schedule: ScheduleRepository, occurrence: Occurrence, instant: datetime) -> dict[str, Any]:
 	"""L'occurrence à l'antenne : l'événement, ses noms, sa priorité, et les heures de début et de fin de
 	l'occurrence ; None pour un fil musical permanent, ou sans fin."""
-	with connection.transaction():
-		found = queries.event_public_name(connection, occurrence.event.id)
-	public_name = None
-	if (found is not None) and (found[0] is not None):
-		public_name = str(found[0])
+	public_name = schedule.event_public_name(occurrence.event.id)
 	return {
 		"instant": iso(instant),
 		"event": occurrence.event.id,
@@ -90,15 +81,13 @@ def event_data(connection: Connection, occurrence: Occurrence, instant: datetime
 	}
 
 
-def sequence_data(connection: Connection, sequence: int, occurrence: Occurrence, instant: datetime) -> dict[str, Any]:
+def sequence_data(
+	schedule: ScheduleRepository, sequence: int, occurrence: Occurrence, instant: datetime
+) -> dict[str, Any]:
 	"""La séquence, ses noms, et l'événement qui la fait jouer."""
-	with connection.transaction():
-		found = queries.sequence_names(connection, sequence)
-	name, public_name = str(sequence), None
-	if found is not None:
-		name = str(found[0])
-		if found[1] is not None:
-			public_name = str(found[1])
+	name, public_name = schedule.sequence_names(sequence)
+	if name is None:
+		name = str(sequence)
 	return {
 		"instant": iso(instant),
 		"sequence": sequence,

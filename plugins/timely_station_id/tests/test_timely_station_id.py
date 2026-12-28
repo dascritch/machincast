@@ -39,8 +39,8 @@ from machincast import database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface.event_card import EventCard
+from machincast.player.repositories import postgres_repositories
 from machincast.player.rundown import INSERTED, OUTSIDE_LIST, Scheduler
-from machincast.player.schedule_postgres import PostgresRepository
 from machincast.player.simulation import simulate
 from machincast.randomness import create_randomness
 from machincast.shared.grid_postgres import PostgresGrid
@@ -245,10 +245,13 @@ def loaded(context: Context, configuration_file: Path, executable: str) -> None:
 def unroll(context: Context, empty_database: Connection, minutes: int) -> None:
 	"""Chaque sonore va jusqu'au bout ; le suivant est décidé à sa fin."""
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as playback:
+		repositories = postgres_repositories(playback, None)
 		scheduler = Scheduler(
 			playback,
 			create_randomness(0),
-			repository=PostgresRepository(playback, None),
+			repository=repositories.schedule,
+			sound_repository=repositories.sound,
+			airplay_repository=repositories.airplay,
 			points=plugins.active().points,
 		)
 		instant = START

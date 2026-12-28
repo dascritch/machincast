@@ -217,10 +217,6 @@ def sequence_hidings(connection: Connection, sequences: list[int | None]) -> lis
 	).fetchall()
 
 
-def event_name(connection: Connection, event: int) -> TupleRow | None:
-	return connection.execute("SELECT internal_name FROM events WHERE id = %s", (event,)).fetchone()
-
-
 def event_hidings(connection: Connection, events: list[int | None]) -> list[TupleRow]:
 	"""Le nom, le nom public et le masquage de chacun de ces événements."""
 	return connection.execute(
