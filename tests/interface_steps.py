@@ -1008,21 +1008,18 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		audio = load(path).audio
 		station = load(path).metadata.public_text
 	audio = dataclasses.replace(audio, **interface.audio)  # type: ignore[arg-type]
-	for name, active in (
-		("feed", interface.feed_plugin),
-		("api", interface.api_plugin),
-		("simulation", interface.simulation_plugin),
-		("public_title", interface.public_title_plugin),
-	):
-		if active:
-			# Dans les plugins déjà chargés du scénario, sans les remplacer.
-			plugins.load_late(
-				dataclasses.replace(
-					configuration_test(), plugins=Plugins(enabled=(name,), directory=None, settings={})
-				),
-				"Machin_interface",
-				name,
-			)
+	asked = {
+		"feed": interface.feed_plugin,
+		"api": interface.api_plugin,
+		"simulation": interface.simulation_plugin,
+		"public_title": interface.public_title_plugin,
+	}
+	# Avec les plugins déjà chargés du scénario.
+	enabled = (*plugins.active().names(), *(name for name, active in asked.items() if active))
+	plugins.follow(
+		dataclasses.replace(configuration_test(), plugins=Plugins(enabled=enabled, directory=None, settings={})),
+		"Machin_interface",
+	)
 	interface.window = MainWindow(
 		interface.connection,
 		interface.directory / "lecture.sock",
