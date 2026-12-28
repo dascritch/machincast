@@ -293,7 +293,7 @@ Il lève `machincast.antenna_port.Unavailable` sans port de monitoring : en ALSA
 ([#643](https://github.com/dascritch/machincast/issues/643), `machincast.player.plugin_points.sound_gain`)
 
 Le point du cœur « player.sound_gain » est demandé par Machin player avant de jouer un fichier, jamais un stream ; la simulation ne le demande pas.
-Ses données : `connection`, la connexion de la diffusion, `sound`, `bank` (ou `None`), `event`, et `properties`, celles du sonore, dont `loudness`, la sonie intégrée et la crête mesurées par l'audit complet ([#642](https://github.com/dascritch/machincast/issues/642)).
+Le plugin reçoit un `machincast.plugins.on_air.SoundToPlay`, figé ([#1155](https://github.com/dascritch/machincast/issues/1155)) : `sound`, `bank` (ou `None`), `event`, `stream`, `properties`, celles du sonore, dont `loudness`, la sonie intégrée et la crête mesurées par l'audit complet ([#642](https://github.com/dascritch/machincast/issues/642)), et `bank_properties`, celles de la banque.
 Le plugin répond un gain en dB : il s'applique à la voie du sonore, après la mesure des blancs et avant son enveloppe de volume (ses fondus) ; le premier nombre répondu l'emporte, borné à +20 dB.
 Sans plugin, sans réponse, ou une réponse qui n'est pas un nombre : le sonore joue tel quel.
 
@@ -301,8 +301,8 @@ Sans plugin, sans réponse, ou une réponse qui n'est pas un nombre : le sonore 
 CIBLE = -23.0
 
 
-def gain(data):
-	mesure = data["properties"].get("loudness") or {}
+def gain(sonore):
+	mesure = sonore.properties.get("loudness") or {}
 	sonie = mesure.get("integrated")
 	if sonie is None:
 		return None
@@ -318,7 +318,7 @@ def register(plugin):
 ([#644](https://github.com/dascritch/machincast/issues/644), `machincast.player.plugin_points.sound_effects`)
 
 Le point du cœur « player.sound_effects » est demandé par Machin player avant de jouer un sonore, fichier ou stream ; la simulation ne le demande pas.
-Ses données sont celles de « player.sound_gain », plus `stream`, vrai pour un stream.
+Le plugin reçoit le même `SoundToPlay` que « player.sound_gain » ; `stream` y est vrai pour un stream.
 Le plugin répond une description d'éléments GStreamer, comme pour `gst-launch-1.0`, par exemple un compresseur ou un limiteur : elle est insérée dans la voie du sonore, après son gain et avant son enveloppe de volume (ses fondus).
 Les réponses de plusieurs plugins s'enchaînent, dans leur ordre de chargement ; une description invalide est consignée dans le journal, et le sonore joue sans elle.
 
@@ -339,31 +339,35 @@ def register(plugin):
 
 Le point du cœur « player.before_choice » est demandé avant chaque sonore choisi dans la liste de l'événement actif, dans Machin player, dans la prévision des sonores à venir comme à l'antenne, et dans la simulation de Machin interface.
 Ni la suite d'une séquence, ni un sonore inséré à la main, ni le stream d'un feed qui coupe l'antenne ne le demandent.
-Ses données :
+Le plugin reçoit un `machincast.plugins.on_air.Candidate`, figé ([#1155](https://github.com/dascritch/machincast/issues/1155)) :
 
 - `instant`, le début prévu du candidat, et `forecast`, vrai pendant la prévision des sonores à venir ;
-- `connection`, la connexion de la diffusion, dans sa transaction : une lecture d'un plugin se fait dans un `with connection.transaction():`, pour qu'une erreur n'interrompe pas la diffusion ;
-- `event`, l'identifiant de l'événement actif, et `priority`, sa priorité ;
+- `event`, l'identifiant de l'événement actif, `priority`, sa priorité, et `event_properties`, ses propriétés, où le plugin retrouve ce que sa case a rangé sous sa clé ;
 - `sound`, le candidat, `bank`, la banque qui l'a fourni (ou `None`), `sequence`, sa séquence (ou `None`), et `duration`, sa durée (`timedelta`, ou `None`) ;
-- `last_play(banks)`, le début du dernier passage fourni par l'une de ces banques, passages prévus compris, ou `None`.
+- `banks`, les banques que le plugin suit, par leur nom interne : pour chacune, `identifier`, et `last_play`, le début du dernier passage qu'elle a fourni, passages prévus compris, ou `None`.
+
+Un plugin suit une banque en la nommant à son enregistrement, par `plugin.watch_banks`.
+Le cœur la cherche à chaque choix : une banque créée ou renommée en cours de diffusion est suivie, une banque absente ou supprimée n'est pas dans `banks`.
 
 Le plugin répond l'identifiant d'une banque : l'un de ses sonores jouables passe avant le candidat, comme un sonore inséré, sans faire avancer la liste ; le candidat est choisi de nouveau au tour suivant.
 `None`, ou une banque sans sonore jouable, laisse passer le candidat ; la première banque qui fournit un sonore l'emporte.
 
 ```python
-STATION = 12
-"""L'identifiant de la banque des station ID."""
+STATION = "Station ID"
+"""Le nom interne de la banque des station ID."""
 
 
-def avant(data):
-	dernier_passage = data["last_play"]
-	dernier = dernier_passage((STATION,))
-	if (dernier is None) or (data["instant"] - dernier > timedelta(minutes=15)):
-		return STATION
+def avant(candidat):
+	station = candidat.banks.get(STATION)
+	if station is None:
+		return None
+	if (station.last_play is None) or (candidat.instant - station.last_play > timedelta(minutes=15)):
+		return station.identifier
 	return None
 
 
 def register(plugin):
+	plugin.watch_banks([STATION])
 	plugin.on("player.before_choice", avant)
 ```
 
@@ -721,7 +725,7 @@ Le plugin `color_the_shows` en donne le modèle ([#913](https://github.com/dascr
 Les noms des fichiers de `tests/` sont propres au plugin, `genre_doubles.py` et non `doubles.py` : la CI joue les suites de contrat de tous les plugins ensemble.
 
 Un plugin qui ne déclare pas de dépôt ne reçoit rien de la base : ni `repository`, ni connexion.
-Seuls les points de Machin player `player.before_choice`, `player.sound_gain` et `player.sound_effects` donnent encore la connexion, sous la clé `connection`, jusqu'à [#848](https://github.com/dascritch/machincast/issues/848).
+Les trois points auxquels Machin player attend une réponse, `player.before_choice`, `player.sound_gain` et `player.sound_effects`, donnent des valeurs, jamais un dépôt ([#1155](https://github.com/dascritch/machincast/issues/1155)) : un plugin qui a besoin d'autre chose ouvre le sien, sur sa propre connexion.
 
 ## Ses tables et son install.sh
 

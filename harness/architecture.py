@@ -11,6 +11,7 @@ qui reste à refactoriser. tests/socle/test_architecture.py les joue toutes.
 import argparse
 import ast
 import functools
+import re
 import sys
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
@@ -197,6 +198,37 @@ def connection_payloads(source: Source) -> Iterator[Gap]:
 					yield Gap(source.path, key.lineno, "donne la connexion à un plugin")
 
 
+CONTRACT = "src/machincast/plugins/on_air.py"
+"""Les types que Machin player donne aux plugins."""
+MUTABLE = ("dict", "list", "set", "Callable", "Connection", "Repository")
+"""Ce qu'aucun champ du contrat n'est : une collection modifiable, une fonction, un accès à la base."""
+
+
+def _is_frozen(node: ast.ClassDef) -> bool:
+	return "dataclass(frozen=True)" in [ast.unparse(decorator) for decorator in node.decorator_list]
+
+
+def mutable_contract(source: Source) -> Iterator[Gap]:
+	if source.path != CONTRACT:
+		return
+	for node in ast.walk(source.tree):
+		if (isinstance(node, ast.ClassDef)) and (not _is_frozen(node)):
+			yield Gap(source.path, node.lineno, f"{node.name} n'est pas figée")
+		if isinstance(node, ast.AnnAssign):
+			for name in re.findall(r"\w+", ast.unparse(node.annotation)):
+				if name.endswith(MUTABLE):
+					yield Gap(source.path, node.lineno, f"{ast.unparse(node.target)} contient {name}")
+
+
+def loose_questions(source: Source) -> Iterator[Gap]:
+	"""Un point demandé par Machin player donne un type du contrat, pas un dictionnaire."""
+	if source.package != "player":
+		return
+	for call, name in _calls(source.tree):
+		if (name.endswith(".collect")) and (any(isinstance(argument, ast.Dict) for argument in call.args)):
+			yield Gap(source.path, call.lineno, "demande un point avec un dictionnaire")
+
+
 def qt_outside_screens(source: Source) -> Iterator[Gap]:
 	if (not source.in_core) or (source.package in SCREENS):
 		return
@@ -278,7 +310,15 @@ RULES = (
 	Rule("regle-metier", 12, "une règle métier n'importe ni Qt ni GStreamer", sound_in_rules, blocking=True),
 	Rule("binaires", 13, "les binaires ne s'importent pas entre eux", between_binaries),
 	Rule("shared", 14, "shared/ ne dépend d'aucun binaire", shared_on_binaries, blocking=True),
-	Rule("charge", 15, "un point d'extension ne donne pas la connexion", connection_payloads),
+	Rule("charge", 15, "un point d'extension ne donne pas la connexion", connection_payloads, blocking=True),
+	Rule("contrat-fige", 17, "Machin player donne aux plugins des types figés", mutable_contract, blocking=True),
+	Rule(
+		"question-figee",
+		17,
+		"un point demandé par Machin player donne un type du contrat",
+		loose_questions,
+		blocking=True,
+	),
 )
 
 

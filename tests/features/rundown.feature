@@ -718,6 +718,26 @@ Fonctionnalité: Déroulé de la liste de lecture et transitions entre événeme
 			| 20:30 | id2    | Continue  | entier |
 			| 20:40 | a      | Continue  | entier |
 
+	Scénario: Une banque suivie par un plugin l'est par son nom, même renommée en cours de diffusion
+		https://github.com/dascritch/machincast/issues/1155 : le plugin déclare le nom de la banque ; l'ordonnanceur la
+		cherche à chaque choix, et donne son dernier passage, avec les sonores prévus.
+
+		Étant donné une banque séquentielle « Jingles » contenant « id1 », « id2 »
+		Et les événements :
+			| nom      | priorité               | début | fin | liste                                    |
+			| Continue | background_programming |       |     | sonore « a », sonore « b », sonore « c » |
+		Et un plugin qui fait passer la banque « Station » quand elle n'a pas joué depuis 20 minutes
+		Quand la diffusion se déroule de 20:00 à 20:10
+		Et la banque « Jingles » s'appelle désormais « Station »
+		Et la diffusion se déroule de 20:10 à 20:50
+		Alors la diffusion a été :
+			| heure | sonore | événement | issue  |
+			| 20:00 | a      | Continue  | entier |
+			| 20:10 | id1    | Continue  | entier |
+			| 20:20 | b      | Continue  | entier |
+			| 20:30 | id2    | Continue  | entier |
+			| 20:40 | c      | Continue  | entier |
+
 	Scénario: Une banque sans sonore jouable laisse passer le sonore choisi
 		Étant donné une banque séquentielle « Vide » contenant « v1 »
 		Et le sonore « v1 » est à l'état « disabled »

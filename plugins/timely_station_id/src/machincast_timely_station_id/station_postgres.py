@@ -8,8 +8,9 @@ from typing import Any
 
 import psycopg
 
+from machincast_timely_station_id.rule import KEY
+
 Connection = psycopg.Connection[Any]
-KEY = "timely_station_id"
 
 
 class PostgresStation:
@@ -38,11 +39,3 @@ class PostgresStation:
 			"SELECT internal_name FROM banks WHERE deleted_at IS NULL ORDER BY lower(internal_name), id"
 		).fetchall()
 		return [str(name) for (name,) in found]
-
-	def banks(self, names: tuple[str, ...]) -> dict[str, int]:
-		"""L'identifiant de chaque banque nommée, non supprimée. Hors du port : seul Machin player s'en sert, le temps que
-		son point donne ces identifiants (https://github.com/dascritch/machincast/issues/848)."""
-		found = self._connection.execute(
-			"SELECT id, internal_name FROM banks WHERE internal_name = ANY(%s) AND deleted_at IS NULL", (list(names),)
-		).fetchall()
-		return {str(name): int(identifier) for identifier, name in found}

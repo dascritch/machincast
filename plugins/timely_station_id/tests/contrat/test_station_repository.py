@@ -139,20 +139,8 @@ def test_choisir_ou_retirer_garde_les_autres_proprietes(connection: psycopg.Conn
 	assert properties() == {"autre": 1}
 
 
-def test_une_banque_supprimee_n_est_ni_proposee_ni_trouvee(connection: psycopg.Connection) -> None:
-	deleted, kept = _add_bank(connection, "Ancienne"), _add_bank(connection, "Station ID")
+def test_une_banque_supprimee_n_est_pas_proposee(connection: psycopg.Connection) -> None:
+	deleted, _kept = _add_bank(connection, "Ancienne"), _add_bank(connection, "Station ID")
 	connection.execute("UPDATE banks SET deleted_at = now() WHERE id = %s", (deleted,))
-	repository = PostgresStation(connection)
 
-	assert repository.bank_names() == ["Station ID"]
-	assert repository.banks(("Station ID", "Ancienne", "Inconnue")) == {"Station ID": kept}
-
-
-def test_l_antenne_lit_le_choix_et_les_banques(connection: psycopg.Connection) -> None:
-	event = _add_event(connection, '{"timely_station_id": true}')
-	bank = _add_bank(connection, "Station ID")
-	connection.execute("SET ROLE machincast_player")
-	repository = PostgresStation(connection)
-
-	assert repository.regular(event)
-	assert repository.banks(("Station ID",)) == {"Station ID": bank}
+	assert PostgresStation(connection).bank_names() == ["Station ID"]
