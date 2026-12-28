@@ -18,14 +18,16 @@ from machincast.interface.search_repository import After, Column, Criteria
 Connection = psycopg.Connection[TupleRow]
 
 QUERY = (
-	"SELECT * FROM (VALUES (%s::text, %s::text, %s::text[], %s::text[], %s::bigint[], %s::text))"
+	"SELECT bound.text, bound.pattern, bound.matched, bound.ranked, bound.among, bound.zone"
+	" FROM (VALUES (%s::text, %s::text, %s::text[], %s::text[], %s::bigint[], %s::text))"
 	" AS bound(text, pattern, matched, ranked, among, zone)"
 )
 """Le texte cherché, sans accents, et son expression régulière ; les codes dont un texte montré le contient ; tous les
 codes, dans l'ordre de leur texte montré ; les seuls éléments où chercher ; le fuseau horaire du poste."""
 NOTES = (
-	"SELECT * FROM jsonb_to_recordset(%s::jsonb) AS notes(id bigint, recurrence text, recurrence_key text,"
-	" next_broadcast text, next_key text, replaces_items boolean, columns text[])"
+	"SELECT notes.id, notes.recurrence, notes.recurrence_key, notes.next_broadcast, notes.next_key,"
+	" notes.replaces_items, notes.columns FROM jsonb_to_recordset(%s::jsonb) AS notes(id bigint, recurrence text,"
+	" recurrence_key text, next_broadcast text, next_key text, replaces_items boolean, columns text[])"
 )
 """Les notes (search_repository.Note), une par élément qui en a une."""
 BREAK = "E'\\n'"
@@ -132,6 +134,22 @@ ELEMENTS = {
 """Les éléments où chercher, selon le genre ; None, tous sauf les feeds. Jamais un élément supprimé
 (https://github.com/dascritch/machincast/issues/267)."""
 
+COLUMNS = {
+	None: "rank, category, id, name, public_name, problem, state, audit_requested, shown, codes",
+	"sound": (
+		"rank, category, id, name, public_name, problem, state, audit_requested, artist, title, type, duration, address,"
+		" columns, shown, codes"
+	),
+	"bank": "category, id, name, public_name, problem, mode, no_repeat, directory, refused, columns, shown, codes",
+	"sequence": "category, id, name, public_name, problem, columns, shown, codes",
+	"event": (
+		"category, id, name, public_name, problem, priority, once, starts_at, ends_at, start_text, end_text, recurrence,"
+		" recurrence_key, next_broadcast, next_key, columns, shown, codes"
+	),
+	"feed": "category, id, name, public_name, problem, address, streams, columns, shown, codes",
+}
+"""Les colonnes de chaque genre, dans l'ordre de ELEMENTS, lues par _found et page_after : une liste explicite, jamais `*`
+(https://github.com/dascritch/machincast/issues/1176)."""
 COMMON = "category, id AS identifier, name, public_name, problem"
 FIELDS = {
 	None: f"{COMMON}, state, audit_requested",
@@ -206,7 +224,7 @@ def _found(criteria: Criteria) -> str:
 	if (criteria.category == "sound") and (criteria.text == ""):
 		kept = "NOT MATERIALIZED"
 	return (
-		f"WITH query AS ({QUERY}), notes AS ({NOTES}), found AS {kept} (SELECT elements.*"
+		f"WITH query AS ({QUERY}), notes AS ({NOTES}), found AS {kept} (SELECT {COLUMNS[criteria.category]}"
 		f" FROM ({ELEMENTS[criteria.category]}) elements CROSS JOIN query WHERE (among IS NULL OR id = ANY(among))"
 		" AND (text = '' OR shown ~ pattern OR codes && matched))"
 	)
@@ -255,7 +273,7 @@ def page_after(
 	return (
 		connection.cursor(row_factory=dict_row)
 		.execute(
-			f"{_found(criteria)}, ordered AS (SELECT found.*, row_number() OVER (ORDER BY {_order(criteria)}) AS place"
+			f"{_found(criteria)}, ordered AS (SELECT {COLUMNS[criteria.category]}, row_number() OVER (ORDER BY {_order(criteria)}) AS place"
 			f" FROM found CROSS JOIN query) SELECT {FIELDS[criteria.category]}, total, anomalies"
 			f" FROM ordered CROSS JOIN {COUNTS}"
 			" WHERE place > COALESCE((SELECT place FROM ordered WHERE category = %s AND id = %s), %s)"

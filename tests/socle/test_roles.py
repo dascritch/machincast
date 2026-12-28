@@ -85,6 +85,16 @@ def in_as_long_as_that(connection: Connection, role: str, validate: bool = False
 		yield
 
 
+def _columns(context: Context, relation: str) -> str:
+	"""Toutes les colonnes d'une table ou d'une vue, lues dans le catalogue : la liste que `SELECT *` aurait lue
+	(https://github.com/dascritch/machincast/issues/1176). Un sondage des droits garde ainsi son sens."""
+	rows = context.connection.execute(
+		"SELECT attname FROM pg_attribute WHERE attrelid = %s::regclass AND attnum > 0 AND NOT attisdropped ORDER BY attnum",
+		(relation,),
+	).fetchall()
+	return ", ".join(f'"{name}"' for (name,) in rows)
+
+
 def allowed(context: Context, role: str, query: str) -> bool:
 	"""Vrai si le rôle peut exécuter la requête ; faux si PostgreSQL la refuse faute de droits."""
 	try:
@@ -178,7 +188,7 @@ def rights(context: Context, role: str, datatable: list[list[str]]) -> None:
 	gaps = []
 	for table, read, insert_, modify, delete_ in datatable[1:]:
 		queries = {
-			"lire": f"SELECT * FROM {table} LIMIT 1",
+			"lire": f"SELECT {_columns(context, table)} FROM {table} LIMIT 1",
 			"inserer": INSERTIONS[table],
 			"modifier": f"UPDATE {table} SET {CHANGES[table]} WHERE false",
 			"supprimer": f"DELETE FROM {table} WHERE false",
@@ -202,7 +212,7 @@ def view_rights(context: Context, datatable: list[list[str]]) -> None:
 	gaps = []
 	for view, *expected in lines:
 		for role, wanted in zip(roles, expected, strict=True):
-			if allowed(context, role, f"SELECT * FROM {view} LIMIT 1") != (wanted == "oui"):
+			if allowed(context, role, f"SELECT {_columns(context, view)} FROM {view} LIMIT 1") != (wanted == "oui"):
 				gaps.append(f"{role} lit {view} : attendu {wanted}")
 			writes = context.connection.execute(
 				"SELECT has_table_privilege(%s, %s, 'INSERT, UPDATE, DELETE')", (role, view)
@@ -238,7 +248,8 @@ def session_column(context: Context, role: str, verdict: str, column: str) -> No
 
 @then(parsers.parse('le rôle "{role}" {verdict} retrouver le démarrage précédent d\'un binaire'))
 def previous_start(context: Context, role: str, verdict: str) -> None:
-	query = "SELECT * FROM machincast_previous_start('Machin_purge')"
+	# La fonction se lit par son droit d'exécution : l'appel suffit, sans projection de ses colonnes.
+	query = "SELECT 1 FROM machincast_previous_start('Machin_purge')"
 	assert allowed(context, role, query) is (verdict == "peut")
 
 

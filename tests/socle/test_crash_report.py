@@ -109,7 +109,7 @@ def failing_query(monkeypatch: pytest.MonkeyPatch) -> None:
 	def run(configuration: Configuration, _options: object) -> int:
 		database = configuration.database
 		with psycopg.connect(host=str(database.socket), dbname=database.production) as connection:
-			connection.execute("SELECT * FROM table_absente")
+			connection.execute("SELECT 1 FROM table_absente")
 		return 0
 
 	monkeypatch.setattr(purge, "run", run)
