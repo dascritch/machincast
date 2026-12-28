@@ -28,6 +28,7 @@ Les modules de `tests/` sont rangés par famille, et trois dossiers rassemblent 
 - `contrat/` : joué par la CI à chaque push d'une PR (job `contrat` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)) : une même suite pour chaque adaptateur d'un port, dont PostgreSQL, lancé par Testcontainers (dépôts de l'ordonnanceur, des sonores et de l'airplay, [#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773), et recherche de l'interface, [#1005](https://github.com/dascritch/machincast/issues/1005)).
 	Le même job joue celle de chaque plugin, `plugins/<nom>/tests/contrat/` ([#913](https://github.com/dascritch/machincast/issues/913)).
 - `socle/test_code_rules.py` : les règles d'écriture du code ([`code_rules.feature`](../../../tests/features/code_rules.feature), [#1017](https://github.com/dascritch/machincast/issues/1017)), jouées par la CI à chaque PR, quels que soient les fichiers modifiés (job `regles` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)).
+	Le même job joue `socle/test_architecture.py`, les règles d'architecture ([où sont les écarts](architecture.md#où-sont-les-écarts), [#1160](https://github.com/dascritch/machincast/issues/1160)).
 	Ces scénarios ne font que lire le code, avec pytest et pytest-bdd pour seules dépendances : une règle qui demande Qt, GStreamer ou la base va dans `base.feature`, que joue la suite complète.
 - `socle/test_documentation.py` : les règles d'écriture de la documentation ([`documentation.feature`](../../../tests/features/documentation.feature), [#1078](https://github.com/dascritch/machincast/issues/1078)), jouées par la CI à chaque PR (job `documentation` de [`metriques.yml`](../../../.github/workflows/metriques.yml)), avec les mêmes seules dépendances.
 	Le scénario qui lance `install.sh` et les binaires que cite `INSTALL.md` demande Qt et GStreamer : seule la suite complète le joue.
@@ -53,7 +54,7 @@ Ce qui tourne dépend du moment ([#408](https://github.com/dascritch/machincast/
 
 **Pour chaque ticket**, `bin/Machin dev-test --scenarios <fonctionnalités…>` :
 
-- toujours, `ruff check`, `ruff format --check`, `mypy --strict` et `shellcheck`, sur tout le dépôt, puis les scénarios du style (`code_rules.feature`), des catalogues de traduction (`language.feature`) et de la documentation (`documentation.feature`, `guide.feature`), qu'un ticket peut casser sans y toucher ;
+- toujours, `ruff check`, `ruff format --check`, `mypy --strict` et `shellcheck`, sur tout le dépôt, puis les scénarios du style (`code_rules.feature`), de l'architecture (`architecture.feature`), des catalogues de traduction (`language.feature`) et de la documentation (`documentation.feature`, `guide.feature`), qu'un ticket peut casser sans y toucher ;
 - les fonctionnalités du ticket, et celles qui utilisent les modules qu'il modifie : chaque nom désigne un fichier de `tests/features` (`streams`, `streams.feature` ou `tests/features/streams.feature`), donc son module `tests/test_*.py`, celui dont `scenarios(…)` le charge, seul ou avec d'autres ([#715](https://github.com/dascritch/machincast/issues/715)) ;
 - `wrapper` en plus, pour lancer `bats tests/wrapper`, si le wrapper, `bin/i18n.bash`, l'autocomplétion, `install.sh` ou la configuration change ; sans lui, bats n'est pas lancé et le bilan le dit.
 

@@ -58,3 +58,19 @@ Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dan
 | Tests `connection is None` ou `is not None` | 15 |
 | Appels `enabled("…")` | 5 |
 | Fichiers d'un binaire qui importent un autre binaire | 17 |
+
+### Où sont les écarts
+
+Des tests lisent le code, règle par règle, comme ceux d'ArchUnit ([#1160](https://github.com/dascritch/machincast/issues/1160), `harness/architecture.py`, [`architecture.feature`](../../../tests/features/architecture.feature)) :
+
+- une règle qui a encore des écarts **avertit** sans échouer : l'avertissement dit combien, et dans quels fichiers ;
+- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14).
+
+```bash
+python -m harness.architecture                    # chaque écart, avec son fichier et sa ligne
+python -m harness.architecture --summary          # une ligne par règle
+python -m harness.architecture --rule connexion   # une seule règle
+```
+
+La CI les joue à chaque PR (job « Règles du code »), et donne le compte dans son résumé.
+Une règle qui n'a plus d'écart le dit : la passer à `blocking=True` dans `harness/architecture.py`, et la déplacer dans `architecture.feature`.

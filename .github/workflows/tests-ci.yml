@@ -104,7 +104,8 @@ jobs:
           if-no-files-found: ignore
 
   regles:
-    # Les règles d'écriture du code (tests/features/code_rules.feature, https://github.com/dascritch/machincast/issues/1017).
+    # Les règles d'écriture du code (tests/features/code_rules.feature, https://github.com/dascritch/machincast/issues/1017)
+    # et d'architecture (tests/features/architecture.feature, https://github.com/dascritch/machincast/issues/1160).
     # Elles se lisent dans tout le dépôt, scripts bash et dépendances compris : le job tourne à chaque PR, sans garde.
     name: Règles du code
     runs-on: ubuntu-latest
@@ -118,7 +119,14 @@ jobs:
       - name: Installer pytest
         run: pip install -c constraints.txt pytest pytest-bdd
       - name: Lire le code
-        run: python3 -m pytest tests/socle/test_code_rules.py -v --noconftest --junitxml=rapports/regles.xml -o junit_family=xunit1
+        run: python3 -m pytest tests/socle/test_code_rules.py tests/socle/test_architecture.py -v --noconftest --junitxml=rapports/regles.xml -o junit_family=xunit1
+      # Les écarts aux règles d'architecture (https://github.com/dascritch/machincast/issues/1160) : le compte dans le
+      # résumé du job, la liste entière, fichier et ligne, dans son journal.
+      - name: Lister les écarts d'architecture
+        if: always()
+        run: |
+          python3 -m harness.architecture --summary | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+          python3 -m harness.architecture
       - name: Publier le rapport des tests
         if: always()
         uses: mikepenz/action-junit-report@v6
