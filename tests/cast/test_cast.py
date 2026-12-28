@@ -8,7 +8,7 @@ import logging
 import socket
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -24,10 +24,11 @@ from machincast.clock import FixedClock
 from machincast.configuration import Configuration, load
 from machincast.player.state import StateSocket
 from machincast.plugins import Live
+from machincast.plugins.cast import Event, Sound
 from machincast.plugins.points import Points
 from machincast.shared.protocol import player_pb2 as contract
 from tests.database_fixtures import CONFIGURATION_TEST
-from tests.plugin_steps import Recorder, core_points
+from tests.plugin_steps import Recorder, core_points, mutable
 
 scenarios("cast.feature")
 
@@ -35,6 +36,7 @@ WAITING = 5.0
 """Secondes laissées au programme."""
 NOON = datetime(2026, 12, 26, 12, tzinfo=UTC)
 SOUNDS = {"Café à minuit": 12, "Matin clair": 13}
+EVENTS = {"Matinale": 3, "Nuit blanche": 4}
 
 
 @dataclass
@@ -109,7 +111,7 @@ def _playing(title: str, event: str, public_text: str, start: datetime) -> contr
 				type=contract.SOUND_TYPE_FILE,
 				title=title,
 				public_text=public_text,
-				event=contract.Occurrence(id=3, name=event, priority=contract.PRIORITY_SHOW),
+				event=contract.Occurrence(id=EVENTS[event], name=event, priority=contract.PRIORITY_SHOW),
 			),
 		),
 	)
@@ -161,6 +163,25 @@ def unreadable(air: Air, request: pytest.FixtureRequest) -> list[int]:
 )
 def plays(air: Air, title: str, event: str, public_text: str) -> None:
 	air.state = _playing(title, event, public_text, air.clock.now())
+	air.follow()
+
+
+@when(
+	parsers.re(r"Machin player joue (?P<kind>un fichier de 200 s|un stream), de l'événement « Matinale » (?P<lent>.+)$")
+)
+def plays_kind(air: Air, kind: str, lent: str) -> None:
+	air.state = _playing("Café à minuit", "Matinale", "Radio Thune", air.clock.now())
+	sound = air.state.current.sound
+	sound.artist = "Ada"
+	if kind != "un stream":
+		sound.duration_seconds = 200
+	if lent != "en son nom":
+		sound.lender.CopyFrom(contract.Reference(id=9, name="Nuit blanche"))
+	air.follow()
+
+
+@when("Machin player revient, toujours dans ce sonore")
+def comes_back(air: Air) -> None:
 	air.follow()
 
 
@@ -261,17 +282,50 @@ def _wait(condition: Any) -> None:
 	assert condition()
 
 
-def _said(point: str, data: dict[str, Any]) -> str:
+def _said(point: str, data: Mapping[str, Any]) -> str:
 	if point == "cast.event_start":
 		return str(data["event"].name)
 	if point == "cast.sound_start":
-		return str(data["playing"].sound.public_text)
+		return str(data["sound"].public_text)
 	return ""
 
 
 @then("le plugin a reçu, dans l'ordre :")
 def in_order(air: Air, datatable: list[list[str]]) -> None:
 	assert [[point, _said(point, data)] for point, data in air.recorder.received] == datatable[1:]
+
+
+@then(parsers.parse("depuis la coupure, le plugin a reçu, dans l'ordre : {points}"))
+def since_the_cut(air: Air, points: str) -> None:
+	assert [point for point, _data in air.recorder.received[3:]] == points.split(", ")
+
+
+@then("le plugin a reçu chaque point de Machin cast")
+def every_point(air: Air) -> None:
+	assert {point for point, _data in air.recorder.received} == set(core_points("cast."))
+
+
+@then("rien de ce qu'il a reçu ne peut être changé")
+def all_frozen(air: Air) -> None:
+	assert mutable(tuple(air.recorder.received), "reçu") == []
+
+
+@then(parsers.re(r"le plugin a reçu l'événement « Matinale », (?P<lent>.+)$"))
+def event_received(air: Air, lent: str) -> None:
+	lenders = {"sans prêt": None, "prêté par « Nuit blanche »": Event(9, "Nuit blanche")}
+	data = air.recorder.of("cast.event_start")[0]
+	assert (data["event"], data["lender"]) == (Event(3, "Matinale"), lenders[lent])
+
+
+@then(
+	parsers.parse(
+		"le plugin a reçu le sonore « {title} », de « {artist} », publié « {public_text} », et sa durée est {duration}"
+	)
+)
+def sound_received(air: Air, title: str, artist: str, public_text: str, duration: str) -> None:
+	durations = {"0:03:20": timedelta(seconds=200), "inconnue": None}
+	sound = Sound(SOUNDS[title], public_text, artist, title, NOON, durations[duration])
+	assert air.recorder.of("cast.sound_start") == [{"instant": NOON, "sound": sound}]
 
 
 @then(parsers.parse("le plugin a reçu « {point} » {times:d} fois"))
