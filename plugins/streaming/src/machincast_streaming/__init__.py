@@ -26,7 +26,6 @@ from machincast.plugins.repository import Opener, Unreachable
 from machincast.shared import cast_orders
 from machincast.shared.protocol import player_pb2 as contract
 from machincast_streaming.destinations import Destination, summary, usable
-from machincast_streaming.orders import Orders
 from machincast_streaming.states import message
 from machincast_streaming.streams_postgres import PostgresStreams
 from machincast_streaming.streams_repository import StreamsRepository
@@ -75,6 +74,9 @@ def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
 	open_streams = plugin.repository(PostgresStreams)
 	if plugin.context.executable == "Machin_cast":
+		# Les ordres chargent GStreamer, dont le serveur intranet se passe.
+		from machincast_streaming.orders import Orders
+
 		station = _station(plugin, open_streams)
 		plugin.on("cast.air_start", station.start)
 		plugin.on("cast.air_back", station.resume)
