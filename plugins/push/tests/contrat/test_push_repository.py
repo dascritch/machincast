@@ -21,7 +21,7 @@ sys.path.insert(0, str(PLUGIN / "tests"))
 from machincast_push import http_transport, model  # noqa: E402
 from machincast_push.model import Destination, Document, Publication  # noqa: E402
 from machincast_push.push_postgres import PostgresPush  # noqa: E402
-from machincast_push.push_repository import Masks, PushRepository, References  # noqa: E402
+from machincast_push.push_repository import MOST_INCIDENTS, LogEntry, Masks, PushRepository, References  # noqa: E402
 from push_doubles import MINUTE, Base, InMemoryPush, Play, Scene  # noqa: E402
 
 from machincast.database import apply_migrations  # noqa: E402
@@ -50,6 +50,7 @@ PUBLICATION = Publication(
 	documents=(Document("onair.xml", "{{ title(0).name }}"), Document("grille.ics", encoding="iso-8859-15")),
 	days=7,
 	reruns=True,
+	gap=20,
 )
 
 
@@ -302,7 +303,46 @@ def test_un_incident_va_au_log(harness: Harness) -> None:
 
 	repository.note_incident("push failed", "“site”: refusé", SEVEN)
 
-	assert scene.incidents() == [("push failed", "“site”: refusé")]
+	assert scene.noted() == [("push failed", "“site”: refusé")]
+
+
+# ─── Les incidents (https://github.com/dascritch/machincast/issues/687) ───
+
+
+def test_les_incidents_se_lisent_apres_une_ligne_entre_deux_instants(harness: Harness) -> None:
+	repository, scene = harness
+	first = scene.add_log("incident", "dead air", "un", SEVEN)
+	scene.add_log("warning", "blank", "une alerte", SEVEN)
+	scene.add_log("info", "start", "une information", SEVEN)
+	second = scene.add_log("incident", "dead air", "deux", SEVEN + MINUTE)
+	third = scene.add_log("incident", "dead air", "trois", SEVEN + 2 * MINUTE)
+
+	assert repository.incidents(first, SEVEN, SEVEN + MINUTE) == [LogEntry(second, SEVEN + MINUTE, "dead air", "deux")]
+	found = repository.incidents(first, SEVEN + MINUTE, SEVEN + timedelta(days=1))
+	assert ([entry.identifier for entry in found], repository.last_logged()) == ([second, third], third)
+
+
+def test_un_envoi_a_un_nombre_d_incidents_borne_les_plus_anciens_d_abord(harness: Harness) -> None:
+	repository, scene = harness
+	before = repository.last_logged()
+	lines = [scene.add_log("incident", "dead air", str(rank), SEVEN) for rank in range(MOST_INCIDENTS + 1)]
+
+	assert [entry.identifier for entry in repository.incidents(before, SEVEN, SEVEN)] == lines[:-1]
+
+
+def test_le_dernier_incident_recu_se_retient_par_destination_et_s_oublie_avec_la_publication(harness: Harness) -> None:
+	repository, _scene = harness
+	assert repository.told("antenne", "site") is None
+
+	repository.save_publication(PUBLICATION)
+	repository.tell("antenne", "site", 3)
+	repository.tell("antenne", "rds", 4)
+	repository.tell("antenne", "site", 5)
+	repository.tell("autre", "site", 1)
+	assert (repository.told("antenne", "site"), repository.told("antenne", "rds")) == (5, 4)
+
+	repository.delete_publication("antenne")
+	assert (repository.told("antenne", "site"), repository.told("autre", "site")) == (None, 1)
 
 
 # ─── Ce que seul PostgreSQL peut dire ───────────────────────
@@ -326,9 +366,18 @@ def test_machin_cast_lit_les_reglages_et_note_les_incidents_a_son_role(base: Bas
 	assert _read(repository).secrets == {http_transport.TOKEN: "jeton"}
 	assert ([event.id for event in repository.grid()], repository.ongoing_event()) == ([show], show)
 	assert len(repository.plays(5)) == 1
+	before = repository.last_logged()
 	repository.note_incident("push failed", "“site”: refusé", SEVEN)
+	assert [entry.identifier for entry in repository.incidents(before, SEVEN, SEVEN)] == [repository.last_logged()]
+	repository.tell("antenne", "site", 1)
 	with pytest.raises(psycopg.errors.InsufficientPrivilege):
 		repository.delete_destination("site")
+
+
+def test_un_log_vide_n_a_pas_de_derniere_ligne(base: Base) -> None:
+	base.connection.execute("DELETE FROM log")
+
+	assert PostgresPush(base.connection).last_logged() == 0
 
 
 def test_l_interface_regle_les_destinations_a_son_role(base: Base) -> None:

@@ -60,6 +60,7 @@ DEFAULT_DOCUMENT = examples.EXAMPLES[0].document
 TRIGGER_LABELS = (
 	(model.ON_AIR, "At each change of event or title"),
 	(model.GRID, "At each change of the grid, and every hour"),
+	(model.INCIDENT, "At each incident"),
 )
 EMPTY = "Empty document"
 """Le choix d'un document vide, avant les modèles (machincast_push.examples)."""
@@ -159,6 +160,7 @@ class PublicationsTab(QWidget):
 			self.trigger.currentIndexChanged,
 			self.days.valueChanged,
 			self.reruns.toggled,
+			self.gap.valueChanged,
 			self.destination_checks.itemChanged,
 			self.filename.textChanged,
 			self.source.currentIndexChanged,
@@ -181,7 +183,7 @@ class PublicationsTab(QWidget):
 		self.trigger.setObjectName("trigger")
 		for value, text in TRIGGER_LABELS:
 			self.trigger.addItem(t(text), value)
-		self.trigger.currentIndexChanged.connect(self._show_days)
+		self.trigger.currentIndexChanged.connect(self._show_trigger_fields)
 		self.days = QSpinBox(self)
 		self.days.setObjectName("days")
 		self.days.setRange(1, model.MOST_GRID_DAYS)
@@ -195,6 +197,12 @@ class PublicationsTab(QWidget):
 				"show.rerun, the start of the replayed session, for the templates; without it, a rerun is a session like another"
 			)
 		)
+		self.gap = QSpinBox(self)
+		self.gap.setObjectName("gap")
+		self.gap.setRange(1, model.LONGEST_GAP)
+		self.gap.setValue(model.GAP)
+		self.gap.setSuffix(t(" minutes"))
+		self.gap.setToolTip(t("The incidents of the meantime leave together, in the next sending"))
 		self.destination_checks = QListWidget(self)
 		self.destination_checks.setObjectName("publication_destinations")
 		self.destination_checks.setMaximumHeight(80)
@@ -246,6 +254,7 @@ class PublicationsTab(QWidget):
 		self.form.addRow(t("Trigger"), self.trigger)
 		self.form.addRow(t("Grid published"), self.days)
 		self.form.addRow(self.reruns)
+		self.form.addRow(t("At most one sending every"), self.gap)
 		self.form.addRow(t("Destinations"), self.destination_checks)
 		self.form.addRow(t("Documents"), self.document_list)
 		self.form.addRow(document_buttons)
@@ -368,7 +377,8 @@ class PublicationsTab(QWidget):
 		self.trigger.setCurrentIndex(max(self.trigger.findData(publication.trigger), 0))
 		self.days.setValue(publication.days)
 		self.reruns.setChecked(publication.reruns)
-		self._show_days()
+		self.gap.setValue(publication.gap)
+		self._show_trigger_fields()
 		self._fill_destinations(publication.destinations)
 		self.drafts = list(publication.documents)
 		self.document_row = -1
@@ -377,10 +387,12 @@ class PublicationsTab(QWidget):
 		self.populating -= 1
 		self.save_button.setEnabled(False)
 
-	def _show_days(self) -> None:
-		"""Les jours publiés ne se montrent que pour une publication de la grille."""
-		self.form.setRowVisible(self.days, self.trigger.currentData() == model.GRID)
-		self.form.setRowVisible(self.reruns, self.trigger.currentData() == model.GRID)
+	def _show_trigger_fields(self) -> None:
+		"""Chaque déclencheur ne montre que ses réglages."""
+		trigger = self.trigger.currentData()
+		self.form.setRowVisible(self.days, trigger == model.GRID)
+		self.form.setRowVisible(self.reruns, trigger == model.GRID)
+		self.form.setRowVisible(self.gap, trigger == model.INCIDENT)
 
 	# ─── Documents ──────────────────────────────────────────
 
@@ -501,6 +513,7 @@ class PublicationsTab(QWidget):
 			trigger=str(self.trigger.currentData()),
 			days=self.days.value(),
 			reruns=self.reruns.isChecked(),
+			gap=self.gap.value(),
 			destinations=self.ticked_destinations(),
 			documents=tuple(self.drafts),
 		)

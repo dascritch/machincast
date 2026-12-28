@@ -55,6 +55,8 @@ SETTLE = 2.0
 envoi."""
 INCIDENT_GAP = timedelta(hours=1)
 """Une ligne d'incident par heure au plus, par destination, ou par publication qui ne se rend pas."""
+LOOKBACK = timedelta(days=1)
+"""Un incident plus ancien ne part plus (https://github.com/dascritch/machincast/issues/687)."""
 GRID_REFRESH = 3600.0
 """La grille se relit chaque heure, en secondes : les jours passent, et la grille change aussi sans l'interface."""
 FAILED = "push failed"
@@ -248,12 +250,16 @@ class Pusher:
 			self._publish(publication, destinations, antenna)
 
 	def read(self, repository: AirRepository, trigger: str, days: int) -> Antenna:
-		"""L'antenne du moment, ou la grille de tant de jours, selon le déclencheur."""
+		"""L'antenne du moment, avec les incidents du dernier jour s'ils déclenchent, ou la grille de tant de jours."""
+		if trigger == model.INCIDENT:
+			now = self.clock.now()
+			return replace(self.antenna(repository), log=tuple(repository.incidents(0, now - LOOKBACK, now)))
 		if trigger != model.GRID:
 			return self.antenna(repository)
 		return Antenna(now=self.clock.now(), shows=self.grid(repository, days), week_shows=self.weeks(repository, days))
 
-	def _render(self, publication: Publication, antenna: Antenna) -> list[Rendered]:
+	def render(self, publication: Publication, antenna: Antenna) -> list[Rendered]:
+		"""Les documents de la publication ; celui qui ne se rend pas manque, et c'est un incident."""
 		found = []
 		for document in publication.documents:
 			try:
@@ -265,7 +271,7 @@ class Pusher:
 		return found
 
 	def _publish(self, publication: Publication, destinations: dict[str, Destination], antenna: Antenna) -> None:
-		rendered = self._render(publication, narrowed(publication, antenna))
+		rendered = self.render(publication, narrowed(publication, antenna))
 		for name in publication.destinations:
 			destination = destinations.get(name)
 			if destination is not None:

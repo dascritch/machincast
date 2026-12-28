@@ -143,6 +143,7 @@ def context() -> Iterator[Context]:
 	if found.pusher is not None:
 		found.pusher.close()
 	found.points.notify("cast.air_stop")
+	found.points.notify("cast.stop")
 	found.points.close()
 
 
@@ -380,14 +381,14 @@ def received_count(receiver: Receiver, count: int) -> None:
 
 @then(parsers.re(r"le log a (?P<count>\d+) incidents? « (?P<kind>[^»]+) » : « (?P<message>.+) »$"))
 def logged(context: Context, count: str, kind: str, message: str) -> None:
-	incidents = context.scene.incidents
+	incidents = context.scene.noted
 	eventually(lambda: len(incidents()) >= int(count), f"incidents : {incidents()}")
 	assert incidents() == [(kind, message)] * int(count)
 
 
 @then(parsers.parse("le log a un incident « {kind} » de « {destination} »"))
 def logged_of(context: Context, kind: str, destination: str) -> None:
-	incidents = context.scene.incidents
+	incidents = context.scene.noted
 	eventually(lambda: incidents() != [], "aucun incident")
 	((found_kind, message),) = incidents()
 	assert (found_kind, message.startswith(f"“{destination}”: ")) == (kind, True), message
@@ -398,12 +399,12 @@ def logged_of(context: Context, kind: str, destination: str) -> None:
 )
 def logged_redirection(context: Context, receiver: Receiver, code: int) -> None:
 	address = receiver.address(REDIRECTED.removeprefix("/"))
-	assert context.scene.incidents() == [("push failed", f"“rds_fm”: onair: onair.xml: HTTP {code} → {address}")]
+	assert context.scene.noted() == [("push failed", f"“rds_fm”: onair: onair.xml: HTTP {code} → {address}")]
 
 
 @then("le log n'a aucun incident")
 def nothing_logged(context: Context) -> None:
-	assert context.scene.incidents() == []
+	assert context.scene.noted() == []
 
 
 # ─── Machin cast ─────────────────────────────────────────
@@ -1078,6 +1079,11 @@ def buttons_shown(context: Context, datatable: list[list[str]]) -> None:
 @then(parsers.parse("l'aperçu montre « {text} »"))
 def preview_shows(context: Context, text: str) -> None:
 	assert window(context).publications.preview.toPlainText() == text
+
+
+@then("l'aperçu montre :")
+def preview_shows_lines(context: Context, docstring: str) -> None:
+	assert window(context).publications.preview.toPlainText() == docstring
 
 
 @then(parsers.parse("l'aperçu dit « {text} »"))

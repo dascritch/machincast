@@ -324,10 +324,17 @@ def since_the_cut(air: Air, points: str) -> None:
 	assert [point for point, _data in air.recorder.received[3:]] == points.split(", ")
 
 
-@then("le plugin a reçu chaque point de Machin cast, sauf ceux du blanc et des ordres")
+@then("le plugin a reçu « cast.start » avant tout, et « cast.stop » en dernier")
+def from_start_to_stop(air: Air) -> None:
+	names = [point for point, _data in air.recorder.received]
+	assert (names[0], names[-1]) == ("cast.start", "cast.stop")
+	assert (names.count("cast.start"), names.count("cast.stop")) == (1, 1)
+
+
+@then("le plugin a reçu chaque point de Machin cast, sauf ceux du blanc, des ordres et du programme lui-même")
 def every_point(air: Air) -> None:
-	"""Les autres : silence.feature et cast_orders.feature."""
-	others = {*core_points("cast.silence_"), "cast.order"}
+	"""Les autres : silence.feature, cast_orders.feature, et « Lancé avant Machin player »."""
+	others = {*core_points("cast.silence_"), "cast.order", "cast.start", "cast.stop"}
 	assert {point for point, _data in air.recorder.received} == {*core_points("cast.")} - others
 
 

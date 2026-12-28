@@ -167,6 +167,14 @@ CORE: dict[str, str] = {
 		"notified by Machin player when a sound ends, with the data of its start, “instant”, “start”, “played” and "
 		"“end_position” in seconds, “cut” and “error” (https://github.com/dascritch/machincast/issues/589)"
 	),
+	"cast.start": (
+		"notified by Machin cast when it starts, with “instant”, before it looks for Machin player: for a work that does "
+		"not depend on the antenna (https://github.com/dascritch/machincast/issues/687)"
+	),
+	"cast.stop": (
+		"notified by Machin cast when it stops, with “instant”, after “cast.air_stop” "
+		"(https://github.com/dascritch/machincast/issues/687)"
+	),
 	"cast.air_start": (
 		"notified by Machin cast when it finds Machin player on air, with “instant” "
 		"(https://github.com/dascritch/machincast/issues/1120)"

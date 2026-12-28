@@ -15,7 +15,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 
 from machincast.configuration import Metadata
-from machincast.i18n import current, short_date
+from machincast.i18n import current, logged, short_date
 from machincast.player.outputs import first_public_name, hides, public_text
 from machincast.shared import week as first_day
 from machincast.shared.colours import event_colour, readable_text
@@ -25,7 +25,7 @@ from machincast.shared.metadata import fields as metadata_fields
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.reading import given, local, reference, wall
 from machincast.webserver import hour_grid
-from machincast_push.push_repository import AirRepository, References
+from machincast_push.push_repository import AirRepository, LogEntry, References
 from machincast_push.texts import t
 
 PREVIOUS = 5
@@ -98,6 +98,12 @@ class Antenna:
 	week_shows: tuple["Show", ...] | None = None
 	"""Les sessions des semaines entières de la grille horaire, du premier jour de la semaine en cours au dernier de celle du
 	dernier jour publié (week_shows, https://github.com/dascritch/machincast/issues/760) ; None : celles de shows."""
+	log: tuple[LogEntry, ...] = ()
+	"""Les incidents, pour les publications d'incidents (https://github.com/dascritch/machincast/issues/687)."""
+
+	def incidents(self) -> list[LogEntry]:
+		"""Les incidents à dire, dans leur ordre, dans la langue de MachinCast."""
+		return [replace(one, kind=logged(one.kind), message=logged(one.message)) for one in self.log]
 
 	def grid(self) -> list["Show"]:
 		"""Les émissions et les spéciaux de la grille, du premier jour de la semaine en cours au dernier jour publié, ce qui a déjà
@@ -248,6 +254,10 @@ def sample(now: datetime) -> Antenna:
 			),
 			-1: Item("Rita – Tango", artist="Rita", title="Tango", duration=180.0),
 		},
+		log=(
+			LogEntry(1, now - timedelta(minutes=2), "blocked playback", "/srv/café.flac"),
+			LogEntry(2, now - timedelta(minutes=1), "push failed", "“site”: onair: HTTP 503"),
+		),
 	)
 
 
