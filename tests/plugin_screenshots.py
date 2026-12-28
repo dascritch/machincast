@@ -87,6 +87,7 @@ CAPTURES = {
 	"push_s3": ("screen-destination",),
 	"push_samba": ("screen-destination",),
 	"push_sftp": ("screen-destination",),
+	"push_signal": ("screen-destination",),
 	"rerun": ("screen-event",),
 	"rotation_audit": ("screen-intervals",),
 	"simulation": ("screen-plays",),
@@ -104,6 +105,7 @@ SENDING_MODES: dict[str, tuple[str, dict[str, str]]] = {
 	"push_s3": ("s3", {"url": "https://s3.exemple.test/radio/antenne", "s3_region": "fr-par"}),
 	"push_samba": ("samba", {"url": "smb://nas.exemple.test/partage/antenne", "samba_username": "radio"}),
 	"push_sftp": ("sftp", {"url": "sftp://sftp.exemple.test/antenne", "sftp_username": "radio"}),
+	"push_signal": ("signal", {"signal_number": "+33 6 39 98 00 00", "signal_recipients": "+33 6 39 98 00 11"}),
 }
 """Les modes d'envoi que des plugins ajoutent à « push » : le nom du mode, et des champs à montrer, avec leur contenu
 (https://github.com/dascritch/machincast/issues/1152)."""

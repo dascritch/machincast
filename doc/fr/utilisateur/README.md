@@ -54,6 +54,7 @@ Chacun a son guide :
 | [Stockage S3 pour Push](../../../plugins/push_s3/doc/s3.md) | Un mode d'envoi de Push : dans un espace de stockage S3, d'AWS ou compatible. |
 | [Partage Windows pour Push](../../../plugins/push_samba/doc/samba.md) | Un mode d'envoi de Push : sur un partage Windows ou Samba. |
 | [SFTP pour Push](../../../plugins/push_sftp/doc/sftp.md) | Un mode d'envoi de Push : sur un serveur, par SFTP. |
+| [Signal pour Push](../../../plugins/push_signal/doc/signal.md) | Un mode d'envoi de Push : un message Signal, par une passerelle. |
 | [Cartouchier](../../../plugins/cartwall/doc/cartouchier.md) | Des boutons tactiles, dans l'intranet, qui agissent sur l'antenne. |
 | [Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md) | Le niveau des sonores ramené à une même sonie. |
 | [Station ID régulier](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |

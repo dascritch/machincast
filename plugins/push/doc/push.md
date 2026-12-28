@@ -55,7 +55,8 @@ Les autres en font un [message](#envoyer-un-message) :
 
 - [E-mail pour Push](../../push_email/doc/e-mail.md) : par e-mail ;
 - [Bluesky pour Push](../../push_bluesky/doc/bluesky.md) : sur Bluesky ;
-- [Mastodon pour Push](../../push_mastodon/doc/mastodon.md) : sur Mastodon.
+- [Mastodon pour Push](../../push_mastodon/doc/mastodon.md) : sur Mastodon ;
+- [Signal pour Push](../../push_signal/doc/signal.md) : par Signal, à des personnes ou à un groupe.
 
 Si le plugin d'un mode n'est pas activé, ses destinations gardent leurs réglages et leurs secrets, mais n'envoient plus rien.
 L'incident `push failed` et le menu **Plugins** le disent : « le plugin du mode d'envoi « implant » n'est pas activé ».

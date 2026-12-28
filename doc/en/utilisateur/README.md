@@ -54,6 +54,7 @@ Each has its guide:
 | [S3 storage for Push](../../../plugins/push_s3/doc/s3.en.md) | A sending mode of Push: into an S3 storage, of AWS or compatible. |
 | [Windows share for Push](../../../plugins/push_samba/doc/samba.en.md) | A sending mode of Push: onto a Windows or Samba share. |
 | [SFTP for Push](../../../plugins/push_sftp/doc/sftp.en.md) | A sending mode of Push: onto a server, over SFTP. |
+| [Signal for Push](../../../plugins/push_signal/doc/signal.en.md) | A sending mode of Push: a Signal message, through a gateway. |
 | [Cartwall](../../../plugins/cartwall/doc/cartouchier.en.md) | Touch buttons, in the intranet, that act on the air. |
 | [Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.en.md) | The level of the sounds brought to the same loudness. |
 | [Regular station ID](../../../plugins/timely_station_id/doc/station-id.en.md) | A station ID about every quarter of an hour. |

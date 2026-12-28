@@ -26,6 +26,7 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 - [push_s3](push_s3/README.en.md): one more sending mode for push, into an S3 storage, that of AWS or a compatible one ([#682](https://github.com/dascritch/machincast/issues/682)).
 - [push_samba](push_samba/README.en.md): one more sending mode for push, onto a Windows or Samba share, without mounting it ([#680](https://github.com/dascritch/machincast/issues/680)).
 - [push_sftp](push_sftp/README.en.md): one more sending mode for push, onto a server, over SFTP ([#679](https://github.com/dascritch/machincast/issues/679)).
+- [push_signal](push_signal/README.en.md): one more sending mode for push, a Signal message to people or to a group, through a gateway ([#686](https://github.com/dascritch/machincast/issues/686)).
 - [simulation](simulation/README.md): the « Simulation » tab, to simulate the antenna and the programming; virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [spectrum_wave](spectrum_wave/README.md): the waveform of the sounds coloured by their frequencies, bass in red, mids in green, treble in blue ([#807](https://github.com/dascritch/machincast/issues/807)).
 - [rerun](rerun/README.md): the reruns, which replay the previous session of a show or a special, its same sounds or its list ([#664](https://github.com/dascritch/machincast/issues/664)).

@@ -26,6 +26,7 @@ Pour en écrire un : [doc/fr/developpement/plugins.md](../doc/fr/developpement/p
 - [push_s3](push_s3/README.md) : un mode d'envoi de plus pour push, dans un espace de stockage S3, celui d'AWS ou un compatible ([#682](https://github.com/dascritch/machincast/issues/682)).
 - [push_samba](push_samba/README.md) : un mode d'envoi de plus pour push, sur un partage Windows ou Samba, sans le monter ([#680](https://github.com/dascritch/machincast/issues/680)).
 - [push_sftp](push_sftp/README.md) : un mode d'envoi de plus pour push, sur un serveur, par SFTP ([#679](https://github.com/dascritch/machincast/issues/679)).
+- [push_signal](push_signal/README.md) : un mode d'envoi de plus pour push, un message Signal à des personnes ou à un groupe, par une passerelle ([#686](https://github.com/dascritch/machincast/issues/686)).
 - [simulation](simulation/README.md) : l'onglet « Simulation », pour simuler l'antenne et la programmation ; plugin virtuel ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [spectrum_wave](spectrum_wave/README.md) : la forme d'onde des sonores colorée par leurs fréquences, graves en rouge, médiums en vert, aigus en bleu ([#807](https://github.com/dascritch/machincast/issues/807)).
 - [rerun](rerun/README.md) : les rediffusions, qui rejouent la session précédente d'une émission ou d'un spécial, ses mêmes sonores ou sa liste ([#664](https://github.com/dascritch/machincast/issues/664)).

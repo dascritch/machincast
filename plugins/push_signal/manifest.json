@@ -1,0 +1,24 @@
+{
+	"name": "push_signal",
+	"version": "0.1.0",
+	"description": "Adds a sending mode to Push: a Signal message to people or to a group, through a gateway",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_cast",
+		"Machin_interface"
+	],
+	"requires": {
+		"plugins": {
+			"push": ">=0.4,<1"
+		}
+	},
+	"l10n": {
+		"en": {
+			"name": "Signal for Push"
+		},
+		"fr": {
+			"name": "Signal pour Push",
+			"description": "Ajoute un mode d'envoi à Push : un message Signal à des personnes ou à un groupe, par une passerelle"
+		}
+	}
+}
