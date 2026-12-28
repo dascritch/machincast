@@ -87,4 +87,4 @@ Fonctionnalité: Déposer les documents de Push sur un partage Windows ou Samba 
 			| un mauvais mot de passe        | le serveur refuse le compte « radio »     |
 			| un répertoire qui n'existe pas | partage ou répertoire introuvable         |
 			| un partage qui n'existe pas    | partage ou répertoire introuvable         |
-			| un mauvais port                | Connection refused                        |
+			| un mauvais port                | [Errno 111]                               |

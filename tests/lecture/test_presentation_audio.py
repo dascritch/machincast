@@ -268,7 +268,8 @@ def _clients_named(bench: PipeWireBench, name: str) -> Iterator[bool]:
 
 @when(parsers.parse("{binary} y joue un son"), target_fixture="noted")
 def real_sound(bench: PipeWireBench, watcher: subprocess.Popen[str], binary: str) -> list[str]:
-	"""Les noms notés, demandés pendant que le son joue."""
+	"""Les noms notés, demandés pendant que le son joue. Le programme se dit d'abord prêt : GStreamer peut mettre plusieurs
+	secondes à examiner ses greffons, avant que PipeWire n'ait un flux à relier."""
 	player = subprocess.Popen(
 		[sys.executable, "-m", "tests.pipewire_player", binary],
 		env=bench.env,
@@ -276,6 +277,8 @@ def real_sound(bench: PipeWireBench, watcher: subprocess.Popen[str], binary: str
 		stdout=subprocess.PIPE,
 		text=True,
 	)
+	assert player.stdout is not None
+	assert player.stdout.readline().strip() == "prêt"
 	program = getattr(audio, BINARIES[binary]).program
 	linked = bench._wait(lambda: bench.linked_to(program) == {"antenne"})
 	summary = bench.summary()
