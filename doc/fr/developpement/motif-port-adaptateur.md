@@ -42,6 +42,7 @@ Le point d'entrée de l'interface donne l'adaptateur à la fenêtre principale, 
 - sa suite de contrat (`tests/contrat/test_search_repository.py`) lit la base de test du poste, et ne lance Testcontainers que sans elle, en CI : ses deux moitiés passent aussi sur un poste sans Docker.
 
 [#1015](https://github.com/dascritch/machincast/issues/1015) donne à l'interface ses ports du son, un par PR, `LevelPort` pour les niveaux des VU-mètres, `StreamPort` pour le test d'un flux, `WavePort` pour la forme d'onde, `SoundCardsPort` pour les cartes son et `PlaybackPort` pour la pré-écoute (`src/machincast/interface/*_port.py`).
+`LevelPort` est dans `src/machincast/listening/`, avec son adaptateur : Machin cast s'en sert aussi, pour guetter un blanc à l'antenne ([#1133](https://github.com/dascritch/machincast/issues/1133)).
 Leurs adaptateurs sont GStreamer, pas PostgreSQL ; leurs suites de contrat (`tests/contrat/son/`) les jouent sur la sortie factice, un serveur de flux local et les fichiers de test, sans carte son ni réseau.
 
 Voir aussi le [mémo de découplage](memo-decouplage-ports-adaptateurs.md) et la [stratégie de tests](refactoring-evenements-et-tests.md), et les règles de [base de données](../regles/base-de-donnees.md) et de [tests](../regles/tests.md).

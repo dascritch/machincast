@@ -198,7 +198,7 @@
 - Python ne ramasse ses objets que dans le fil de l'interface ([#1140](https://github.com/dascritch/machincast/issues/1140)) : `machincast.interface.garbage` coupe le ramassage automatique et le refait sur un minuteur de Qt.
 	Sinon, un autre fil peut détruire un écran fermé et ses minuteurs, ce qui arrête l'interface plus tard, n'importe où.
 - L'état d'un pipeline de GStreamer ne se change jamais dans le fil de l'interface : ouvrir ou fermer un périphérique peut attendre le serveur audio, sans limite.
-	Seul `machincast.interface.states.Pilot` appelle `set_state`, dans le fil propre au pipeline ; un scénario de [`blocked_devices.feature`](../../../tests/features/blocked_devices.feature) le vérifie ([#259](https://github.com/dascritch/machincast/issues/259)).
+	Seul `machincast.listening.states.Pilot` appelle `set_state`, dans le fil propre au pipeline ; un scénario de [`blocked_devices.feature`](../../../tests/features/blocked_devices.feature) le vérifie ([#259](https://github.com/dascritch/machincast/issues/259)).
 	Ce qui doit suivre un changement d'état l'attend par `Pilot.wait`, jamais sans délai.
 - Un stream propose son événement de secours parmi les seuls événements de priorité `fallback`, ou aucun (le fil musical) ; un événement de secours ne se saisit ni avec des dates, ni avec des jours, et n'apparaît pas dans la vue calendrier ([#16](https://github.com/dascritch/machincast/issues/16)).
 - La fiche d'un sonore lit son fichier (taille, dates), sans jamais l'ouvrir en écriture ([#125](https://github.com/dascritch/machincast/issues/125), [#96](https://github.com/dascritch/machincast/issues/96)) : `stat`, et `stat --format=%W` pour la date de création, que Python ne donne pas sous Linux.

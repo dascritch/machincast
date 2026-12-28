@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Un avion en papier qui se pose sur une page web</title>
+	<rect width="100" height="100" rx="18" fill="#5e548e"/>
+	<rect x="16" y="50" width="68" height="36" rx="5" fill="#ffffff"/>
+	<path fill="none" stroke="#5e548e" stroke-width="4" stroke-linecap="round" d="M16 60H84"/>
+	<path fill="none" stroke="#5e548e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M42 67L34 73L42 79M58 67L66 73L58 79"/>
+	<path fill="#ffffff" d="M20 24L68 10L54 42L42 33Z"/>
+	<path fill="none" stroke="#5e548e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M68 10L42 33V42L47 37"/>
+</svg>

@@ -89,6 +89,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		# Les paramètres de machincast.toml plus récents que la base (https://github.com/dascritch/machincast/issues/123).
 		parameters_file.reread(connection, configuration, SystemClock().now().date())
 		from machincast.interface.application import application
+		from machincast.interface.control import launched_by_demo
 		from machincast.interface.indexer import indexing_command
 		from machincast.interface.sound_gstreamer import gstreamer_sound_ports
 		from machincast.interface.stop_signals import heeded
@@ -113,6 +114,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			secrets_key=configuration.parameters.key,
 			repository=PostgresGrid(connection, plugins.active().points),
 			sound_ports=gstreamer_sound_ports(),
+			demo=launched_by_demo(),
 		)
 		with heeded(window):
 			window.show()

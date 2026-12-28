@@ -263,6 +263,7 @@ class MainWindow(QMainWindow):
 		repository: GridRepository,
 		sound_ports: SoundPorts,
 		secrets_key: str | None = None,
+		demo: int = 0,
 	) -> None:
 		"""indexing_command : Machin indexer, avec la configuration de l'interface
 		(indexer.indexing_command). configuration : le fichier où « Préférences… » enregistre les réglages,
@@ -274,7 +275,8 @@ class MainWindow(QMainWindow):
 		blank_cards : les valeurs d'une nouvelle fiche (https://github.com/dascritch/machincast/issues/667).
 		repository : la grille, pour les écrans qui la montrent ou la vérifient
 		(https://github.com/dascritch/machincast/issues/1014).
-		sound_ports : le son, pour les écrans qui l'écoutent (https://github.com/dascritch/machincast/issues/1015)."""
+		sound_ports : le son, pour les écrans qui l'écoutent (https://github.com/dascritch/machincast/issues/1015).
+		demo : le processus de Machin demo, s'il a lancé l'interface (https://github.com/dascritch/machincast/issues/1171)."""
 		super().__init__(parent)
 		self.configuration = configuration
 		self.repository = repository
@@ -339,7 +341,7 @@ class MainWindow(QMainWindow):
 		self.ui.tabs.setTabsClosable(True)
 		# Déplaçables, l'onglet Antenne toujours le premier (https://github.com/dascritch/machincast/issues/405).
 		self.ui.tabs.setMovable(True)
-		self.broadcast = BroadcastControl(self)
+		self.broadcast = BroadcastControl(self, demo)
 		self.tab_manager = TabManager(self, self.ui.tabs, self._reopen, self._close, self._remove)
 		# Ctrl ou Alt tenue une seconde : les raccourcis en surimpression (https://github.com/dascritch/machincast/issues/529).
 		self.key_hints = key_hints.KeyHints(self)
@@ -1640,7 +1642,8 @@ class MainWindow(QMainWindow):
 			)
 			return
 		changed = preferences.service_changed(shown_list, settings)
-		text = self.apply_preferences(settings, for_player=changed)
+		saved = self.apply_preferences(settings, for_player=changed)
+		text = saved
 		installed = plugins_page.newly_enabled(offered, shown_list.plugins, settings.plugins)
 		if installed != []:
 			# Les plugins activés s'installent, leurs tables créées après une sauvegarde : la barre d'état dira la fin.
@@ -1658,14 +1661,23 @@ class MainWindow(QMainWindow):
 		if not changed:
 			self.statusBar().showMessage(text)
 			return
-		self.broadcast.reread_service()
-		if (self.broadcast.service.installed) and (self.broadcast.service.running):
-			# Le redémarrage demande le mot de passe d'un administrateur : refusé, les paramètres reviennent.
-			self.broadcast.restoring = (former, shown_list)
-			self.statusBar().showMessage(RESTARTING_FOR_SETTINGS)
-			self.broadcast.control.control("restart")
+		if self.plugin_installer.running():
+			# Machin player refuse un plugin dont les tables ne sont pas encore créées.
+			self.statusBar().showMessage(text)
+			self.plugin_installer.finished.connect(
+				lambda said: self._broadcast_takes(former, shown_list, saved, f"{said}. "),
+				Qt.ConnectionType.SingleShotConnection,
+			)
 			return
-		self.statusBar().showMessage(text)
+		self._broadcast_takes(former, shown_list, text)
+
+	def _broadcast_takes(self, former: str, previous: preferences.Settings, text: str, said: str = "") -> None:
+		"""Les plugins de l'interface, puis la diffusion, prennent les paramètres du service enregistrés, et la barre d'état
+		le dit, après said ; text, si rien ne redémarre la diffusion."""
+		self.follow_plugins()
+		if self.broadcast.take_settings(former, previous):
+			text = RESTARTING_FOR_SETTINGS
+		self.statusBar().showMessage(f"{said}{text}")
 
 	def _input_feeds(self, inputs: Sequence[AudioInput]) -> list[str]:
 		"""Chaque entrée nouvelle a son feed et son stream, une entrée renommée renomme son feed
@@ -1743,7 +1755,16 @@ class MainWindow(QMainWindow):
 
 	def open_plugin(self, plugin: plugins_page.Offered) -> None:
 		"""La fenêtre du plugin : son nom, sa version, sa description et ses réglages."""
-		plugins_page.PluginWindow(plugin, self, self._plugins_configuration()).exec()
+		plugins_page.PluginWindow(
+			plugin, self, self._plugins_configuration(), outdated=self.broadcast.is_outdated()
+		).exec()
+
+	def follow_plugins(self) -> None:
+		"""Les plugins de l'interface suivent la configuration enregistrée, sans attendre qu'elle redémarre
+		(https://github.com/dascritch/machincast/issues/1138)."""
+		configuration = self._plugins_configuration()
+		if configuration is not None:
+			plugins.follow(configuration, plugins_page.INTERFACE)
 
 	def apply_preferences(self, settings: preferences.Settings, *, for_player: bool = False) -> str:
 		"""Les réglages valent dans l'interface ; ce qu'en dit la barre d'état, et que Machin player en prendra à son

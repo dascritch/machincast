@@ -1,36 +1,46 @@
 """Le plugin « push » : les informations de l'antenne, poussées vers les partenaires de la station, à chaque changement
-d'événement ou de titre (https://github.com/dascritch/machincast/issues/123), en HTTP ou par un implant PHP
-(https://github.com/dascritch/machincast/issues/665).
+d'événement ou de titre (https://github.com/dascritch/machincast/issues/123), par le mode
+d'envoi de chaque destination : HTTP, un test local, ou celui d'un autre plugin
+(https://github.com/dascritch/machincast/issues/1138).
 
 - Dans Machin cast (https://github.com/dascritch/machincast/issues/1124), les points « cast.event_start » et
   « cast.sound_start » font rendre les documents de chaque publication active, puis les envoyer à chacune de ses
   destinations, dans son propre fil (machincast_push.pushing) ; après « cast.air_stop », plus de nouvelle tentative. Les
   publications de la grille se rendent au début de l'antenne (« cast.air_start »), au retour de Machin player
   (« cast.air_back »), à chaque relecture de la grille (« cast.grid_reread ») et chaque heure
-  (https://github.com/dascritch/machincast/issues/303).
+  (https://github.com/dascritch/machincast/issues/303). Les essais et les renvois que commande la fenêtre s'y font aussi
+  (« cast.order », machincast_push.orders, https://github.com/dascritch/machincast/issues/1153).
 - Dans Machin interface, la fenêtre du plugin, menu « Plugins » (machincast_push.window) : les publications et les
-  destinations, leurs réglages, les secrets des destinations, les templates des documents, et les essais. Le menu
-  signale les destinations dont l'implant PHP est à regénérer (« interface.plugin_notice », notice,
-  https://github.com/dascritch/machincast/issues/781).
+  destinations, leurs réglages, les secrets des destinations, les templates des documents, et l'aperçu ; elle n'envoie
+  rien. Le menu
+  signale ce qu'un mode d'envoi demande de faire pour ses destinations, ou celles dont le plugin du mode n'est pas activé
+  (« interface.plugin_notice », notice).
+
+Il déclare le point « push.transports », demandé à chaque usage des modes d'envoi : le plugin répond un
+machincast_push.transport.Transport (https://github.com/dascritch/machincast/issues/1138).
 
 Destinations et publications sont des paramètres de la table parameters du cœur (machincast_push.model), les secrets des
 destinations chiffrés par la clé parameters.key de machincast.toml (machincast.shared.parameters).
 """
 
+import functools
 from datetime import datetime
 from typing import Any
 
 from machincast.clock import SystemClock
 from machincast.plugins import Plugin
 from machincast.plugins.repository import Opener, Unreachable
-from machincast_push import antenna, model
+from machincast.shared import cast_orders
+from machincast_push import antenna
+from machincast_push.orders import Orders
 from machincast_push.push_postgres import PostgresPush
 from machincast_push.push_repository import AirRepository, PushRepository
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
-from machincast_push.texts import t
+from machincast_push.transport import POINT
+from machincast_push.transports import Transports
 
 
-def cast_pusher(plugin: Plugin, open_push: Opener[PushRepository]) -> Pusher:
+def cast_pusher(plugin: Plugin, open_push: Opener[PushRepository], transports: Transports) -> Pusher:
 	"""Le Pusher de Machin cast, sur la base de production, à son rôle."""
 	configuration = plugin.context.configuration
 	clock = SystemClock()
@@ -54,47 +64,48 @@ def cast_pusher(plugin: Plugin, open_push: Opener[PushRepository]) -> Pusher:
 		key=configuration.parameters.key,
 		clock=clock,
 		incidents=Incidents(write_incident),
+		attempt=transports.attempt,
 		grid=read_grid,
 		weeks=read_weeks,
 	)
 
 
-def notice(open_push: Opener[PushRepository]) -> str:
-	"""Ce que le plugin signale dans le menu « Plugins » : les destinations dont l'implant PHP est à regénérer, par leur
-	nom ; rien sans elles, ni sans base. Leurs secrets ne sont pas lus
-	(https://github.com/dascritch/machincast/issues/781)."""
+def notice(open_push: Opener[PushRepository], transports: Transports) -> str:
+	"""Ce que les modes d'envoi signalent de leurs destinations dans le menu « Plugins » ; rien sans base. Leurs secrets ne
+	sont pas lus (https://github.com/dascritch/machincast/issues/781)."""
 	try:
 		with open_push() as repository:
-			destinations = repository.destinations(None)
+			destinations = repository.destinations()
 	except Unreachable:
 		return ""
-	names = []
-	for destination in model.outdated_destinations(destinations.values()):
-		names.append(destination.display())
-	if names == []:
-		return ""
-	return t("PHP implant to generate again: {destinations}").format(destinations=", ".join(names))
+	return "; ".join(transports.notices(destinations.values()))
 
 
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
 	open_push = plugin.repository(PostgresPush)
+	plugin.declare(
+		POINT, "asked at each use of the sending modes, without data: the plugin answers a machincast_push Transport"
+	)
+	transports = Transports(plugin.points)
 	if plugin.context.executable == "Machin_cast":
-		pusher = cast_pusher(plugin, open_push)
+		pusher = cast_pusher(plugin, open_push, transports)
 		plugin.on("cast.air_start", pusher.start)
 		plugin.on("cast.air_back", pusher.announce_grid)
 		plugin.on("cast.air_stop", pusher.close)
 		plugin.on("cast.event_start", pusher.announce)
 		plugin.on("cast.sound_start", pusher.announce)
 		plugin.on("cast.grid_reread", pusher.announce_grid)
+		plugin.on("cast.order", Orders(pusher, transports).follow)
 		return
 	if plugin.context.executable == "Machin_interface":
 		from machincast_push import window
 
 		configuration = plugin.context.configuration
+		ask = functools.partial(cast_orders.ask, configuration.player.state_socket, plugin.manifest.name)
 
 		def open_window(data: Any) -> object:
-			return window.PushWindow(configuration, open_push, data.get("parent"))
+			return window.PushWindow(configuration, open_push, transports, ask, data.get("parent"))
 
 		plugin.on("interface.plugin_window", open_window)
-		plugin.on("interface.plugin_notice", lambda data: notice(open_push))
+		plugin.on("interface.plugin_notice", lambda data: notice(open_push, transports))

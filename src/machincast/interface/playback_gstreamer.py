@@ -19,9 +19,7 @@ from machincast.antenna_port import input_source, monitor_source  # noqa: E402
 from machincast.audio import PLAYER, PREVIEW, UnavailableAudioOutput, create_output  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
 from machincast.i18n import _  # noqa: E402
-from machincast.interface import binding, states  # noqa: E402
-from machincast.interface.level_port import INTERVAL  # noqa: E402
-from machincast.interface.level_reading import reading  # noqa: E402
+from machincast.interface import binding  # noqa: E402
 from machincast.interface.playback_port import (  # noqa: E402
 	Destination,
 	End,
@@ -31,6 +29,9 @@ from machincast.interface.playback_port import (  # noqa: E402
 	PlaybackFailure,
 	Tags,
 )
+from machincast.listening import states  # noqa: E402
+from machincast.listening.level_port import INTERVAL  # noqa: E402
+from machincast.listening.level_reading import reading  # noqa: E402
 from machincast.shared.feed_access import Authentication  # noqa: E402
 from machincast.stream_access import authenticate, http_status  # noqa: E402
 from machincast.unavailable import Unavailable  # noqa: E402

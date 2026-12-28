@@ -15,7 +15,8 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
   - [Découplage global, ports et adaptateurs](memo-decouplage-ports-adaptateurs.md) ;
   - [Motif : port, adaptateurs et suite de contrat](motif-port-adaptateur.md), appliqué à l'ordonnanceur ([#773](https://github.com/dascritch/machincast/issues/773)) ;
   - [Comparatif des bibliothèques de gestion des résultats](comparatif-bibliotheques-result.md) ;
-  - [Plugins et ports : couplage et testabilité](plugins-et-ports.md), le registre global, la connexion dans les points d'extension et les tests des plugins ([#738](https://github.com/dascritch/machincast/issues/738)).
+  - [Plugins et ports : couplage et testabilité](plugins-et-ports.md), le registre global, la connexion dans les points d'extension et les tests des plugins ([#738](https://github.com/dascritch/machincast/issues/738)) ;
+  - [Module Push et bibliothèques Pub/Sub](analyse-push-et-pubsub.md), l'architecture de `machincast_push`, ses modes d'envoi et sa comparaison avec un courtier Pub/Sub ([#1124](https://github.com/dascritch/machincast/issues/1124), [#1138](https://github.com/dascritch/machincast/issues/1138)).
 - [Plan de travail de la refactorisation](plan-de-travail-refactorisation.md) : les tranches, leur ordre et les points à trancher ([#738](https://github.com/dascritch/machincast/issues/738)).
 - **Règles du projet**, à lire avant de modifier le code concerné :
   - [Développement](../regles/developpement.md), avant toute modification : tickets, branches, commits, definition of done ;

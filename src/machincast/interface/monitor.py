@@ -17,7 +17,7 @@ rien demander à Machin player :
 Le port est capté en stéréo (CANAUX) : sans contrainte, pipewiresrc et pulsesrc se contentent d'un canal, et le
 VU-mètre n'en montrerait qu'un.
 
-L'écoute vient d'un port (machincast.interface.level_port), relevé par un minuteur de Qt ; ce module n'en garde que les
+L'écoute vient d'un port (machincast.listening.level_port), relevé par un minuteur de Qt ; ce module n'en garde que les
 règles, sans GStreamer (https://github.com/dascritch/machincast/issues/1015). Le
 moniteur donne le VU (RMS) et la crête de chaque canal, et deux voyants : le blanc, après DEAD_AIR_DURATION secondes
 sous DEAD_AIR_THRESHOLD, et la saturation, dès qu'une crête atteint CLIPPING_THRESHOLD, gardée CLIPPING_HOLD
@@ -46,8 +46,8 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from machincast import service
 from machincast.configuration import VIRTUAL_CARD, VIRTUAL_CARD_DESCRIPTION, Audio
 from machincast.i18n import _
-from machincast.interface.level_port import INTERVAL, LevelPort, Listening
-from machincast.interface.level_reading import Reading
+from machincast.listening.level_port import INTERVAL, LevelPort, Listening
+from machincast.listening.level_reading import Reading
 from machincast.unavailable import WITHOUT_ALSA, WITHOUT_ON_AIR, Unavailable
 
 log = logging.getLogger(__name__)

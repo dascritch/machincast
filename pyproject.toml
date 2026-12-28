@@ -142,7 +142,7 @@ disable_error_code = ["union-attr"]
 
 [[tool.mypy.overrides]]
 # Types générés par protoc (harness/player_contract.py) : ils écrivent Mapping sans ses paramètres.
-module = ["machincast.shared.protocol.player_pb2"]
+module = ["machincast.shared.protocol.player_pb2", "machincast.shared.protocol.cast_pb2"]
 disable_error_code = ["type-arg"]
 
 [[tool.mypy.overrides]]

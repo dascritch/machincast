@@ -99,7 +99,7 @@ def register(plugin: Plugin) -> None:
 			"""Sans aucune destination, la fiche d'une nouvelle s'ouvre au lancement de l'interface
 			(https://github.com/dascritch/machincast/issues/372)."""
 			with open_streams() as repository:
-				found = repository.destinations(configuration.parameters.key)
+				found = repository.destinations(None)
 			if found == []:
 				DestinationCard(
 					open_streams,

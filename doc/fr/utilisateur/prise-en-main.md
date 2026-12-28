@@ -301,7 +301,7 @@ Une fiche déjà enregistrée, ou une copie, garde ses valeurs. Un nouveau fichi
 
 Avec le service de diffusion installé, la fenêtre demande d'abord le mot de passe d'un administrateur, le vôtre si vous l'êtes. Sans lui, elle s'ouvre en consultation : tout s'y lit, rien ne s'y règle, et seul **Fermer** reste.
 
-La diffusion ne prend ses réglages qu'à son démarrage : les crossfades, la langue des services, et ceux des pages **Audio** et **Plugins**. S'ils ont changé, **OK** la redémarre : avec le service de diffusion en marche, le poste demande le mot de passe d'un administrateur. S'il est refusé, ou si le redémarrage échoue, les paramètres précédents reviennent, et la barre d'état le dit. Service arrêté, ou sans service, ils valent au prochain démarrage de la diffusion.
+La diffusion ne prend ses réglages qu'à son démarrage : les crossfades, la langue des services, et ceux des pages **Audio** et **Plugins**. S'ils ont changé, **OK** la redémarre : avec le service de diffusion en marche, le poste demande le mot de passe d'un administrateur. S'il est refusé, ou si le redémarrage échoue, les paramètres précédents reviennent, et la barre d'état le dit. `Machin demo` relance la sienne, sans mot de passe. Service arrêté, ou sans service ni `Machin demo`, ils valent au prochain démarrage de la diffusion.
 
 ### Page Ajustements de sonores
 
@@ -372,7 +372,9 @@ Chaque plugin a sa ligne : une case, son nom, sa version, et `activable` ou `pas
 
 - Cocher un plugin coche aussi ceux dont il a besoin ; en décocher un décoche ceux qui en ont besoin. Ses réglages sont gardés.
 - Un plugin qui range ses données dans la base s'installe à la validation, après une sauvegarde de la base ; la barre d'état dit quand c'est fait, ou pourquoi non.
-- Le changement vaut au prochain démarrage de la diffusion, de l'indexation, de l'intranet et de l'interface : les relancer.
+- L'interface charge ou retire le plugin aussitôt. Ce qu'il ajoute à ses menus et aux onglets déjà ouverts attend son prochain lancement.
+- Le service de diffusion redémarre à la validation, une fois les plugins installés, et `Machin demo` relance la sienne. Sans eux, la diffusion garde ses anciens plugins, et la fenêtre de chaque plugin le rappelle jusqu'à ce qu'elle soit relancée.
+- L'indexation et l'intranet prennent le changement à leur prochain démarrage.
 
 Ce que fait chacun est dans [Les plugins](README.md#les-plugins).
 

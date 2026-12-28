@@ -13,6 +13,7 @@ setup() {
 	JOURNAL="${BATS_TEST_TMPDIR}/journal"
 	export JOURNAL
 	: >"${JOURNAL}"
+	OPTIONS=()
 	ecrire_programme Machin_player
 	ecrire_programme Machin_cast
 	ecrire_programme Machin_webserver
@@ -71,9 +72,10 @@ ecrire_systemctl() {
 	grep -q "Machin_interface terminé" "${JOURNAL}"
 }
 
-# Lance Machin demo dans son propre groupe, comme un terminal, ou Machin $1, et attend ses $2 programmes ; son pid est dans ${DEMO}.
+# Lance Machin demo dans son propre groupe, comme un terminal, ou Machin $1, et attend ses $2 programmes ; son pid est dans
+# ${DEMO}. Ses options sont dans OPTIONS.
 lancer_dans_un_terminal() {
-	setsid "${MACHIN}" "${1:-demo}" >"${BATS_TEST_TMPDIR}/sortie" 2>&1 3>&- &
+	setsid "${MACHIN}" "${OPTIONS[@]}" "${1:-demo}" >"${BATS_TEST_TMPDIR}/sortie" 2>&1 3>&- &
 	DEMO=$!
 	attendre_lignes lancé "${2:-4}"
 }
@@ -128,6 +130,59 @@ attendre_lignes() {
 @test "Machin demo ne prend aucun argument" {
 	run --separate-stderr "${MACHIN}" demo player
 	[ "${status}" -eq 2 ]
+}
+
+# ─── Les paramètres du service changés (https://github.com/dascritch/machincast/issues/1171) ───
+
+# Ce que fait l'interface à la validation des paramètres du service : elle prévient le Machin demo qui l'a lancée.
+prevenir_la_demo() {
+	kill -USR1 "$(cat "${BATS_TEST_TMPDIR}/demo")"
+}
+
+noter_la_demo() {
+	sed -i "2i printf '%s' \"\${MACHINCAST_DEMO}\" >'${BATS_TEST_TMPDIR}/demo'" "${VENV}/Machin_interface"
+}
+
+@test "Machin demo : prévenu par l'interface, il relance le player et ses envois, et laisse les autres" {
+	noter_la_demo
+	OPTIONS=(--config essai.toml)
+	lancer_dans_un_terminal
+	prevenir_la_demo
+	attendre_lignes lancé 6
+	[ "$(grep -c "Machin_player lancé" "${JOURNAL}")" -eq 2 ]
+	[ "$(grep -c "Machin_cast lancé" "${JOURNAL}")" -eq 2 ]
+	[ "$(grep -c arrêté "${JOURNAL}")" -eq 2 ]
+	[ "$(grep -c "player    │ lancé \[--config\] \[essai.toml\]" "${BATS_TEST_TMPDIR}/sortie")" -eq 2 ]
+	grep -q "Paramètres du service changés" "${BATS_TEST_TMPDIR}/sortie"
+	kill -TERM -- "-${DEMO}"
+	wait "${DEMO}"
+	[ "$(grep -c arrêté "${JOURNAL}")" -eq 6 ]
+}
+
+@test "Machin demo : prévenu, il relance un player en échec, mais pas une diffusion arrêtée exprès" {
+	noter_la_demo
+	export DUREE_Machin_player=0 CODE_Machin_player=2
+	lancer_dans_un_terminal
+	attendre_lignes "Machin_player terminé" 1
+	sleep 0.3
+	prevenir_la_demo
+	attendre_lignes "Machin_player lancé" 2
+	attendre_lignes "Machin_cast lancé" 2
+	kill -TERM -- "-${DEMO}"
+	wait "${DEMO}"
+
+	: >"${JOURNAL}"
+	export CODE_Machin_player=0
+	lancer_dans_un_terminal
+	attendre_lignes "Machin_player terminé" 1
+	sleep 0.3
+	prevenir_la_demo
+	attendre_lignes "Machin_cast lancé" 2
+	prevenir_la_demo
+	attendre_lignes "Machin_cast lancé" 3
+	[ "$(grep -c "Machin_player lancé" "${JOURNAL}")" -eq 1 ]
+	kill -TERM -- "-${DEMO}"
+	wait "${DEMO}"
 }
 
 # ─── Machin trial ──────────────────────────────────────────

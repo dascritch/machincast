@@ -156,6 +156,10 @@ msgid "Stream"
 msgstr "Stream"
 
 #: machincast/audio.py
+msgid "Silence watch"
+msgstr "Guet des blancs"
+
+#: machincast/audio.py
 msgid ""
 "audiotestsrc or audioconvert not found, install gstreamer1.0-plugins-base"
 msgstr ""
@@ -317,6 +321,74 @@ msgstr "Suit l'antenne, et la raconte aux plugins qui l'envoient ailleurs."
 #, python-brace-format
 msgid "the state of Machin player cannot be read: {error}"
 msgstr "l'état de Machin player ne se lit pas : {error}"
+
+#: machincast/cast/orders.py
+#, python-brace-format
+msgid ""
+"the plugin “{plugin}” is not loaded by Machin cast: enable it, then restart "
+"the broadcast"
+msgstr ""
+"le plugin « {plugin} » n'est pas chargé par Machin cast : l'activer, puis "
+"relancer la diffusion"
+
+#: machincast/cast/orders.py
+#, python-brace-format
+msgid "the plugin “{plugin}” failed, the journal of Machin cast says why"
+msgstr ""
+"le plugin « {plugin} » a échoué, le journal de Machin cast dit pourquoi"
+
+#: machincast/cast/orders.py
+#, python-brace-format
+msgid "the orders of the interface cannot be received: {error}"
+msgstr "les ordres de l'interface ne peuvent être reçus : {error}"
+
+#: machincast/cast/orders.py
+#, python-brace-format
+msgid "order that cannot be read: {error}"
+msgstr "ordre illisible : {error}"
+
+#: machincast/cast/silence.py
+msgid "silence on the antenna"
+msgstr "blanc entendu à l'antenne"
+
+#: machincast/cast/silence.py
+msgid "sound back on the antenna"
+msgstr "retour du son à l'antenne"
+
+#: machincast/cast/silence.py
+msgid "the monitoring port gives nothing"
+msgstr "le port de monitoring ne donne rien"
+
+#: machincast/cast/silence.py
+#, python-brace-format
+msgid "nothing above {threshold} dB heard for {seconds} s"
+msgstr "rien au-dessus de {threshold} dB entendu depuis {seconds} s"
+
+#: machincast/cast/silence.py
+#, python-brace-format
+msgid "the sound came back after {seconds} s of silence"
+msgstr "le son est revenu après {seconds} s de blanc"
+
+#: machincast/cast/silence.py
+msgid "the previous monitoring port has not closed yet"
+msgstr "le port de monitoring précédent n'est pas encore fermé"
+
+#: machincast/cast/silence.py
+#, python-brace-format
+msgid "nothing heard for {seconds} s: {reason}"
+msgstr "rien entendu depuis {seconds} s : {reason}"
+
+#: machincast/cast/silence.py
+#: machincast/player/outputs.py
+#: machincast/runs.py
+#, python-brace-format
+msgid "{kind}: {message}"
+msgstr "{kind} : {message}"
+
+#: machincast/cast/silence.py
+#, python-brace-format
+msgid "the antenna is not watched for silences: {reason}"
+msgstr "les blancs de l'antenne ne sont pas surveillés : {reason}"
 
 #: machincast/cli.py
 #: machincast/crash.py
@@ -5997,19 +6069,6 @@ msgstr "Langue"
 msgid "Language of the services"
 msgstr "Langue des services"
 
-#: machincast/interface/level_gstreamer.py
-msgid "Unavailable: the monitoring port does not open."
-msgstr "Indisponible : le port de monitoring ne s'ouvre pas."
-
-#: machincast/interface/level_gstreamer.py
-#, python-brace-format
-msgid "Unavailable: {text}"
-msgstr "Indisponible : {text}"
-
-#: machincast/interface/level_gstreamer.py
-msgid "the monitoring port has closed."
-msgstr "le port de monitoring s'est fermé."
-
 #: machincast/interface/lists.py
 msgid ""
 "Empty sequence: it plays nothing, and an event that calls it moves on to "
@@ -6472,6 +6531,14 @@ msgid ""
 msgstr ""
 "Ce plugin n'est pas chargé dans Machin interface, et ses réglages manquent "
 "donc :"
+
+#: machincast/interface/plugins_page.py
+msgid ""
+"Machin player and Machin cast still run with the former settings of the "
+"broadcast service, its plugins included: launch them again."
+msgstr ""
+"Machin player et Machin cast tournent encore avec les anciens paramètres du "
+"service, plugins compris : relancez-les."
 
 #: machincast/interface/plugins_page.py
 msgid ""
@@ -7403,11 +7470,6 @@ msgstr "socket d'état {path} : {error}"
 msgid "state socket {path}: unreadable message ignored: {error}"
 msgstr "socket d'état {path} : message illisible ignoré : {error}"
 
-#: machincast/interface/states.py
-#, python-brace-format
-msgid "pipeline {get_name}: switch to state {value_nick} impossible"
-msgstr "pipeline {get_name} : passage à l'état {value_nick} impossible"
-
 #: machincast/interface/stop_signals.py
 msgid ""
 "stop requested: the interface waits for the answer to the open dialog box"
@@ -8250,6 +8312,24 @@ msgid ""
 "database"
 msgstr ""
 "fiche {card_type} {identifier} oubliée : l'élément n'est plus en base"
+
+#: machincast/listening/level_gstreamer.py
+msgid "Unavailable: the monitoring port does not open."
+msgstr "Indisponible : le port de monitoring ne s'ouvre pas."
+
+#: machincast/listening/level_gstreamer.py
+#, python-brace-format
+msgid "Unavailable: {text}"
+msgstr "Indisponible : {text}"
+
+#: machincast/listening/level_gstreamer.py
+msgid "the monitoring port has closed."
+msgstr "le port de monitoring s'est fermé."
+
+#: machincast/listening/states.py
+#, python-brace-format
+msgid "pipeline {get_name}: switch to state {value_nick} impossible"
+msgstr "pipeline {get_name} : passage à l'état {value_nick} impossible"
 
 #: machincast/maintenance.py
 msgid "Backs up, checks and optimises the MachinCast database."
@@ -9116,12 +9196,6 @@ msgid "inaccessible output"
 msgstr "sortie inaccessible"
 
 #: machincast/player/outputs.py
-#: machincast/runs.py
-#, python-brace-format
-msgid "{kind}: {message}"
-msgstr "{kind} : {message}"
-
-#: machincast/player/outputs.py
 #, python-brace-format
 msgid "on air: {artist_and_title}{place}"
 msgstr "à l'antenne : {artist_and_title}{place}"
@@ -9319,6 +9393,11 @@ msgstr "son check.py rend une liste de raisons"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
+msgid "it is not enabled, or does not hook into {executable}"
+msgstr "il n'est pas activé, ou ne s'accroche pas à {executable}"
+
+#: machincast/plugins/__init__.py
+#, python-brace-format
 msgid ""
 "its tables are not created: enable it in the settings of the broadcast "
 "service of Machin interface, which installs it, or run {script}"
@@ -9357,8 +9436,13 @@ msgstr "{module} n'a pas de fonction register(plugin)"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
-msgid "it is not enabled, or does not hook into {executable}"
-msgstr "il n'est pas activé, ou ne s'accroche pas à {executable}"
+msgid "no such plugin in {directory}"
+msgstr "aucun plugin de ce nom dans {directory}"
+
+#: machincast/plugins/__init__.py
+#, python-brace-format
+msgid "it requires the plugin “{name}”, which is not loaded"
+msgstr "il demande le plugin « {name} », qui n'est pas chargé"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
@@ -9392,18 +9476,8 @@ msgstr "son check.py a échoué : {error}"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
-msgid "it requires the plugin “{name}”, which is not loaded"
-msgstr "il demande le plugin « {name} », qui n'est pas chargé"
-
-#: machincast/plugins/__init__.py
-#, python-brace-format
 msgid "plugin “{name}” failed to load: {error}"
 msgstr "le plugin « {name} » n'a pas pu se charger : {error}"
-
-#: machincast/plugins/__init__.py
-#, python-brace-format
-msgid "no such plugin in {directory}"
-msgstr "aucun plugin de ce nom dans {directory}"
 
 #: machincast/plugins/installation.py
 msgid ""
@@ -9623,6 +9697,16 @@ msgstr "ses migrations n'ont pas de {script}, qui crée ses tables"
 
 #: machincast/plugins/schema.py
 #, python-brace-format
+msgid ""
+"migration {file}: it leaves {role}, the role of a binary it does not hook "
+"into, a right that a later migration must revoke: {right} ON {table}"
+msgstr ""
+"migration {file} : elle laisse à {role}, le rôle d'un binaire où il ne "
+"s'accroche pas, un droit qu'une migration suivante doit lui retirer "
+"(REVOKE) : {right} ON {table}"
+
+#: machincast/plugins/schema.py
+#, python-brace-format
 msgid "migration {file}: its name starts with “{name}.”"
 msgstr "migration {file} : son nom commence par « {name}. »"
 
@@ -9630,15 +9714,6 @@ msgstr "migration {file} : son nom commence par « {name}. »"
 #, python-brace-format
 msgid "migration {file}: its cancellation {rollback} is missing"
 msgstr "migration {file} : son annulation {rollback} manque"
-
-#: machincast/plugins/schema.py
-#, python-brace-format
-msgid ""
-"migration {file}: it grants rights to {role}, the role of a binary it does "
-"not hook into"
-msgstr ""
-"migration {file} : elle donne des droits à {role}, le rôle d'un binaire où "
-"il ne s'accroche pas"
 
 #: machincast/plugins/schema.py
 #, python-brace-format
@@ -10134,6 +10209,11 @@ msgstr "{program} : démarrage non noté dans la base : {error}"
 msgid "{program}: end not logged in the database: {error}"
 msgstr "{program} : fin non notée dans la base : {error}"
 
+#: machincast/runs.py
+#, python-brace-format
+msgid "not logged in the database: {error}"
+msgstr "pas noté dans la base : {error}"
+
 #: machincast/schedule.py
 msgid "Claims the daily tasks, once a day from the set hour."
 msgstr ""
@@ -10191,6 +10271,19 @@ msgstr "{program} ne répond pas"
 #, python-brace-format
 msgid "{program} failed"
 msgstr "{program} a échoué"
+
+#: machincast/shared/cast_orders.py
+msgid "the connection was closed without a message"
+msgstr "la connexion s'est fermée sans un message"
+
+#: machincast/shared/cast_orders.py
+msgid "Machin cast is not running: start the broadcast"
+msgstr "Machin cast ne tourne pas : lancer la diffusion"
+
+#: machincast/shared/cast_orders.py
+#, python-brace-format
+msgid "Machin cast does not answer: {error}"
+msgstr "Machin cast ne répond pas : {error}"
 
 #: machincast/shared/fades.py
 msgid "starts"
@@ -12969,6 +13062,10 @@ msgstr ""
 #: bin/Machin
 msgid "Ctrl-C, or the end of Machin %s, stops all the programs.\\n"
 msgstr "Ctrl-C, ou la fin de Machin %s, arrête tous les programmes.\n"
+
+#: bin/Machin
+msgid "Settings of the broadcast service changed, launched again: %s.\\n"
+msgstr "Paramètres du service changés, programmes relancés : %s.\n"
 
 #: bin/Machin
 msgid "stopped, exit code %s\\n"

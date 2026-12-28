@@ -11,8 +11,8 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.configuration import Audio
-from machincast.interface.level_port import INTERVAL
 from machincast.interface.monitor import Monitor
+from machincast.listening.level_port import INTERVAL
 from tests.doubles.levels import SOUND, InMemoryLevels, InMemoryListening
 
 scenarios("antenna_monitor.feature")

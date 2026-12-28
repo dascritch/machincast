@@ -9,6 +9,7 @@
 - [Expiration des sonores](#expiration-des-sonores)
 - [Enchaînements](#enchaînements)
 - [Blanc dans un sonore](#blanc-dans-un-sonore)
+- [Blanc entendu à l'antenne](#blanc-entendu-à-lantenne)
 - [Silences au début et à la fin](#silences-au-début-et-à-la-fin)
 - [Streams](#streams)
 - [Page publique et masquage](#page-publique-et-masquage)
@@ -110,6 +111,16 @@ Par défaut, le blanc est seulement noté, et le sonore continue. Avec **Passer 
 - un stream la laisse à son événement de secours, ou à l'événement en dessous, comme un flux tombé ; il reste à l'écoute, et reprend l'antenne en fondu dès que son son revient.
 
 La durée et le niveau d'un blanc se règlent sur la même page. Ce n'est pas un [silence au début ou à la fin](#silences-au-début-et-à-la-fin) d'un fichier, que la diffusion peut retirer.
+
+## Blanc entendu à l'antenne
+
+La diffusion mesure chaque sonore, pas ce que la carte son en fait. Un second programme, `Machin cast`, écoute donc la carte de l'antenne pendant qu'un sonore joue, même quand personne n'a l'interface ouverte. S'il n'entend rien pendant la durée d'un blanc, plus 2 secondes, il note l'incident `blanc entendu à l'antenne` ; au retour du son, quand il l'entend depuis 3 secondes, il note la durée du blanc.
+
+- Il prend la **durée** et le **niveau** réglés pour le [blanc dans un sonore](#blanc-dans-un-sonore).
+- La diffusion plantée ou figée au milieu d'un sonore est aussi un blanc. Arrêtée exprès, ou sans rien à diffuser, elle n'en est pas un.
+- Un sonore muet fait les deux incidents, l'un dit où est le défaut dans le fichier, l'autre ce qui s'est entendu.
+- Il écoute **avant** la sourdine et le niveau de la carte : une carte muette, un câble débranché ou un ampli éteint ne se voient pas d'ici.
+- Avec une sortie ALSA, qui n'a pas de port de monitoring, l'antenne n'est pas écoutée.
 
 ## Silences au début et à la fin
 
@@ -255,6 +266,8 @@ La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** e
 | `lecture bloquée` | incident | La lecture d'un fichier n'a pas démarré au bout de 10 secondes ; le sonore suivant le remplace ([Enchaînements](#enchaînements)). |
 | `lecture interrompue` | incident | La lecture d'un fichier s'est arrêtée sur une erreur. |
 | `blanc dans un sonore` | incident | Le sonore en cours ne donne plus de son ([Blanc dans un sonore](#blanc-dans-un-sonore)) ; le message dit où, dans le fichier, et à quel niveau. |
+| `blanc entendu à l'antenne` | incident | La carte de l'antenne n'a rien donné pendant qu'un sonore jouait ([Blanc entendu à l'antenne](#blanc-entendu-à-lantenne)). |
+| `retour du son à l'antenne` | info | Le son est revenu après ce blanc ; le message en donne la durée. |
 | `flux tombé` | incident | Le flux d'un stream ne répond plus. |
 | `reprise du flux` | incident | Le flux, tombé ou en blanc, est revenu ; le message donne la durée de la panne. |
 | `player interrompu` | incident | La diffusion s'était arrêtée d'un coup, par une coupure de courant par exemple : le passage en cours est fermé à son redémarrage. |

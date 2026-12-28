@@ -7,7 +7,7 @@ Fonctionnalité: Un périphérique audio qui ne répond plus ne fige pas l'inter
 	https://github.com/dascritch/machincast/issues/259, spec § 8.3. Au retour d'un écran verrouillé, le serveur audio du
 	poste peut interrompre la pré-écoute, puis tarder à répondre : l'interface se figeait, à attendre qu'il arrête son
 	pipeline. Tout changement d'état d'un pipeline de GStreamer de l'interface (lecture, pause, arrêt) se fait
-	désormais hors de son fil, dans l'ordre demandé (machincast.interface.states). Les scénarios simulent un serveur
+	désormais hors de son fil, dans l'ordre demandé (machincast.listening.states). Les scénarios simulent un serveur
 	audio qui ne répond plus : chaque changement d'état d'un pipeline attend qu'il réponde de nouveau ; l'interface ne
 	doit jamais l'attendre.
 
@@ -58,5 +58,5 @@ Fonctionnalité: Un périphérique audio qui ne répond plus ne fige pas l'inter
 		Alors le port de monitoring de l'antenne est bientôt réessayé
 		Et l'interface n'a jamais attendu le serveur audio
 
-	Scénario: Seul machincast.interface.states change l'état d'un pipeline de l'interface
-		Alors aucun autre module de l'interface n'appelle set_state
+	Scénario: Seul machincast.listening.states change l'état d'un pipeline de l'interface
+		Alors aucun autre module de l'interface ni de l'écoute n'appelle set_state

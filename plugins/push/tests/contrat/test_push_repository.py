@@ -18,7 +18,7 @@ PLUGIN = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PLUGIN / "src"))
 sys.path.insert(0, str(PLUGIN / "tests"))
 
-from machincast_push import model  # noqa: E402
+from machincast_push import http_transport, model  # noqa: E402
 from machincast_push.model import Destination, Document, Publication  # noqa: E402
 from machincast_push.push_postgres import PostgresPush  # noqa: E402
 from machincast_push.push_repository import Masks, PushRepository, References  # noqa: E402
@@ -38,11 +38,9 @@ SITE = Destination(
 	"site",
 	label="Site web",
 	url="https://radio.example/{filename}",
-	method="PUT",
-	authentication=model.HEADERS,
-	headers=("X-Cle",),
 	attempts=5,
 	delay=2.5,
+	settings={"method": "PUT", "authentication": "headers", "headers": ["X-Cle"]},
 )
 PUBLICATION = Publication(
 	"antenne",
@@ -169,58 +167,108 @@ def test_l_evenement_d_un_passage_est_celui_qui_lui_prete_son_nom(harness: Harne
 # ─── Les destinations et les publications ──────────────────
 
 
+def _read(repository: PushRepository) -> Destination:
+	found = repository.destination("site", KEY)
+	assert found is not None
+	return found
+
+
 def test_une_destination_se_relit_avec_ses_secrets(harness: Harness) -> None:
 	repository, _scene = harness
-	secrets = {model.SECRET_HEADERS: {"X-Cle": "é"}, model.TOKEN: "jeton"}
+	secrets = {http_transport.SECRET_HEADERS: {"X-Cle": "é"}, http_transport.TOKEN: "jeton"}
 
 	repository.save_destination(SITE, secrets, KEY)
 
-	assert repository.destinations(KEY) == {"site": replace(SITE, secrets=secrets, has_secret=True)}
+	assert repository.destination("site", KEY) == replace(SITE, secrets=secrets, has_secret=True)
+	assert repository.destination("inconnue", KEY) is None
+
+
+def test_la_liste_des_destinations_n_a_aucun_secret(harness: Harness) -> None:
+	repository, _scene = harness
+	repository.save_destination(SITE, {http_transport.TOKEN: "jeton"}, KEY)
+
+	assert repository.destinations() == {"site": replace(SITE, has_secret=True)}
+	assert "jeton" not in repr(repository.destination("site", KEY))
+
+
+def test_la_fenetre_sait_quels_secrets_sont_enregistres_sans_leurs_valeurs(harness: Harness) -> None:
+	repository, _scene = harness
+	repository.save_destination(SITE, {"headers": {"X-Cle": "é", "X-Autre": "è"}, "token": "jeton"}, KEY)
+	repository.save_destination(replace(SITE, name="rds"), {}, KEY)
+
+	assert repository.kept_secrets(KEY) == {"site": {"headers": {"X-Cle": True, "X-Autre": True}, "token": True}}
+	assert repository.kept_secrets(None) == {}
+	with pytest.raises(WrongSecretKey):
+		repository.kept_secrets("une-autre-cle")
+
+
+def test_un_secret_d_un_groupe_change_sans_toucher_aux_autres(harness: Harness) -> None:
+	repository, _scene = harness
+	repository.save_destination(SITE, {"sftp": {"password": "a", "private_key": "b"}, "email": {"password": "c"}}, KEY)
+
+	repository.save_destination(SITE, {"sftp": {"password": "nouveau", "private_key": None}}, KEY)
+
+	found = repository.destination("site", KEY)
+	assert found is not None
+	assert found.secrets == {"sftp": {"password": "nouveau"}, "email": {"password": "c"}}
+
+
+def test_enregistrer_un_secret_change_la_revision(harness: Harness) -> None:
+	repository, _scene = harness
+	repository.save_destination(SITE, {http_transport.TOKEN: "ancien"}, KEY)
+	before = repository.destinations()["site"]
+	assert repository.destinations()["site"].revision == before.revision
+
+	repository.save_destination(SITE, {http_transport.TOKEN: "nouveau"}, KEY)
+
+	after = repository.destinations()["site"]
+	assert (after == before, after.revision == before.revision) == (True, False)
 
 
 def test_sans_cle_une_destination_se_lit_sans_ses_secrets(harness: Harness) -> None:
 	repository, _scene = harness
-	repository.save_destination(SITE, {model.TOKEN: "jeton"}, KEY)
+	repository.save_destination(SITE, {http_transport.TOKEN: "jeton"}, KEY)
 	repository.save_destination(replace(SITE, name="rds"), {}, None)
 
-	found = repository.destinations(None)
-
-	assert found == {"site": replace(SITE, has_secret=True), "rds": replace(SITE, name="rds")}
+	assert repository.destination("site", None) == replace(SITE, has_secret=True)
+	assert repository.destination("rds", None) == replace(SITE, name="rds")
 
 
 def test_un_secret_se_retire_ou_se_garde(harness: Harness) -> None:
 	repository, _scene = harness
-	repository.save_destination(SITE, {model.TOKEN: "jeton", model.PASSWORD: "ancien"}, KEY)
+	repository.save_destination(SITE, {http_transport.TOKEN: "jeton", http_transport.PASSWORD: "ancien"}, KEY)
 
-	repository.save_destination(replace(SITE, label="RDS"), {model.TOKEN: None, model.PASSWORD: "nouveau"}, KEY)
-	found = repository.destinations(KEY)["site"]
-	assert (found.label, found.secrets) == ("RDS", {model.PASSWORD: "nouveau"})
+	repository.save_destination(
+		replace(SITE, label="RDS"), {http_transport.TOKEN: None, http_transport.PASSWORD: "nouveau"}, KEY
+	)
+	found = _read(repository)
+	assert (found.label, found.secrets) == ("RDS", {http_transport.PASSWORD: "nouveau"})
 
 	repository.save_destination(SITE, {}, KEY)
 	repository.save_destination(replace(SITE, label="Sans clé"), {}, None)
-	found = repository.destinations(KEY)["site"]
-	assert (found.label, found.secrets) == ("Sans clé", {model.PASSWORD: "nouveau"})
+	found = _read(repository)
+	assert (found.label, found.secrets) == ("Sans clé", {http_transport.PASSWORD: "nouveau"})
 
 
 def test_un_secret_ne_s_ecrit_pas_sans_cle(harness: Harness) -> None:
 	repository, _scene = harness
 
 	with pytest.raises(MissingSecretKey):
-		repository.save_destination(SITE, {model.TOKEN: "jeton"}, None)
+		repository.save_destination(SITE, {http_transport.TOKEN: "jeton"}, None)
 
-	assert repository.destinations(None) == {}
+	assert repository.destinations() == {}
 
 
 def test_une_autre_cle_ne_dechiffre_pas(harness: Harness) -> None:
 	repository, _scene = harness
-	repository.save_destination(SITE, {model.TOKEN: "jeton"}, KEY)
+	repository.save_destination(SITE, {http_transport.TOKEN: "jeton"}, KEY)
 
 	with pytest.raises(WrongSecretKey):
-		repository.destinations("une-autre-cle")
+		repository.destination("site", "une-autre-cle")
 	with pytest.raises(WrongSecretKey):
 		repository.save_destination(SITE, {}, "une-autre-cle")
 
-	assert repository.destinations(KEY)["site"].secrets == {model.TOKEN: "jeton"}
+	assert _read(repository).secrets == {http_transport.TOKEN: "jeton"}
 
 
 def test_une_publication_se_relit(harness: Harness) -> None:
@@ -238,15 +286,15 @@ def test_une_publication_se_relit(harness: Harness) -> None:
 def test_une_suppression_ne_touche_qu_a_la_sienne(harness: Harness) -> None:
 	repository, _scene = harness
 	for name in ("a", "b"):
-		repository.save_destination(replace(SITE, name=name), {model.TOKEN: name}, KEY)
+		repository.save_destination(replace(SITE, name=name), {http_transport.TOKEN: name}, KEY)
 		repository.save_publication(replace(PUBLICATION, name=name))
 
 	repository.delete_destination("a")
 	repository.delete_destination("inconnue")
-	assert (list(repository.destinations(KEY)), sorted(repository.publications())) == (["b"], ["a", "b"])
+	assert (list(repository.destinations()), sorted(repository.publications())) == (["b"], ["a", "b"])
 
 	repository.delete_publication("b")
-	assert (list(repository.destinations(KEY)), list(repository.publications())) == (["b"], ["a"])
+	assert (list(repository.destinations()), list(repository.publications())) == (["b"], ["a"])
 
 
 def test_un_incident_va_au_log(harness: Harness) -> None:
@@ -261,7 +309,7 @@ def test_un_incident_va_au_log(harness: Harness) -> None:
 
 
 def test_les_secrets_sont_chiffres_en_base(base: Base) -> None:
-	PostgresPush(base.connection).save_destination(SITE, {model.TOKEN: "jeton-secret"}, KEY)
+	PostgresPush(base.connection).save_destination(SITE, {http_transport.TOKEN: "jeton-secret"}, KEY)
 
 	row = base.connection.execute("SELECT p::text FROM parameters p").fetchone()
 	assert row is not None
@@ -271,11 +319,11 @@ def test_les_secrets_sont_chiffres_en_base(base: Base) -> None:
 def test_machin_cast_lit_les_reglages_et_note_les_incidents_a_son_role(base: Base) -> None:
 	show = base.add_event(SHOW)
 	base.add_play(Play(SEVEN, references=References(show), ended=False))
-	PostgresPush(base.connection).save_destination(SITE, {model.TOKEN: "jeton"}, KEY)
+	PostgresPush(base.connection).save_destination(SITE, {http_transport.TOKEN: "jeton"}, KEY)
 	base.connection.execute("SET ROLE machincast_cast")
 	repository = PostgresPush(base.connection)
 
-	assert repository.destinations(KEY)["site"].secrets == {model.TOKEN: "jeton"}
+	assert _read(repository).secrets == {http_transport.TOKEN: "jeton"}
 	assert ([event.id for event in repository.grid()], repository.ongoing_event()) == ([show], show)
 	assert len(repository.plays(5)) == 1
 	repository.note_incident("push failed", "“site”: refusé", SEVEN)
@@ -287,8 +335,8 @@ def test_l_interface_regle_les_destinations_a_son_role(base: Base) -> None:
 	base.connection.execute("SET ROLE machincast_interface")
 	repository = PostgresPush(base.connection)
 
-	repository.save_destination(SITE, {model.TOKEN: "jeton"}, KEY)
+	repository.save_destination(SITE, {http_transport.TOKEN: "jeton"}, KEY)
 	repository.save_publication(PUBLICATION)
 	repository.delete_destination("site")
 
-	assert (repository.destinations(KEY), list(repository.publications())) == ({}, ["antenne"])
+	assert (repository.destinations(), list(repository.publications())) == ({}, ["antenne"])

@@ -3,15 +3,16 @@ raconte aux plugins qui l'envoient ailleurs.
 
 Il ne sait de l'antenne que ce que Machin player publie sur sa socket d'état (link), en tire ce qui commence et ce qui
 finit (antenna), et le dit aux points d'extension « cast.… » (machincast.plugins.points). Machin player ne sait pas
-qu'il existe : une panne d'un envoi ne peut pas l'atteindre.
+qu'il existe : une panne d'un envoi ne peut pas l'atteindre. L'interface lui donne des ordres, qu'un plugin suit (orders).
 """
 
 import logging
 import socket
 import threading
 
-from machincast.cast import link
+from machincast.cast import link, orders
 from machincast.cast.antenna import Antenna
+from machincast.cast.silence import Silence
 from machincast.clock import SystemClock
 from machincast.configuration import Configuration
 from machincast.i18n import _
@@ -21,32 +22,46 @@ from machincast.plugins.points import Points
 log = logging.getLogger(__name__)
 
 FAILURE_CODE = 1
+CLOSING = 2.0
+"""Secondes laissées à la surveillance de l'antenne pour fermer son écoute."""
 
 
 def follow(
-	configuration: Configuration, points: Points, live: Live, stopping: threading.Event, outdated: threading.Event
+	configuration: Configuration,
+	points: Points,
+	live: Live,
+	stopping: threading.Event,
+	outdated: threading.Event,
+	silence: Silence,
 ) -> int:
 	"""Suit l'antenne jusqu'à stopping ; le code de sortie. live garde le dernier état, que lisent les plugins ; None sans
 	Machin player. Au retour de Machin player, qui relit alors sa configuration, un fichier de configuration changé
-	arrête aussi Machin cast, et outdated demande de le relancer (https://github.com/dascritch/machincast/issues/1122)."""
+	arrête aussi Machin cast, et outdated demande de le relancer (https://github.com/dascritch/machincast/issues/1122).
+	silence écoute l'antenne dans son propre fil (https://github.com/dascritch/machincast/issues/1133)."""
 	path = configuration.player.state_socket
 	clock = SystemClock()
 	antenna = Antenna(points.notify)
 	settings = configuration.path.read_bytes()
+	watch = threading.Thread(target=silence.run, args=(stopping,), name="blanc", daemon=True)
 	with socket.socket(socket.AF_UNIX) as place:
 		try:
 			place.bind(link.address(path))
 		except OSError:
 			log.error(_("another Machin cast already follows this antenna"))
 			return FAILURE_CODE
-		log.info(_("following the antenna on {path}, stop with Ctrl-C or SIGTERM").format(path=path))
-		for state in link.states(path, stopping):
-			live.set(state)
-			back = (state is not None) and (antenna.left is not None)
-			if (back) and (configuration.path.read_bytes() != settings):
-				log.info(_("the configuration has changed: Machin cast starts again"))
-				outdated.set()
-				break
-			antenna.follow(state, clock.now())
-		antenna.stop(clock.now())
+		with orders.desk(path, points):
+			log.info(_("following the antenna on {path}, stop with Ctrl-C or SIGTERM").format(path=path))
+			watch.start()
+			for state in link.states(path, stopping):
+				live.set(state)
+				silence.follow(state)
+				back = (state is not None) and (antenna.left is not None)
+				if (back) and (configuration.path.read_bytes() != settings):
+					log.info(_("the configuration has changed: Machin cast starts again"))
+					outdated.set()
+					break
+				antenna.follow(state, clock.now())
+			antenna.stop(clock.now())
+			stopping.set()
+			watch.join(CLOSING)
 	return 0

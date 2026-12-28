@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Protocol
 
 from machincast.configuration import Audio, AudioOutput
-from machincast.interface.level_reading import Reading
+from machincast.listening.level_reading import Reading
 from machincast.shared.feed_access import Authentication
 
 

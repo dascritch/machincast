@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 	QLineEdit,
 	QListWidget,
 	QMenu,
+	QPushButton,
 	QTableView,
 	QTableWidget,
 	QToolButton,
@@ -76,6 +77,7 @@ CAPTURES = {
 	"feed": ("screen-list",),
 	"loudness_normalization": ("screen-bank", "screen-settings"),
 	"metadata": ("screen-event", "screen-fields"),
+	"php_implant": ("screen-implant",),
 	"public_title": ("screen-event",),
 	"push": ("screen-destination",),
 	"rerun": ("screen-event",),
@@ -412,6 +414,19 @@ class Studio:
 			screenshots.pause(0.2)
 			(table,) = window.findChildren(QTableWidget)
 			self.take("metadata", "screen-fields", window, rows(window, table, 3))
+
+	def php_implant(self) -> None:
+		with self.settings("push") as window:
+			tab = self.child(window, QWidget, "destinations")
+			tab.create_destination(local("Site web"))
+			mode = self.child(tab, QComboBox, "transport")
+			mode.setCurrentIndex(mode.findData("implant"))
+			url = self.child(tab, QLineEdit, "url")
+			url.setText(local("https://radio-exemple.test/antenne"))
+			screenshots.pause(0.2)
+			button = self.child(tab, QPushButton, "generate_implant")
+			zone = around(window, *self.labelled(tab, [mode, url]), button)
+			self.take("php_implant", "screen-implant", window, zone)
 
 	def public_title(self) -> None:
 		with self.card("event", self.demonstration.events["matinale"]) as card:

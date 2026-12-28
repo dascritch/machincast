@@ -1,0 +1,26 @@
+// Le contrat des ordres de l'interface à Machin cast (https://github.com/dascritch/machincast/issues/1153).
+//
+// Un client envoie un Order, Machin cast lui répond un Answer, puis ferme la connexion. Après un changement, régénérer le
+// code : python -m harness.player_contract.
+syntax = "proto3";
+
+package machincast.cast.v1;
+
+// Ce que l'interface demande à un plugin d'envoi, chargé par Machin cast.
+message Order {
+	// Le plugin à qui il s'adresse : « push ».
+	string plugin = 1;
+	// Ce qui lui est demandé, un objet JSON que lui seul connaît.
+	string content = 2;
+}
+
+// Ce que le plugin a répondu.
+message Answer {
+	// Sa réponse, un objet JSON, ou pourquoi il n'y en a pas.
+	oneof result {
+		// L'objet JSON que rend le plugin.
+		string content = 1;
+		// Pourquoi l'ordre n'a pas été suivi, dans la langue des services.
+		string error = 2;
+	}
+}

@@ -11,7 +11,7 @@ Ce guide décrit le socle ([#585](https://github.com/dascritch/machincast/issues
 > - [déclare son dépôt](#son-dépôt-en-base), et garde son SQL dans l'adaptateur de ce dépôt ;
 > - ne lit la connexion de la charge utile que pour les points de Machin player, qui n'ont pas encore de dépôt ;
 > - n'ajoute pas d'appel à `plugins.active()` dans le code d'une fenêtre ;
-> - ne charge pas le `src/` d'un autre plugin dans ses tests.
+> - ne charge pas le `src/` d'un autre plugin dans ses tests, sauf celui d'un plugin que son manifest demande.
 
 ## Le répertoire d'un plugin
 
@@ -174,6 +174,34 @@ Un point est appelé de deux façons (`machincast.plugins.points`) :
 L'exception d'un abonné est consignée au journal, avec le plugin et le point ; elle n'arrête ni le binaire ni les autres plugins.
 Un abonnement à un point que personne ne déclare est refusé : c'est une faute de frappe, ou un plugin demandé qui manque.
 
+## Offrir un point à d'autres plugins
+
+([#1138](https://github.com/dascritch/machincast/issues/1138), `push` et `php_implant`)
+
+Un plugin qui veut se laisser compléter déclare un point, et le demande à chaque usage, jamais dans son `register` : les plugins qui le demandent se chargent après lui.
+Ce que son point attend est un port, un `Protocol`. L'autre plugin l'importe de son **contrat**, et de lui seul :
+
+- `api` : le port, les types qu'il échange et les fonctions offertes, sans Qt ;
+- `api_panel` : la partie Qt, si le point ajoute des champs à une fenêtre.
+
+```python
+# plugins/push : le port, et ses propres adaptateurs, HTTP et le test local
+plugin.declare("push.transports", "asked at each use of the sending modes, …")
+modes = plugin.points.collect("push.transports")
+
+# plugins/php_implant : "requires": {"plugins": {"push": ">=0.3,<1"}}
+from machincast_push.api import POINT, Transport
+
+plugin.on(POINT, lambda data: ImplantTransport())
+```
+
+- Le contrat est stable : une addition demande une version mineure du plugin, une rupture une version majeure. L'autre plugin demande donc une version avant la majeure suivante, `>=0.3,<1`, et une rupture l'écarte au lieu de le faire échouer.
+- Le contrat ne donne ni écran, ni dépôt, ni adaptateur, ni la clé des secrets : la fenêtre prête à l'autre plugin ce qu'il lui faut, par des méthodes (`Editor.tell`, `Editor.keeps_secrets`).
+- Un scénario garde la forme exacte du contrat (`plugins/push/tests/features/contract.feature`), et un autre refuse tout autre import entre plugins (`code_rules.feature`).
+- Le plugin qui déclare le point ne nomme jamais celui qui y répond : ce que l'autre range chez lui, réglages ou secrets, reste sous les clés de l'autre.
+- L'autre peut ne pas être activé : ce qui dépendait de lui est gardé tel quel, et dit pourquoi il ne marche pas.
+- Les tests du premier jouent le port avec une doublure, comme `plugins/push/tests/pigeon.py` ; ceux du second peuvent reprendre ses étapes, `plugins/push/tests/push_steps.py`.
+
 ## Être prévenu de ce que joue Machin player
 
 ([#589](https://github.com/dascritch/machincast/issues/589), `machincast.player.plugin_points`)
@@ -215,6 +243,21 @@ def register(plugin: Plugin) -> None:
 ```
 
 Ses points sont décrits au [§ 14.25](../spec/14-plugins/14.25-points-extension-cast.md) de la spécification. Leurs données sont des types figés, `Event` et `Sound` de `machincast.plugins.cast`, et non des messages du [contrat](contrat-player.md).
+Sa fenêtre n'envoie rien elle-même : elle donne un ordre, que le plugin suit dans `Machin_cast`, au point « cast.order » ([#1153](https://github.com/dascritch/machincast/issues/1153)).
+Un essai se fait ainsi par le compte et avec les droits des envois :
+
+```python
+# Dans Machin_cast : le plugin lit l'ordre, un texte JSON, le suit, et rend un dictionnaire.
+def suivre(data):
+	return {"success": publier(json.loads(data["content"])["title"])}
+
+
+plugin.on("cast.order", suivre)
+
+# Dans Machin_interface, hors du fil principal : la fenêtre commande, et attend la réponse.
+answer = cast_orders.ask(configuration.player.state_socket, "horloge", {"title": "Essai"})
+```
+
 Un plugin qui agit sur la diffusion, son gain, ses effets ou le choix d'un sonore, reste dans Machin player.
 
 ## Ses paramètres et ses secrets en base
@@ -233,6 +276,7 @@ with connection.transaction():
 ```
 
 `write` remplace les réglages en clair et ne change que les secrets donnés, `None` en retirant un ; sans clé, il refuse un secret (`MissingSecretKey`) ; une clé qui ne déchiffre pas les secrets en base lève `WrongSecretKey`.
+Un secret ne se déchiffre que là où il sert, au moment où il sert ([#1153](https://github.com/dascritch/machincast/issues/1153)) : sans clé (`None`), `read` et `read_scope` rendent les réglages seuls, et `kept` dit quels secrets sont enregistrés, sans leurs valeurs ; c'est ce que lit une fenêtre.
 Le plugin déclare `"tables": ["parameters"]` dans son manifest.
 
 ## Écouter l'antenne
@@ -696,7 +740,16 @@ GRANT SELECT ON horloge__sonneries TO machincast_player;
 - Une table d'un plugin peut désigner celles du cœur ; jamais l'inverse : le cœur ignore ses plugins.
 	Une clé étrangère vers le cœur cascade (`ON DELETE CASCADE`) ou se met à `NULL`, pour que la suppression d'un élément du cœur ne dépende jamais d'un plugin.
 - Ses `GRANT` ne donnent qu'aux rôles des binaires où il s'accroche (`machincast_player` pour `Machin_player`…) : l'installation refuse un plugin qui donne à un autre.
-	Un plugin qui quitte un binaire garde la migration qui donnait à son rôle, et une migration suivante lui retire ses droits (`REVOKE … FROM …`) ([#1124](https://github.com/dascritch/machincast/issues/1124)).
+- Quand le plugin **quitte un binaire**, la migration qui donnait à son rôle reste, et une nouvelle migration lui retire tous ses droits ([#1124](https://github.com/dascritch/machincast/issues/1124)) :
+
+	```sql
+	-- plugins/horloge/migrations/horloge.0002.depart.sql
+	REVOKE SELECT ON horloge__sonneries FROM machincast_player;
+	```
+
+	Tant qu'il lui en reste un, l'installation refuse le plugin, et nomme la migration, le rôle et chaque droit.
+	Un droit donné sur des colonnes se retire avec les mêmes : `GRANT UPDATE (ring, sound_id)`, puis `REVOKE UPDATE (ring, sound_id)`.
+- Quand il **s'accroche à un binaire de plus**, une nouvelle migration donne à son rôle les seuls droits dont ce binaire a besoin. Elle ne touche pas à ceux des autres.
 - Chaque table, vue, séquence ou type qu'il crée commence par son nom suivi de `__` : `horloge__sonneries`, `cartwall__buttons` ; un tiret du nom devient `_` (`mini-horloge` : `mini_horloge__`). L'installation refuse une migration qui crée une table sans ce préfixe : elle ne croise jamais celles du cœur ni d'un autre plugin.
 
 Ses tables ne sont créées que par son `install.sh` : un plugin qui a des migrations sans `install.sh` est refusé ([#587](https://github.com/dascritch/machincast/issues/587)).

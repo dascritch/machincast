@@ -15,7 +15,8 @@ This guide is meant for the developers of MachinCast. The use of the interface i
   - [Global decoupling, ports and adapters](memo-decouplage-ports-adaptateurs.md);
   - [Pattern: port, adapters and contract suite](motif-port-adaptateur.md), applied to the scheduler ([#773](https://github.com/dascritch/machincast/issues/773));
   - [Comparison of the result-handling libraries](comparatif-bibliotheques-result.md);
-  - [Plugins and ports: coupling and testability](plugins-et-ports.md), the global registry, the connection in the extension points and the tests of the plugins ([#738](https://github.com/dascritch/machincast/issues/738)).
+  - [Plugins and ports: coupling and testability](plugins-et-ports.md), the global registry, the connection in the extension points and the tests of the plugins ([#738](https://github.com/dascritch/machincast/issues/738));
+  - [Push module and Pub/Sub libraries](analyse-push-et-pubsub.md), the architecture of `machincast_push`, its sending modes and its comparison with a Pub/Sub broker ([#1124](https://github.com/dascritch/machincast/issues/1124), [#1138](https://github.com/dascritch/machincast/issues/1138)).
 - [Work plan of the refactoring](plan-de-travail-refactorisation.md): the slices, their order and the points to settle ([#738](https://github.com/dascritch/machincast/issues/738)).
 - **Rules of the project**, to read before modifying the code concerned:
   - [Development](../regles/developpement.md), before any modification: tickets, branches, commits, definition of done;

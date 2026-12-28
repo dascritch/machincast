@@ -185,9 +185,24 @@ CORE: dict[str, str] = {
 		"notified by Machin cast when a sound starts, with “instant” and “sound”, a Sound of machincast.plugins.cast, its "
 		"public text included (https://github.com/dascritch/machincast/issues/1120)"
 	),
+	"cast.order": (
+		"asked by Machin cast, of one plugin, when Machin interface gives it an order "
+		"(machincast.shared.cast_orders.ask), with “content”, the JSON text of the order, that only the plugin knows, out "
+		"of the thread that follows the antenna: the plugin does it and answers a mapping, that goes back to Machin "
+		"interface as JSON (https://github.com/dascritch/machincast/issues/1153)"
+	),
 	"cast.grid_reread": (
 		"notified by Machin cast when Machin player has read the grid again, after a change made in the interface, with "
 		"“instant” (https://github.com/dascritch/machincast/issues/1124)"
+	),
+	"cast.silence_start": (
+		"notified by Machin cast when nothing has been heard on the antenna for the duration of a dead air, while a "
+		"sound is on air, with “instant”, “since”, the start of the silence, and “reason”, why the monitoring port gives "
+		"nothing, empty if the antenna is really silent (https://github.com/dascritch/machincast/issues/1133)"
+	),
+	"cast.silence_stop": (
+		"notified by Machin cast when the sound comes back after “cast.silence_start”, with “instant” and “seconds”, the "
+		"duration of the silence (https://github.com/dascritch/machincast/issues/1133)"
 	),
 	"indexer.sound_spotted": (
 		"notified by Machin indexer when it registers a new file, in preview, with “sound”, “location”, “bank” and "
@@ -330,6 +345,12 @@ class Points:
 		if (connection is None) or (plugin not in self._repositories):
 			return data
 		return MappingProxyType({**data, "repository": self.access(plugin, connection)})
+
+	def forget(self, plugin: str) -> None:
+		"""Ce plugin ne répond plus à aucun point, et n'a plus de dépôt."""
+		for point, subscriptions in self._subscriptions.items():
+			self._subscriptions[point] = [kept for kept in subscriptions if kept.plugin != plugin]
+		self._repositories.pop(plugin, None)
 
 	def subscribers(self, point: str) -> list[str]:
 		"""Les plugins abonnés au point, dans l'ordre de leur chargement."""

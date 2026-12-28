@@ -75,9 +75,18 @@ class PostgresPush:
 
 	# ─── Les destinations et les publications ──────────────
 
-	def destinations(self, key: str | None) -> dict[str, Destination]:
-		found = parameters.read_scope(self._connection, model.DESTINATIONS, key)
+	def destinations(self) -> dict[str, Destination]:
+		found = parameters.read_scope(self._connection, model.DESTINATIONS, None)
 		return {parameter.name: model.destination_from(parameter) for parameter in found}
+
+	def destination(self, name: str, key: str | None) -> Destination | None:
+		found = parameters.read(self._connection, model.DESTINATIONS, name, key)
+		if found is None:
+			return None
+		return model.destination_from(found)
+
+	def kept_secrets(self, key: str | None) -> Mapping[str, Mapping[str, Any]]:
+		return parameters.kept(self._connection, model.DESTINATIONS, key)
 
 	def publications(self) -> dict[str, Publication]:
 		found = parameters.read_scope(self._connection, model.PUBLICATIONS, None)

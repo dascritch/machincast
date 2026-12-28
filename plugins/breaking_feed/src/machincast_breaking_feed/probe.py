@@ -8,7 +8,7 @@ VU-mètre ; les messages BUFFERING de GStreamer disent le remplissage de la mém
 (https://github.com/dascritch/machincast/issues/725) s'écoute par l'entrée elle-même, comme son VU-mètre dans les
 Paramètres du service (machincast.antenna_port.input_source), sans mémoire tampon. Une erreur, flux injoignable
 ou qui ne répond pas, est dite telle quelle. Les changements d'état passent par un pilote, hors du fil de l'interface
-(machincast.interface.states), et le bus est relevé par un minuteur de Qt.
+(machincast.listening.states), et le bus est relevé par un minuteur de Qt.
 """
 
 import gi
@@ -21,8 +21,8 @@ from machincast import antenna_port  # noqa: E402
 from machincast.audio import PLAYER  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
 from machincast.devices import input_device  # noqa: E402
-from machincast.interface import states  # noqa: E402
-from machincast.interface.level_reading import reading  # noqa: E402
+from machincast.listening import states  # noqa: E402
+from machincast.listening.level_reading import reading  # noqa: E402
 from machincast.unavailable import Unavailable  # noqa: E402
 
 ONLY_AUDIO = 0x00000002

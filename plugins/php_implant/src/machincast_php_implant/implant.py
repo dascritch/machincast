@@ -1,7 +1,7 @@
-"""L'implant PHP du plugin « push » : un petit script, posé sur un site, qui y dépose les documents de MachinCast
+"""L'implant PHP : un petit script, posé sur un site, qui y dépose les documents du plugin « push »
 (https://github.com/dascritch/machincast/issues/665).
 
-La fenêtre du plugin génère, pour une destination, un script PHP d'un seul fichier, implant_machincast_XXXX.php (XXXX : 4
+La fenêtre de « push » génère, pour une destination, un script PHP d'un seul fichier, implant_machincast_XXXX.php (XXXX : 4
 caractères \\w au hasard), à placer par le technicien dans le répertoire de son choix sur le serveur web. Le script
 embarque la clé publique Ed25519 de cette destination et son jeton de 8 caractères \\w ; la clé privée et le jeton restent
 chiffrés en base, secrets de la destination.

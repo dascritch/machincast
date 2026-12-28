@@ -1,7 +1,7 @@
 """Adaptateur GStreamer du port des cartes son (https://github.com/dascritch/machincast/issues/1015).
 
 Le son de test est une sinusoïde à 1000 Hz, à -3 dB, présentée au serveur audio comme « MachinCast interface », flux « Son
-de test ». Son pipeline change d'état par son pilote, jamais dans le fil de l'interface (machincast.interface.states).
+de test ». Son pipeline change d'état par son pilote, jamais dans le fil de l'interface (machincast.listening.states).
 """
 
 import socket
@@ -17,8 +17,8 @@ from machincast.audio import Presentation, UnavailableAudioOutput  # noqa: E402
 from machincast.configuration import AudioOutput  # noqa: E402
 from machincast.devices import Device  # noqa: E402
 from machincast.i18n import _  # noqa: E402
-from machincast.interface import states  # noqa: E402
 from machincast.interface.sound_cards_port import TEST_SOUND_DURATION, PlayedSound  # noqa: E402
+from machincast.listening import states  # noqa: E402
 from machincast.unavailable import Unavailable  # noqa: E402
 
 FREQUENCY = 1000
