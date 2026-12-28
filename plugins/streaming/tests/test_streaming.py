@@ -15,7 +15,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -50,6 +50,7 @@ from conftest import PLUGIN
 from machincast import plugins, service
 from machincast.configuration import Audio, Parameters
 from machincast.interface import dialogs
+from machincast.plugins.cast import Sound
 from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
 from machincast.plugins.repository import Opener
@@ -494,8 +495,8 @@ def encoding_chain(context: Context, names: str, last: str) -> None:
 @when(parsers.parse("un sonore commence, au texte public « {text} »"))
 def sound_starts(context: Context, text: str) -> None:
 	assert context.station is not None
-	playing = contract.PlayingSound(sound=contract.Sound(public_text=text))
-	context.station.sound_start({"playing": playing})
+	sound = Sound(12, text, "Ada", "Café à minuit", datetime.now(UTC), timedelta(seconds=200))
+	context.station.sound_start({"sound": sound})
 
 
 @when("Machin player s'absente")
