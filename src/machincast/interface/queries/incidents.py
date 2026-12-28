@@ -21,6 +21,5 @@ def entries(connection: Connection, limit: int, condition: str = "") -> list[Log
 	"""Les dernières entrées du log, avec le sonore, la banque et l'événement cités ; dans une transaction."""
 	lines = connection.execute(f"{ENTRIES} {condition} ORDER BY l.logged_at DESC, l.id DESC LIMIT %s", (limit,))
 	return [
-		LogEntry(*line[:5], sound=CitedSound(*line[5:10]), bank=Cited(*line[10:12]), event=Cited(*line[12:14]))
-		for line in lines
+		LogEntry._make((*line[:5], CitedSound(*line[5:10]), Cited(*line[10:12]), Cited(*line[12:14]))) for line in lines
 	]
