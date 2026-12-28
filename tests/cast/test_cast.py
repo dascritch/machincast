@@ -233,14 +233,14 @@ def stops(air: Air) -> None:
 
 @when("Machin player disparaît")
 def disappears(air: Air) -> None:
-	air.antenna.leave(air.clock.now())
+	air.antenna.follow(None, air.clock.now())
 
 
 @when(parsers.parse("{seconds:d} secondes passent, sans lui"))
 def without_it(air: Air, seconds: int) -> None:
 	for _second in range(seconds):
 		air.clock.advance(timedelta(seconds=1))
-		air.antenna.leave(air.clock.now())
+		air.antenna.follow(None, air.clock.now())
 	_settle(air.points)
 
 
