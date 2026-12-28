@@ -13,7 +13,6 @@ import ast
 import functools
 import re
 import sys
-from collections import deque
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -392,40 +391,34 @@ def _groups(graph: Mapping[str, Mapping[str, int]]) -> list[list[str]]:
 	return groups
 
 
-def _path_to(graph: Mapping[str, Mapping[str, int]], members: set[str], start: str, goal: str) -> list[str]:
-	"""Un chemin de « start » à « goal » dans le groupe, par parcours en largeur. « goal » est atteint dans un groupe."""
-	parents: dict[str, str | None] = {start: None}
-	queue: deque[str] = deque([start])
-	while queue:
-		current = queue.popleft()
-		for target in sorted(graph[current]):
-			if (target in members) and (target not in parents):
-				parents[target] = current
-				queue.append(target)
-	path: list[str] = []
-	member: str | None = goal
-	while member is not None:
-		path.append(member)
-		member = parents[member]
-	path.reverse()
-	return path
+def _paths_back(
+	graph: Mapping[str, Mapping[str, int]], members: set[str], start: str, path: list[str]
+) -> Iterator[list[str]]:
+	"""Les chemins de « start » à son point de départ, sans repasser par un module déjà dans le chemin."""
+	for target in sorted(graph[path[-1]]):
+		if target == start:
+			yield [*path, start]
+		if (target in members) and (target not in path) and (target > start):
+			yield from _paths_back(graph, members, start, [*path, target])
 
 
-def _cycle(graph: Mapping[str, Mapping[str, int]], group: list[str]) -> list[str]:
-	"""Un cycle du groupe : son premier module, un module qu'il importe dans le groupe, et le chemin qui y revient."""
+def _cycles(graph: Mapping[str, Mapping[str, int]], group: list[str]) -> list[list[str]]:
+	"""Chaque cycle du groupe une fois, en partant de son plus petit module."""
 	members = set(group)
-	first = min(members)
-	following = min(target for target in graph[first] if target in members)
-	return [first, *_path_to(graph, members, following, first)]
+	cycles: list[list[str]] = []
+	for start in sorted(members):
+		cycles.extend(_paths_back(graph, members, start, [start]))
+	cycles.sort()
+	return cycles
 
 
 def cyclic_dependencies(sources: Sequence[Source]) -> Iterator[Gap]:
 	"""Un écart par cycle d'imports au chargement, à la ligne du premier import du cycle."""
 	modules, graph = _dependencies(sources)
 	for group in _groups(graph):
-		cycle = _cycle(graph, group)
-		first = cycle[0]
-		yield Gap(modules[first].path, graph[first][cycle[1]], "cycle d'imports : " + " -> ".join(cycle))
+		for cycle in _cycles(graph, group):
+			first = cycle[0]
+			yield Gap(modules[first].path, graph[first][cycle[1]], "cycle d'imports : " + " -> ".join(cycle))
 
 
 RULES = (

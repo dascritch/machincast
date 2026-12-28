@@ -147,6 +147,21 @@ CYCLE = "cycle d'imports : machincast.player.first -> machincast.player.second -
 		),
 		(
 			[
+				(FIRST, "from machincast.player.second import effort\n"),
+				(
+					SECOND,
+					"from machincast.player.first import travail\nfrom machincast.player.third import suite\n",
+				),
+				(THIRD, "from machincast.player.second import suite\n"),
+			],
+			[
+				f"{FIRST}:1 : {CYCLE}",
+				f"{SECOND}:2 : cycle d'imports : machincast.player.second -> machincast.player.third"
+				" -> machincast.player.second",
+			],
+		),
+		(
+			[
 				(PANEL, "from machincast_essai.transport import Depot\n"),
 				(TRANSPORT, "from machincast_essai.panel import Panneau\n"),
 			],

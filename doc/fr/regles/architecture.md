@@ -49,7 +49,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 ## Cycles entre modules
 
-18. **Les modules du cœur et des plugins ne s'importent pas en cercle au chargement** ([#1208](https://github.com/dascritch/machincast/issues/1208)). Le contrôle lit les imports de tête de module, hors `TYPE_CHECKING` et hors corps de fonctions, et refuse chaque cycle en nommant sa chaîne complète : `python -m harness.architecture --rule cycles`. Un import différé dans une fonction casse le cycle au chargement ; `preferences` importe ainsi `dialogs` dans ses fonctions.
+18. **Les modules du cœur et des plugins ne s'importent pas en cercle au chargement** ([#1208](https://github.com/dascritch/machincast/issues/1208)). Le contrôle lit les imports de tête de module, hors `TYPE_CHECKING` et hors corps de fonctions, et refuse chaque cycle en nommant sa chaîne complète : `python -m harness.architecture --rule cycles`. Quand un groupe de modules contient plusieurs cycles, chacun a son écart, en partant de son plus petit module. Un import différé dans une fonction casse le cycle au chargement ; `preferences` importe ainsi `dialogs` dans ses fonctions.
 
 ## Vérification
 
