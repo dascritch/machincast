@@ -23,7 +23,8 @@ Fonctionnalité: install.sh --service installe nginx devant l'intranet, sans tou
 	Plan du scénario: Le nginx par défaut d'Ubuntu ne démarre jamais, sauf s'il était déjà là
 		https://github.com/dascritch/machincast/issues/1183 : le paquet nginx lance aussitôt son propre serveur, sur le
 		port 80, et ne s'installe pas s'il ne démarre pas, comme sur un poste sans IPv6. Un nginx déjà là est celui de
-		l'administrateur du poste : install.sh n'y touche pas.
+		l'administrateur du poste : install.sh n'y touche pas. Un poste de développement n'en a pas besoin : les scénarios
+		qui lancent un vrai nginx y sont ignorés.
 		Étant donné un poste <nginx>
 		Quand install.sh installe les paquets, <mode>, en simulation
 		Alors il <installe> nginx
@@ -34,6 +35,7 @@ Fonctionnalité: install.sh --service installe nginx devant l'intranet, sans tou
 			| sans nginx             | avec le service | installe    | empêche       |
 			| où nginx est déjà là   | avec le service | installe    | n'empêche pas |
 			| sans nginx             | sans le service | n'installe pas | n'empêche pas |
+			| sans nginx             | avec --dev      | n'installe pas | n'empêche pas |
 
 	# ─── Le nginx du poste, au choix ───────────────────────
 

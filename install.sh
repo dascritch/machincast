@@ -163,7 +163,7 @@ PAQUETS=(
 	acl wireplumber
 )
 # Outils du poste de développement, installés par --dev : ceux de doc/fr/developpement/poste.md.
-PAQUETS_DEV=(bats shellcheck desktop-file-utils pipewire wireplumber nginx)
+PAQUETS_DEV=(bats shellcheck desktop-file-utils pipewire wireplumber)
 # Ce que seul le service demande : nginx, devant l'intranet (https://github.com/dascritch/machincast/issues/1183).
 PAQUETS_DU_SERVICE=(nginx)
 
