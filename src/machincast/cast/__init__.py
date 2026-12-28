@@ -7,6 +7,7 @@ qu'il existe : une panne d'un envoi ne peut pas l'atteindre.
 """
 
 import logging
+import socket
 import threading
 
 from machincast.cast import link
@@ -29,26 +30,23 @@ def follow(
 	Machin player. Au retour de Machin player, qui relit alors sa configuration, un fichier de configuration changé
 	arrête aussi Machin cast, et outdated demande de le relancer (https://github.com/dascritch/machincast/issues/1122)."""
 	path = configuration.player.state_socket
-	place = link.claim(path)
-	if place is None:
-		log.error(_("another Machin cast already follows this antenna"))
-		return FAILURE_CODE
 	clock = SystemClock()
 	antenna = Antenna(points.notify)
 	settings = configuration.path.read_bytes()
-	absent = False
-	with place:
+	with socket.socket(socket.AF_UNIX) as place:
+		try:
+			place.bind(link.address(path))
+		except OSError:
+			log.error(_("another Machin cast already follows this antenna"))
+			return FAILURE_CODE
 		log.info(_("following the antenna on {path}, stop with Ctrl-C or SIGTERM").format(path=path))
 		for state in link.states(path, stopping):
 			live.set(state)
-			if state is None:
-				antenna.leave(clock.now())
-			else:
-				if (absent) and (configuration.path.read_bytes() != settings):
-					log.info(_("the configuration has changed: Machin cast starts again"))
-					outdated.set()
-					break
-				antenna.follow(state, clock.now())
-			absent = state is None
+			back = (state is not None) and (antenna.left is not None)
+			if (back) and (configuration.path.read_bytes() != settings):
+				log.info(_("the configuration has changed: Machin cast starts again"))
+				outdated.set()
+				break
+			antenna.follow(state, clock.now())
 		antenna.stop(clock.now())
 	return 0

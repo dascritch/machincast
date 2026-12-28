@@ -25,52 +25,38 @@ log = logging.getLogger(__name__)
 
 
 def address(path: Path) -> str:
-	"""L'octet nul en fait l'adresse d'une socket abstraite de Linux : aucun fichier, et le noyau la rend dès que le
+	"""La place de Machin cast sur cette antenne : un seul peut la prendre. L'octet nul en fait l'adresse d'une socket abstraite de Linux : aucun fichier, et le noyau la rend dès que le
 	programme s'arrête, même tué."""
 	return f"\0machincast-cast-{hashlib.sha256(str(path.resolve()).encode()).hexdigest()}"
 
 
-def claim(path: Path) -> socket.socket | None:
-	"""La place de Machin cast sur cette antenne, à garder ouverte ; None si un autre l'a."""
-	place = socket.socket(socket.AF_UNIX)
-	try:
-		place.bind(address(path))
-	except OSError:
-		place.close()
-		return None
-	return place
-
-
 def states(path: Path, stopping: threading.Event) -> Iterator[contract.State | None]:
-	"""Chaque état publié, et None à chaque essai qui ne trouve pas Machin player, jusqu'à stopping."""
+	"""Chaque état publié, et None à chaque essai qui ne trouve pas Machin player, jusqu'à stopping. Une raison de ne pas
+	lire son état se dit une fois au journal ; Machin player arrêté n'en est pas une."""
 	told = ""
 	while not stopping.is_set():
+		reason = ""
 		try:
-			yield from _connection(path, stopping)
-			told = ""
-		except (FileNotFoundError, ConnectionRefusedError):
-			# Machin player n'est pas lancé : rien à en dire.
-			told = ""
+			with contextlib.suppress(FileNotFoundError, ConnectionRefusedError):
+				yield from _connection(path, stopping)
 		except (OSError, DecodeError, TooLong) as error:
-			if str(error) != told:
-				told = str(error)
-				log.warning(_("the state of Machin player cannot be read: {error}").format(error=error))
+			reason = str(error)
+		if reason not in ("", told):
+			log.warning(_("the state of Machin player cannot be read: {error}").format(error=reason))
+		told = reason
 		yield None
 		stopping.wait(RETRY)
 
 
 def _connection(path: Path, stopping: threading.Event) -> Iterator[contract.State]:
-	"""Les états d'une connexion, jusqu'à ce que Machin player la ferme."""
+	"""Les états d'une connexion, jusqu'à ce que Machin player la ferme : à qui ne demande rien, il ne publie qu'eux."""
 	frames = Frames(LONGEST_PUBLICATION)
+	received = None
 	with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 		client.settimeout(PAUSE)
 		client.connect(str(path))
-		while not stopping.is_set():
+		while (received != b"") and (not stopping.is_set()):
 			with contextlib.suppress(TimeoutError):
 				received = client.recv(65536)
-				if received == b"":
-					return
 				for frame in frames.feed(received):
-					publication = contract.Publication.FromString(frame)
-					if publication.HasField("state"):
-						yield publication.state
+					yield contract.Publication.FromString(frame).state
