@@ -111,15 +111,21 @@ def _names(text: str) -> list[str]:
 	return names
 
 
+def _privileges(text: str) -> list[tuple[str, str]]:
+	"""Chaque droit d'une liste, avec chacune de ses colonnes ; vide, toute la table."""
+	found = []
+	for name, columns in PRIVILEGE.findall(text):
+		for column in _names(columns):
+			found.append((name.upper(), column))
+	return found
+
+
 def _rights(text: str) -> Iterator[tuple[bool, Right]]:
 	"""Chaque droit que donne (vrai) ou retire (faux) un script à un rôle de MachinCast, dans l'ordre."""
 	for verb, privileges, tables, roles in ORDER.findall(COMMENT.sub("", text)):
-		listed = [
-			(name.upper(), column) for name, columns in PRIVILEGE.findall(privileges) for column in _names(columns)
-		]
-		for role, table, (privilege, column) in product(_names(roles), _names(tables), listed):
+		for role, table, (privilege, column) in product(_names(roles), _names(tables), _privileges(privileges)):
 			if role.startswith("machincast_"):
-				yield verb.upper() == "GRANT", Right(role.split()[0], privilege, table, column)
+				yield verb.lower() == "grant", Right(role.split()[0], privilege, table, column)
 
 
 def kept_rights(plugin: Path) -> dict[Right, str]:
