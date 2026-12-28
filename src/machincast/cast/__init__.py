@@ -7,6 +7,7 @@ qu'il existe : une panne d'un envoi ne peut pas l'atteindre. L'interface lui don
 """
 
 import logging
+import socket
 import threading
 
 from machincast.cast import link, orders
@@ -38,31 +39,29 @@ def follow(
 	arrête aussi Machin cast, et outdated demande de le relancer (https://github.com/dascritch/machincast/issues/1122).
 	silence écoute l'antenne dans son propre fil (https://github.com/dascritch/machincast/issues/1133)."""
 	path = configuration.player.state_socket
-	place = link.claim(path)
-	if place is None:
-		log.error(_("another Machin cast already follows this antenna"))
-		return FAILURE_CODE
 	clock = SystemClock()
 	antenna = Antenna(points.notify)
 	settings = configuration.path.read_bytes()
-	absent = False
 	watch = threading.Thread(target=silence.run, args=(stopping,), name="blanc", daemon=True)
-	with place, orders.desk(path, points):
-		log.info(_("following the antenna on {path}, stop with Ctrl-C or SIGTERM").format(path=path))
-		watch.start()
-		for state in link.states(path, stopping):
-			live.set(state)
-			silence.follow(state)
-			if state is None:
-				antenna.leave(clock.now())
-			else:
-				if (absent) and (configuration.path.read_bytes() != settings):
+	with socket.socket(socket.AF_UNIX) as place:
+		try:
+			place.bind(link.address(path))
+		except OSError:
+			log.error(_("another Machin cast already follows this antenna"))
+			return FAILURE_CODE
+		with orders.desk(path, points):
+			log.info(_("following the antenna on {path}, stop with Ctrl-C or SIGTERM").format(path=path))
+			watch.start()
+			for state in link.states(path, stopping):
+				live.set(state)
+				silence.follow(state)
+				back = (state is not None) and (antenna.left is not None)
+				if (back) and (configuration.path.read_bytes() != settings):
 					log.info(_("the configuration has changed: Machin cast starts again"))
 					outdated.set()
 					break
 				antenna.follow(state, clock.now())
-			absent = state is None
-		antenna.stop(clock.now())
-		stopping.set()
-		watch.join(CLOSING)
+			antenna.stop(clock.now())
+			stopping.set()
+			watch.join(CLOSING)
 	return 0
