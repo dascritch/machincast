@@ -8,7 +8,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		"Name": "Nom",
 		"Live": "Live",
-		"the stream is not open on {url}": "le flux n'est pas ouvert sur {url}",
 		"the stream is not open on {url}, the relay does not give it back": "le flux n'est pas ouvert sur {url} : le relais ne le redonne pas",
 		"the stream is open on {url}, but its title is “{title}” and not “{expected}”": "le flux est ouvert sur {url}, mais son titre est « {title} » et non « {expected} »",
 		"Where the listeners hear the stream, optional. By default the address of the relay, as Icecast gives it. It lets the test hear the broadcast, and a refused mount (403) be checked as already taken.": "Où les auditeurs écoutent le flux, facultatif. Par défaut, l'adresse du relais, comme Icecast la donne. Il permet au test d'écouter la diffusion, et de vérifier qu'un point refusé (403) est déjà pris.",

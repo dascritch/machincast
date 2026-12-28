@@ -7,8 +7,10 @@ Unauthorized ». Une demande d'administration (GET /admin/metadata) est notée, 
 demande note le compte et le mot de passe qu'elle donne (Basic).
 
 Un auditeur (GET sur un point de montage) reçoit 200 si une source ouverte y envoie son flux, ou si le scénario y a mis
-une source de l'extérieur (occupied) ; sinon 404. Avec « Icy-MetaData: 1 », il reçoit du son, puis le dernier titre
-donné à l'administration, comme un relais Icecast (https://github.com/dascritch/machincast/issues/822).
+une source de l'extérieur (occupied) ; sinon 404. Avec « Icy-MetaData: 1 », il reçoit TITLE_INTERVAL octets de son, à
+mesure que la source les envoie, puis le dernier titre donné à l'administration, comme un relais Icecast
+(https://github.com/dascritch/machincast/issues/822, https://github.com/dascritch/machincast/issues/1188). En Ogg, le
+titre est dans le flux : il reçoit le son seul.
 """
 
 import base64
@@ -44,8 +46,17 @@ def _credentials(headers: dict[str, str]) -> tuple[str, str]:
 	return (user, password)
 
 
+def _held(source: Source) -> bool:
+	"""Cette source n'a pas encore envoyé de quoi donner le titre à un auditeur."""
+	return (source.open) and (len(source.data) < TITLE_INTERVAL)
+
+
 WITHOUT_ANSWER = "sans réponse"
 """Le refus d'un relais en panne, qui coupe la connexion sans rien répondre."""
+
+
+TITLE_INTERVAL = 16000
+"""Octets de son avant le titre, pour un auditeur : ceux d'Icecast."""
 
 
 class Relay:
@@ -62,7 +73,11 @@ class Relay:
 		"""Les points de montage qu'une autre source occupe, hors de ce relais imité."""
 		self.song: dict[str, str] = {}
 		"""Le dernier titre de chaque point de montage."""
+		self.kept: dict[str, str] = {}
+		"""Le titre que les auditeurs de ces points de montage reçoivent toujours, à la place du dernier donné."""
 		self.lock = threading.Lock()
+		self.arrived = threading.Condition(self.lock)
+		"""Une source a envoyé du son, ou s'est fermée."""
 		relay = self
 
 		class Handler(socketserver.StreamRequestHandler):
@@ -103,22 +118,26 @@ class Relay:
 	def _listener(self, handler: socketserver.StreamRequestHandler, path: str, headers: dict[str, str]) -> None:
 		mount = urlsplit(path).path
 		with self.lock:
-			on_air = (mount in self.occupied) or (self.open_sources_locked(mount) != [])
-			song = self.song.get(mount, "")
+			sources = self.open_sources_locked(mount)
+			on_air = (mount in self.occupied) or (sources != [])
 		if not on_air:
 			handler.wfile.write(b"HTTP/1.0 404 Not Found\r\nContent-Length: 0\r\n\r\n")
 			return
-		if headers.get("icy-metadata") != "1":
+		ogg = [source for source in sources if source.content_type == "application/ogg"] != []
+		if (headers.get("icy-metadata") != "1") or (ogg):
 			handler.wfile.write(b"HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\n\r\n" + b"\0" * 16)
 			return
+		handler.wfile.write(
+			f"HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\nicy-metaint: {TITLE_INTERVAL}\r\n\r\n".encode()
+		)
+		with self.arrived:
+			self.arrived.wait_for(lambda: [source for source in sources if _held(source)] == [])
+			if [source for source in sources if not source.open] != []:
+				return
+			song = {**self.song, **self.kept}.get(mount, "")
 		block = f"StreamTitle='{song}';".encode()
 		block += b"\0" * (-len(block) % 16)
-		handler.wfile.write(
-			b"HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\nicy-metaint: 16\r\n\r\n"
-			+ b"\0" * 16
-			+ bytes([len(block) // 16])
-			+ block
-		)
+		handler.wfile.write(b"\0" * TITLE_INTERVAL + bytes([len(block) // 16]) + block)
 
 	def open_sources_locked(self, mount: str) -> list[Source]:
 		return [source for source in self.sources if (source.mount == mount) and (source.open)]
@@ -142,10 +161,12 @@ class Relay:
 			chunk = handler.connection.recv(65536)
 			if chunk == b"":
 				break
-			with self.lock:
+			with self.arrived:
 				source.data.extend(chunk)
-		with self.lock:
+				self.arrived.notify_all()
+		with self.arrived:
 			source.open = False
+			self.arrived.notify_all()
 
 	def cut(self) -> None:
 		"""Coupe les connexions des sources."""

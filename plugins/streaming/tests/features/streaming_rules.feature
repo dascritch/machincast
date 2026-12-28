@@ -436,14 +436,34 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Alors l'application de l'environnement a bientôt ouvert l'URL de sortie du point « /radio.mp3 » du relais
 		Et le relais n'a reçu aucune source
 
-	Scénario: « Tester la diffusion » envoie un blanc et le titre « Test de diffusion », et vérifie qu'ils arrivent à l'écoute
-		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+	Plan du scénario: « Tester la diffusion » envoie un blanc et le titre « Test de diffusion », et vérifie qu'ils arrivent à l'écoute
+		https://github.com/dascritch/machincast/issues/1188 : le relais ne donne le titre qu'après 16 000 octets de son
+
+		Étant donné la destination « principal », <format>, en CBR à <débit> kb/s, vers le point « /radio » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et j'écris l'URL de sortie du point « /radio » du relais dans la fiche
+		Et je teste la diffusion de la fiche
+		Alors la fiche dit bientôt « Diffusion réussie : le flux s'ouvre sur l'URL de sortie, avec un blanc et le titre « Test de diffusion ». »
+		Et l'administration du relais a reçu pour « /radio » le titre « <titre> »
+		Et le relais n'a plus de source
+
+		Exemples:
+			| format     | débit | titre             |
+			| MP3        | 64    | Test de diffusion |
+			| AAC        | 224   | Test de diffusion |
+			| Ogg Vorbis | 128   |                   |
+
+	Scénario: « Tester la diffusion » dit le titre que donne le relais, quand ce n'est pas celui du test
+		https://github.com/dascritch/machincast/issues/1188
+
+		Étant donné la destination « principal », MP3, en CBR à 224 kb/s, vers le point « /radio.mp3 » du relais
+		Et le relais garde le titre « Autre radio » pour « /radio.mp3 »
 		Quand la fenêtre de la diffusion en stream s'ouvre
 		Et j'ouvre la fiche de « principal »
 		Et j'écris l'URL de sortie du point « /radio.mp3 » du relais dans la fiche
-		Et je teste la diffusion de la fiche
-		Alors la fiche dit bientôt « Diffusion réussie : le flux s'ouvre sur l'URL de sortie, avec un blanc et le titre « Test de diffusion ». »
-		Et le relais a reçu le titre « Test de diffusion » pour « /radio.mp3 »
+		Et je teste la diffusion de la fiche, en n'attendant que 3 secondes
+		Alors la fiche dit bientôt « Diffusion en échec : le flux est ouvert sur http://127.0.0.1:{port}/radio.mp3, mais son titre est « Autre radio » et non « Test de diffusion » »
 		Et le relais n'a plus de source
 
 	Scénario: « Tester la diffusion » dit pourquoi le flux n'arrive pas à l'écoute

@@ -7,9 +7,15 @@ Sur l'URL de sortie, un lecteur écoute le flux :
 - sinon, le test se connecte au relais comme Machin cast, lui envoie un blanc et le titre TITLE, puis vérifie
   sur l'URL de sortie que le flux est ouvert, avec ce blanc et ce titre (en Ogg, le titre est dans le flux : seul le
   flux ouvert se vérifie), et se ferme.
+
+Un relais Icecast ne donne le titre à un auditeur qu'après 16 000 octets de son : le blanc s'envoie sans s'arrêter
+pendant que l'auditeur écoute, dans un fil à lui (https://github.com/dascritch/machincast/issues/1188).
 """
 
+import contextlib
+import threading
 import time
+from collections.abc import Iterator
 
 from machincast_streaming import icecast
 from machincast_streaming.destinations import FORMATS, Destination
@@ -42,36 +48,71 @@ def run(destination: Destination, stream_name: str, wait: float = WAIT, step: fl
 		encoding.stop()
 
 
-def _check(destination: Destination, encoding: Encoding, source: icecast.Source, wait: float, step: float) -> None:
-	encoding.rechain(TITLE)
-	admin = FORMATS[destination.format].admin_titles
-	titled = False
-	end = time.monotonic() + wait
-	last: icecast.Listening | None = None
-	while time.monotonic() < end:
-		failure = encoding.failure()
-		if failure is not None:
-			raise EncodingFailed(failure)
-		data = encoding.pull(step)
-		if data != b"":
-			try:
-				source.send(data)
-			except OSError as error:
-				raise icecast.Refused(t("the relay cut the source: {error}").format(error=error)) from None
-			if (admin) and (not titled):
-				icecast.update_title(destination, TITLE)
-				titled = True
-			last = icecast.listen(destination.output_url)
-			if (last.open) and ((not admin) or (last.title == TITLE)):
-				return
-	raise icecast.Refused(_missing(destination, last, admin=admin))
+class Ear:
+	"""Un auditeur de l'URL de sortie."""
 
+	def __init__(self, destination: Destination) -> None:
+		self.destination = destination
+		self.admin = FORMATS[destination.format].admin_titles
+		self.last = icecast.Listening(open=False)
+		"""Ce qu'il a trouvé la dernière fois."""
+		self.heard = threading.Event()
+		"""Le flux est ouvert, au titre du test."""
+		self.over = threading.Event()
+		"""Le test est fini."""
 
-def _missing(destination: Destination, last: icecast.Listening | None, *, admin: bool) -> str:
-	if (last is None) or (not last.open):
-		return t("the stream is not open on {url}, the relay does not give it back").format(url=destination.output_url)
-	if admin:
+	def listen(self, step: float) -> None:
+		"""Écoute, et recommence, jusqu'au flux attendu ou à la fin du test."""
+		while (not self.heard.is_set()) and (not self.over.wait(step)):
+			self.last = icecast.listen(self.destination.output_url)
+			if (self.last.open) and ((not self.admin) or (self.last.title == TITLE)):
+				self.heard.set()
+
+	def missing(self) -> str:
+		"""Ce qui n'est pas arrivé à l'écoute."""
+		url = self.destination.output_url
+		if not self.last.open:
+			return t("the stream is not open on {url}, the relay does not give it back").format(url=url)
 		return t("the stream is open on {url}, but its title is “{title}” and not “{expected}”").format(
-			url=destination.output_url, title=(last.title) or (""), expected=TITLE
+			url=url, title=(self.last.title) or (""), expected=TITLE
 		)
-	return t("the stream is not open on {url}").format(url=destination.output_url)
+
+
+@contextlib.contextmanager
+def _listening(destination: Destination, step: float) -> Iterator[Ear]:
+	"""Un auditeur écoute, dans un fil à lui, le temps du bloc."""
+	ear = Ear(destination)
+	threading.Thread(target=ear.listen, args=(step,), daemon=True).start()
+	try:
+		yield ear
+	finally:
+		ear.over.set()
+
+
+def _check(destination: Destination, encoding: Encoding, source: icecast.Source, wait: float, step: float) -> None:
+	"""Envoie le blanc, et le titre après le premier morceau, jusqu'à ce que l'auditeur les entende."""
+	encoding.rechain(TITLE)
+	untitled = FORMATS[destination.format].admin_titles
+	end = time.monotonic() + wait
+	with _listening(destination, step) as ear:
+		while (not ear.heard.is_set()) and (time.monotonic() < end):
+			if (_sent(encoding, source, step)) and (untitled):
+				icecast.update_title(destination, TITLE)
+				untitled = False
+		if not ear.heard.is_set():
+			raise icecast.Refused(ear.missing())
+
+
+def _sent(encoding: Encoding, source: icecast.Source, step: float) -> bool:
+	"""Ce que l'encodage a donné part au relais ; False s'il n'a rien donné dans le délai."""
+	failure = encoding.failure()
+	if failure is not None:
+		raise EncodingFailed(failure)
+	data = encoding.pull(step)
+	if data == b"":
+		return False
+	try:
+		source.send(data)
+	except OSError as error:
+		raise icecast.Refused(t("the relay cut the source: {error}").format(error=error)) from None
+	return True
