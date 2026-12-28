@@ -73,7 +73,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Installer le harnais
-        run: pip install -c constraints.txt tiktoken radon cognitive-complexity pytest ruff mypy grpcio-tools
+        run: pip install -c constraints.txt tiktoken radon cognitive-complexity grimp pytest ruff mypy grpcio-tools
       - run: ruff check harness
       - run: ruff format --check harness
       - run: mypy --strict harness

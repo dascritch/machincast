@@ -56,6 +56,8 @@ dev = [
 	"tiktoken>=0.14",
 	"radon>=6.0.1",
 	"cognitive-complexity>=1.3",
+	# Les imports de proche en proche : dépendances en boucle ou indirectes (https://github.com/dascritch/machincast/issues/1199).
+	"grimp>=3.21",
 	# Suite de contrat de l'ordonnanceur : un PostgreSQL jetable par Testcontainers (https://github.com/dascritch/machincast/issues/773).
 	"testcontainers[postgres]>=4.15",
 	# Le code généré du contrat de Machin player, et les types de protobuf (https://github.com/dascritch/machincast/issues/1088).

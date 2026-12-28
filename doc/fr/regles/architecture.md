@@ -51,6 +51,14 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 18. **Les modules du cœur et des plugins ne s'importent pas en cercle au chargement** ([#1208](https://github.com/dascritch/machincast/issues/1208)). Le contrôle lit les imports de tête de module, hors `TYPE_CHECKING` et hors corps de fonctions, et refuse chaque cycle en nommant sa chaîne complète : `python -m harness.architecture --rule cycles`. Quand un groupe de modules contient plusieurs cycles, chacun a son écart, en partant de son plus petit module. Un import différé dans une fonction casse le cycle au chargement ; `preferences` importe ainsi `dialogs` dans ses fonctions.
 
+## Dépendances en boucle
+
+19. **Aucune dépendance en boucle**, entre modules ni entre paquets ([#1199](https://github.com/dascritch/machincast/issues/1199)).
+	Le contrôle suit les imports de tête de module et ceux des fonctions, hors `TYPE_CHECKING`, et avertit tant qu'il reste des boucles.
+	Deux modules qui dépendent l'un de l'autre ne se testent, ne se déplacent et ne se comprennent qu'ensemble.
+	Un import dans une fonction évite l'erreur au chargement, mais la boucle reste, et compte.
+	Pour défaire une boucle : mettre ce que les deux partagent dans un troisième module, ou faire dépendre l'un des deux d'un port.
+
 ## Vérification
 
 `python -m harness.architecture` compte les écarts à ces règles ; la CI et `bin/Machin dev-test` jouent les mêmes contrôles ([où sont les écarts](#où-sont-les-écarts)).
@@ -74,11 +82,27 @@ Des tests lisent le code, règle par règle, comme ceux d'ArchUnit ([#1160](http
 - une règle qui a encore des écarts **avertit** sans échouer : l'avertissement dit combien, et dans quels fichiers ;
 - une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), un plugin cherché par son nom (10), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14), la connexion dans une charge utile (15), une question de Machin player aux plugins qui n'est pas d'un type figé, un module de plugin de Machin player qui garde un état, importe `machincast.player` ou lance un fil ou un processus (17), un cycle d'imports au chargement entre modules (18).
 
+Les règles 12 à 14 valent aussi pour une dépendance qui passe par un autre module, et la règle 19 pour une boucle ([#1199](https://github.com/dascritch/machincast/issues/1199), `harness/dependencies.py`).
+Le contrôle donne alors le chemin entier, chaque module avec la ligne de son import :
+
+```
+src/machincast/interface/window.py:80 : interface.window:80 → installation:77 → indexer.indexer
+src/machincast/indexer/__main__.py:90 : indexer.__main__:90 → interface.indexing_log:21 → indexer.__main__
+```
+
+- Pour une boucle entre paquets, chaque étape nomme le module qui importe ; deux étapes de suite sont dans des paquets qui se suivent.
+- Une même boucle peut se dire de plusieurs façons : chaque import pris dans une boucle donne la plus courte où il passe.
+	Le nombre d'écarts est donc celui des chemins, pas celui des imports à retirer.
+- `shared/` et les règles métier n'en ont aucune : un premier écart y fait échouer le contrôle.
+
 ```bash
 python -m harness.architecture                    # chaque écart, avec son fichier et sa ligne
 python -m harness.architecture --summary          # une ligne par règle
 python -m harness.architecture --rule connexion   # une seule règle
+python -m harness.architecture --hotspots         # les 10 fichiers à découpler en premier ; --hotspots 50, les 50
 ```
+
+Par où commencer : [les fichiers à découpler en premier](../developpement/metriques.md#les-fichiers-à-découpler-en-premier).
 
 La CI les joue à chaque PR (job « Règles du code »), et donne le compte dans son résumé.
 Claude Code joue les règles qui échouent après chaque fichier de `player/` ou de plugin qu'il modifie ([agent de code](../developpement/agent.md#le-contrôle-après-chaque-modification)).

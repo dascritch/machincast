@@ -116,8 +116,8 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: constraints.txt
-      - name: Installer pytest
-        run: pip install -c constraints.txt pytest pytest-bdd
+      - name: Installer pytest, et grimp pour suivre les imports
+        run: pip install -c constraints.txt pytest pytest-bdd grimp
       - name: Lire le code
         run: python3 -m pytest tests/socle/test_code_rules.py tests/socle/test_architecture.py -v --noconftest --junitxml=rapports/regles.xml -o junit_family=xunit1
       # Les cycles d'imports au chargement (règle 18, https://github.com/dascritch/machincast/issues/1208) : bloquants.
