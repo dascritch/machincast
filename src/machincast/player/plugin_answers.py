@@ -1,6 +1,6 @@
 """Les réponses des plugins, vérifiées avant que la diffusion s'en serve (https://github.com/dascritch/machincast/issues/1155).
 
-None, ou un texte vide, veut dire que le plugin n'a rien à répondre. Une réponse d'un autre type, ou qui n'a pas de sens, est
+None veut dire que le plugin n'a rien à répondre. Une réponse d'un autre type, ou qui n'a pas de sens, est
 consignée avec le nom du plugin, et laissée : la diffusion fait comme s'il n'avait pas répondu. Chaque réponse acceptée est
 un nombre ou un texte : le cœur peut la garder.
 """
@@ -25,7 +25,7 @@ LARGEST_IDENTIFIER = 2**63 - 1
 def accepted[A](answers: Iterable[tuple[str, object]], point: str, read: Callable[[object], A | None]) -> Iterator[A]:
 	"""Les réponses valides à ce point, dans leur ordre, telles que read les comprend ; None de read refuse la réponse."""
 	for plugin, answer in answers:
-		if (answer is not None) and ((not isinstance(answer, str)) or (answer != "")):
+		if answer is not None:
 			value = read(answer)
 			if value is None:
 				log.error(
@@ -53,8 +53,6 @@ def effects(answer: object) -> str | None:
 
 def bank(answer: object) -> int | None:
 	"""L'identifiant d'une banque, qui peut ne pas exister : elle ne fournit alors aucun sonore."""
-	if (isinstance(answer, bool)) or (not isinstance(answer, int)):
-		return None
-	if (answer < 1) or (answer > LARGEST_IDENTIFIER):
+	if (type(answer) is not int) or (not 1 <= answer <= LARGEST_IDENTIFIER):
 		return None
 	return answer

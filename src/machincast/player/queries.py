@@ -360,9 +360,9 @@ def bank_properties(connection: Connection, bank: int) -> dict[str, Any]:
 
 def _object(line: TupleRow | None) -> dict[str, Any]:
 	"""L'objet JSON d'une ligne d'une colonne ; vide sans elle."""
-	if (line is None) or (not isinstance(line[0], dict)):
+	if line is None:
 		return {}
-	return line[0]
+	return dict(line[0])
 
 
 def banks_named(connection: Connection, names: list[str]) -> dict[str, int]:
@@ -376,9 +376,10 @@ def banks_named(connection: Connection, names: list[str]) -> dict[str, int]:
 def sound_duration(connection: Connection, sound: int) -> timedelta | None:
 	"""La durée d'un sonore ; None pour un stream, ou s'il est absent."""
 	line = connection.execute("SELECT duration FROM sounds WHERE id = %s", (sound,)).fetchone()
-	if (line is None) or (not isinstance(line[0], timedelta)):
+	if line is None:
 		return None
-	return line[0]
+	duration: timedelta | None = line[0]
+	return duration
 
 
 def last_play_of_banks(connection: Connection, banks: list[int]) -> TupleRow | None:
