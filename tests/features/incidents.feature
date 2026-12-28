@@ -90,6 +90,47 @@ Fonctionnalité: Écran des incidents
 		Et j'ouvre l'onglet « Incidents »
 		Alors la liste des incidents montre les natures « flux tombé », « blanc », « fichier introuvable », « fichier modifié »
 
+	Scénario: Affiché, l'onglet montre seul un nouvel incident, le plus récent d'abord
+		https://github.com/dascritch/machincast/issues/1142 : une panne se voit au moment où elle arrive.
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Incidents »
+		Et Machin player note l'incident « flux tombé » à « 2026-10-19 20:50:00 »
+		Alors la liste des incidents montre bientôt les natures « flux tombé », « blanc », « fichier introuvable », « fichier modifié »
+		Et le compte des incidents est « 4 entrées »
+
+	Scénario: Un nouvel incident respecte le filtre et les informations masquées
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Incidents »
+		Et je tape « flux » dans le filtre des incidents
+		Et Machin player note l'information « démarrage » à « 2026-10-19 20:49:00 »
+		Et Machin player note l'incident « blanc » à « 2026-10-19 20:50:00 »
+		Et Machin player note l'incident « flux tombé » à « 2026-10-19 20:51:00 »
+		Alors la liste des incidents montre bientôt les natures « flux tombé »
+		Et le compte des incidents est « 1 entrée sur 5 »
+
+	Scénario: Un nouvel incident ne déplace ni la ligne choisie, ni l'endroit où je lis
+		Étant donné 100 alertes « élément sauté » dans le log, une par minute depuis « 2026-10-18 08:00:00 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Incidents »
+		Et je descends dans la liste des incidents, et j'y choisis une ligne
+		Et Machin player note l'incident « flux tombé » à « 2026-10-19 20:50:00 »
+		Alors la liste des incidents commence bientôt par la nature « flux tombé »
+		Et la même ligne est choisie, et les mêmes lignes sont à l'écran
+
+	Scénario: Caché, l'onglet n'interroge pas la base
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Incidents »
+		Et j'ouvre l'onglet « Antenne »
+		Et Machin player note l'incident « flux tombé » à « 2026-10-19 20:50:00 »
+		Alors l'onglet des incidents, caché, garde 3 entrées
+
+	Scénario: Une base qui ne répond plus laisse la liste, sans remplir le journal
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Incidents »
+		Et la base ne répond plus à l'écran des incidents
+		Alors le compte des incidents est « 3 entrées »
+		Et le journal n'a aucune erreur
+
 	Scénario: Sans alerte ni incident, l'écran le dit
 		Étant donné le log est vide
 		Quand la fenêtre de l'interface s'ouvre

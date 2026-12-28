@@ -3,6 +3,7 @@
 ![L'onglet Incidents, ses éléments numérotés comme ci-dessous](../../captures/aide/incidents.png)
 
 L'onglet Incidents montre les alertes et les incidents notés par la diffusion, l'indexation et la maintenance, du plus récent au plus ancien.
+Une nouvelle entrée s'y ajoute seule, en tête, sans déplacer ce que l'on y lit.
 Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</kbd>, donne chacune de ces aides en infobulle, sur l'élément lui-même.
 
 1. **Filtrer…**<!-- filter_ --> : ne garde que les lignes qui contiennent le texte tapé, sans tenir compte des majuscules ni des accents.
