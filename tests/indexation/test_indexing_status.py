@@ -1,6 +1,10 @@
-"""Scénarios du statut des indexations (https://github.com/dascritch/machincast/issues/392), sur la base de test."""
+"""Scénarios du statut des indexations (https://github.com/dascritch/machincast/issues/392).
 
-from datetime import timedelta
+La fenêtre lit la doublure de son port, tests.doubles.maintenance ; la suite de contrat vérifie que PostgreSQL compte
+de même (https://github.com/dascritch/machincast/issues/1159). Le parcours de l'indexeur, lui, écrit dans la base de test.
+"""
+
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,11 +14,11 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.database import Role, open_connection
-from machincast.indexer.__main__ import EXECUTABLE
 from machincast.indexer.check import Report
 from machincast.indexer.directories import index_directories
 from machincast.interface import indexing_status
 from tests.database_fixtures import sample_database_parameters
+from tests.doubles.maintenance import InMemoryMaintenance, Sound
 from tests.sounds import sample_copy
 
 scenarios("indexing_status.feature")
@@ -22,19 +26,17 @@ scenarios("indexing_status.feature")
 Connection = psycopg.Connection[tuple[object, ...]]
 
 
+NOW = datetime(2026, 12, 28, 10, 0, tzinfo=UTC)
+
+
 @pytest.fixture
 def context() -> SimpleNamespace:
-	return SimpleNamespace(status=None, window=None, banks={})
+	return SimpleNamespace(status=None, window=None)
 
 
-def _bank(connection: Connection, context: SimpleNamespace, name: str, directories: list[str]) -> None:
-	line = connection.execute(
-		"INSERT INTO banks (internal_name, mode) VALUES (%s, 'sequential') RETURNING id", (name,)
-	).fetchone()
-	assert line is not None
-	context.banks[name] = line[0]
-	for directory in directories:
-		connection.execute("INSERT INTO bank_directories (bank_id, directory) VALUES (%s, %s)", (line[0], directory))
+@pytest.fixture
+def repository() -> InMemoryMaintenance:
+	return InMemoryMaintenance()
 
 
 @given(
@@ -43,23 +45,13 @@ def _bank(connection: Connection, context: SimpleNamespace, name: str, directori
 		r" des répertoires « (?P<c>[^»]+) » et « (?P<d>[^»]+) »"
 	)
 )
-def banks(
-	empty_database: Connection, context: SimpleNamespace, first: str, a: str, b: str, second: str, c: str, d: str
-) -> None:
-	_bank(empty_database, context, first, [a, b])
-	_bank(empty_database, context, second, [c, d])
+def banks(repository: InMemoryMaintenance, first: str, a: str, b: str, second: str, c: str, d: str) -> None:
+	repository.banks = {first: [a, b], second: [c, d]}
 
 
 @given("un démarrage de Machin_indexer noté dans le log il y a une heure")
-def started(empty_database: Connection) -> None:
-	empty_database.execute(
-		"INSERT INTO log (logged_at, level, kind, message) VALUES (now() - interval '1 hour', 'info', 'start', %s)",
-		(f"{EXECUTABLE} 0.9.0, pid 1234",),
-	)
-	# Un autre binaire, plus tard : il ne compte pas.
-	empty_database.execute(
-		"INSERT INTO log (logged_at, level, kind, message) VALUES (now(), 'info', 'start', 'Machin_player 0.9.0, pid 5')"
-	)
+def started(repository: InMemoryMaintenance) -> None:
+	repository.started_at = NOW - timedelta(hours=1)
 
 
 @given(
@@ -67,23 +59,9 @@ def started(empty_database: Connection) -> None:
 		r"les répertoires « (?P<a>[^»]+) » et « (?P<b>[^»]+) » parcourus depuis, et « (?P<c>[^»]+) » parcouru avant"
 	)
 )
-def scanned(empty_database: Connection, a: str, b: str, c: str) -> None:
-	empty_database.execute(
-		"UPDATE bank_directories SET scanned_at = now() - interval '10 minutes' WHERE directory = ANY(%s)", ([a, b],)
-	)
-	empty_database.execute(
-		"UPDATE bank_directories SET scanned_at = now() - interval '1 day' WHERE directory = %s", (c,)
-	)
-
-
-def _sounds(connection: Connection, count: int, checked: bool, audited: bool, prefix: str) -> None:
-	for number in range(count):
-		connection.execute(
-			"INSERT INTO sounds (type, location, title, checked_at, audited_at, audit_threshold)"
-			" VALUES ('file', %s, %s, CASE WHEN %s THEN now() END, CASE WHEN %s THEN now() END,"
-			" CASE WHEN %s THEN -60 END)",
-			(f"/sons/{prefix}-{number}.flac", f"{prefix} {number}", checked, audited, audited),
-		)
+def scanned(repository: InMemoryMaintenance, a: str, b: str, c: str) -> None:
+	since = NOW - timedelta(minutes=10)
+	repository.scans = {a: since, b: since, c: NOW - timedelta(days=1)}
 
 
 @given(
@@ -91,30 +69,24 @@ def _sounds(connection: Connection, count: int, checked: bool, audited: bool, pr
 		"{none:d} sonore sans indexation, {summary:d} sonores à l'indexation sommaire et {complete:d} sonores à l'indexation complète"
 	)
 )
-def sounds(empty_database: Connection, none: int, summary: int, complete: int) -> None:
-	_sounds(empty_database, none, False, False, "aucune")
-	_sounds(empty_database, summary, True, False, "sommaire")
-	_sounds(empty_database, complete, True, True, "complete")
+def sounds(repository: InMemoryMaintenance, none: int, summary: int, complete: int) -> None:
+	repository.sounds = [Sound()] * none + [Sound(checked=True)] * summary
+	repository.sounds += [Sound(checked=True, audited=True)] * complete
 
 
 @given("un sonore supprimé et un stream")
-def ignored(empty_database: Connection) -> None:
-	empty_database.execute(
-		"INSERT INTO sounds (type, location, title, deleted_at) VALUES ('file', '/sons/supprime.flac', 'supprimé', now())"
-	)
-	empty_database.execute(
-		"INSERT INTO sounds (type, stream_url, title) VALUES ('stream', 'https://exemple.org/flux', 'flux')"
-	)
+def ignored(repository: InMemoryMaintenance) -> None:
+	repository.sounds += [Sound(deleted=True), Sound(stream=True)]
 
 
 @given("aucun démarrage de Machin_indexer dans le log")
-def no_start(empty_database: Connection) -> None:
-	empty_database.execute("DELETE FROM log WHERE kind = 'start'")
+def no_start(repository: InMemoryMaintenance) -> None:
+	repository.started_at = None
 
 
 @when("le statut des indexations est lu")
-def read(empty_database: Connection, context: SimpleNamespace) -> None:
-	context.status = indexing_status.read(empty_database)
+def read(repository: InMemoryMaintenance, context: SimpleNamespace) -> None:
+	context.status = repository.status()
 
 
 @then(parsers.parse("il compte {to_scan:d} répertoire à scanner et {done:d} répertoires scannés"))
@@ -133,16 +105,27 @@ def counted(context: SimpleNamespace, found: int, summary: int, complete: int) -
 
 @given("la fenêtre « Statut des indexations » ouverte")
 @when("j'ouvre « Statut des indexations… » dans le menu « Maintenance »")
-def opened(empty_database: Connection, context: SimpleNamespace, qtbot: QtBot) -> None:
-	context.window = indexing_status.StatusWindow(empty_database)
+def opened(repository: InMemoryMaintenance, context: SimpleNamespace, qtbot: QtBot) -> None:
+	context.window = indexing_status.StatusWindow(repository)
 	qtbot.addWidget(context.window)
 	context.window.open_()
 	assert context.window.timer.isActive()
 
 
 @when(parsers.parse("le répertoire « {directory} » est parcouru"))
-def scanned_now(empty_database: Connection, directory: str) -> None:
-	empty_database.execute("UPDATE bank_directories SET scanned_at = now() WHERE directory = %s", (directory,))
+def scanned_now(repository: InMemoryMaintenance, directory: str) -> None:
+	repository.scans[directory] = NOW
+
+
+@when(parsers.parse("la base ne répond plus au statut des indexations : « {reason} »"))
+def unreachable(repository: InMemoryMaintenance, context: SimpleNamespace, reason: str) -> None:
+	repository.error = reason
+	context.window.refresh()
+
+
+@then(parsers.parse("la fenêtre « Statut des indexations » dit « {text} »"))
+def said(context: SimpleNamespace, text: str) -> None:
+	assert context.window.ui.since.text() == text
 
 
 @when("la fenêtre se met à jour")
@@ -187,7 +170,11 @@ def live_bank(empty_database: Connection, context: SimpleNamespace, tmp_path: Pa
 	folder.mkdir()
 	sample_copy("flac", folder)
 	context.directory = folder
-	_bank(empty_database, context, name, [str(folder)])
+	empty_database.execute(
+		"WITH bank AS (INSERT INTO banks (internal_name, mode) VALUES (%s, 'sequential') RETURNING id)"
+		" INSERT INTO bank_directories (bank_id, directory) SELECT id, %s FROM bank",
+		(name, str(folder)),
+	)
 
 
 @when("l'indexeur parcourt les répertoires des banques")

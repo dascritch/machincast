@@ -12,10 +12,7 @@ L'indexeur n'écrit pas dans le log : ses anomalies n'y figurent pas.
 """
 
 import logging
-from datetime import datetime
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QSortFilterProxyModel, Qt, QTimer, Signal
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QTableView, QWidget
@@ -23,10 +20,11 @@ from PySide6.QtWidgets import QTableView, QWidget
 from machincast.i18n import _, counted, logged, ngettext
 from machincast.interface import display, kinds
 from machincast.interface.columns import Columns
-from machincast.interface.queries import incidents as queries
+from machincast.interface.incidents_repository import IncidentsRepository, LogEntry
 from machincast.interface.queries.folding import without_accents
 from machincast.interface.ui.incidents import Ui_IncidentScreen
 from machincast.player.saving import LEVELS
+from machincast.plugins.repository import Unreachable
 
 log = logging.getLogger(__name__)
 
@@ -71,9 +69,9 @@ class IncidentScreen(QWidget):
 	opened = Signal(str, int, str)
 	"""Élément ouvert depuis une entrée : genre, identifiant et nom."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow], parent: QWidget | None = None) -> None:
+	def __init__(self, repository: IncidentsRepository, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
-		self.connection = connection
+		self.repository = repository
 		self.ui = Ui_IncidentScreen()
 		self.ui.setupUi(self)
 		self.model = QStandardItemModel(0, len(COLUMNS), self)
@@ -98,61 +96,60 @@ class IncidentScreen(QWidget):
 	def table(self) -> QTableView:
 		return self.ui.table
 
-	def _read(self) -> list[TupleRow]:
+	def _read(self) -> list[LogEntry]:
 		"""Les dernières entrées, avec les informations si elles sont montrées."""
-		with self.connection.transaction():
-			return queries.log_lines(self.connection, LIMIT, information=self.ui.information.isChecked())
+		if self.ui.information.isChecked():
+			return self.repository.latest_entries(LIMIT)
+		return self.repository.latest_incidents(LIMIT)
 
 	def follow(self) -> None:
 		"""Ajoute les nouvelles entrées à l'onglet affiché. Une base injoignable se tait : le journal se remplirait."""
 		if not self.isVisible():
 			return
 		try:
-			rows = self._read()
-		except psycopg.Error:
+			entries = self._read()
+		except Unreachable:
 			return
-		new = [row for row in rows if row[0] not in self._known]
+		new = [entry for entry in entries if entry.identifier not in self._known]
 		if new != []:
 			self._add(new)
 
-	def _add(self, rows: list[TupleRow]) -> None:
+	def _add(self, entries: list[LogEntry]) -> None:
 		"""Les nouvelles entrées, en tête ; plus bas dans la liste, les mêmes lignes restent à l'écran."""
 		lower = self.table.verticalScrollBar().value() > 0
 		first = QPersistentModelIndex(self.table.indexAt(QPoint(0, 0)))
-		for row in reversed(rows):
-			self.model.insertRow(0, self._cells(row))
+		for entry in reversed(entries):
+			self.model.insertRow(0, self._cells(entry))
 		if lower:
 			self.table.scrollTo(first, QTableView.ScrollHint.PositionAtTop)
 		self._count()
 
 	def refresh(self) -> None:
 		"""Relit le log ; une base injoignable laisse l'écran tel qu'il était."""
-		self.columns.absent(kinds.read(self.connection).missing(KEYS))
+		self.columns.absent(kinds.read(self.repository).missing(KEYS))
 		try:
-			rows = self._read()
-		except psycopg.Error as error:
+			entries = self._read()
+		except Unreachable as error:
 			log.error(_("unreadable incidents screen: {error}").format(error=error))
 			return
 		self.model.setRowCount(0)
 		self._known.clear()
-		for row in rows:
-			self.model.appendRow(self._cells(row))
-		self._reached_limit = len(rows) == LIMIT
+		for entry in entries:
+			self.model.appendRow(self._cells(entry))
+		self._reached_limit = len(entries) == LIMIT
 		self._count()
 
-	def _cells(self, row: TupleRow) -> list[QStandardItem]:
-		identifier, timestamp, level, kind, message, *references = row
-		sound, artist, title, location, address, bank, bank_name, event, event_name = references
-		assert isinstance(timestamp, datetime)
-		self._known.add(identifier)
+	def _cells(self, entry: LogEntry) -> list[QStandardItem]:
+		self._known.add(entry.identifier)
+		sound, *names = entry.sound
 		return [
-			QStandardItem(f"{timestamp.astimezone():%Y-%m-%d %H:%M:%S}"),
-			QStandardItem(LEVELS.get(str(level), str(level))),
-			QStandardItem(logged(str(kind))),
-			QStandardItem(logged(str(message))),
-			_link(sound, display.sound_name(artist, title, location, address)),
-			_link(bank, str(bank_name)),
-			_link(event, str(event_name)),
+			QStandardItem(f"{entry.logged_at.astimezone():%Y-%m-%d %H:%M:%S}"),
+			QStandardItem(LEVELS.get(entry.level, entry.level)),
+			QStandardItem(logged(entry.kind)),
+			QStandardItem(logged(entry.message)),
+			_link(sound, display.sound_name(*names)),
+			_link(*entry.bank),
+			_link(*entry.event),
 		]
 
 	def _apply_filter(self, text: str) -> None:
@@ -183,10 +180,10 @@ class IncidentScreen(QWidget):
 			self.opened.emit(LINKS[index.column()], int(identifier), str(index.data()))
 
 
-def _link(identifier: object, name: str) -> QStandardItem:
+def _link(identifier: int | None, name: str | None) -> QStandardItem:
 	"""La cellule d'un élément ; vide quand l'entrée n'en désigne pas, ou plus."""
 	if identifier is None:
 		return QStandardItem("")
-	cell = QStandardItem(name)
-	cell.setData(int(str(identifier)), ITEM)
+	cell = QStandardItem(str(name))
+	cell.setData(identifier, ITEM)
 	return cell

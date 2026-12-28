@@ -131,9 +131,12 @@ from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.event_card import EventCard
 from machincast.interface.feed_card import FeedCard
 from machincast.interface.incidents import IncidentScreen
+from machincast.interface.incidents_postgres import PostgresIncidents
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
 from machincast.interface.intranet_switch import IntranetSwitch, reachable_at
+from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.preview import PreviewWindow
@@ -144,6 +147,7 @@ from machincast.interface.queries import events as event_queries
 from machincast.interface.queries import feeds as feed_queries
 from machincast.interface.queries import groups as group_queries
 from machincast.interface.remote_connections import RemoteConnections
+from machincast.interface.remote_connections_postgres import PostgresRemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
 from machincast.interface.search_repository import Column
@@ -359,7 +363,7 @@ class MainWindow(QMainWindow):
 		self.input_reservation.announced.connect(self.ui.state_bar.showMessage)
 		self.intranet_switch.alerted.connect(lambda text: dialogs.warn_intranet(self, text))
 		# Les connexions à distance à valider au pupitre (https://github.com/dascritch/machincast/issues/539).
-		self.remote_connections = RemoteConnections(connection, self)
+		self.remote_connections = RemoteConnections(PostgresRemoteConnections(connection), self)
 		self.remote_connections.refused.connect(self.ui.state_bar.showMessage)
 		self.ui.arrangement.insertWidget(0, self.remote_connections)
 		# Les messages des plugins (https://github.com/dascritch/machincast/issues/822).
@@ -480,7 +484,7 @@ class MainWindow(QMainWindow):
 
 		for title, source in self._tabs():
 			create_list(source, title)
-		self.incidents = IncidentScreen(connection)
+		self.incidents = IncidentScreen(PostgresIncidents(connection))
 		self.incidents.opened.connect(self._open)
 		self.tab_manager.add_fixed(self.incidents, _("Incidents"), "incidents")
 		self.ui.tabs.setCurrentIndex(0)
@@ -772,7 +776,9 @@ class MainWindow(QMainWindow):
 		"""La fenêtre « Espace disque », une à la fois, relue à chaque ouverture."""
 		if self.disk_space is not None:
 			self.disk_space.close()
-		self.disk_space = disk_space.DiskSpaceWindow(self.connection, self, access.service_account())
+		self.disk_space = disk_space.DiskSpaceWindow(
+			PostgresMaintenance(self.connection), self, access.service_account()
+		)
 		secondary_windows.fit(self.disk_space, self)
 		self.disk_space.show()
 
@@ -780,7 +786,7 @@ class MainWindow(QMainWindow):
 		"""La fenêtre « Éléments supprimés », une à la fois, relue à chaque ouverture ; un double-clic ouvre une fiche."""
 		if self.deleted_window is not None:
 			self.deleted_window.close()
-		self.deleted_window = deleted_elements.DeletedElementsWindow(self.connection, self)
+		self.deleted_window = deleted_elements.DeletedElementsWindow(PostgresMaintenance(self.connection), self)
 		self.deleted_window.opened.connect(self._open_card)
 		secondary_windows.fit(self.deleted_window, self)
 		self.deleted_window.show()
@@ -1178,7 +1184,7 @@ class MainWindow(QMainWindow):
 		événement borné dans le temps, ou une fois appelé par le menu « Affichage »
 		(https://github.com/dascritch/machincast/issues/882)."""
 		exists, bounded = self._presence()
-		shown = kinds.read(self.connection)
+		shown = kinds.read(PostgresKinds(self.connection))
 		self.home.show_kinds(shown)
 		self.on_air_menu.show_kinds(shown)
 		self.home.show_empty(empty=not exists)
@@ -1491,7 +1497,7 @@ class MainWindow(QMainWindow):
 	def _show_indexing_status(self) -> None:
 		"""Une seule fenêtre de statut : la rouvrir la ramène au premier plan."""
 		if self.status_window is None:
-			self.status_window = indexing_status.StatusWindow(self.connection, self)
+			self.status_window = indexing_status.StatusWindow(PostgresMaintenance(self.connection), self)
 			secondary_windows.fit(self.status_window, self)
 		self.status_window.open_()
 

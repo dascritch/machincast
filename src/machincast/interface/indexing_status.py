@@ -15,55 +15,19 @@ Sous les nombres, deux camemberts dessinés par la fenêtre elle-même (Pie) : u
 sonores, chaque part avec sa légende, son nombre et sa proportion.
 """
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QColor, QPainter, QPaintEvent, QPalette
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from machincast.i18n import _, date_and_hour
-from machincast.indexer.__main__ import EXECUTABLE
-from machincast.interface.queries import indexing as queries
+from machincast.interface.maintenance_repository import IndexingStatusRepository, Status
 from machincast.interface.ui.indexing_status import Ui_StatusWindow
+from machincast.plugins.repository import Unreachable
 
 REFRESH = 2000
 """Millisecondes entre deux relectures de la base."""
-
-
-@dataclass(frozen=True)
-class Status:
-	started_at: datetime | None
-	"""Le dernier démarrage noté de Machin_indexer ; None s'il n'y en a aucun dans le log."""
-	directories: int
-	scanned: int
-	sounds: int
-	summary: int
-	"""Les sonores qui n'ont eu qu'une indexation sommaire."""
-	complete: int
-
-	@property
-	def to_scan(self) -> int:
-		return self.directories - self.scanned
-
-	@property
-	def not_indexed(self) -> int:
-		return self.sounds - self.summary - self.complete
-
-
-def read(connection: psycopg.Connection[TupleRow]) -> Status:
-	with connection.transaction():
-		line = queries.status(connection, EXECUTABLE)
-	started_at = line[0]
-	if not isinstance(started_at, datetime):
-		started_at = None
-	numbers = []
-	for value in line[1:]:
-		numbers.append(int(str(value)))
-	return Status(started_at, *numbers)
 
 
 @dataclass(frozen=True)
@@ -159,17 +123,11 @@ def _colors(widget: QWidget) -> tuple[QColor, QColor, QColor]:
 
 
 class StatusWindow(QWidget):
-	def __init__(
-		self,
-		connection: psycopg.Connection[TupleRow],
-		parent: QWidget | None = None,
-		reading: Callable[[psycopg.Connection[TupleRow]], Status] = read,
-	) -> None:
+	def __init__(self, repository: IndexingStatusRepository, parent: QWidget | None = None) -> None:
 		super().__init__(parent, Qt.WindowType.Window)
 		self.ui = Ui_StatusWindow()
 		self.ui.setupUi(self)
-		self.connection = connection
-		self.reading = reading
+		self.repository = repository
 		self.directories_pie = Pie(_("Directories"), self)
 		self.sounds_pie = Pie(_("Sounds"), self)
 		self.ui.charts.addWidget(self.directories_pie)
@@ -190,8 +148,8 @@ class StatusWindow(QWidget):
 	def refresh(self) -> None:
 		"""Relit l'avancement de l'indexation et remet à jour les nombres et les camemberts ; une base illisible est dite à la place."""
 		try:
-			status = self.reading(self.connection)
-		except psycopg.Error as error:
+			status = self.repository.status()
+		except Unreachable as error:
 			self.ui.since.setText(_("Status unreadable: {error}").format(error=error))
 			return
 		self.status = status

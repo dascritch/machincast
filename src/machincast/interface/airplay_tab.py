@@ -65,6 +65,7 @@ from machincast.interface.default_screen import (
 	line_menu,
 )
 from machincast.interface.export_airplay import FORMATS, in_csv, in_html, in_m3u
+from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.plays_table import PlaysTable
 from machincast.interface.simulation import with_extension
 from machincast.player.outputs import read_plays
@@ -220,7 +221,7 @@ class AirplayScreen(QWidget):
 	def refresh(self) -> None:
 		"""Relit les passages ; une base injoignable laisse la table telle qu'elle était."""
 		since, until = self.period()
-		self.columns.absent(kinds.read(self.connection).missing([key for key, _title in self.COLUMNS]))
+		self.columns.absent(kinds.read(PostgresKinds(self.connection)).missing([key for key, _title in self.COLUMNS]))
 		try:
 			plays = read_airplay(self.connection, since, until=until, metadata=self.metadata)
 		except psycopg.Error as error:

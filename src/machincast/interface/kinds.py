@@ -9,11 +9,9 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-import psycopg
-from psycopg.rows import TupleRow
-
 from machincast.i18n import _
-from machincast.interface.queries import kinds as queries
+from machincast.interface.kinds_repository import KindsRepository
+from machincast.plugins.repository import Unreachable
 
 log = logging.getLogger(__name__)
 
@@ -36,11 +34,11 @@ class Kinds:
 		return {position for position, key in enumerate(keys) if getattr(self, key, True) is False}
 
 
-def read(connection: psycopg.Connection[TupleRow]) -> Kinds:
+def read(repository: KindsRepository) -> Kinds:
 	"""Les genres que la base justifie ; une base injoignable les montre tous."""
 	try:
-		events, sequences, banks = queries.counts(connection)
-	except psycopg.Error as error:
+		events, sequences, banks = repository.counts()
+	except Unreachable as error:
 		log.error(_("unreadable list of {plural}: {error}").format(plural=_("kinds of elements"), error=error))
 		return Kinds()
 	return Kinds(events >= EVENTS_FROM, sequences >= SEQUENCES_FROM, banks >= BANKS_FROM)

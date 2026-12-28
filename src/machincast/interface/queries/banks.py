@@ -1,9 +1,12 @@
 """Requêtes des banques et de leurs sonores, pour la fiche d'une banque (https://github.com/dascritch/machincast/issues/442)."""
 
+from pathlib import Path
+
 import psycopg
 from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
 
+from machincast.interface.maintenance_repository import IndexedDirectory
 from machincast.shared.crossfade_peak import ENTRY_RULE_KEY, OUTPUT_RULE_KEY
 
 Connection = psycopg.Connection[TupleRow]
@@ -23,12 +26,11 @@ TAIL_STATES = (
 """Les états des sonores de la banque qui ne sont pas encore lus, et leur nombre, pour l'avertissement de la fiche."""
 
 
-def all_directories(connection: Connection) -> list[TupleRow]:
+def all_directories(connection: Connection) -> list[IndexedDirectory]:
 	"""Chaque répertoire indexé par une banque non supprimée, avec le nom de la banque, par répertoire
 	(https://github.com/dascritch/machincast/issues/533)."""
-	return connection.execute(
-		"SELECT directory, bank FROM indexed_directories ORDER BY directory, lower(bank)"
-	).fetchall()
+	lines = connection.execute("SELECT directory, bank FROM indexed_directories ORDER BY directory, lower(bank)")
+	return [IndexedDirectory(Path(directory), bank) for directory, bank in lines.fetchall()]
 
 
 def read_bank(connection: Connection, bank: int) -> TupleRow | None:

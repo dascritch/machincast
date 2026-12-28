@@ -20,8 +20,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (
 	QDialog,
@@ -37,7 +35,8 @@ from machincast import access
 from machincast.i18n import _
 from machincast.interface import dialogs, display, preferences, scrolling, waveform_cache
 from machincast.interface.columns import Columns
-from machincast.interface.queries import banks as banks_queries
+from machincast.interface.maintenance_repository import DirectoriesRepository, IndexedDirectory
+from machincast.plugins.repository import Unreachable
 
 log = logging.getLogger(__name__)
 
@@ -147,18 +146,13 @@ def free_space(directory: Path) -> int | None:
 	return shutil.disk_usage(existing).free
 
 
-def bank_directories(connection: psycopg.Connection[TupleRow]) -> list[tuple[Path, str]]:
-	"""Les répertoires des banques, et le nom de leur banque ; aucun si la base est injoignable."""
+def bank_directories(repository: DirectoriesRepository) -> list[IndexedDirectory]:
+	"""Les répertoires des banques ; aucun si la base est injoignable."""
 	try:
-		with connection.transaction():
-			lines = banks_queries.all_directories(connection)
-	except psycopg.Error as error:
+		return repository.directories()
+	except Unreachable as error:
 		log.error(_("unreadable bank directories: {error}").format(error=error))
 		return []
-	found = []
-	for directory, bank in lines:
-		found.append((Path(str(directory)), str(bank)))
-	return found
 
 
 class Counter(QObject):
@@ -191,14 +185,14 @@ class DiskSpaceWindow(QDialog):
 
 	def __init__(
 		self,
-		connection: psycopg.Connection[TupleRow],
+		repository: DirectoriesRepository,
 		parent: QWidget | None = None,
 		account: access.Account | None = None,
 	) -> None:
 		super().__init__(parent)
 		self.setWindowTitle(TITLE)
 		arrangement = QVBoxLayout(self)
-		directories = bank_directories(connection)
+		directories = bank_directories(repository)
 		self.mounts = self._table(MOUNT_COLUMNS, "espace-disque-montages")
 		candidates = [access.welcome()]
 		for directory, _bank in directories:

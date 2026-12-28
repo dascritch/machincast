@@ -3,6 +3,8 @@
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.interface.maintenance_repository import Status
+
 Connection = psycopg.Connection[TupleRow]
 
 QUERY = """
@@ -28,9 +30,7 @@ WHERE type = 'file' AND deleted_at IS NULL
 """
 
 
-def status(connection: Connection, executable: str) -> TupleRow:
-	"""Début de la dernière indexation, répertoires et leur nombre scanné, fichiers, vérifiés et audités ; dans une
-	transaction."""
-	line = connection.execute(QUERY, (executable,)).fetchone()
-	assert line is not None
-	return line
+def status(connection: Connection, executable: str) -> Status:
+	"""Où en sont les indexations de ce programme ; dans une transaction."""
+	(line,) = connection.execute(QUERY, (executable,)).fetchall()
+	return Status(*line)

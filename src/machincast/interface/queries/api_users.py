@@ -10,6 +10,7 @@ from typing import NamedTuple
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.interface.remote_connections_repository import Pending
 from machincast.shared.sealed import seal
 
 Connection = psycopg.Connection[TupleRow]
@@ -130,22 +131,6 @@ def delete(connection: Connection, identifier: int) -> None:
 
 
 # ─── Sessions (https://github.com/dascritch/machincast/issues/539) ───
-
-
-class Pending(NamedTuple):
-	"""Une connexion à distance, à valider au pupitre."""
-
-	identifier: int
-	user: str
-	user_agent: str
-	address: str
-	code: str | None
-	"""Le code à donner ; aucun quand l'acceptation au pupitre suffit (https://github.com/dascritch/machincast/issues/600)."""
-	validate_before: datetime
-	attempts: int = 0
-	"""Les codes faux déjà saisis (https://github.com/dascritch/machincast/issues/547)."""
-	accepted: bool = False
-	"""Acceptée au pupitre : son code peut être donné (https://github.com/dascritch/machincast/issues/547)."""
 
 
 class Opened(NamedTuple):
