@@ -47,8 +47,9 @@ class ImplantPanel(Panel):
 
 	def __init__(self, editor: Editor) -> None:
 		super().__init__(editor)
-		self.pending: implant.Implant | None = None
-		"""L'implant tout juste généré, jusqu'à son enregistrement avec la destination."""
+		self.pending_settings: dict[str, Any] = {}
+		self.pending_secrets: dict[str, Any] = {}
+		"""Ce que l'implant tout juste généré ajoute à la destination, jusqu'à son enregistrement avec elle."""
 		self.found = generated(Destination(name=""))
 		self.button = QPushButton(t("Generate the PHP implant…"), editor.widget())
 		self.button.setObjectName("generate_implant")
@@ -67,7 +68,7 @@ class ImplantPanel(Panel):
 		return (field is self.button) or (self.found.name != "")
 
 	def fill(self, destination: Destination) -> None:
-		self.pending = None
+		self.pending_settings, self.pending_secrets = {}, {}
 		self.found = generated(destination)
 		self.note.setText(note_text(self.found))
 		self.button.setEnabled(self.editor.current_name() != "")
@@ -76,14 +77,10 @@ class ImplantPanel(Panel):
 			self.button.setText(t("Generate the PHP implant again…"))
 
 	def settings(self) -> dict[str, Any]:
-		if self.pending is None:
-			return {}
-		return Generated(self.pending.name, self.pending.public_key, implant.VERSION).public()
+		return self.pending_settings
 
 	def secrets(self, stored: Destination) -> dict[str, Any]:
-		if self.pending is None:
-			return {}
-		return {PRIVATE_KEY: self.pending.private_key, IMPLANT_TOKEN: self.pending.token}
+		return self.pending_secrets
 
 	def _copy_name(self) -> None:
 		QGuiApplication.clipboard().setText(self.found.name)
@@ -101,7 +98,9 @@ class ImplantPanel(Panel):
 			error = parameters.MissingSecretKey()
 			self.editor.notify(t("The PHP implant cannot be generated: {error}").format(error=error), failure=True)
 			return None
-		created = self.pending = implant.new_implant()
+		created = implant.new_implant()
+		self.pending_settings = Generated(created.name, created.public_key, implant.VERSION).public()
+		self.pending_secrets = {PRIVATE_KEY: created.private_key, IMPLANT_TOKEN: created.token}
 		if not self.editor.save():
 			return None
 		path = directory / created.name

@@ -439,25 +439,26 @@ def _refuse(loaded: Loaded, name: str, reasons: list[str]) -> None:
 	log.warning(_("plugin “{name}” not loaded: {reasons}").format(name=name, reasons="; ".join(reasons)))
 
 
-def _candidates(configuration: Configuration, executable: str, loaded: Loaded) -> dict[str, Found]:
-	"""Les plugins activés et pas encore chargés qui s'accrochent au binaire ; les introuvables sont écartés."""
-	found_list = {}
-	for found in discover(directory(configuration)):
-		found_list[found.name] = found
+def _candidates(configuration: Configuration, loaded: Loaded) -> dict[str, tuple[Found, Manifest]]:
+	"""Les plugins activés et pas encore chargés qui s'accrochent au binaire ; un plugin introuvable, ou au manifest
+	illisible, est écarté."""
+	root = directory(configuration)
+	found_list = {found.name: found for found in discover(root)}
 	candidates = {}
 	for name in sorted({*configuration.plugins.enabled} - {*loaded.plugins}):
-		candidate = found_list.get(name)
-		if candidate is None:
-			_refuse(loaded, name, [_("no such plugin in {directory}").format(directory=directory(configuration))])
-		if (candidate is not None) and ((candidate.manifest is None) or (executable in candidate.manifest.binaries)):
-			candidates[name] = candidate
+		missing = Found(name, root / name, None, _("no such plugin in {directory}").format(directory=root))
+		found = found_list.get(name, missing)
+		if found.manifest is None:
+			_refuse(loaded, name, [str(found.problem)])
+		if (found.manifest is not None) and (loaded.executable in found.manifest.binaries):
+			candidates[name] = found, found.manifest
 	return candidates
 
 
 def load(configuration: Configuration, executable: str) -> Loaded:
 	"""Charge les plugins activés qui s'accrochent au binaire, et les rend actifs (active)."""
 	global _active
-	_active = Loaded(executable=executable)
+	_active = Loaded()
 	incidents.install()
 	follow(configuration, executable)
 	return _active
@@ -468,22 +469,16 @@ def follow(configuration: Configuration, executable: str) -> None:
 	(https://github.com/dascritch/machincast/issues/1138) : un plugin désactivé ne lui répond plus, un plugin activé se
 	charge, après ceux qu'il demande. Ce qu'un plugin a déjà ajouté à un écran ouvert y reste."""
 	loaded = _active
+	loaded.executable = executable
 	loaded.refused.clear()
-	for name in set(loaded.plugins) - set(configuration.plugins.enabled):
+	for name in {*loaded.plugins} - {*configuration.plugins.enabled}:
 		loaded.forget(name)
-	candidates = _candidates(configuration, executable, loaded)
-	manifests: dict[str, Manifest] = {}
-	for name, found in candidates.items():
-		reasons = availability(found, _all_manifests(configuration), configuration, executable)
-		if reasons != []:
-			_refuse(loaded, name, reasons)
-		if (reasons == []) and (found.manifest is not None):
-			manifests[name] = found.manifest
-	ordered, circular = _ordered(manifests)
+	candidates = _candidates(configuration, loaded)
+	ordered, circular = _ordered({name: manifest for name, (_found, manifest) in candidates.items()})
 	for name in circular:
 		_refuse(loaded, name, [_("it requires itself, through the plugins it requires")])
 	for name in ordered:
-		_load_one(loaded, candidates[name], manifests[name], configuration)
+		_load_one(loaded, *candidates[name], configuration)
 
 
 def load_late(configuration: Configuration, executable: str, name: str) -> list[str]:
@@ -507,12 +502,15 @@ def _all_manifests(configuration: Configuration) -> dict[str, Manifest]:
 
 
 def _load_one(loaded: Loaded, found: Found, manifest: Manifest, configuration: Configuration) -> None:
-	missing = []
-	for wanted in manifest.requires.plugins:
-		if wanted not in loaded.plugins:
-			missing.append(_("it requires the plugin “{name}”, which is not loaded").format(name=wanted))
-	if missing != []:
-		_refuse(loaded, found.name, missing)
+	reasons = (availability(found, _all_manifests(configuration), configuration, loaded.executable)) or (
+		[
+			_("it requires the plugin “{name}”, which is not loaded").format(name=wanted)
+			for wanted in manifest.requires.plugins
+			if wanted not in loaded.plugins
+		]
+	)
+	if reasons != []:
+		_refuse(loaded, found.name, reasons)
 		return
 	context = _context(manifest, configuration, loaded)
 	try:

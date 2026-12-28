@@ -98,7 +98,7 @@ def kept_rights(plugin: Path) -> dict[tuple[str, str, str], str]:
 
 def _left_behind(plugin: Path, manifest: Manifest) -> list[str]:
 	"""Les droits que les migrations laissent au rôle d'un binaire où le plugin ne s'accroche pas, ou plus."""
-	foreign = {str(role) for binary, role in ROLES.items() if binary not in manifest.binaries}
+	foreign = {*ROLES.values()} - {*map(ROLES.get, manifest.binaries)}
 	found = []
 	for (role, table, right), name in kept_rights(plugin).items():
 		if role in foreign:

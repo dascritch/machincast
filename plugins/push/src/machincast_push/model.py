@@ -172,7 +172,7 @@ def _days(value: object) -> int:
 def names(value: object) -> tuple[str, ...]:
 	if not isinstance(value, list):
 		return ()
-	return tuple(name.strip() for name in value if (isinstance(name, str)) and (name.strip() != ""))
+	return tuple(filter(None, map(str.strip, map(str, value))))
 
 
 def destination_from(parameter: parameters.Parameter) -> Destination:

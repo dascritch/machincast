@@ -4,6 +4,7 @@
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import filterfalse
 from typing import TYPE_CHECKING, Any
 
 from machincast_push.api import Destination, Outcome, Rendered, Transport, post
@@ -58,11 +59,10 @@ class ImplantTransport(Transport):
 		token = destination.secret(IMPLANT_TOKEN)
 		if (private_key == "") or (not implant.TOKEN.match(token)):
 			return Outcome(success=False, reason="no implant generated for this destination")
-		files = {}
-		for document in documents:
-			if not implant.FILE_NAME.match(document.filename):
-				return Outcome(success=False, reason=f"invalid file name: {document.filename}")
-			files[document.filename] = document.content
+		files = {document.filename: document.content for document in documents}
+		invalid = ", ".join(filterfalse(implant.FILE_NAME.match, files))
+		if invalid != "":
+			return Outcome(success=False, reason=f"invalid file name: {invalid}")
 		body = implant.payload(files)
 		return post(f"{destination.url}?{token}", body, implant.signed_headers(private_key, int(time.time()), body))
 

@@ -15,6 +15,7 @@ import logging
 import threading
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
+from itertools import chain
 from typing import Any
 
 from machincast.clock import Clock
@@ -61,7 +62,12 @@ class Ear:
 
 	def peak(self) -> float:
 		"""La crête la plus forte depuis la dernière relève, en dB ; NOTHING sans relevé, et problem dit pourquoi."""
-		peaks = self._peaks()
+		peaks: list[float] = []
+		self.problem = (self.problem) or (N_("the monitoring port gives nothing"))
+		try:
+			peaks.extend(chain.from_iterable(reading.peaks for reading in self._opened().read()))
+		except Unavailable as error:
+			self.problem = str(error)
 		if peaks != []:
 			self.problem, self._empty = "", 0
 			return max(peaks)
@@ -69,16 +75,6 @@ class Ear:
 		if self._empty % REOPENING == 0:
 			self.close()
 		return NOTHING
-
-	def _peaks(self) -> list[float]:
-		self.problem = (self.problem) or (N_("the monitoring port gives nothing"))
-		peaks: list[float] = []
-		try:
-			for reading in self._opened().read():
-				peaks += reading.peaks
-		except Unavailable as error:
-			self.problem = str(error)
-		return peaks
 
 	def _opened(self) -> Listening:
 		if self._listening is None:

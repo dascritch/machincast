@@ -9436,6 +9436,16 @@ msgstr "{module} n'a pas de fonction register(plugin)"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
+msgid "no such plugin in {directory}"
+msgstr "aucun plugin de ce nom dans {directory}"
+
+#: machincast/plugins/__init__.py
+#, python-brace-format
+msgid "it requires the plugin “{name}”, which is not loaded"
+msgstr "il demande le plugin « {name} », qui n'est pas chargé"
+
+#: machincast/plugins/__init__.py
+#, python-brace-format
 msgid "it requires the plugin “{name}”, which is not enabled"
 msgstr "il demande le plugin « {name} », qui n'est pas activé"
 
@@ -9466,18 +9476,8 @@ msgstr "son check.py a échoué : {error}"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
-msgid "it requires the plugin “{name}”, which is not loaded"
-msgstr "il demande le plugin « {name} », qui n'est pas chargé"
-
-#: machincast/plugins/__init__.py
-#, python-brace-format
 msgid "plugin “{name}” failed to load: {error}"
 msgstr "le plugin « {name} » n'a pas pu se charger : {error}"
-
-#: machincast/plugins/__init__.py
-#, python-brace-format
-msgid "no such plugin in {directory}"
-msgstr "aucun plugin de ce nom dans {directory}"
 
 #: machincast/plugins/installation.py
 msgid ""

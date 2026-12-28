@@ -51,8 +51,8 @@ class HttpPanel(Panel):
 			self.authentication.addItem(t(text), value)
 		self.authentication.currentIndexChanged.connect(self.arranged)
 		self.username = self._line("username")
-		self.password = self._line("password", secret=True)
-		self.token = self._line("token", secret=True)
+		self.password = self._line("password", QLineEdit.EchoMode.Password)
+		self.token = self._line("token", QLineEdit.EchoMode.Password)
 		self.headers = QPlainTextEdit(parent)
 		self.headers.setObjectName("headers")
 		self.headers.setPlaceholderText(t("One header per line: Name: value"))
@@ -82,11 +82,10 @@ class HttpPanel(Panel):
 		):
 			signal.connect(self.changed)
 
-	def _line(self, name: str, *, secret: bool = False) -> QLineEdit:
+	def _line(self, name: str, echo: QLineEdit.EchoMode = QLineEdit.EchoMode.Normal) -> QLineEdit:
 		field = QLineEdit(self.editor.widget())
 		field.setObjectName(name)
-		if secret:
-			field.setEchoMode(QLineEdit.EchoMode.Password)
+		field.setEchoMode(echo)
 		return field
 
 	def shows(self, field: QWidget) -> bool:

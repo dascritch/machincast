@@ -49,12 +49,9 @@ class Transports:
 
 	def offered(self) -> dict[str, Transport]:
 		"""Chaque mode par son nom, HTTP d'abord et le test local en dernier."""
-		found: dict[str, Transport] = {Http.name: Http()}
-		for _plugin, answer in self.points.collect(POINT):
-			if isinstance(answer, Transport):
-				found[answer.name] = answer
-		found[Local.name] = Local()
-		return found
+		answers = self.points.collect(POINT)
+		others = {answer.name: answer for _plugin, answer in answers if isinstance(answer, Transport)}
+		return {Http.name: Http(), **others, Local.name: Local()}
 
 	def of(self, destination: Destination) -> Transport:
 		return self.offered().get(destination.transport, Missing(destination.transport))
