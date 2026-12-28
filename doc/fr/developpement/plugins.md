@@ -251,6 +251,7 @@ Un essai se fait ainsi par le compte et avec les droits des envois :
 def suivre(data):
 	return {"success": publier(json.loads(data["content"])["title"])}
 
+
 plugin.on("cast.order", suivre)
 
 # Dans Machin_interface, hors du fil principal : la fenêtre commande, et attend la réponse.
