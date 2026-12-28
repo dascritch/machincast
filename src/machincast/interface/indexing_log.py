@@ -18,7 +18,7 @@ from PySide6.QtWidgets import QWidget
 from machincast.blank_cards import BlankCards
 from machincast.configuration import SILENCE_THRESHOLD
 from machincast.i18n import _, counted
-from machincast.indexer.__main__ import EXECUTABLE
+from machincast.indexer import EXECUTABLE
 from machincast.interface import dialogs, preferences
 from machincast.interface.application import application
 from machincast.interface.indexer import TITLES, Indexing

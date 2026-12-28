@@ -20,14 +20,13 @@ from machincast.cli import INVALID_CONFIGURATION_CODE, launch
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
 from machincast.i18n import _
-from machincast.indexer import audit, queries
+from machincast.indexer import EXECUTABLE, audit, queries
 from machincast.indexer.check import report_text
 from machincast.indexer.decoding import UnavailableDecoder
 from machincast.indexer.indexer import ONGOING_CODE, OngoingIndexing, index, index_sound
 from machincast.interface.__main__ import available_display
 from machincast.runs import Recording
 
-EXECUTABLE = "Machin_indexer"
 DESCRIPTION = _("Checks the sounds and indexes the bank directories.")
 
 FAILURE_CODE = 1

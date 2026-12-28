@@ -3,7 +3,7 @@
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.indexer.__main__ import EXECUTABLE
+from machincast.indexer import EXECUTABLE
 from machincast.interface.maintenance_repository import DeletedElement, IndexedDirectory, Status
 from machincast.interface.queries import banks, deletion, indexing
 from machincast.interface.transaction_postgres import transaction
