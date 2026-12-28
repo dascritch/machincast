@@ -47,7 +47,8 @@ Tous déposent les documents, chacun sous son nom, à la place du précédent :
 
 - [Implant PHP pour Push](../../php_implant/doc/implant-php.md) : sur un site, par un petit script PHP ;
 - [Répertoire pour Push](../../push_filesystem/doc/repertoire.md) : dans un répertoire du poste, ou d'un partage NFS qui y est monté ; sans répertoire, un essai, dans `/tmp` ;
-- [SFTP pour Push](../../push_sftp/doc/sftp.md) : sur un serveur, par SFTP.
+- [SFTP pour Push](../../push_sftp/doc/sftp.md) : sur un serveur, par SFTP ;
+- [Partage Windows pour Push](../../push_samba/doc/samba.md) : sur un partage Windows ou Samba, comme celui d'un NAS.
 
 Si le plugin d'un mode n'est pas activé, ses destinations gardent leurs réglages et leurs secrets, mais n'envoient plus rien.
 L'incident `push failed` et le menu **Plugins** le disent : « le plugin du mode d'envoi « implant » n'est pas activé ».

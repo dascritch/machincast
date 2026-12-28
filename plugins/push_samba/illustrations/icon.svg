@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Un dossier partagé entre deux écrans</title>
+	<rect width="100" height="100" rx="18" fill="#8a5a2b"/>
+	<path fill="#ffffff" d="M30 14H46L51 20H70V44H30Z"/>
+	<path fill="#ffffff" d="M12 60H42V80H12ZM22 80H32V86H22ZM58 60H88V80H58ZM68 80H78V86H68Z"/>
+	<path fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M50 44V52M27 60V52H73V60"/>
+</svg>

@@ -1,0 +1,27 @@
+{
+	"name": "push_samba",
+	"version": "0.1.0",
+	"description": "Adds a sending mode to Push: onto a Windows or Samba share, without mounting it on the computer",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_cast",
+		"Machin_interface"
+	],
+	"requires": {
+		"plugins": {
+			"push": ">=0.4,<1"
+		},
+		"python": [
+			"smbclient"
+		]
+	},
+	"l10n": {
+		"en": {
+			"name": "Windows share for Push"
+		},
+		"fr": {
+			"name": "Partage Windows pour Push",
+			"description": "Ajoute un mode d'envoi à Push : sur un partage Windows ou Samba, sans le monter sur le poste"
+		}
+	}
+}
