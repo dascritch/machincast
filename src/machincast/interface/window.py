@@ -147,6 +147,7 @@ from machincast.interface.queries import events as event_queries
 from machincast.interface.queries import feeds as feed_queries
 from machincast.interface.queries import groups as group_queries
 from machincast.interface.remote_connections import RemoteConnections
+from machincast.interface.remote_connections_postgres import PostgresRemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
 from machincast.interface.search_repository import Column
@@ -362,7 +363,7 @@ class MainWindow(QMainWindow):
 		self.input_reservation.announced.connect(self.ui.state_bar.showMessage)
 		self.intranet_switch.alerted.connect(lambda text: dialogs.warn_intranet(self, text))
 		# Les connexions à distance à valider au pupitre (https://github.com/dascritch/machincast/issues/539).
-		self.remote_connections = RemoteConnections(connection, self)
+		self.remote_connections = RemoteConnections(PostgresRemoteConnections(connection), self)
 		self.remote_connections.refused.connect(self.ui.state_bar.showMessage)
 		self.ui.arrangement.insertWidget(0, self.remote_connections)
 		# Les messages des plugins (https://github.com/dascritch/machincast/issues/822).

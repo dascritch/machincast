@@ -15,6 +15,9 @@ Le port `GridRepository` (`shared/grid_repository.py`, [#1014](https://github.co
 	Les plugins l'obtiennent encore de leur connexion, par `grid_postgres.current_grid`, à ne pas appeler ailleurs ([#925](https://github.com/dascritch/machincast/issues/925)).
 Le port `PrepareRepository` (`prepare/prepare_repository.py`, [#372](https://github.com/dascritch/machincast/issues/372)) donne à Machin prepare la base de production : le plan de ce que le scénario crée, la reprise d'activité et la remise à neuf.
 Le port `SearchRepository` (`interface/search_repository.py`, [#1005](https://github.com/dascritch/machincast/issues/1005), [#1009](https://github.com/dascritch/machincast/issues/1009)) donne à l'onglet Recherche et aux listes une page de ce qui répond à leurs critères ; un critère de plus est un champ de `Criteria`, pas une opération.
+Chaque écran de l'interface passe à son port, un à un ([#1159](https://github.com/dascritch/machincast/issues/1159)) : ceux des fenêtres du menu « Maintenance » (`interface/maintenance_repository.py`), de l'écran des incidents (`incidents_repository.py`), des connexions à distance (`remote_connections_repository.py`) et des genres montrés (`kinds_repository.py`).
+	La fenêtre principale, dernière à passer, construit leurs adaptateurs sur sa connexion.
+	Ils lisent et écrivent sous `transaction_postgres.transaction` : une base qui ne répond pas, ou qui refuse, lève `Unreachable` (`machincast.plugins.repository`), et l'écran ne connaît pas psycopg.
 
 - Un besoin qu'aucun port ne couvre autorise à étendre un port existant ou à en créer un.
 	Il ne justifie jamais un contournement par une `connection` ou une requête directe hors d'un adaptateur.

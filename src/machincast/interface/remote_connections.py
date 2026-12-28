@@ -11,13 +11,12 @@ connexions toutes les POLL millisecondes, et disparaît sans connexion à valide
 import logging
 from html import escape
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from machincast.i18n import _, counted
-from machincast.interface.queries import api_users as queries
+from machincast.interface.remote_connections_repository import Pending, RemoteConnectionsRepository
+from machincast.plugins.repository import Unreachable
 
 log = logging.getLogger(__name__)
 
@@ -29,7 +28,7 @@ REFUSE = _("Refuse")
 ACCEPT = _("Accept")
 
 
-def describe(connection: queries.Pending) -> str:
+def describe(connection: Pending) -> str:
 	"""La ligne d'une connexion à valider, en texte riche : qui la demande, d'où, avec quel navigateur ; une fois
 	acceptée, le code en gras, chiffres groupés par trois (https://github.com/dascritch/machincast/issues/547)."""
 	fields = {
@@ -72,13 +71,13 @@ class RemoteConnections(QFrame):
 	refused = Signal(str)
 	"""Ce que vient d'accepter ou de refuser le pupitre, pour la barre d'état."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow], parent: QWidget | None = None) -> None:
+	def __init__(self, repository: RemoteConnectionsRepository, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setObjectName("remote_connections")
 		self.setStyleSheet(OUTLINE)
-		self.connection = connection
+		self.repository = repository
 		self.arrangement = QVBoxLayout(self)
-		self.shown: list[queries.Pending] = []
+		self.shown: list[Pending] = []
 		self.labels: list[QLabel] = []
 		self.setVisible(False)
 		self.timer = QTimer(self)
@@ -89,9 +88,8 @@ class RemoteConnections(QFrame):
 	def refresh(self) -> None:
 		"""Relit les connexions à valider ; une base injoignable laisse le bandeau tel quel."""
 		try:
-			with self.connection.transaction():
-				found = queries.pending(self.connection)
-		except psycopg.Error as error:
+			found = self.repository.pending()
+		except Unreachable as error:
 			log.debug(_("remote connections unreadable: {error}").format(error=error))
 			return
 		if found == self.shown:
@@ -109,7 +107,7 @@ class RemoteConnections(QFrame):
 			self.arrangement.addWidget(self._line(pending))
 		self.setVisible(found != [])
 
-	def _line(self, pending: queries.Pending) -> QWidget:
+	def _line(self, pending: Pending) -> QWidget:
 		line = QWidget(self)
 		line.setObjectName(f"remote_connection_{pending.identifier}")
 		arrangement = QHBoxLayout(line)
@@ -131,20 +129,18 @@ class RemoteConnections(QFrame):
 		arrangement.addWidget(refuse)
 		return line
 
-	def accept(self, pending: queries.Pending) -> None:
+	def accept(self, pending: Pending) -> None:
 		"""Le code de la connexion apparaît, à donner au poste distant ; sans code, elle entre d'elle-même
 		(https://github.com/dascritch/machincast/issues/600)."""
-		with self.connection.transaction():
-			queries.accept(self.connection, pending.identifier)
+		self.repository.accept(pending.identifier)
 		said = _("Remote connection of {user} accepted: give it its code.")
 		if pending.code is None:
 			said = _("Remote connection of {user} accepted: it comes in by itself.")
 		self.refused.emit(said.format(user=pending.user))
 		self.refresh()
 
-	def refuse(self, pending: queries.Pending) -> None:
-		with self.connection.transaction():
-			queries.invalidate(self.connection, pending.identifier)
+	def refuse(self, pending: Pending) -> None:
+		self.repository.refuse(pending.identifier)
 		self.refused.emit(_("Remote connection of {user} refused.").format(user=pending.user))
 		self.refresh()
 
