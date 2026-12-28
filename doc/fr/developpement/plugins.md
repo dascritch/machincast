@@ -632,6 +632,8 @@ def register(plugin):
 - Le rôle demandé (`role`) est `consult`, par défaut, ou `actions` ; sans session, une page mène à la connexion et une route répond 401 ; un rôle insuffisant reçoit 403.
 - Les fichiers statiques sont ceux d'un seul répertoire (`static`), servis sous `/plugins/<nom>/static/`, aux types `.css`, `.js`, `.svg`, `.png`, `.woff2` et `.json`.
 	L'intranet refuse les styles et les scripts écrits dans la page : ils vont dans ces fichiers, que la page charge par `assets`.
+- Avec le service, `Machin_webserver` n'a **aucun accès au réseau** ([#1183](https://github.com/dascritch/machincast/issues/1183)) : une page ou une route n'appelle donc aucun site.
+	Ce qui vient d'ailleurs se demande dans un autre binaire, comme `Machin_cast`, qui le range en base.
 - `tools` donne la session (`tools.session.user`, `tools.session.role`), [le dépôt du plugin](#son-dépôt-en-base), ouvert au rôle `machincast_webserver` dans un fil à part (`await tools.repository(open_genres, fonction)`, avec ce que rend `plugin.repository`), le dernier état de l'antenne (`await tools.state()`) et les demandes à Machin player, au nom du compte, avec leur réponse (`await tools.ask(demande)`) ; l'état et les demandes sont des messages du [contrat](contrat-player.md).
 
 Détails : [spécification, § 14.3](../spec/14-plugins/14.3-pages-et-routes-intranet.md).

@@ -567,7 +567,7 @@ def sh_intranet() -> None:
 		'"intranet-unit:${FICHIER_UNITE_INTRANET}"',
 		'executer sudo systemctl enable "${UNITE_INTRANET}"',
 		'for unite in "${UNITE_INTRANET}" ',
-		'"${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_WIREPLUMBER}"',
+		'"${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_NGINX}" "${FICHIER_UNITE_WIREPLUMBER}"',
 	):
 		assert expected in install, expected
 
@@ -644,7 +644,7 @@ def written_section(written_list: tuple[str, str], name: str, datatable: list[li
 
 @then(
 	"sa sortie a, hors commentaires, les lignes, puis la liste des fichiers créés, au compte de MachinCast et au groupe"
-	" du service, en 0660, lisible du serveur intranet :"
+	" du service, en 0660, lisible du serveur intranet et de nginx :"
 )
 def lines_then_created_files(
 	command: subprocess.CompletedProcess[str], datatable: list[list[str]], created_files_list: Path
@@ -654,6 +654,7 @@ def lines_then_created_files(
 	listing = [
 		[f"f {created_files_list} 0660 {account} machincast -"],
 		[f"a+ {created_files_list} - - - - u:machincast-webserver:r--"],
+		[f"a+ {created_files_list} - - - - u:machincast-nginx:r--"],
 	]
 	lines_without_comments(command, [*datatable, *listing])
 
@@ -1585,7 +1586,7 @@ def session_launched(session: SimpleNamespace, command: str) -> None:
 def sh_intranet_account(account: str, role: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/549"""
 	install = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
-	creating = _function(install, "creer_le_compte_de_l_intranet")
+	creating = _function(install, "creer_les_comptes_de_l_intranet") + _function(install, "creer_un_compte_isole")
 	assert '"${COMPTE_INTRANET}"' in creating
 	assert "--groups" not in creating
 	granting = _function(install, "autoriser_l_intranet_en_base")
@@ -1596,7 +1597,7 @@ def sh_intranet_account(account: str, role: str) -> None:
 	assert 'executer sudo userdel "${COMPTE_INTRANET}"' in removing
 	installing = _function(install, "installer_service")
 	order = []
-	for step in ("creer_le_compte_de_l_intranet", "autoriser_l_intranet_en_base", "systemd-tmpfiles --create"):
+	for step in ("creer_les_comptes_de_l_intranet", "autoriser_l_intranet_en_base", "systemd-tmpfiles --create"):
 		order.append(installing.index(step))
 	assert order == sorted(order)
 

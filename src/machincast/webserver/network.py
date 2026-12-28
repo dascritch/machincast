@@ -92,12 +92,12 @@ def domain_name(found: list[str]) -> str | None:
 	return None
 
 
-def loopbacks() -> list[str]:
-	"""Les adresses du poste pour lui-même : ::1 seulement s'il a l'IPv6."""
-	found = [LOOPBACK]
+def loopbacks(port: int) -> list[str]:
+	"""« adresse:port » pour chaque adresse du poste pour lui-même : ::1 seulement s'il a l'IPv6."""
+	found = [f"{LOOPBACK}:{port}"]
 	try:
 		with socket.create_server((LOOPBACK_IPV6, 0), family=socket.AF_INET6):
-			found.append(LOOPBACK_IPV6)
+			found.append(f"[{LOOPBACK_IPV6}]:{port}")
 	except OSError:
 		pass
 	return found

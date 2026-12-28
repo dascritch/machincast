@@ -1,16 +1,13 @@
 # language: fr
-Fonctionnalité: Serveur intranet, éteint par défaut, en HTTPS sur le réseau, en HTTP sur le poste seul
+Fonctionnalité: Serveur intranet, éteint par défaut, derrière nginx avec le service, sur le poste seul sans lui
 	En tant que responsable de l'antenne,
-	je veux allumer, depuis les paramètres du service, un serveur intranet qui n'écoute le réseau qu'en HTTPS, même sur
-	une simple adresse IP de sous-réseau,
-	afin d'ouvrir l'accès à distance à la demande, sans jamais l'exposer en clair.
+	je veux allumer, depuis les paramètres du service, un serveur intranet qui n'écoute jamais lui-même le réseau,
+	afin d'ouvrir l'accès à distance à la demande, sans l'exposer.
 
 	https://github.com/dascritch/machincast/issues/538, ticket enfant de
 	https://github.com/dascritch/machincast/issues/524. Machin webserver (machincast.webserver) sert une application
-	ASGI par Hypercorn. Lancé par son service, il écoute le réseau, en TLS seulement ; sans certificat donné, il en génère
-	un auto-signé, par openssl, au nom du poste et de chacune de ses adresses IP, et le refait quand il ne couvre plus une
-	adresse du poste. Lancé autrement, il ne répond qu'au poste lui-même, en HTTP
-	(https://github.com/dascritch/machincast/issues/1183).
+	ASGI par Hypercorn. Lancé par son service, il ne répond qu'à nginx, par une socket Unix (intranet_nginx.feature).
+	Lancé autrement, il ne répond qu'au poste lui-même, en HTTP (https://github.com/dascritch/machincast/issues/1183).
 
 	# ─── Configuration ─────────────────────────────────────
 
@@ -80,40 +77,6 @@ Fonctionnalité: Serveur intranet, éteint par défaut, en HTTPS sur le réseau,
 		Quand je charge la configuration de test, avec dans [intranet] : enabled = true, certificate = "tls/cert.pem", key = "tls/cle.pem"
 		Alors l'intranet est allumé, avec le certificat « tls/cert.pem » et la clé « tls/cle.pem », à côté du fichier de configuration
 
-	# ─── Certificat ────────────────────────────────────────
-
-	Scénario: Sans certificat, Machin webserver en génère un, au nom du poste et de chacune de ses adresses
-		Quand le certificat de l'intranet est assuré pour les noms « studio », « studio.radio.lan » et les adresses « 10.0.0.12 », « 127.0.0.1 »
-		Alors un certificat a été généré
-		Et le certificat nomme « DNS:studio », « DNS:studio.radio.lan », « IP Address:10.0.0.12 » et « IP Address:127.0.0.1 »
-		Et le certificat est un certificat de serveur, auto-signé, valable 825 jours
-		Et seule le compte peut lire la clé du certificat
-
-	Scénario: Un certificat qui couvre encore le poste est gardé
-		Quand le certificat de l'intranet est assuré pour les noms « studio » et les adresses « 10.0.0.12 », « 127.0.0.1 »
-		Et le certificat de l'intranet est assuré pour les noms « studio » et les adresses « 10.0.0.12 », « 127.0.0.1 »
-		Alors un seul certificat a été généré
-
-	Scénario: Une nouvelle adresse du poste, en DHCP, fait refaire le certificat
-		Quand le certificat de l'intranet est assuré pour les noms « studio » et les adresses « 10.0.0.12 », « 127.0.0.1 »
-		Et le certificat de l'intranet est assuré pour les noms « studio » et les adresses « 10.0.0.31 », « 127.0.0.1 »
-		Alors deux certificats ont été générés
-		Et le certificat nomme « IP Address:10.0.0.31 »
-
-	Scénario: Un certificat donné dans la configuration n'est jamais touché
-		Étant donné un certificat donné dans la configuration de l'intranet
-		Quand Machin webserver choisit son certificat
-		Alors il prend le certificat donné, sans en générer
-
-	Scénario: L'adresse à donner est celle d'écoute, ou, sur toutes les adresses, le nom de domaine interne et chaque adresse du poste
-		Étant donné le poste « studio.radio.lan », aux adresses « 10.0.0.12 » et « fd00::12 »
-		Alors les adresses à donner pour « 0.0.0.0 », port 8443, sont « https://studio.radio.lan:8443/ », « https://10.0.0.12:8443/ » et « https://[fd00::12]:8443/ »
-		Et les adresses à donner pour « 10.0.0.12 », port 9443, sont « https://10.0.0.12:9443/ »
-
-	Scénario: Sans nom de domaine interne, même en DHCP, l'intranet se joint par l'adresse IP de sous-réseau
-		Étant donné le poste « studio », aux adresses « 10.0.0.12 »
-		Alors les adresses à donner pour « 0.0.0.0 », port 8443, sont « https://10.0.0.12:8443/ »
-
 	# ─── Le PID de Machin webserver (https://github.com/dascritch/machincast/issues/550) ───
 
 	Plan du scénario: Machin webserver se reconnaît à ses arguments, élément par élément, jamais par sous-chaîne
@@ -150,18 +113,6 @@ Fonctionnalité: Serveur intranet, éteint par défaut, en HTTPS sur le réseau,
 		Alors Machin webserver s'arrête avec le code 4
 		Et son journal dit « l'intranet est éteint : intranet.enabled, ou la page « Intranet » des paramètres du service »
 
-	Plan du scénario: Une connexion TLS que le navigateur a déjà fermée ne laisse pas de traceback au journal
-		https://github.com/dascritch/machincast/issues/572 : le navigateur envoie encore des données après sa
-		fermeture TLS ; Hypercorn ne rattrape pas l'erreur de wait_closed, qu'asyncio écrivait en exception non gérée.
-		Quand la boucle de Machin webserver rencontre l'exception « <exception> »
-		Alors le journal de la boucle <verdict>
-
-		Exemples:
-			| exception                                                                                          | verdict          |
-			| SSLError: [SSL: APPLICATION_DATA_AFTER_CLOSE_NOTIFY] application data after close notify (_ssl.c:2839) | ne dit rien      |
-			| SSLError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1029)                           | dit l'exception  |
-			| RuntimeError: panne imitée                                                                         | dit l'exception  |
-
 	Scénario: Une page qui plante répond 500, et le journal donne le traceback de son erreur
 		https://github.com/dascritch/machincast/issues/574 : le journal ne disait que « intranet: request … failed ».
 		Étant donné une page « /panne » de l'intranet qui plante sur « base injoignable »
@@ -169,9 +120,13 @@ Fonctionnalité: Serveur intranet, éteint par défaut, en HTTPS sur le réseau,
 		Alors la réponse est 500, « Erreur interne. »
 		Et la sortie d'erreur dit « intranet : la requête /panne a échoué », puis le traceback de « RuntimeError: base injoignable »
 
-	Scénario: Allumé, lancé par son service, Machin webserver répond en HTTPS, avec ses en-têtes de sécurité
+	Scénario: Lancé par son service, Machin webserver n'ouvre aucun port : il ne répond qu'à nginx, par une socket Unix
+		https://github.com/dascritch/machincast/issues/1183 : nginx (machincast.webserver.nginx) a le réseau, le HTTPS et le
+		certificat.
 		Quand le service lance Machin webserver avec l'intranet allumé
-		Alors une requête HTTPS « GET /login » reçoit 200, une page « Machin webserver »
+		Alors Machin webserver n'écoute aucun port
+		Et sa socket ne s'ouvre qu'à son compte et à son groupe
+		Et une requête de nginx « GET /login » reçoit 200, une page « Machin webserver »
 		Et la réponse a les en-têtes :
 			| en-tête                   | valeur                                                          |
 			| strict-transport-security | max-age=31536000                                                |
@@ -181,10 +136,9 @@ Fonctionnalité: Serveur intranet, éteint par défaut, en HTTPS sur le réseau,
 			| content-security-policy   | default-src 'self'; frame-ancestors 'none'; form-action 'self' |
 			| cache-control             | no-store                                                        |
 		Et la réponse ne nomme pas son serveur
-		Et une requête HTTPS « GET /introuvable » reçoit 404
-		Et une requête HTTPS « POST / » reçoit 405
-		Et une requête en HTTP clair ne reçoit aucune réponse HTTP
-		Et son journal donne l'adresse à donner et l'empreinte du certificat
+		Et une requête de nginx « GET /introuvable » reçoit 404
+		Et une requête de nginx « POST / » reçoit 405
+		Et aucun certificat n'a été généré
 
 	Scénario: Lancé sans le service, Machin webserver répond en HTTP, au poste seulement, sans certificat
 		https://github.com/dascritch/machincast/issues/1183 : la configuration de l'essai écoute « 0.0.0.0 », ce qui ne
@@ -193,6 +147,7 @@ Fonctionnalité: Serveur intranet, éteint par défaut, en HTTPS sur le réseau,
 		Alors une requête HTTP « GET /login » reçoit 200, une page « Machin webserver »
 		Et la réponse n'a pas l'en-tête « strict-transport-security »
 		Et une requête HTTP « GET /login » pour l'hôte « 10.0.0.12 » reçoit 403
+		Et une requête HTTP « GET /login » pour l'hôte « 10.0.0.12 », qui se dit venue de nginx en HTTPS, reçoit 403
 		Et Machin webserver n'écoute aucune autre adresse
 		Et aucun certificat n'a été généré
 		Et son journal dit que l'intranet est sur « http://localhost », pour ce poste seulement

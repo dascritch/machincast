@@ -42,6 +42,11 @@ if [ "$1" != show ]; then
 fi
 echo "$*" >> "${MACHINCAST_TEST_SYSTEMCTL}"
 if [ "$1" = show ]; then
+	# nginx, qui suit l'unité du serveur intranet, peut s'être arrêté seul.
+	if [ "$2" = machincast-nginx.service ] && [ -n "${MACHINCAST_TEST_ARRET_NGINX}" ]; then
+		printf 'ActiveState=activating\nSubState=auto-restart\nExecMainStatus=%s\n' "${MACHINCAST_TEST_ARRET_NGINX}"
+		exit 0
+	fi
 	case "$*" in *LoadState*) echo "LoadState=$(cat "${MACHINCAST_TEST_SERVICE}/charge")" ;; esac
 	case "$*" in *ActiveState*) echo "ActiveState=$(cat "${MACHINCAST_TEST_SERVICE}/actif")" ;; esac
 	case "$*" in *SubState*) echo "SubState=$(cat "${MACHINCAST_TEST_SERVICE}/sous" 2>/dev/null)" ;; esac
@@ -179,6 +184,7 @@ def station(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Station
 	fake.imitate("journalctl", JOURNALCTL)
 	monkeypatch.setenv("MACHINCAST_TEST_JOURNALCTL", str(tmp_path / "journal"))
 	monkeypatch.setenv("MACHINCAST_TEST_ARRET", "")
+	monkeypatch.setenv("MACHINCAST_TEST_ARRET_NGINX", "")
 	# Le suivi du démarrage, en dixièmes de seconde (https://github.com/dascritch/machincast/issues/376).
 	monkeypatch.setattr(control, "STARTUP_WINDOW", 0.5)
 	monkeypatch.setattr(control, "STARTUP_STEP", 0.1)
@@ -780,6 +786,17 @@ def not_received(station: Station, qtbot: QtBot, call: str) -> None:
 @given(parsers.parse("Machin webserver qui s'arrête aussitôt lancé par son unité, avec le code {code:d}"))
 def intranet_immediate_stop(monkeypatch: pytest.MonkeyPatch, code: int) -> None:
 	monkeypatch.setenv("MACHINCAST_TEST_ARRET", f"{code} failed failed")
+
+
+@given(parsers.parse("nginx qui s'arrête aussitôt lancé par son unité, avec le code {code:d}"))
+def nginx_immediate_stop(monkeypatch: pytest.MonkeyPatch, code: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/1183"""
+	monkeypatch.setenv("MACHINCAST_TEST_ARRET_NGINX", str(code))
+
+
+@given(parsers.parse("le journal de l'unité de nginx qui finit par « {line} »"))
+def nginx_journal(tmp_path: Path, line: str) -> None:
+	(tmp_path / "journal").write_text(f"{line}\n", encoding="utf-8")
 
 
 @given(parsers.parse("le journal de l'unité du serveur intranet qui finit par « {line} »"))

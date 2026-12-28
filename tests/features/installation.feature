@@ -343,7 +343,8 @@ Fonctionnalité: Vérifications de l'installation
 	Scénario: Le serveur intranet tourne sous son propre compte, et ne peut écrire que dans son répertoire d'état et son journal
 		https://github.com/dascritch/machincast/issues/549 : exposé au réseau, il n'est ni le compte de MachinCast,
 		propriétaire de la base et du dépôt, ni dans le groupe du service de diffusion, qui donne son PipeWire, ses logs
-		et les sonores de /home/machincast. Son rôle PostgreSQL n'endosse que machincast_webserver. Son journal,
+		et les sonores de /home/machincast. Son rôle PostgreSQL n'endosse que machincast_webserver. Il n'a aucun accès au
+		réseau, que nginx a pour lui (https://github.com/dascritch/machincast/issues/1183). Son journal,
 		Machin_webserver.log, préparé par tmpfiles (https://github.com/dascritch/machincast/issues/578) ; sans lui,
 		l'unité démarre quand même.
 
@@ -352,7 +353,7 @@ Fonctionnalité: Vérifications de l'installation
 		Et l'unité de la commande a, dans la section « Service », entre autres :
 			| clé                     | valeur                                   |
 			| User                    | machincast-webserver                      |
-			| ReadWritePaths          | -/var/log/machincast/Machin_webserver.log |
+			| ReadWritePaths          | -/var/log/machincast/Machin_webserver.log /run/machincast-web |
 			| Group                   | machincast-webserver                      |
 			| ProtectSystem           | strict                                   |
 			| ProtectHome             | yes                                      |
@@ -361,25 +362,58 @@ Fonctionnalité: Vérifications de l'installation
 			| ProtectProc             | invisible                                |
 			| ProcSubset              | pid                                      |
 			| CapabilityBoundingSet   |                                          |
-			| RestrictAddressFamilies | AF_UNIX AF_INET AF_INET6 AF_NETLINK      |
+			| RestrictAddressFamilies | AF_UNIX                                  |
+			| PrivateNetwork          | yes                                      |
 			| MemoryDenyWriteExecute  | yes                                      |
 			| UMask                   | 0077                                     |
 		Et install.sh crée le compte « machincast-webserver », hors du groupe du service, et son rôle qui n'endosse que « machincast_webserver », et les retire avec le service
 
-	Scénario: Le filtre des appels système du serveur intranet laisse ip lâcher ses capacités
+	Scénario: nginx, devant le serveur intranet, a son propre compte, le réseau et le certificat
+		https://github.com/dascritch/machincast/issues/1183 : un nginx à part, qui ne touche ni à /etc/nginx, ni à un nginx
+		ou un Apache du poste. Il suit le serveur intranet : la page « Intranet » ne pilote que celui-ci.
+		Quand je lance « python -m machincast.installation nginx-unit » avec la configuration de test
+		Alors la commande se termine sans erreur
+		Et l'unité de la commande a, dans la section « Unit », entre autres :
+			| clé    | valeur                                            |
+			| PartOf | machincast-webserver.service                      |
+			| After  | network-online.target machincast-webserver.service |
+		Et l'unité de la commande a, dans la section « Service », entre autres :
+			| clé                      | valeur                                                     |
+			| User                     | machincast-nginx                                           |
+			| Group                    | machincast-nginx                                           |
+			| ExecStart                | <répertoire>/.venv/bin/python -m machincast.webserver.nginx |
+			| StateDirectory           | machincast-nginx                                           |
+			| StateDirectoryMode       | 0700                                                       |
+			| RuntimeDirectory         | machincast-nginx                                           |
+			| RuntimeDirectoryMode     | 0700                                                       |
+			| SuccessExitStatus        | 4                                                          |
+			| RestartPreventExitStatus | 4                                                          |
+			| ProtectSystem            | strict                                                     |
+			| CapabilityBoundingSet    |                                                            |
+			| RestrictAddressFamilies  | AF_UNIX AF_INET AF_INET6 AF_NETLINK                        |
+
+	Scénario: Le serveur intranet fait démarrer nginx avec lui
+		Quand je lance « python -m machincast.installation intranet-unit » avec la configuration de test
+		Alors l'unité de la commande a, dans la section « Unit », entre autres :
+			| clé   | valeur                   |
+			| Wants | machincast-nginx.service |
+
+	Scénario: Le filtre des appels système de nginx laisse ip lâcher ses capacités
 		https://github.com/dascritch/machincast/issues/556 : « ~@privileged » interdit capset, que ip appelle au
 		démarrage pour lâcher ses capacités (drop_cap), même sans en avoir ; tué par SIGSYS, ip laissait un core dump à
 		chaque lecture des adresses du poste, devinées à la place. capset ne peut que retirer des capacités : l'unité
-		n'en donne aucune (CapabilityBoundingSet vide).
-		Quand je lance « python -m machincast.installation intranet-unit » avec la configuration de test
+		n'en donne aucune (CapabilityBoundingSet vide). Seul le lancement de nginx lit ces adresses, pour le certificat.
+		Quand je lance « python -m machincast.installation nginx-unit » avec la configuration de test
 		Alors la commande se termine sans erreur
 		Et les filtres des appels système de l'unité sont, dans l'ordre, « @system-service », « ~@privileged @resources », « capset »
 
-	Scénario: systemd accepte l'unité du serveur intranet
+	Scénario: systemd accepte les unités du serveur intranet et de nginx
 		Étant donné l'outil « systemd-analyze » du poste
 		Quand je lance « python -m machincast.installation intranet-unit » avec la configuration de test
 		Et j'enregistre sa sortie en « machincast-webserver.service »
-		Alors « systemd-analyze verify » accepte « machincast-webserver.service »
+		Et je lance « python -m machincast.installation nginx-unit » avec la configuration de test
+		Et j'enregistre sa sortie en « machincast-nginx.service »
+		Alors « systemd-analyze verify » accepte ensemble « machincast-webserver.service » et « machincast-nginx.service »
 
 	Scénario: Les répertoires du service sont recréés à chaque démarrage du poste, au groupe du service
 		https://github.com/dascritch/machincast/issues/578 : le journal du serveur intranet y est préparé, à son compte
@@ -387,12 +421,13 @@ Fonctionnalité: Vérifications de l'installation
 		traverser /var/log/machincast, sans pouvoir le lister ni lire les autres journaux.
 		Quand je lance « python -m machincast.installation tmpfiles » avec la configuration de test
 		Alors la commande se termine sans erreur
-		Et sa sortie a, hors commentaires, les lignes, puis la liste des fichiers créés, au compte de MachinCast et au groupe du service, en 0660, lisible du serveur intranet :
+		Et sa sortie a, hors commentaires, les lignes, puis la liste des fichiers créés, au compte de MachinCast et au groupe du service, en 0660, lisible du serveur intranet et de nginx :
 			| ligne                                                      |
 			| d /run/machincast 2770 machincast machincast -             |
 			| d /var/log/machincast 2770 machincast machincast -         |
 			| d /var/log/machincast/crash-dump 2770 machincast machincast - |
 			| d /run/machincast-webserver 2750 machincast machincast-webserver - |
+			| d /run/machincast-web 2750 machincast-webserver machincast-nginx - |
 			| f /var/log/machincast/Machin_webserver.log 0660 machincast-webserver machincast - |
 			| a+ /var/log/machincast - - - - u:machincast-webserver:--x   |
 

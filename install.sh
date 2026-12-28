@@ -92,10 +92,18 @@ DOSSIER_D_EXECUTION_SERVICE="/run/machincast"
 # (https://github.com/dascritch/machincast/issues/549) : les mêmes noms dans machincast.installation.
 COMPTE_INTRANET="machincast-webserver"
 DOSSIER_D_EXECUTION_INTRANET="/run/machincast-webserver"
-# Le certificat et la clé que le serveur intranet génère dans son répertoire d'état, à sauvegarder : inscrits d'avance
+# nginx, devant le serveur intranet (https://github.com/dascritch/machincast/issues/1183), sous son propre compte : un
+# nginx à part, qui ne touche ni à /etc/nginx, ni au serveur web du poste. Les mêmes noms dans machincast.service.
+COMPTE_NGINX="machincast-nginx"
+UNITE_NGINX="machincast-nginx.service"
+FICHIER_UNITE_NGINX="/etc/systemd/system/${UNITE_NGINX}"
+ETAT_NGINX="/var/lib/machincast-nginx"
+DOSSIER_D_EXECUTION_WEB="/run/machincast-web"
+PROGRAMME_NGINX="/usr/sbin/nginx"
+# Le certificat et la clé que le lancement de nginx génère dans son répertoire d'état, à sauvegarder : inscrits d'avance
 # dans la liste des fichiers créés, qu'il ne fait que lire (https://github.com/dascritch/machincast/issues/652). Les
-# mêmes noms dans machincast.installation (INTRANET_STATE) et machincast.webserver.certificate.
-CERTIFICATS_INTRANET=("/var/lib/machincast-webserver/certificate.pem" "/var/lib/machincast-webserver/key.pem")
+# mêmes noms dans machincast.installation (NGINX_STATE) et machincast.webserver.certificate.
+CERTIFICATS_INTRANET=("/var/lib/machincast-nginx/certificate.pem" "/var/lib/machincast-nginx/key.pem")
 DOSSIER_DES_LOGS="/var/log/machincast"
 UNITE_PIPEWIRE="machincast-pipewire.service"
 UNITE_WIREPLUMBER="machincast-wireplumber.service"
@@ -151,7 +159,9 @@ PAQUETS=(
 	acl wireplumber
 )
 # Outils du poste de développement, installés par --dev : ceux de doc/fr/developpement/poste.md.
-PAQUETS_DEV=(bats shellcheck desktop-file-utils pipewire wireplumber)
+PAQUETS_DEV=(bats shellcheck desktop-file-utils pipewire wireplumber nginx)
+# Ce que seul le service demande : nginx, devant l'intranet (https://github.com/dascritch/machincast/issues/1183).
+PAQUETS_DU_SERVICE=(nginx)
 
 SIMULATION=false
 # Toutes les informations, y compris les lignes techniques (https://github.com/dascritch/machincast/issues/517) : sans
@@ -242,7 +252,8 @@ personal directories, whose rights never change. Machin player starts with the c
 own account %s, with its own PipeWire, and restarts after a crash. %s joins the group %s, which
 reads its logs (%s) and pre-listens to the on-air output; the on-air card is reserved for the
 service. The intranet server, switched off by default, runs under its own account, machincast-webserver,
-outside that group. The sound files go in /home/machincast: those of the database in a personal directory
+outside that group, behind an nginx of its own, under the machincast-nginx account: it alone answers the
+network, in HTTPS, next to any web server that the computer already has. The sound files go in /home/machincast: those of the database in a personal directory
 are moved there, removed from the database, or left, not played, as chosen. A polkit rule lets it start, stop and
 restart with the password of an administrator, and asks for that password to power off, reboot or suspend the
 computer; its power, reboot and suspend keys, its lid and Ctrl+Alt+Del on the console are ignored. Two
@@ -507,7 +518,11 @@ relancer_les_programmes() {
 	rm --force "${ETAT_DES_PROGRAMMES}" # fichier de MachinCast : état des programmes arrêtés, temporaire
 }
 
+# Le paquet nginx d'Ubuntu lance aussitôt son propre serveur, sur le port 80, et son installation échoue s'il ne démarre
+# pas, comme sur un poste sans IPv6 : masqué le temps d'installer le paquet, il ne démarre jamais, MachinCast lançant le
+# sien à part. Un nginx déjà là est à l'administrateur du poste, et n'est pas touché.
 installer_paquets() {
+	local nginx_arrive=false
 	etape 'System packages'
 	if ! "${RESEAU}"; then
 		avertissement 'not updated: no network access'
@@ -516,7 +531,16 @@ installer_paquets() {
 	executer sudo apt-get update
 	local paquets=("${PAQUETS[@]}")
 	"${DEV}" && paquets+=("${PAQUETS_DEV[@]}")
+	"${SERVICE}" && paquets+=("${PAQUETS_DU_SERVICE[@]}")
+	if [[ " ${paquets[*]} " == *" nginx "* && ! -e "${PROGRAMME_NGINX}" ]]; then
+		nginx_arrive=true
+		executer sudo systemctl mask nginx.service
+	fi
 	executer sudo apt-get install --yes "${paquets[@]}"
+	if "${nginx_arrive}"; then
+		executer sudo systemctl unmask nginx.service
+		executer sudo systemctl disable nginx.service
+	fi
 }
 
 installer_venv() {
@@ -600,7 +624,7 @@ adopter_les_fichiers() {
 	bureau="$(dossier_du_bureau)"
 	sortie="$(fichiers_crees adopt "${designes[@]}" "${FICHIER_UNITE}" "${FICHIER_REGLE}" \
 		"${FICHIER_POLITIQUE}" "${FICHIER_LOGIND}" "${FICHIER_SYSTEME}" "${FICHIER_MODPROBE}" "${FICHIER_USB}" \
-		"${FICHIER_UNITE_TACHES}" "${FICHIER_UNITE_CAST}" "${FICHIER_UNITE_INTRANET}" "${ANCIEN_FICHIER_UNITE_INTRANET}" "${FICHIER_MINUTEUR_TACHES}" "${FICHIER_UNITE_INDEXATION}" \
+		"${FICHIER_UNITE_TACHES}" "${FICHIER_UNITE_CAST}" "${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_NGINX}" "${ANCIEN_FICHIER_UNITE_INTRANET}" "${FICHIER_MINUTEUR_TACHES}" "${FICHIER_UNITE_INDEXATION}" \
 		"${FICHIER_MINUTEUR_INDEXATION}" "${FICHIER_ANCIENNE_UNITE_PURGE}" "${FICHIER_ANCIEN_MINUTEUR_PURGE}" \
 		"${FICHIER_UNITE_PIPEWIRE}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_TMPFILES}" "${FICHIER_LOGROTATE}" \
 		"${FICHIER_PROFIL}" "${FICHIER_WIREPLUMBER_SERVICE}" "${FICHIER_WIREPLUMBER_BUREAU}" \
@@ -923,7 +947,7 @@ fichier_a_jour() {
 # à jour, l'unité d'avant peut appeler un programme qui n'existe plus (https://github.com/dascritch/machincast/issues/376).
 fichiers_du_service_perimes() {
 	local paire
-	for paire in "unit:${FICHIER_UNITE}" "cast-unit:${FICHIER_UNITE_CAST}" "intranet-unit:${FICHIER_UNITE_INTRANET}" "pipewire-unit:${FICHIER_UNITE_PIPEWIRE}" \
+	for paire in "unit:${FICHIER_UNITE}" "cast-unit:${FICHIER_UNITE_CAST}" "intranet-unit:${FICHIER_UNITE_INTRANET}" "nginx-unit:${FICHIER_UNITE_NGINX}" "pipewire-unit:${FICHIER_UNITE_PIPEWIRE}" \
 		"wireplumber-unit:${FICHIER_UNITE_WIREPLUMBER}" "wireplumber-service:${FICHIER_WIREPLUMBER_SERVICE}" \
 		"wireplumber-desktop:${FICHIER_WIREPLUMBER_BUREAU}" "tmpfiles:${FICHIER_TMPFILES}" \
 		"logrotate:${FICHIER_LOGROTATE}" "profile:${FICHIER_PROFIL}" \
@@ -1050,15 +1074,47 @@ renommer_machin_intranet() {
 	info 'roles of Machin webserver under their new names'
 }
 
-# Le compte du serveur intranet et son groupe : distinct du compte du service, hors de son groupe, il ne lit ni les
-# sonores, ni le PipeWire du service, ni ses logs (https://github.com/dascritch/machincast/issues/549).
-creer_le_compte_de_l_intranet() {
-	if getent passwd "${COMPTE_INTRANET}" >/dev/null; then
-		info 'account %s present' "${COMPTE_INTRANET}"
+# Un compte système et son groupe, dans aucun autre. $1 : le compte ; $2 : ce qu'il est.
+creer_un_compte_isole() {
+	if getent passwd "$1" >/dev/null; then
+		info 'account %s present' "$1"
 		return
 	fi
 	executer sudo useradd --system --user-group --home-dir /nonexistent --no-create-home \
-		--shell /usr/sbin/nologin --comment 'MachinCast web server' "${COMPTE_INTRANET}"
+		--shell /usr/sbin/nologin --comment "$2" "$1"
+}
+
+# Le compte du serveur intranet, distinct du compte du service, hors de son groupe : il ne lit ni les sonores, ni le
+# PipeWire du service, ni ses logs (https://github.com/dascritch/machincast/issues/549). Celui de nginx, devant lui, a
+# seul la clé du certificat, et rien dans la base (https://github.com/dascritch/machincast/issues/1183).
+creer_les_comptes_de_l_intranet() {
+	creer_un_compte_isole "${COMPTE_INTRANET}" 'MachinCast web server'
+	creer_un_compte_isole "${COMPTE_NGINX}" 'MachinCast nginx, in front of the web server'
+}
+
+# Vrai si le fichier existe, même dans un répertoire que ce compte ne lit pas ; la simulation ne demande pas sudo.
+existe_pour_root() {
+	if "${SIMULATION}"; then
+		[[ -e "$1" ]]
+		return
+	fi
+	sudo test -e "$1"
+}
+
+# Le certificat généré d'une installation d'avant nginx, et sa clé, passent à son compte : les navigateurs l'ont déjà
+# accepté, et Machin webserver ne doit plus lire la clé (https://github.com/dascritch/machincast/issues/1183).
+confier_le_certificat_a_nginx() {
+	local nom
+	if ! existe_pour_root "${ETAT_INTRANET}/key.pem" || existe_pour_root "${ETAT_NGINX}/key.pem"; then
+		return 0
+	fi
+	executer sudo install -d --owner="${COMPTE_NGINX}" --group="${COMPTE_NGINX}" --mode=700 "${ETAT_NGINX}"
+	for nom in certificate.pem key.pem; do
+		executer sudo install --owner="${COMPTE_NGINX}" --group="${COMPTE_NGINX}" --mode=600 \
+			"${ETAT_INTRANET}/${nom}" "${ETAT_NGINX}/${nom}"
+		executer sudo rm --force "${ETAT_INTRANET}/${nom}" # fichier de MachinCast : copié pour nginx juste avant
+		desinscrire "${ETAT_INTRANET}/${nom}"
+	done
 }
 
 # Le rôle PostgreSQL du compte du serveur intranet : il se connecte par authentification peer, et n'endosse que le
@@ -1409,8 +1465,9 @@ installer_service() {
 		avertissement 'interface not started at login: File → Interface preferences…, Interface page, sets it'
 	creer_le_compte_du_service
 	autoriser_le_service_en_base
-	creer_le_compte_de_l_intranet
+	creer_les_comptes_de_l_intranet
 	autoriser_l_intranet_en_base
+	confier_le_certificat_a_nginx
 	inscrire "${CERTIFICATS_INTRANET[@]}"
 	creer_l_accueil
 	traiter_les_sonores_personnels
@@ -1434,7 +1491,8 @@ installer_service() {
 	fi
 	local paire
 	for paire in "pipewire-unit:${FICHIER_UNITE_PIPEWIRE}" "wireplumber-unit:${FICHIER_UNITE_WIREPLUMBER}" \
-		"unit:${FICHIER_UNITE}" "cast-unit:${FICHIER_UNITE_CAST}" "intranet-unit:${FICHIER_UNITE_INTRANET}"; do
+		"unit:${FICHIER_UNITE}" "cast-unit:${FICHIER_UNITE_CAST}" "intranet-unit:${FICHIER_UNITE_INTRANET}" \
+		"nginx-unit:${FICHIER_UNITE_NGINX}"; do
 		if installer_fichier "${paire%%:*}" "${paire#*:}"; then
 			unites_changees=true
 		fi
@@ -1580,7 +1638,7 @@ retirer_service() {
 		fi
 	done
 	local fichier
-	for fichier in "${FICHIER_UNITE}" "${FICHIER_UNITE_CAST}" "${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_UNITE_PIPEWIRE}" \
+	for fichier in "${FICHIER_UNITE}" "${FICHIER_UNITE_CAST}" "${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_NGINX}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_UNITE_PIPEWIRE}" \
 		"${FICHIER_REGLE}" "${FICHIER_POLITIQUE}" "${FICHIER_TMPFILES}" \
 		"${FICHIER_LOGROTATE}" "${FICHIER_PROFIL}" "${FICHIER_WIREPLUMBER_SERVICE}" "${FICHIER_LOGIND}" "${FICHIER_SYSTEME}" \
 		"${FICHIER_MODPROBE}" "${FICHIER_USB}"; do
@@ -1633,6 +1691,12 @@ retirer_service() {
 		retirer_repertoires --sudo "${DOSSIER_D_EXECUTION_INTRANET}"
 	else
 		info 'account %s missing' "${COMPTE_INTRANET}"
+	fi
+	if getent passwd "${COMPTE_NGINX}" >/dev/null; then
+		executer sudo userdel "${COMPTE_NGINX}"
+		retirer_repertoires --sudo "${DOSSIER_D_EXECUTION_WEB}"
+	else
+		info 'account %s missing' "${COMPTE_NGINX}"
 	fi
 	# fichier de MachinCast : seulement une commande à lancer, si l'administrateur le veut
 	annonce 'the logs stay in %s: sudo rm -r %s removes them' "${DOSSIER_DES_LOGS}" "${DOSSIER_DES_LOGS}"

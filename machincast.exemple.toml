@@ -217,9 +217,9 @@ fallback = false
 # The intranet server and its API (https://github.com/dascritch/machincast/issues/538). Optional section, like its keys.
 # Off by default: Machin webserver refuses to start until enabled is true. Also set in Machin interface, Fichier →
 # Paramètres du service…, « Intranet » page, which restarts or stops machincast-webserver.service.
-# Run by its service, it answers the other computers of the network, in HTTPS only, even on a simple IP address: without
-# a certificate given here, Machin webserver generates a self-signed one, for the name and each IP address of the
-# computer, and makes it again when an address changes. Run without the service, it only answers its own computer, on
+# Run by its service, it is behind an nginx of its own (machincast-nginx.service), which answers the other computers of
+# the network, in HTTPS only, even on a simple IP address: without a certificate given here, a self-signed one is
+# generated, for the name and each IP address of the computer, and made again when an address changes. Run without the service, it only answers its own computer, on
 # http://localhost, and neither the address nor the certificate below is used
 # (https://github.com/dascritch/machincast/issues/1183).
 # enabled = false
@@ -241,7 +241,7 @@ fallback = false
 # app of the account, set in the API tab; "desk", accepted at the studio desk, without a code.
 # second_factor = "none"
 # A certificate of the internal certification authority, and its private key, in PEM; a relative path starts from
-# this file. Both, or none.
+# this file. Both, or none; the machincast-nginx account must be able to read them.
 # certificate = "tls/intranet.pem"
 # key = "tls/intranet-key.pem"
 

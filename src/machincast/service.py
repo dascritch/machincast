@@ -66,6 +66,17 @@ INTRANET_RUNTIME = Path("/run/machincast-webserver")
 machincast-webserver (2750) : tmpfiles.d le recrée à chaque démarrage du poste."""
 INTRANET_RUNTIME_ENVIRONMENT = "MACHINCAST_INTRANET_RUNTIME"
 """La variable d'environnement qui le remplace, pour les scénarios."""
+NGINX_UNIT = "machincast-nginx.service"
+"""nginx, devant le serveur intranet (https://github.com/dascritch/machincast/issues/1183) : le même nom dans install.sh.
+Il démarre, redémarre et s'arrête avec INTRANET_UNIT."""
+NGINX_ACCOUNT = "machincast-nginx"
+"""Le compte système de nginx, et son groupe : les mêmes noms dans install.sh."""
+WEB_RUNTIME = Path("/run/machincast-web")
+"""Le répertoire de la socket par où nginx joint Machin webserver, au compte de l'un et au groupe de l'autre (2750) :
+tmpfiles.d le recrée à chaque démarrage du poste."""
+WEB_RUNTIME_ENVIRONMENT = "MACHINCAST_WEB_RUNTIME"
+"""La variable d'environnement qui le remplace, pour les scénarios."""
+WEB_SOCKET = "webserver.sock"
 PIPEWIRE_SOCKET = "pipewire-0"
 
 
@@ -88,6 +99,14 @@ def intranet_runtime() -> Path:
 	if value:
 		return Path(value)
 	return INTRANET_RUNTIME
+
+
+def web_runtime() -> Path:
+	"""Le répertoire de la socket entre nginx et Machin webserver : celui de WEB_RUNTIME_ENVIRONMENT, sinon WEB_RUNTIME."""
+	value = os.environ.get(WEB_RUNTIME_ENVIRONMENT)
+	if value:
+		return Path(value)
+	return WEB_RUNTIME
 
 
 def shared_runtime() -> bool:

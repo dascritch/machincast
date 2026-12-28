@@ -7,7 +7,9 @@ La page « Intranet » écrit intranet.enabled, port et validation dans machinca
   systemctl restart pour l'allumer, ou pour qu'il prenne un nouveau réglage, systemctl stop pour l'éteindre ; la règle
   polkit demande le mot de passe d'un administrateur. systemctl réussit dès que Machin webserver est lancé : l'unité
   est suivie quelques secondes, comme celle de Machin player (https://github.com/dascritch/machincast/issues/376), et
-  « allumé » ne s'annonce que si elle tourne encore ; sinon, son code de sortie et la dernière ligne de son journal ;
+  « allumé » ne s'annonce que si elle tourne encore, et nginx, qui la suit, avec elle
+  (https://github.com/dascritch/machincast/issues/1183) ; sinon, le code de sortie et la fin du journal de celle qui
+  s'est arrêtée ;
 - sans le service, Machin webserver se lance dans un terminal, comme la diffusion d'essai, sur la configuration de
   l'interface, et l'y garde ouvert s'il s'arrête sur une erreur ; il s'arrête par SIGTERM, comme Ctrl-C, retrouvé par
   le PID qu'il note (machincast.webserver.process). Un nouveau réglage l'arrête, puis le relance.
@@ -24,7 +26,7 @@ from machincast import service
 from machincast.clock import Clock, SystemClock
 from machincast.i18n import _
 from machincast.interface import control
-from machincast.service import INTRANET_UNIT, INTRANET_UNIT_FILE
+from machincast.service import INTRANET_UNIT, INTRANET_UNIT_FILE, NGINX_UNIT
 from machincast.webserver import network, process
 
 UNIT_FILE = INTRANET_UNIT_FILE
@@ -40,14 +42,17 @@ NO_ANSWER = _("Intranet server unchanged: no authentication in the terminal wind
 NO_AUTHENTICATION = _(
 	"Intranet server unchanged: no way to ask for the password in this session; run “sudo systemctl {verb} {unit}”."
 )
-NOT_STARTED = _("Intranet server not started: Machin webserver stopped, exit code {code}.")
-NOT_STARTED_WITHOUT_CODE = _("Intranet server not started: Machin webserver stopped.")
+NOT_STARTED = _("Intranet server not started: {program} stopped, exit code {code}.")
+NOT_STARTED_WITHOUT_CODE = _("Intranet server not started: {program} stopped.")
+PROGRAMS = {INTRANET_UNIT: "Machin webserver", NGINX_UNIT: "nginx"}
+LAST_LINES = {INTRANET_UNIT: 1, NGINX_UNIT: 2}
+"""Ce qui dit pourquoi, à la fin du journal : nginx donne sa raison juste avant de dire qu'il renonce."""
 CODES = {
 	2: _("Its configuration is invalid."),
 	4: _("It is switched off in machincast.toml of the MachinCast directory, which the service reads."),
 	127: _("A program is missing: after an update of MachinCast, run ./install.sh again, which updates the service."),
 }
-"""Ce que veut dire le code de sortie de Machin webserver, ou de Machin qui le lance."""
+"""Ce que veut dire le code de sortie de Machin webserver, de Machin qui le lance, ou du lancement de nginx."""
 LAUNCHED = _("Machin webserver launched in a terminal, in test mode under your account: {addresses}")
 TEST_MODE = _(
 	"Test mode: without the broadcast service, Machin webserver runs under your account and only answers this computer; "
@@ -81,10 +86,19 @@ STOPPED = _("Intranet server: stopped.")
 """L'état réel du serveur, à côté de la case de son réglage (https://github.com/dascritch/machincast/issues/558)."""
 
 
+def startup() -> tuple[str, service.Startup]:
+	"""L'état de l'intranet installé en service, et l'unité dont il dépend : Machin webserver, ou, s'il tourne, nginx,
+	sans qui rien ne répond au réseau (https://github.com/dascritch/machincast/issues/1183)."""
+	found = service.read_startup(INTRANET_UNIT)
+	if not found.running:
+		return INTRANET_UNIT, found
+	return NGINX_UNIT, service.read_startup(NGINX_UNIT)
+
+
 def running() -> bool:
-	"""Le serveur intranet tourne : son unité, avec le service ; sinon, le Machin webserver du compte."""
+	"""Le serveur intranet répond : ses unités, avec le service ; sinon, le Machin webserver du compte."""
 	if service_installed():
-		return service.read_startup(INTRANET_UNIT).running
+		return startup()[1].running
 	return process.running_pid() is not None
 
 
@@ -155,7 +169,7 @@ class IntranetSwitch(QObject):
 			self.announced.emit(SWITCHED_OFF)
 			return
 		self.announced.emit(STARTING)
-		self._follow(round(control.STARTUP_WINDOW / control.STARTUP_STEP), addresses, started_at)
+		self._look_again(round(control.STARTUP_WINDOW / control.STARTUP_STEP), addresses, started_at)
 
 	def _in_terminal(self, verb: str, addresses: list[str], started_at: datetime) -> None:
 		"""Sans agent graphique (ssh -X, su) : la même commande dans une fenêtre de terminal, où systemctl demande le
@@ -188,27 +202,32 @@ class IntranetSwitch(QObject):
 		)
 
 	def _follow(self, remaining: int, addresses: list[str], started_at: datetime) -> None:
-		"""Relit l'état de l'unité, encore remaining fois, une fois par control.STARTUP_STEP."""
-		startup = service.read_startup(INTRANET_UNIT)
-		if (startup.stopped) or ((remaining <= 0) and (not startup.running)):
-			self._not_started(startup, started_at)
+		"""Relit l'état des unités, encore remaining fois, une fois par control.STARTUP_STEP."""
+		unit, found = startup()
+		if (found.stopped) or ((remaining <= 0) and (not found.running)):
+			self._not_started(unit, found, started_at)
 			return
 		if remaining <= 0:
 			self.announced.emit(SWITCHED_ON.format(addresses=", ".join(addresses)))
 			return
+		self._look_again(remaining - 1, addresses, started_at)
+
+	def _look_again(self, remaining: int, addresses: list[str], started_at: datetime) -> None:
+		"""Jamais aussitôt : systemd ne lance nginx qu'une fois Machin webserver lancé."""
 		QTimer.singleShot(
-			int(control.STARTUP_STEP * 1000), self, lambda: self._follow(remaining - 1, addresses, started_at)
+			int(control.STARTUP_STEP * 1000), self, lambda: self._follow(remaining, addresses, started_at)
 		)
 
-	def _not_started(self, startup: service.Startup, started_at: datetime) -> None:
-		parts = [NOT_STARTED_WITHOUT_CODE]
-		if (startup.code is not None) and (startup.code != 0):
-			parts = [NOT_STARTED.format(code=startup.code)]
-		meaning = CODES.get((startup.code) or (0))
+	def _not_started(self, unit: str, found: service.Startup, started_at: datetime) -> None:
+		parts = [NOT_STARTED_WITHOUT_CODE.format(program=PROGRAMS[unit])]
+		if (found.code is not None) and (found.code != 0):
+			parts = [NOT_STARTED.format(program=PROGRAMS[unit], code=found.code)]
+		meaning = CODES.get((found.code) or (0))
 		if meaning is not None:
 			parts.append(meaning)
-		# La dernière ligne de son journal dit le plus souvent pourquoi.
-		parts.extend(service.journal(started_at, 1, INTRANET_UNIT)[-1:])
+		# La fin de son journal dit le plus souvent pourquoi.
+		lines = LAST_LINES[unit]
+		parts.extend(service.journal(started_at, lines, unit)[-lines:])
 		self._alert(" ".join(parts), "restart")
 
 	def _by_hand(self, *, enabled: bool, addresses: list[str]) -> None:

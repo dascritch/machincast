@@ -5914,15 +5914,15 @@ msgstr ""
 
 #: machincast/interface/intranet_switch.py
 #, python-brace-format
-msgid ""
-"Intranet server not started: Machin webserver stopped, exit code {code}."
+msgid "Intranet server not started: {program} stopped, exit code {code}."
 msgstr ""
-"Serveur intranet non démarré : Machin webserver s'est arrêté, code de "
-"sortie {code}."
+"Serveur intranet non démarré : {program} s'est arrêté, code de sortie "
+"{code}."
 
 #: machincast/interface/intranet_switch.py
-msgid "Intranet server not started: Machin webserver stopped."
-msgstr "Serveur intranet non démarré : Machin webserver s'est arrêté."
+#, python-brace-format
+msgid "Intranet server not started: {program} stopped."
+msgstr "Serveur intranet non démarré : {program} s'est arrêté."
 
 #: machincast/interface/intranet_switch.py
 #, python-brace-format
@@ -10488,10 +10488,10 @@ msgstr ""
 
 #: machincast/webserver/__main__.py
 msgid ""
-"listens to the network, in HTTPS only, as its service runs it; without it, "
+"only answers nginx, through its socket, as its service runs it; without it, "
 "answers this computer only"
 msgstr ""
-"écoute le réseau, en HTTPS seulement, comme le lance son service ; sans "
+"ne répond qu'à nginx, par sa socket, comme le lance son service ; sans "
 "elle, ne répond qu'à ce poste"
 
 #: machincast/webserver/__main__.py
@@ -10503,6 +10503,7 @@ msgstr ""
 "fenêtre qu'ouvre l'interface"
 
 #: machincast/webserver/__main__.py
+#: machincast/webserver/nginx.py
 msgid ""
 "the intranet is switched off: intranet.enabled, or the « Intranet » page of "
 "the service settings"
@@ -10512,23 +10513,18 @@ msgstr ""
 
 #: machincast/webserver/__main__.py
 #, python-brace-format
-msgid "intranet on {addresses}, certificate {fingerprint}"
-msgstr "intranet sur {addresses}, certificat {fingerprint}"
-
-#: machincast/webserver/__main__.py
-#, python-brace-format
 msgid "intranet on {address}, for this computer only"
 msgstr "intranet sur {address}, pour ce poste seulement"
 
 #: machincast/webserver/__main__.py
 #, python-brace-format
-msgid "unreadable web space usage: {error}"
-msgstr "usage de l'espace web illisible : {error}"
+msgid "intranet behind nginx, on {socket}"
+msgstr "intranet derrière nginx, sur {socket}"
 
 #: machincast/webserver/__main__.py
 #, python-brace-format
-msgid "no TLS certificate for the intranet: {error}"
-msgstr "aucun certificat TLS pour l'intranet : {error}"
+msgid "unreadable web space usage: {error}"
+msgstr "usage de l'espace web illisible : {error}"
 
 #: machincast/webserver/api.py
 #: machincast/webserver/extensions.py
@@ -10654,6 +10650,30 @@ msgstr "Machin player n'a pas répondu"
 #, python-brace-format
 msgid "addresses of the computer unreadable by iproute2, guessed: {error}"
 msgstr "adresses du poste illisibles par iproute2, devinées : {error}"
+
+#: machincast/webserver/nginx.py
+msgid ""
+"Runs nginx in front of Machin webserver: it alone answers the network, in "
+"HTTPS only."
+msgstr ""
+"Lance nginx devant Machin webserver : lui seul répond au réseau, en HTTPS "
+"seulement."
+
+#: machincast/webserver/nginx.py
+#, python-brace-format
+msgid "intranet on {addresses}, certificate {fingerprint}"
+msgstr "intranet sur {addresses}, certificat {fingerprint}"
+
+#: machincast/webserver/nginx.py
+#, python-brace-format
+msgid "no TLS certificate for the intranet: {error}"
+msgstr "aucun certificat TLS pour l'intranet : {error}"
+
+#: machincast/webserver/nginx.py
+#, python-brace-format
+msgid "nginx cannot be run, ./install.sh --service installs it: {error}"
+msgstr ""
+"nginx ne peut pas être lancé, ./install.sh --service l'installe : {error}"
 
 #: machincast/webserver/openapi.py
 msgid "Unreadable period."
@@ -13193,8 +13213,11 @@ msgid ""
 "is reserved for the\n"
 "service. The intranet server, switched off by default, runs under its own "
 "account, machincast-webserver,\n"
-"outside that group. The sound files go in /home/machincast: those of the "
-"database in a personal directory\n"
+"outside that group, behind an nginx of its own, under the machincast-nginx "
+"account: it alone answers the\n"
+"network, in HTTPS, next to any web server that the computer already has. "
+"The sound files go in /home/machincast: those of the database in a personal "
+"directory\n"
 "are moved there, removed from the database, or left, not played, as chosen. "
 "A polkit rule lets it start, stop and\n"
 "restart with the password of an administrator, and asks for that password "
@@ -13320,8 +13343,10 @@ msgstr ""
 "l'antenne est réservée\n"
 "au service. Le serveur intranet, éteint par défaut, tourne sous son propre "
 "compte, machincast-webserver,\n"
-"hors de ce groupe. Les sonores vont dans /home/machincast : ceux de la base "
-"dans un répertoire personnel\n"
+"hors de ce groupe, derrière un nginx à lui, sous le compte machincast-nginx "
+": lui seul répond au réseau, en\n"
+"HTTPS, à côté du serveur web que le poste a déjà. Les sonores vont dans "
+"/home/machincast : ceux de la base dans un répertoire personnel\n"
 "y sont déplacés, retirés de la base, ou laissés, sans passer à l'antenne, "
 "au choix. Une règle polkit le laisse démarrer, arrêter et redémarrer avec "
 "le mot\n"

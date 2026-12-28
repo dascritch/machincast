@@ -61,7 +61,7 @@ Fonctionnalité: La liste des fichiers créés par MachinCast, les seuls qu'il t
 		Alors les fichiers que « station.toml » désigne sont « station.toml », le certificat et la clé donnés, et ceux générés pour le compte
 
 	Scénario: install.sh inscrit d'avance le certificat et la clé que le serveur intranet génère dans son répertoire d'état
-		Alors install.sh inscrit d'avance, avec le service, le certificat et la clé du répertoire d'état du serveur intranet
+		Alors install.sh inscrit d'avance, avec le service, le certificat et la clé du répertoire d'état de nginx
 
 	Scénario: install.sh inscrit et retire des fichiers, et adopte ceux qui existent déjà
 		Étant donné la liste des fichiers créés de la configuration « machincast.toml »

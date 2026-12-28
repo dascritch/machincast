@@ -594,6 +594,8 @@ def tmpfiles(account: Account | None = None, listing: Path | None = None) -> str
 	# La socket que Machin player réserve au serveur intranet, que seul son groupe joint
 	# (https://github.com/dascritch/machincast/issues/549).
 	lines.append(f"d {INTRANET_RUNTIME} 2750 {SERVICE_ACCOUNT} {INTRANET_ACCOUNT} -")
+	# La socket par où nginx, et lui seul, joint le serveur intranet (https://github.com/dascritch/machincast/issues/1183).
+	lines.append(f"d {service.WEB_RUNTIME} 2750 {INTRANET_ACCOUNT} {service.NGINX_ACCOUNT} -")
 	# Le journal du serveur intranet, à son compte et au groupe du service, qui le lit et le fait tourner (logrotate,
 	# copytruncate) ; son compte, hors du groupe, ne fait que traverser le répertoire des logs, sans le lister ni lire
 	# les autres journaux (https://github.com/dascritch/machincast/issues/578).
@@ -603,8 +605,10 @@ def tmpfiles(account: Account | None = None, listing: Path | None = None) -> str
 		# Les fichiers créés par MachinCast, que le service inscrit aussi : ses sorties
 		# (https://github.com/dascritch/machincast/issues/652).
 		lines.append(f"f {listing} 0660 {account.name} {SERVICE_ACCOUNT} -")
-		# Le serveur intranet, hors du groupe, la lit : il renouvelle son certificat, qu'install.sh y inscrit d'avance.
+		# Le serveur intranet et nginx, hors du groupe, la lisent : le lancement de nginx renouvelle le certificat,
+		# qu'install.sh y inscrit d'avance.
 		lines.append(f"a+ {listing} - - - - u:{INTRANET_ACCOUNT}:r--")
+		lines.append(f"a+ {listing} - - - - u:{service.NGINX_ACCOUNT}:r--")
 	return "\n".join(lines) + "\n"
 
 
@@ -821,15 +825,17 @@ SyslogIdentifier=machincast-indexing
 
 
 INTRANET_STATE = "machincast-webserver"
-"""Le répertoire d'état du serveur intranet, /var/lib/machincast-webserver : son certificat généré."""
+"""Le répertoire d'état du serveur intranet, /var/lib/machincast-webserver : son PID."""
+NGINX_STATE = "machincast-nginx"
+"""Le répertoire d'état de nginx, /var/lib/machincast-nginx, fermé aux autres comptes : le certificat généré et sa clé."""
 INTRANET_LOG = log_directory.DIRECTORY / "Machin_webserver.log"
 """Le journal du serveur intranet (machincast.webserver.__main__.EXECUTABLE), préparé par tmpfiles à son compte : il ne
 peut ni lister ni écrire /var/log/machincast (https://github.com/dascritch/machincast/issues/578)."""
 INTRANET_DISABLED = 4
-"""Le code de Machin webserver éteint (machincast.webserver.__main__.DISABLED_CODE)."""
+"""Le code de Machin webserver, et de nginx devant lui, éteints (machincast.webserver.process.DISABLED_CODE)."""
 
 
-INTRANET_HARDENING = (
+CONFINED = (
 	"NoNewPrivileges=yes",
 	"PrivateTmp=yes",
 	"PrivateDevices=yes",
@@ -842,12 +848,11 @@ INTRANET_HARDENING = (
 	"ProtectClock=yes",
 	"ProtectHostname=yes",
 	"ProtectProc=invisible",
-	# Dans /proc, seuls les processus : ni /proc/stat, ni /proc/sys, ni les autres réglages du noyau, que le serveur ne
-	# lit pas ; ip lit les adresses par netlink (https://github.com/dascritch/machincast/issues/556).
+	# Dans /proc, seuls les processus : ni /proc/stat, ni /proc/sys, ni les autres réglages du noyau, qu'aucun des deux
+	# ne lit ; ip lit les adresses par netlink (https://github.com/dascritch/machincast/issues/556).
 	"ProcSubset=pid",
 	"CapabilityBoundingSet=",
 	"AmbientCapabilities=",
-	"RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK",
 	"RestrictNamespaces=yes",
 	"RestrictRealtime=yes",
 	"RestrictSUIDSGID=yes",
@@ -856,16 +861,27 @@ INTRANET_HARDENING = (
 	"SystemCallArchitectures=native",
 	"SystemCallFilter=@system-service",
 	"SystemCallFilter=~@privileged @resources",
+	"UMask=0077",
+)
+"""Ce que ni le serveur intranet, ni nginx devant lui, ne peuvent faire
+(https://github.com/dascritch/machincast/issues/549) : tout le système en lecture seule, sauf leur répertoire d'état ;
+aucun répertoire personnel ; aucune capacité ; mesuré par systemd-analyze security."""
+INTRANET_HARDENING = (
+	*CONFINED,
+	# Aucun réseau, pas même celui du poste : la base, Machin player et nginx se joignent par des sockets Unix
+	# (https://github.com/dascritch/machincast/issues/1183).
+	"PrivateNetwork=yes",
+	"RestrictAddressFamilies=AF_UNIX",
+)
+NGINX_HARDENING = (
+	*CONFINED,
+	"RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK",
 	# ip, qui lit les adresses du poste, lâche ses capacités au démarrage par capset (drop_cap), même sans en avoir :
 	# interdit par @privileged, il était tué par SIGSYS (https://github.com/dascritch/machincast/issues/556). capset ne
 	# peut que retirer des capacités, et l'unité n'en donne aucune.
 	"SystemCallFilter=capset",
-	"UMask=0077",
 )
-"""Ce que le serveur intranet, exposé au réseau, ne peut pas faire (https://github.com/dascritch/machincast/issues/549) :
-tout le système en lecture seule, sauf son répertoire d'état ; aucun répertoire personnel ; aucune capacité ; pas
-d'autres familles de sockets que Unix, IP et netlink (ip address, pour les adresses du poste) ; mesuré par
-systemd-analyze security machincast-webserver."""
+"""Netlink : ip address, pour les adresses du poste, que nomme le certificat."""
 
 
 def intranet_unit(directory: Path = PROJECT_DIRECTORY) -> str:
@@ -873,18 +889,18 @@ def intranet_unit(directory: Path = PROJECT_DIRECTORY) -> str:
 	machincast-webserver, hors du groupe du service de diffusion, dont le rôle PostgreSQL n'endosse que
 	machincast_webserver (https://github.com/dascritch/machincast/issues/549). Elle démarre avec le poste ; Machin webserver
 	s'arrête aussitôt, code 4, tant que intranet.enabled n'est pas vrai, sans que systemd le relance. La page
-	« Intranet » des paramètres du service la redémarre ou l'arrête, ce que permet la règle polkit. Son répertoire
-	d'état garde le certificat généré ; elle ne peut écrire nulle part ailleurs (INTRANET_HARDENING), sauf son journal
-	(INTRANET_LOG)."""
+	« Intranet » des paramètres du service la redémarre ou l'arrête, ce que permet la règle polkit, et nginx la suit
+	(nginx_unit). Elle n'écrit que dans son répertoire d'état, son journal (INTRANET_LOG) et le répertoire de la socket
+	que joint nginx."""
 	hardening = "\n".join(INTRANET_HARDENING)
 	return f"""# MachinCast intranet server (https://github.com/dascritch/machincast/issues/538).
 # Installed by install.sh --service; do not edit here, run install.sh --service again. It is switched on by
 # intranet.enabled in machincast.toml, or in the interface: this unit does not change.
 
 [Unit]
-Description=MachinCast: intranet server, HTTPS only (Machin webserver)
-After=network-online.target postgresql.service
-Wants=network-online.target
+Description=MachinCast: intranet server (Machin webserver)
+After=postgresql.service
+Wants={service.NGINX_UNIT}
 
 [Service]
 Type=exec
@@ -895,7 +911,7 @@ StateDirectory={INTRANET_STATE}
 StateDirectoryMode=0700
 # Son journal, que prépare tmpfiles ; sans lui, l'unité démarre quand même
 # (https://github.com/dascritch/machincast/issues/578).
-ReadWritePaths=-{INTRANET_LOG}
+ReadWritePaths=-{INTRANET_LOG} {service.WEB_RUNTIME}
 ExecStart={directory}/bin/Machin webserver --service
 SuccessExitStatus={INTRANET_DISABLED}
 RestartPreventExitStatus={INTRANET_DISABLED}
@@ -906,6 +922,40 @@ SyslogIdentifier=machincast-webserver
 
 [Install]
 WantedBy=multi-user.target
+"""
+
+
+def nginx_unit(directory: Path = PROJECT_DIRECTORY) -> str:
+	"""L'unité de nginx, devant le serveur intranet (https://github.com/dascritch/machincast/issues/1183), sous son propre
+	compte, machincast-nginx, qui a seul la clé du certificat. Elle suit celle du serveur intranet, qui la demande
+	(Wants) : elle démarre, redémarre et s'arrête avec elle (PartOf), après un plantage aussi, et s'éteint avec le même
+	code. La règle polkit et la page « Intranet » n'en pilotent qu'une."""
+	hardening = "\n".join(NGINX_HARDENING)
+	return f"""# nginx in front of the MachinCast intranet (https://github.com/dascritch/machincast/issues/1183).
+{HEADER}
+
+[Unit]
+Description=MachinCast: nginx in front of the intranet, HTTPS only
+PartOf={service.INTRANET_UNIT}
+After=network-online.target {service.INTRANET_UNIT}
+Wants=network-online.target
+
+[Service]
+Type=exec
+User={service.NGINX_ACCOUNT}
+Group={service.NGINX_ACCOUNT}
+WorkingDirectory={directory}
+StateDirectory={NGINX_STATE}
+StateDirectoryMode=0700
+RuntimeDirectory={NGINX_STATE}
+RuntimeDirectoryMode=0700
+ExecStart={directory}/.venv/bin/python -m machincast.webserver.nginx
+SuccessExitStatus={INTRANET_DISABLED}
+RestartPreventExitStatus={INTRANET_DISABLED}
+Restart=on-failure
+RestartSec=10
+{hardening}
+SyslogIdentifier={NGINX_STATE}
 """
 
 
@@ -1207,6 +1257,11 @@ def _intranet_unit(_configuration: Configuration) -> int:
 	return 0
 
 
+def _nginx_unit(_configuration: Configuration) -> int:
+	sys.stdout.write(nginx_unit())
+	return 0
+
+
 def _indexing_timer(_configuration: Configuration) -> int:
 	sys.stdout.write(indexing_timer())
 	return 0
@@ -1391,6 +1446,7 @@ ACTIONS = {
 	"logind": _logind,
 	"logrotate": _logrotate,
 	"migrate": _migrate,
+	"nginx-unit": _nginx_unit,
 	"plugins": _plugins,
 	"move-personal-sounds": _move_personal_sounds,
 	"forget-personal-sounds": _forget_personal_sounds,
