@@ -95,13 +95,12 @@ The batches of the player wait for [#848](https://github.com/dascritch/machincas
 
 ## Outside this wave
 
-- The separation of the player and of the analysis of the monitor is under study, [discussion 829](https://github.com/dascritch/machincast/discussions/829).
+- `Machin_interface` measures the VU meter itself: the player has nothing to split out for it, [discussion 829](https://github.com/dascritch/machincast/discussions/829).
 - Storage and system adapters belong to wave 2, [discussion 776](https://github.com/dascritch/machincast/discussions/776). The plugins enter this wave through slice 7.
 
 ## References
 
 - [Decoupling memo, ports and adapters](memo-decouplage-ports-adaptateurs.md)
 - [Events and test strategy](refactoring-evenements-et-tests.md)
-- [Architecture of the services](architecture-services.md)
 - [Comparison of the Result libraries](comparatif-bibliotheques-result.md)
 - [Plugins and ports: coupling and testability](plugins-et-ports.md)

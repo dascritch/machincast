@@ -17,7 +17,6 @@ This guide is meant for the developers of MachinCast. The use of the interface i
   - [Comparison of the result-handling libraries](comparatif-bibliotheques-result.md);
   - [Plugins and ports: coupling and testability](plugins-et-ports.md), the global registry, the connection in the extension points and the tests of the plugins ([#738](https://github.com/dascritch/machincast/issues/738)).
 - [Work plan of the refactoring](plan-de-travail-refactorisation.md): the slices, their order and the points to settle ([#738](https://github.com/dascritch/machincast/issues/738)).
-- [Architecture of the player/monitor services](architecture-services.md): decision [issue #738](https://github.com/dascritch/machincast/issues/738) on the separation of the broadcast and interface services.
 - **Rules of the project**, to read before modifying the code concerned:
   - [Development](../regles/developpement.md), before any modification: tickets, branches, commits, definition of done;
   - [Code](../regles/code.md): language and style of the code, dependencies;
