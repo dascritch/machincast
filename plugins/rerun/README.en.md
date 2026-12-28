@@ -25,7 +25,7 @@ enabled = ["rerun"]
 
 | Path | Role |
 | --- | --- |
-| `manifest.json` | Hooks into `Machin_player`, `Machin_interface` and `Machin_webserver`, the binaries that read the grid. |
+| `manifest.json` | Hooks into `Machin_player`, `Machin_cast`, `Machin_interface` and `Machin_webserver`, the binaries that read the grid. |
 | `src/machincast_rerun/replay.py` | The rerun of an event, read in `properties`, and the session it plays again: its answer to the « grid.substitutions » point ([#691](https://github.com/dascritch/machincast/issues/691), [#692](https://github.com/dascritch/machincast/issues/692)). |
 | `src/machincast_rerun/section.py` | The « Reruns » section of the card of an event: the reruns of a show, or what a rerun reruns, whose settings it fixes ([#693](https://github.com/dascritch/machincast/issues/693)). |
 | `src/machincast_rerun/checking.py` | The refused overlaps, over the next twelve weeks. |

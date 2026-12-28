@@ -122,6 +122,11 @@ FAULTS: dict[str, tuple[str, str, str | None]] = {
 		"GRANT SELECT ON sounds TO machincast_indexer;\n",
 		"SELECT 1;\n",
 	),
+	"la migration « horloge.0003.silence » qui retire à « machincast_indexer »": (
+		"horloge.0003.silence",
+		"REVOKE SELECT ON horloge__sonneries FROM machincast_indexer;\n",
+		"SELECT 1;\n",
+	),
 	"la migration « horloge.0002.alarmes » qui crée la table « alarmes »": (
 		"horloge.0002.alarmes",
 		"CREATE TABLE alarmes (id integer);\n",

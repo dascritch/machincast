@@ -2,8 +2,8 @@
 sa priorité, dans le calendrier de Machin interface, celui de Machin webserver et les tableaux d'airplay
 (https://github.com/dascritch/machincast/issues/628).
 
-- Dans Machin interface, Machin webserver et Machin player, la réponse au point « grid.event_colour »
-  (machincast_color_the_shows.palette, https://github.com/dascritch/machincast/issues/635) ; dans Machin player, pour
+- Dans Machin interface, Machin webserver et Machin cast, la réponse au point « grid.event_colour »
+  (machincast_color_the_shows.palette, https://github.com/dascritch/machincast/issues/635) ; dans Machin cast, pour
   la grille que publie le plugin « push » (https://github.com/dascritch/machincast/issues/303), en lecture seule.
 - Dans Machin interface, la section « Genre » de la fiche d'un événement (machincast_color_the_shows.section), la
   colonne « Genre » de l'onglet Événements (machincast_color_the_shows.column,

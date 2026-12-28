@@ -205,6 +205,20 @@ def lends(air: Air, seconds: int, lender: str) -> None:
 	air.follow()
 
 
+@when("Machin player relit la grille")
+def rereads(air: Air) -> None:
+	air.clock.advance(timedelta(seconds=1))
+	air.state.grid_reread_at.FromDatetime(air.clock.now())
+	air.follow()
+
+
+@when(parsers.parse("Machin player, qui a déjà relu la grille, joue « {title} »"))
+def plays_after_a_reread(air: Air, title: str) -> None:
+	air.state = _playing(title, "Matinale", title, air.clock.now())
+	air.state.grid_reread_at.FromDatetime(air.clock.now())
+	air.follow()
+
+
 @when("Machin player n'a rien à diffuser")
 def dead_air(air: Air) -> None:
 	air.state = contract.State(status=contract.STATUS_DEAD_AIR)

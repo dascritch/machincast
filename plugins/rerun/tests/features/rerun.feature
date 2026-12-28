@@ -152,5 +152,6 @@ Fonctionnalité: Les rediffusions : un événement rejoue la session précédent
 		Exemples:
 			| binaire          | points                                                                              |
 			| Machin_player    | « grid.substitutions »                                                              |
+			| Machin_cast      | « grid.substitutions »                                                              |
 			| Machin_webserver | « grid.substitutions »                                                              |
 			| Machin_interface | « grid.substitutions », « interface.event_card », « interface.events_list »        |

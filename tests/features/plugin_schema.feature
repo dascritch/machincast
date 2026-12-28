@@ -74,6 +74,13 @@ Fonctionnalité: Le schéma SQL d'un plugin et son installation
 			| la migration « horloge.0002.alarmes » qui crée la vue « horloge_alarmes » | migration horloge.0002.alarmes.sql : la table « horloge_alarmes » commence par « horloge__ » |
 			| des migrations, mais pas d'install.sh        | ses migrations n'ont pas de install.sh, qui crée ses tables                                                   |
 
+	Scénario: Un droit qu'une migration suivante retire n'empêche plus l'installation
+		https://github.com/dascritch/machincast/issues/1124 : un plugin qui quitte un binaire garde la migration qui lui donnait ses tables.
+		Étant donné que le plugin « horloge » a la migration « horloge.0002.alarmes » qui donne à « machincast_indexer »
+		Et que le plugin « horloge » a la migration « horloge.0003.silence » qui retire à « machincast_indexer »
+		Quand le plugin « horloge » est installé
+		Alors l'installation réussit
+
 	Scénario: Machin maintenance-db ne crée pas les tables d'un plugin : seul son install.sh les crée
 		Étant donné les plugins activés « horloge »
 		Quand la maintenance met à jour le schéma de la base

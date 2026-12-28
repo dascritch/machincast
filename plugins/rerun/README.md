@@ -25,7 +25,7 @@ enabled = ["rerun"]
 
 | Chemin | Rôle |
 | --- | --- |
-| `manifest.json` | S'accroche à `Machin_player`, `Machin_interface` et `Machin_webserver`, les binaires qui lisent la grille. |
+| `manifest.json` | S'accroche à `Machin_player`, `Machin_cast`, `Machin_interface` et `Machin_webserver`, les binaires qui lisent la grille. |
 | `src/machincast_rerun/replay.py` | La rediffusion d'un événement, lue dans `properties`, et la session qu'elle rejoue : sa réponse au point « grid.substitutions » ([#691](https://github.com/dascritch/machincast/issues/691), [#692](https://github.com/dascritch/machincast/issues/692)). |
 | `src/machincast_rerun/section.py` | La section « Rediffusions » de la fiche d'un événement : les rediffusions d'une émission, ou ce que rediffuse une rediffusion, dont elle fixe les réglages ([#693](https://github.com/dascritch/machincast/issues/693)). |
 | `src/machincast_rerun/checking.py` | Les chevauchements refusés, sur les douze semaines à venir. |

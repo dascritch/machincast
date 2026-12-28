@@ -1,6 +1,6 @@
 """Ports du plugin « push » (https://github.com/dascritch/machincast/issues/916).
 
-Machin player et la fenêtre du plugin ouvrent un PushRepository le temps d'une transaction
+Machin cast et la fenêtre du plugin ouvrent un PushRepository le temps d'une transaction
 (machincast.plugins.repository.Opener), sans connexion. L'antenne et la grille (machincast_push.antenna) n'en voient que
 l'AirRepository. PostgresPush (machincast_push.push_postgres) réalise les deux ; la suite de contrat (tests/contrat) vérifie
 aussi la doublure en mémoire, InMemoryPush.

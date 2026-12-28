@@ -1,11 +1,12 @@
-"""Les envois de Machin player (https://github.com/dascritch/machincast/issues/123).
+"""Les envois de Machin cast (https://github.com/dascritch/machincast/issues/123).
 
-Les publications de la grille (model.GRID, https://github.com/dascritch/machincast/issues/303) se rendent au démarrage de
-la diffusion, à chaque demande de relire la grille (point « player.grid_reread », après un événement ou une session
-changés dans l'interface), et chaque heure ; ce qui n'a pas changé ne repart pas.
+Les publications de la grille (model.GRID, https://github.com/dascritch/machincast/issues/303) se rendent au début de
+l'antenne, au retour de Machin player, à chaque relecture de la grille (point « cast.grid_reread », après un événement ou
+une session changés dans l'interface), et chaque heure ; ce qui n'a pas changé ne repart pas, même après une relance de
+Machin player (https://github.com/dascritch/machincast/issues/1124).
 
-À chaque changement d'événement ou de titre (points « player.event_start » et « player.sound_start »), le Pusher attend
-SETTLE secondes, le temps que Machin player publie son nouvel état, puis lit les destinations, les publications et
+À chaque changement d'événement ou de titre (points « cast.event_start » et « cast.sound_start »), le Pusher attend
+SETTLE secondes, puis lit les destinations, les publications et
 l'antenne, et rend les documents de chaque publication active déclenchée par l'antenne (model.ON_AIR). Vers chacune de
 ses destinations ne partent que ses documents qui ont changé depuis leur dernier envoi réussi à cette destination : le
 nom d'une émission qui ne change pas ne repart pas à chaque titre. Les changements rapprochés ne font qu'un envoi.
@@ -15,7 +16,7 @@ destinations. Un envoi abandonné après ses tentatives est un incident au log, 
 plus et par destination, tant qu'elle échoue ; un envoi réussi la remet à zéro. Un document qui ne se rend pas est un
 incident de sa publication, de même.
 
-Une destination modifiée dans l'interface vaut sans redémarrer Machin player
+Une destination modifiée dans l'interface vaut sans rien redémarrer
 (https://github.com/dascritch/machincast/issues/788) :
 - un envoi en attente relit sa destination en base avant chaque tentative : il part à l'adresse, par l'implant et avec
   les secrets enregistrés à ce moment, ou il est abandonné, sans incident, si elle a été supprimée ;
@@ -45,7 +46,8 @@ from machincast_push.texts import t
 log = logging.getLogger(__name__)
 
 SETTLE = 2.0
-"""L'attente après un changement, en secondes, avant de lire l'antenne : Machin player publie son état au pas suivant."""
+"""L'attente après un changement, en secondes, avant de lire l'antenne : un événement et son premier sonore ne font qu'un
+envoi."""
 INCIDENT_GAP = timedelta(hours=1)
 """Une ligne d'incident par heure au plus, par destination, ou par publication qui ne se rend pas."""
 GRID_REFRESH = 3600.0
@@ -109,7 +111,6 @@ class Worker:
 		self.deliver = deliver
 		self.waiting: dict[str, Work] = {}
 		"""Les envois qui attendent, par publication, dans l'ordre de leur arrivée."""
-		self.closed = False
 		self.condition = threading.Condition()
 		self.thread = threading.Thread(target=self._run, name=f"push {name}", daemon=True)
 		self.thread.start()
@@ -122,27 +123,17 @@ class Worker:
 			self.waiting[publication] = (destination, publication, documents)
 			self.condition.notify()
 
-	def close(self) -> None:
+	def _next(self) -> Work:
+		"""L'envoi qui attend depuis le plus longtemps."""
 		with self.condition:
-			self.closed = True
-			self.condition.notify()
-
-	def _next(self) -> Work | None:
-		"""L'envoi qui attend depuis le plus longtemps ; None à la fermeture."""
-		with self.condition:
-			while (self.waiting == {}) and (not self.closed):
+			while self.waiting == {}:
 				self.condition.wait()
-			if self.closed:
-				return None
 			publication = next(iter(self.waiting))
 			return self.waiting.pop(publication)
 
 	def _run(self) -> None:
 		while True:
-			found = self._next()
-			if found is None:
-				return
-			destination, publication, documents = found
+			destination, publication, documents = self._next()
 			try:
 				self.deliver(destination, publication, documents)
 			except Exception:
@@ -151,7 +142,7 @@ class Worker:
 
 @dataclass
 class Pusher:
-	"""Les envois de Machin player : open_push ouvre le dépôt au rôle de la lecture, antenna en tire l'antenne
+	"""Les envois de Machin cast : open_push ouvre le dépôt à son rôle, antenna en tire l'antenne
 	du moment, key est la clé des secrets."""
 
 	open_push: Opener[PushRepository]
@@ -167,7 +158,7 @@ class Pusher:
 	dimanche de celle du dernier jour (https://github.com/dascritch/machincast/issues/760)."""
 	settle: float = SETTLE
 	wait: Callable[[float], bool] | None = None
-	"""L'attente entre deux tentatives, vraie pour arrêter ; celle de l'arrêt de la diffusion sans elle."""
+	"""L'attente entre deux tentatives, vraie pour arrêter ; celle de la fin de l'antenne sans elle."""
 	sent: dict[tuple[str, str, str], tuple[bytes, Destination]] = field(default_factory=dict)
 	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier, avec la
 	destination telle qu'elle était : modifiée, elle reçoit de nouveau le document
@@ -184,17 +175,18 @@ class Pusher:
 		self._schedule(model.ON_AIR)
 
 	def announce_grid(self, _data: Any = None) -> None:
-		"""La grille a pu changer (point « player.grid_reread ») : les publications de la grille se rendent de nouveau,
+		"""La grille a pu changer (points « cast.grid_reread » et « cast.air_back ») : les publications de la grille se rendent de nouveau,
 		et partent si elles ont changé."""
 		self._schedule(model.GRID)
 
-	def start_grid_clock(self, _data: Any = None) -> None:
-		"""Le démarrage de la diffusion : la grille se publie, puis se relit chaque GRID_REFRESH, pour suivre les jours
-		qui passent et les changements faits sans l'interface ; ce qui n'a pas changé ne repart pas."""
+	def start(self, _data: Any = None) -> None:
+		"""Le début de l'antenne : la grille se publie, puis se relit chaque GRID_REFRESH, pour suivre les jours qui
+		passent et les changements faits sans l'interface ; ce qui n'a pas changé ne repart pas."""
+		stop = self.stop = threading.Event()
 		self.announce_grid()
 
 		def tick() -> None:
-			while not self.stop.wait(GRID_REFRESH):
+			while not stop.wait(GRID_REFRESH):
 				self.announce_grid()
 
 		threading.Thread(target=tick, name="push grid clock", daemon=True).start()
@@ -342,11 +334,9 @@ class Pusher:
 		return outcome
 
 	def close(self, _data: Any = None) -> None:
-		"""L'arrêt de la diffusion : les fils finissent leur envoi en cours, sans nouvelle tentative."""
+		"""La fin de l'antenne : ce qui est rendu part encore, sans nouvelle tentative ; start la recommence."""
 		self.stop.set()
 		with self.lock:
 			for timer in self.timers.values():
 				timer.cancel()
 			self.timers.clear()
-		for worker in self.workers.values():
-			worker.close()

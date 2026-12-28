@@ -45,9 +45,9 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 		Et la grille horaire de l'intranet du 23/11/2026 dessine « Jazz à FIP » estompé de « #5b8def », son nom en sombre
 		Et la grille horaire de l'intranet du 23/11/2026 dessine « Le débat » estompé de « #8fd19e », son nom en sombre
 
-	Scénario: Machin player lit les couleurs, pour la grille que publie le plugin « push »
+	Scénario: Machin cast lit les couleurs, pour la grille que publie le plugin « push »
 		Étant donné le genre « jazz » de « Jazz à FIP »
-		Et le plugin des couleurs des émissions, chargé dans « Machin_player »
+		Et le plugin des couleurs des émissions, chargé dans « Machin_cast »
 		Alors la couleur de « Jazz à FIP » est « #5b8def »
 		Et la couleur de « Le débat » est « #8fd19e »
 
@@ -65,7 +65,7 @@ Fonctionnalité: Les couleurs des émissions, par genre, dans les calendriers et
 			| binaire          | points                                                                         |
 			| Machin_interface | « grid.event_colour », « interface.event_card », « interface.list_columns », « interface.plugin_window » |
 			| Machin_webserver  | « grid.event_colour »                                                          |
-			| Machin_player    | « grid.event_colour »                                                          |
+			| Machin_cast      | « grid.event_colour »                                                          |
 
 	# ─── La section de la fiche ────────────────────────────
 

@@ -43,7 +43,7 @@ All the documents of a publication go in a single sending to the implant.
 The script only recognises its destination: MachinCast signs each sending with a key that it alone keeps, encrypted in the database, and joins an 8-character token to it; the script refuses everything else, another method than POST, another token, a false signature or one older than 5 minutes, a file name not allowed.
 Generating the implant again changes the key and the token: the old script no longer accepts anything, and the new one replaces it on the server.
 
-A saved destination applies at once, without restarting Machin player:
+A saved destination applies at once, without restarting anything:
 
 - a sending that was waiting for its next attempt goes to the new address, with the new key: the old script can be removed from the server as soon as it is saved, without the player still calling it;
 - at the next change of title or event, all the documents of its publications leave again towards it, even those that did not change: the new implant receives them right away;
@@ -79,7 +79,7 @@ The implant only gives its version to a sending of MachinCast that it recognised
 		UCS-2 only knows the characters of the basic plane: an emoji becomes `�` there, while UTF-16 writes it as a surrogate pair;
 	- **Escaping**, what the `xml` filter of the template does: **Minimal**, the default, only escapes `&`, `<`, `>` and `"`; **No escaping** leaves the text as it is; **Extended** also escapes `'` and writes every character outside ASCII as a numeric entity (the em dash becomes `&#8211;`), for a document whose character set does not have them;
 	- **Template** (below).
-5. **Save**. Machin player takes the publication at its next sending.
+5. **Save**. MachinCast takes the publication at its next sending.
 
 For a same publication, one can thus push, at each show, an XML, a JSON, an HTML and the image of the show.
 A file name that the implant of a ticked destination would refuse is refused when saving.
@@ -105,7 +105,7 @@ The template is a Jinja2 document, in the window, or in the text editor of the c
 | `event(-1).name`, `event(1).name` | That of the next event, of the previous one; `event(2)`, that of the one before. |
 | `event(0).start`, `event(0).end` | The start and the end of the event, to write with a filter: `hour`, `iso` or `date`. |
 | `title(0).name` | The current title, as the public page shows it: « Artist – Title », or the public name that hides it. |
-| `title(-1).name`, `title(-2).name`… | The next sound, and those that follow it, which Machin player has planned. |
+| `title(-1).name`, `title(-2).name`… | The next sound, and those that follow it, which MachinCast has planned. |
 | `title(1).name`, `title(2).name`… | The past titles. |
 | `title(0).artist`, `title(0).title` | The artist and the title alone, empty when they are hidden. |
 | `title(0).start`, `title(0).end`, `title(0).duration` | The start, the planned end, the duration in seconds. |
@@ -144,7 +144,7 @@ The calendar is then at the address of the file, for example `https://radio.exam
 The calendar reads the address again at its own pace, from a few minutes to a few hours depending on the app.
 Each session keeps its identifier from one publication to the next: a moved session moves in the calendar, a cancelled session disappears from it.
 
-Machin player publishes the grid at its startup, at each change made in the interface (an event created or modified, a session cancelled or moved), and every hour, to follow the days that go by; it only goes again if it has changed.
+MachinCast publishes the grid when the broadcast starts, at each change made in the interface (an event created or modified, a session cancelled or moved), and every hour, to follow the days that go by; it only goes again if it has changed.
 It covers the set days from the same day on, the shows and the specials only, without the background programming.
 
 | Tag | What it gives |
@@ -177,7 +177,7 @@ These trials only make one attempt, and also work with a disabled publication, a
 
 ## On air
 
-At each change of event or title, Machin player renders the documents of each active publication, and sends to each of its destinations those that have changed since their last successful sending: the document of a show that does not change from one title to the next does not go again.
+At each change of event or title, MachinCast renders the documents of each active publication, and sends to each of its destinations those that have changed since their last successful sending: the document of a show that does not change from one title to the next does not go again.
 Each destination sends on its own: a slow or unreachable partner delays neither the antenna nor the others.
 A sending that fails after all its attempts is an incident, `push failed`, in the incidents tab, once an hour at most for a same destination, as long as it fails; its documents go again at the next change.
 A document that cannot be rendered, a faulty template or a file of the computer not found, is an incident of its publication; the other documents go anyway.

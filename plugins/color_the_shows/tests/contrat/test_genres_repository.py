@@ -27,7 +27,7 @@ from machincast.plugins import schema  # noqa: E402
 POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""
 DATABASE = "contrat"
-READERS = ("machincast_webserver", "machincast_player")
+READERS = ("machincast_webserver", "machincast_cast")
 """Les rôles qui lisent les couleurs sans les régler."""
 
 

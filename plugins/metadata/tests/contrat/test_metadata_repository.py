@@ -233,7 +233,7 @@ def test_une_valeur_qui_n_est_pas_un_texte_est_ignoree(connection: psycopg.Conne
 
 
 def test_l_antenne_lit_sans_pouvoir_regler(connection: psycopg.Connection) -> None:
-	connection.execute("SET ROLE machincast_player")
+	connection.execute("SET ROLE machincast_cast")
 	repository = PostgresMetadata(connection)
 
 	assert (repository.fields(), repository.directory(), repository.event_values()) == ([], None, {})

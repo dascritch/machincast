@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Reruns: an event that replays the previous session of a show or a special, its same sounds or its list, a few days later",
 	"machincast": ">=0.9",
-	"binaries": ["Machin_player", "Machin_interface", "Machin_webserver"],
+	"binaries": ["Machin_player", "Machin_cast", "Machin_interface", "Machin_webserver"],
 	"l10n": {
 		"en": {
 			"name": "Reruns"

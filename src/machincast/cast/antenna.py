@@ -17,6 +17,7 @@ AIR_START = "cast.air_start"
 AIR_BACK = "cast.air_back"
 AIR_STOP = "cast.air_stop"
 EVENT_START = "cast.event_start"
+GRID_REREAD = "cast.grid_reread"
 SOUND_START = "cast.sound_start"
 GRACE = timedelta(seconds=30)
 """L'absence de Machin player qui fait une fin d'antenne : plus courte, c'est une relance, et rien ne se coupe."""
@@ -56,6 +57,11 @@ class Antenna:
 			self.tell(AIR_BACK, {"instant": instant})
 		self.left = None
 		self._change(AIR_START, True, {"instant": instant})
+		# Le premier état donne le repère : une relecture d'avant ne se dit pas ; 0, Machin player n'en a pas fait.
+		reread = state.grid_reread_at.ToNanoseconds()
+		self._told.setdefault(GRID_REREAD, reread)
+		if reread != 0:
+			self._change(GRID_REREAD, reread, {"instant": instant})
 		if not state.HasField("current"):
 			return
 		playing = state.current

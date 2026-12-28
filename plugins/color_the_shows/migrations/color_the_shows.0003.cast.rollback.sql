@@ -1,0 +1,2 @@
+GRANT SELECT ON color_the_shows__genres, color_the_shows__priorities TO machincast_player;
+REVOKE SELECT ON color_the_shows__genres, color_the_shows__priorities FROM machincast_cast;

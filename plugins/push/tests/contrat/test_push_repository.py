@@ -1,7 +1,7 @@
 """Suite de contrat des ports du plugin « push » (https://github.com/dascritch/machincast/issues/916).
 
 La même suite se joue sur la doublure en mémoire et sur PostgresPush, contre un vrai PostgreSQL lancé par Testcontainers,
-avec les migrations du cœur ; les derniers tests vérifient les rôles de Machin player et de l'interface. Un poste sans
+avec les migrations du cœur ; les derniers tests vérifient les rôles de Machin cast et de l'interface. Un poste sans
 Docker ignore la moitié PostgreSQL, avec un message.
 """
 
@@ -268,11 +268,11 @@ def test_les_secrets_sont_chiffres_en_base(base: Base) -> None:
 	assert ("jeton-secret" not in row[0]) and (b"jeton-secret".hex() not in row[0])
 
 
-def test_machin_player_lit_les_reglages_et_note_les_incidents_a_son_role(base: Base) -> None:
+def test_machin_cast_lit_les_reglages_et_note_les_incidents_a_son_role(base: Base) -> None:
 	show = base.add_event(SHOW)
 	base.add_play(Play(SEVEN, references=References(show), ended=False))
 	PostgresPush(base.connection).save_destination(SITE, {model.TOKEN: "jeton"}, KEY)
-	base.connection.execute("SET ROLE machincast_player")
+	base.connection.execute("SET ROLE machincast_cast")
 	repository = PostgresPush(base.connection)
 
 	assert repository.destinations(KEY)["site"].secrets == {model.TOKEN: "jeton"}

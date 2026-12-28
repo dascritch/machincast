@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Colours of the shows by genre, in the calendar of Machin interface and Machin webserver, in the airplay tables, and in the grid published by the push plugin",
 	"machincast": ">=0.9",
-	"binaries": ["Machin_interface", "Machin_webserver", "Machin_player"],
+	"binaries": ["Machin_interface", "Machin_webserver", "Machin_cast"],
 	"l10n": {
 		"en": {
 			"name": "Show colours"

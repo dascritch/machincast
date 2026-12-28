@@ -9633,17 +9633,17 @@ msgstr "migration {file} : son annulation {rollback} manque"
 
 #: machincast/plugins/schema.py
 #, python-brace-format
-msgid "migration {file}: the table “{table}” starts with “{prefix}”"
-msgstr "migration {file} : la table « {table} » commence par « {prefix} »"
-
-#: machincast/plugins/schema.py
-#, python-brace-format
 msgid ""
 "migration {file}: it grants rights to {role}, the role of a binary it does "
 "not hook into"
 msgstr ""
 "migration {file} : elle donne des droits à {role}, le rôle d'un binaire où "
 "il ne s'accroche pas"
+
+#: machincast/plugins/schema.py
+#, python-brace-format
+msgid "migration {file}: the table “{table}” starts with “{prefix}”"
+msgstr "migration {file} : la table « {table} » commence par « {prefix} »"
 
 #: machincast/power_save.py
 msgid "sound cards always awake"

@@ -153,7 +153,7 @@ Les tables d'un plugin ne sont créées que par son `install.sh`, après une sau
 `./install.sh`, celui de MachinCast, relance aussi l'`install.sh` de chaque plugin activé, après la base et ses rôles, pour ses mises à jour ; `./install.sh --simulation` lui transmet `--simulation`.
 À la main, `plugins/cartwall/install.sh` crée ses tables, après une sauvegarde de la base, `--simulation` dit ce qu'il ferait, `--remove` les retire, toujours après une sauvegarde ; désactiver un plugin ne retire pas ses tables.
 Tant que ses tables ne sont pas créées, chaque programme l'écarte, et son journal dit comment l'installer.
-Chaque programme le vérifie sous son seul rôle, en lisant les migrations appliquées ([#759](https://github.com/dascritch/machincast/issues/759)) : sous le service de diffusion, Machin player charge ainsi un plugin qui a des tables, comme « color_the_shows » pour la grille que pousse « push ».
+Chaque programme le vérifie sous son seul rôle, en lisant les migrations appliquées ([#759](https://github.com/dascritch/machincast/issues/759)) : sous le service de diffusion, Machin cast charge ainsi un plugin qui a des tables, comme « color_the_shows » pour la grille que pousse « push ».
 Une base d'avant MachinCast 0.9.4 reçoit ce droit de lecture à `./install.sh` ou à `Machin maintenance-db` ; jusque-là, le journal du service dit `plugin « color_the_shows » pas chargé : ses tables ne peuvent pas être vérifiées : …`.
 Ni l'un ni l'autre ne touche aux tables de MachinCast ni aux fichiers sonores.
 `Machin maintenance-db` ne touche pas aux tables des plugins.
