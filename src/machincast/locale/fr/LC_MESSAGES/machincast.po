@@ -9358,16 +9358,6 @@ msgid "the request does not say what to do"
 msgstr "la demande ne dit pas quoi faire"
 
 #: machincast/player/state.py
-#: machincast/webserver/live.py
-#, python-brace-format
-msgid ""
-"request to Machin player from “{user}”, identifier “{identifier}”, command "
-"“{command}”: {outcome}"
-msgstr ""
-"demande à Machin player de « {user} », identifiant « {identifier} », "
-"commande « {command} » : {outcome}"
-
-#: machincast/player/state.py
 #, python-brace-format
 msgid "nothing of that kind to interrupt: {item}"
 msgstr "rien à interrompre de tel : {item}"
@@ -10663,6 +10653,15 @@ msgstr "Jour suivant →"
 #: machincast/webserver/live.py
 msgid "Machin player did not answer"
 msgstr "Machin player n'a pas répondu"
+
+#: machincast/webserver/live.py
+#, python-brace-format
+msgid ""
+"request to Machin player from “{user}”, identifier “{identifier}”, command "
+"“{command}”: {outcome}"
+msgstr ""
+"demande à Machin player de « {user} », identifiant « {identifier} », "
+"commande « {command} » : {outcome}"
 
 #: machincast/webserver/network.py
 #, python-brace-format

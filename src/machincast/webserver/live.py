@@ -190,10 +190,6 @@ class Answer:
 	outcome: Outcome
 	reason: str | None = None
 
-	@property
-	def done(self) -> bool:
-		return self.outcome is Outcome.DONE
-
 
 def ask(path: Path, request: contract.Request, user: str, timeout: float = ANSWER) -> Answer:
 	"""Envoie à Machin player, par la socket de l'intranet, la demande identifiée par Request.id, au nom du compte de
@@ -205,8 +201,6 @@ def ask(path: Path, request: contract.Request, user: str, timeout: float = ANSWE
 	sent.user = user
 	answer = _exchange(path, sent, timeout)
 	command = request.WhichOneof("command")
-	if command is None:
-		command = "none"
 	log.info(
 		_("request to Machin player from “{user}”, identifier “{identifier}”, command “{command}”: {outcome}").format(
 			user=user, identifier=sent.id, command=command, outcome=answer.outcome.value

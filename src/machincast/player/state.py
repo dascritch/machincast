@@ -447,10 +447,10 @@ class StateSocket:
 			if (origin == INTRANET) and (REQUEST_ID.fullmatch(message.id) is not None):
 				answer(contract.Reply(request_id=message.id, done=False, reason=str(error)))
 			return
-		key = _request_key(received)
-		if key is None:
+		if (received.user is None) or (received.reply is None):
 			self._requests.put(dataclasses.replace(received, answer=answer))
 			return
+		key = (received.user, received.reply)
 		with self._replies_lock:
 			previous = self._replies.get(key)
 			if previous is None:
@@ -458,7 +458,6 @@ class StateSocket:
 				listeners.append(answer)
 				first = len(listeners) == 1
 		if previous is not None:
-			self._audit(key, received, previous)
 			answer(previous)
 			return
 		if not first:
@@ -468,35 +467,10 @@ class StateSocket:
 			with self._replies_lock:
 				self._replies[key] = reply
 				waiting = self._waiting.pop(key, [])
-			self._audit(key, received, reply)
 			for waiting_answer in waiting:
 				waiting_answer(reply)
 
 		self._requests.put(dataclasses.replace(received, answer=settle))
-
-	def _audit(self, key: tuple[str, str], request: Request, reply: contract.Reply) -> None:
-		"""Une ligne d'audit d'une demande identifiée : le compte, l'identifiant, la commande et l'issue, sans donnée
-		sensible (https://github.com/dascritch/machincast/issues/1174)."""
-		outcome = "done"
-		if not reply.done:
-			outcome = "refused"
-		log.info(
-			_(
-				"request to Machin player from “{user}”, identifier “{identifier}”, command “{command}”: {outcome}"
-			).format(
-				user=key[0],
-				identifier=key[1],
-				command=request.command,
-				outcome=outcome,
-			)
-		)
-
-
-def _request_key(request: Request) -> tuple[str, str] | None:
-	"""La clé de déduplication d'une demande de l'intranet : son compte et son identifiant ; None sinon."""
-	if (request.user is None) or (request.reply is None):
-		return None
-	return request.user, request.reply
 
 
 def _hang_up(client: socket.socket) -> None:
