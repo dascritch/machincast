@@ -256,6 +256,9 @@ class Broadcast:
 	points: Points | None = None
 	"""Les points d'extension des plugins, prévenus de ce qui se joue (machincast.player.plugin_points,
 	https://github.com/dascritch/machincast/issues/589) ; aucun en simulation."""
+	choice_points: Points | None = None
+	"""Ceux où les plugins changent le choix d'un sonore, si ce ne sont pas les précédents : en simulation, où aucun
+	plugin n'est prévenu de ce qui se joue (https://github.com/dascritch/machincast/issues/1155)."""
 	live: Live | None = None
 	"""Le dernier état de l'antenne, tel que la socket d'état le publie, que les plugins lisent (Context.playing,
 	https://github.com/dascritch/machincast/issues/123) ; aucun en simulation."""
@@ -363,6 +366,7 @@ class Broadcast:
 			repository=schedule,
 			sound_repository=sound,
 			airplay_repository=airplay,
+			points=(self.choice_points) or (self.points),
 		)
 		self.interruptions = Interruptions(self)
 

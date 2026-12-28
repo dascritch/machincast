@@ -242,7 +242,12 @@ def loaded(context: Context, configuration_file: Path, executable: str) -> None:
 def unroll(context: Context, empty_database: Connection, minutes: int) -> None:
 	"""Chaque sonore va jusqu'au bout ; le suivant est décidé à sa fin."""
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as playback:
-		scheduler = Scheduler(playback, create_randomness(0), repository=PostgresRepository(playback, None))
+		scheduler = Scheduler(
+			playback,
+			create_randomness(0),
+			repository=PostgresRepository(playback, None),
+			points=plugins.active().points,
+		)
 		instant = START
 		while instant < START + timedelta(minutes=minutes):
 			decision = scheduler.decide(instant, None)
@@ -279,7 +284,12 @@ def simulated(context: Context, empty_database: Connection, tmp_path: Path, minu
 		empty_database.execute("UPDATE sounds SET location = %s WHERE id = %s", (str(file), identifier))
 	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as playback:
 		result = simulate(
-			playback, tmp_path / "simulation", START, START + timedelta(minutes=minutes), seed=0, points=None
+			playback,
+			tmp_path / "simulation",
+			START,
+			START + timedelta(minutes=minutes),
+			seed=0,
+			points=plugins.active().points,
 		)
 	assert result.plays != [], result.log
 	for line in result.plays:

@@ -273,6 +273,7 @@ def unroll(context: Context, database: Connection, playback: Connection, start: 
 			playback,
 			create_randomness(0),
 			repository=PostgresRepository(playback, plugins.active().points),
+			points=plugins.active().points,
 		)
 	ongoing: Ongoing | None = None
 	in_dead_air = False

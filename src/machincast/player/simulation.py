@@ -414,8 +414,8 @@ def simulate(
 	points: Points | None,
 ) -> Result:
 	"""Simule la diffusion de debut à fin, puis écrit les sorties de la simulation dans le répertoire. À chaque pas, progress
-	reçoit l'instant où elle est arrivée. points, ceux où les plugins répondent leurs substitutions dans la grille :
-	sans eux, une alternance ou une rediffusion ne serait pas simulée.
+	reçoit l'instant où elle est arrivée. points, ceux où les plugins répondent leurs substitutions dans la grille et
+	changent le choix d'un sonore : sans eux, une alternance, une rediffusion ou un station ID ne serait pas simulé.
 
 	La connexion a endossé le rôle de la lecture (machincast.database.open_connection) ; rien n'est écrit en base.
 	"""
@@ -433,6 +433,7 @@ def simulate(
 			history=history,
 			schedule_repository=FrozenSchedule(connection, points),
 			crossfades=(crossfades) or (Crossfades()),
+			choice_points=points,
 		)
 		broadcast.start()
 		while clock.now() < end:
