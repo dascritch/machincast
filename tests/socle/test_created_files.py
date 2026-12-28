@@ -405,10 +405,10 @@ def designated(context: Context, monkeypatch: pytest.MonkeyPatch, name: str, sam
 	]
 
 
-@then("install.sh inscrit d'avance, avec le service, le certificat et la clé du répertoire d'état du serveur intranet")
+@then("install.sh inscrit d'avance, avec le service, le certificat et la clé du répertoire d'état de nginx")
 def beforehand_in_install() -> None:
 	text = (ROOT / "install.sh").read_text(encoding="utf-8")
-	state = Path("/var/lib") / installation.INTRANET_STATE
+	state = Path("/var/lib") / installation.NGINX_STATE
 	expected = f'CERTIFICATS_INTRANET=("{state / certificate.CERTIFICATE}" "{state / certificate.KEY}")'
 	assert expected in text
 	assert '\tinscrire "${CERTIFICATS_INTRANET[@]}"\n' in text

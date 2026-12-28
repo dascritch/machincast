@@ -104,10 +104,11 @@ class _File(logging.FileHandler):
 def _writable(path: Path) -> bool:
 	"""Le fichier de log s'écrit : déjà là, s'il s'écrit lui-même, même dans un répertoire que l'exécutable ne peut
 	pas écrire, comme celui qu'install.sh --service prépare pour le serveur intranet
-	(https://github.com/dascritch/machincast/issues/578) ; sinon, si son répertoire s'écrit, pour l'y créer."""
-	if path.is_file():
+	(https://github.com/dascritch/machincast/issues/578) ; sinon, si son répertoire s'écrit, pour l'y créer.
+	os.path, et non Path : un répertoire que le compte ne traverse pas, comme pour nginx, n'est pas une erreur."""
+	if os.path.isfile(path):
 		return os.access(path, os.W_OK)
-	return (path.parent.is_dir()) and (os.access(path.parent, os.W_OK))
+	return os.access(path.parent, os.W_OK)
 
 
 def _file_handler(executable: str) -> logging.Handler | None:

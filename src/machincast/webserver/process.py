@@ -15,6 +15,9 @@ from contextlib import contextmanager
 from pathlib import Path
 
 PID_FILE = "machincast-webserver.pid"
+DISABLED_CODE = 4
+"""L'intranet éteint dans la configuration : un autre code que celui d'une configuration invalide, 2, que systemd ne doit
+pas prendre pour un arrêt voulu. Celui de Machin webserver, et de nginx devant lui."""
 
 
 def state_directory() -> Path:

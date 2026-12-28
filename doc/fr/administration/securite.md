@@ -29,12 +29,14 @@ C'est ce que met en place `./install.sh --service`, sur un poste dédié à l'an
 | --- | --- | --- | --- | --- |
 | **Le compte de MachinCast**, celui qui l'installe | L'interface, Machin indexer, les tâches régulières (purge, indexation, audit), la maintenance de la base | `machincast`, `systemd-journal` | Le dépôt, les banques, les logs du service | Ses fichiers de configuration, les sauvegardes ; il est propriétaire des bases de production et de test |
 | **`machincast`**, le service de diffusion | Machin player, son PipeWire et son WirePlumber | `machincast` | Le dépôt, `/home/machincast`, les banques dont `Machin grant-read` lui a donné la lecture | `/run/machincast`, `/var/log/machincast`, `/var/lib/machincast` |
-| **`machincast-webserver`**, le serveur intranet | Machin webserver | `machincast-webserver` seulement | Le dépôt et `machincast.toml`, la base au rôle `machincast_webserver`, sa socket de Machin player | `/var/lib/machincast-webserver`, son certificat, et rien d'autre |
+| **`machincast-webserver`**, le serveur intranet | Machin webserver | `machincast-webserver` seulement | Le dépôt et `machincast.toml`, la base au rôle `machincast_webserver`, sa socket de Machin player | `/var/lib/machincast-webserver`, son journal, la socket que joint nginx, et rien d'autre |
+| **`machincast-nginx`**, devant le serveur intranet | nginx, qui répond seul au réseau | `machincast-nginx` seulement | Le dépôt et `machincast.toml`, la socket de Machin webserver ; rien dans la base | `/var/lib/machincast-nginx`, le certificat et sa clé, et rien d'autre |
 
-- `machincast` et `machincast-webserver` sont des comptes système, sans mot de passe ni shell : personne ne s'y connecte.
+- `machincast`, `machincast-webserver` et `machincast-nginx` sont des comptes système, sans mot de passe ni shell : personne ne s'y connecte.
 - Le compte de MachinCast rejoint le groupe `machincast`, pour lire les logs du service, pré-écouter l'antenne et piloter Machin player depuis l'interface. Il rejoint aussi `systemd-journal`, pour lire le journal du service.
 - **`machincast-webserver` n'est pas dans le groupe `machincast`.** Ce groupe donne le PipeWire du service, avec lequel on pourrait jouer du son à l'antenne sans passer par Machin player, ainsi que les logs, les rapports de crash et les sonores de `/home/machincast`. Le serveur intranet n'a besoin de rien de tout cela.
-- `./install.sh --remove-service` retire les deux comptes système et leurs rôles dans la base.
+- **`machincast-nginx` a seul la clé du certificat** ([#1183](https://github.com/dascritch/machincast/issues/1183)) : un défaut de Machin webserver ne la donne pas. Il n'a aucun rôle dans la base, et n'atteint pas les sockets de Machin player.
+- `./install.sh --remove-service` retire ces trois comptes système et leurs rôles dans la base.
 
 ## Les rôles dans la base
 
@@ -72,7 +74,7 @@ Machin player publie son état et reçoit des demandes (couper l'antenne, interr
 
 - **Aucune redirection de port** vers le poste depuis la box ou le routeur de la radio, ni vers le port de l'intranet (8443 par défaut), ni vers un autre.
 - **Pour travailler à distance, passer par le VPN de la radio** : on rejoint d'abord son réseau, puis l'intranet, comme depuis un poste de la radio.
-- **Limiter l'écoute au réseau de la radio** : Machin webserver écoute par défaut sur toutes les adresses du poste (`intranet.address`, `0.0.0.0`). Sur un poste qui a plusieurs cartes réseau, ou une adresse publique, `intranet.address` se règle sur l'adresse du réseau de la radio. Un pare-feu du poste peut aussi n'accepter le port de l'intranet que de ce réseau, par exemple `sudo ufw allow from 192.168.1.0/24 to any port 8443 proto tcp`.
+- **Limiter l'écoute au réseau de la radio** : nginx, devant Machin webserver, écoute par défaut sur toutes les adresses du poste (`intranet.address`, `0.0.0.0`). Sur un poste qui a plusieurs cartes réseau, ou une adresse publique, `intranet.address` se règle sur l'adresse du réseau de la radio. Un pare-feu du poste peut aussi n'accepter le port de l'intranet que de ce réseau, par exemple `sudo ufw allow from 192.168.1.0/24 to any port 8443 proto tcp`.
 - **PostgreSQL n'écoute pas pour MachinCast** : tous ses programmes s'y connectent par la socket Unix du poste. Rien n'oblige la base à écouter le réseau.
 
 **Le nombre d'utilisateurs est limité, par conception.** L'intranet et son API servent l'équipe de la radio, pas un public :
@@ -85,12 +87,12 @@ Il se gère donc comme les clés du studio : quelques comptes nominatifs, un par
 
 ## HTTPS seulement sur le réseau, même par une simple adresse IP
 
-**Tout ce que Machin webserver envoie ou reçoit sur le réseau est chiffré, en HTTPS, sans exception** ([#538](https://github.com/dascritch/machincast/issues/538)) : les pages, l'API, la connexion, ses cookies et ses jetons.
+**Tout ce que l'intranet envoie ou reçoit sur le réseau est chiffré, en HTTPS, sans exception** ([#538](https://github.com/dascritch/machincast/issues/538)) : les pages, l'API, la connexion, ses cookies et ses jetons.
 
-- **Aucun port en clair sur le réseau.** Lancé par son service, Machin webserver n'écoute qu'en TLS ; une requête en HTTP clair sur son port ne reçoit aucune réponse HTTP. Il n'y a pas non plus de redirection du clair vers le chiffré, qui laisserait passer la première requête en clair.
+- **Aucun port en clair sur le réseau.** Lancé par son service, Machin webserver n'ouvre aucun port : nginx répond pour lui, et n'écoute qu'en TLS ([#1183](https://github.com/dascritch/machincast/issues/1183)) ; une requête en HTTP clair sur ce port ne reçoit aucune réponse HTTP. Il n'y a pas non plus de redirection du clair vers le chiffré, qui laisserait passer la première requête en clair.
 - **En clair, pour le poste seulement.** Lancé sans son service, pour un essai, Machin webserver répond en HTTP ([#1183](https://github.com/dascritch/machincast/issues/1183)), mais seulement à `localhost`, `127.0.0.1` et `[::1]` : rien ne sort du poste, et aucun autre poste ne peut s'y connecter. Il refuse aussi, 403, une requête qui nomme un autre hôte : un site malveillant dont le nom mènerait à `127.0.0.1` ne lit pas l'intranet par le navigateur du poste.
-- **Même par une simple adresse IP.** Un réseau de radio n'a souvent ni nom de domaine interne ni autorité de certification. Sans certificat donné, Machin webserver en génère un, au nom du poste et de **chacune de ses adresses IP** : `https://10.0.0.12:8443/` est chiffré comme le serait un nom.
-- **Le premier contact se vérifie.** Ce certificat est auto-signé : le navigateur avertit à la première connexion. On compare alors l'empreinte qu'il affiche à celle que donne le journal de Machin webserver au démarrage (`intranet sur https://10.0.0.12:8443/, certificat 9B:21:…`), puis on l'accepte. Un certificat de l'autorité de certification de la radio, donné par `intranet.certificate` et `intranet.key`, évite cet avertissement.
+- **Même par une simple adresse IP.** Un réseau de radio n'a souvent ni nom de domaine interne ni autorité de certification. Sans certificat donné, MachinCast en génère un, au nom du poste et de **chacune de ses adresses IP** : `https://10.0.0.12:8443/` est chiffré comme le serait un nom.
+- **Le premier contact se vérifie.** Ce certificat est auto-signé : le navigateur avertit à la première connexion. On compare alors l'empreinte qu'il affiche à celle que donne `journalctl -u machincast-nginx` au démarrage (`intranet sur https://10.0.0.12:8443/, certificat 9B:21:…`), puis on l'accepte. Un certificat de l'autorité de certification de la radio, donné par `intranet.certificate` et `intranet.key`, évite cet avertissement ; le compte `machincast-nginx` doit pouvoir lire les deux fichiers.
 - **Le navigateur ne revient jamais en clair.** Chaque réponse le lui demande (`Strict-Transport-Security`), et le cookie de session ne part que sur une connexion chiffrée (`Secure`).
 - **Pour un script qui appelle l'API**, on lui donne le certificat à croire (par exemple `curl --cacert cert.pem`), plutôt que de désactiver la vérification (`curl -k`), qui l'exposerait à une interception.
 
@@ -98,7 +100,9 @@ Pourquoi même sur le réseau de la radio : un Wi-Fi de locaux associatifs, un p
 
 ## Le serveur intranet, exposé au réseau
 
-Machin webserver est le seul programme de MachinCast qui écoute le réseau. Il est **éteint par défaut**, et s'allume dans **Fichier → Paramètres du service…**, page **Intranet** ([Serveur intranet](commandes.md#serveur-intranet--machin-webserver)).
+L'intranet est la seule partie de MachinCast qui réponde au réseau. Il est **éteint par défaut**, et s'allume dans **Fichier → Paramètres du service…**, page **Intranet** ([Serveur intranet](commandes.md#serveur-intranet--machin-webserver)).
+
+**Un vrai serveur web devant** ([#1183](https://github.com/dascritch/machincast/issues/1183)) : nginx, `machincast-nginx.service`, reçoit chaque requête, et la passe à Machin webserver par une socket Unix, `/run/machincast-web/webserver.sock`, que seuls leurs deux comptes ouvrent. Il ferme une connexion trop lente, refuse un corps de plus de 64 Kio, et donne à Machin webserver l'adresse, l'hôte et le protocole qu'il a vus, jamais ce que le client dit de lui-même. L'unité de Machin webserver, elle, n'a plus aucun réseau, pas même celui du poste. C'est un nginx à part : sa configuration s'écrit à chaque démarrage d'après `machincast.toml`, sans rien lire ni écrire dans `/etc/nginx`, et un nginx ou un Apache du poste continue à côté, sur d'autres ports.
 
 **Le transport** : HTTPS seulement ([ci-dessus](#https-seulement-sur-le-réseau-même-par-une-simple-adresse-ip)). Chaque réponse interdit aussi au navigateur d'afficher la page dans un cadre, de charger une ressource d'ailleurs ou de garder la page en cache, et un formulaire envoyé d'un autre site est refusé : l'intranet se fie d'abord à ce que le navigateur dit de la provenance du formulaire, qu'une page ne peut pas falsifier ([#571](https://github.com/dascritch/machincast/issues/571)).
 
