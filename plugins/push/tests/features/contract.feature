@@ -8,6 +8,10 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 		Alors le contrat « machincast_push.api » est :
 			| nom                    | forme                                                                                                           |
 			| POINT                  | 'push.transports'                                                                                               |
+			| Deposit                | class(Transport)                                                                                                |
+			| Deposit.place          | (self, destination: Destination, documents: Sequence[Rendered]) -> str                                          |
+			| Deposit.attempt        | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome                                      |
+			| Deposit.refusal        | (self, destination: Destination, filename: str) -> str                                                          |
 			| Destination            | class()                                                                                                         |
 			| Destination.name       | str                                                                                                             |
 			| Destination.label      | str = ''                                                                                                        |
@@ -42,6 +46,7 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 			| Outcome.attempts       | int = 1                                                                                                         |
 			| Outcome.answer         | Mapping[str, str] = field(default_factory=dict)                                                                 |
 			| Outcome.body           | bytes = field(default=b'', repr=False)                                                                          |
+			| Refused                | class(Exception)                                                                                                |
 			| Rendered               | class()                                                                                                         |
 			| Rendered.filename      | str                                                                                                             |
 			| Rendered.content_type  | str                                                                                                             |
@@ -69,7 +74,6 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 			| ask                    | (web: Web, url: str, headers: Mapping[str, str], value: Any=None) -> Outcome                                    |
 			| compose                | (documents: Sequence[Rendered]) -> Message                                                                      |
 			| explained              | (outcome: Outcome) -> Outcome                                                                                   |
-			| plain_name             | (filename: str) -> bool                                                                                         |
 			| post                   | (url: str, body: bytes \| None, headers: dict[str, str], method: str='POST', timeout: float=TIMEOUT) -> Outcome |
 			| shortened              | (text: str, longest: int) -> str                                                                                |
 			| suffix                 | (filename: str) -> str                                                                                          |

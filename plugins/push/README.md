@@ -88,7 +88,7 @@ Il n'importe que le contrat de `push` :
 
 | Module | Ce qu'il donne |
 | --- | --- |
-| `machincast_push.api`, sans Qt | `Transport`, le mode à écrire ; `Outcome`, le résultat d'une tentative ; `Destination` et `Rendered`, à qui et quoi envoyer ; `Message`, `compose` et `Social`, un message à publier ; `Web`, `post` et `ask`, les demandes HTTP ; `POINT`, le nom du point |
+| `machincast_push.api`, sans Qt | `Transport`, le mode à écrire ; `Outcome`, le résultat d'une tentative ; `Destination` et `Rendered`, à qui et quoi envoyer ; `Deposit`, la base d'un mode qui dépose des fichiers, et `Refused`, pourquoi il ne l'a pas fait ; `Message`, `compose` et `Social`, un message à publier ; `Web`, `post` et `ask`, les demandes HTTP ; `POINT`, le nom du point |
 | `machincast_push.api_panel` | `Field` et `FormPanel`, des champs à déclarer ; `Panel`, des champs à écrire ; `Editor`, ce que la fenêtre leur prête |
 
 Le reste du plugin, ses écrans, ses dépôts et ses adaptateurs, change sans prévenir.

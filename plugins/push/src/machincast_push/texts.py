@@ -13,6 +13,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		# Rendu et envois
 		"Push": "Push",
 		"HTTP": "HTTP",
+		"invalid file name: {name}": "nom de fichier invalide : {name}",
+		"MachinCast never writes a sound file: {name}": "MachinCast n'écrit jamais un fichier sonore : {name}",
 		"nothing to publish, the documents are empty": "rien à publier, les documents sont vides",
 		"not published, less than {minutes} minutes after the last": (
 			"pas publié, moins de {minutes} minutes après le dernier"
