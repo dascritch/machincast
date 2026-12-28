@@ -1,0 +1,24 @@
+{
+	"name": "push_email",
+	"version": "0.1.0",
+	"description": "Adds a sending mode to Push: by e-mail, the documents in the text or as attachments",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_cast",
+		"Machin_interface"
+	],
+	"requires": {
+		"plugins": {
+			"push": ">=0.4,<1"
+		}
+	},
+	"l10n": {
+		"en": {
+			"name": "E-mail for Push"
+		},
+		"fr": {
+			"name": "E-mail pour Push",
+			"description": "Ajoute un mode d'envoi à Push : par e-mail, les documents dans le texte ou en pièces jointes"
+		}
+	}
+}

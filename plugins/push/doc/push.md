@@ -43,14 +43,48 @@ Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui
 ## Ajouter un mode d'envoi
 
 Un autre plugin peut ajouter un mode d'envoi au choix **Mode d'envoi**, avec ses propres champs.
-Tous déposent les documents, chacun sous son nom, à la place du précédent :
+Les uns déposent les documents, chacun sous son nom, à la place du précédent :
 
 - [Implant PHP pour Push](../../php_implant/doc/implant-php.md) : sur un site, par un petit script PHP ;
-- [Répertoire pour Push](../../push_filesystem/doc/repertoire.md) : dans un répertoire du poste, ou d'un partage NFS qui y est monté ; sans répertoire, un essai, dans `/tmp`.
+- [Répertoire pour Push](../../push_filesystem/doc/repertoire.md) : dans un répertoire du poste, ou d'un partage NFS qui y est monté ; sans répertoire, un essai, dans `/tmp` ;
+- [SFTP pour Push](../../push_sftp/doc/sftp.md) : sur un serveur, par SFTP ;
+- [Partage Windows pour Push](../../push_samba/doc/samba.md) : sur un partage Windows ou Samba, comme celui d'un NAS ;
+- [Stockage S3 pour Push](../../push_s3/doc/s3.md) : dans un espace de stockage S3, celui d'Amazon ou d'un autre hébergeur.
+
+Les autres en font un [message](#envoyer-un-message) :
+
+- [E-mail pour Push](../../push_email/doc/e-mail.md) : par e-mail ;
+- [Bluesky pour Push](../../push_bluesky/doc/bluesky.md) : sur Bluesky ;
+- [Mastodon pour Push](../../push_mastodon/doc/mastodon.md) : sur Mastodon ;
+- [Signal pour Push](../../push_signal/doc/signal.md) : par Signal, à des personnes ou à un groupe.
 
 Si le plugin d'un mode n'est pas activé, ses destinations gardent leurs réglages et leurs secrets, mais n'envoient plus rien.
 L'incident `push failed` et le menu **Plugins** le disent : « le plugin du mode d'envoi « implant » n'est pas activé ».
 L'activer dans les **Paramètres du service…**, onglet « Plugins », suffit pour qu'elles repartent au redémarrage de la diffusion.
+
+## Envoyer un message
+
+Un e-mail ou une publication sur un réseau social se lit une fois : l'envoyer deux fois se verrait.
+Une destination de cette sorte ne reçoit donc que ce qui change :
+
+- un message part quand le contenu de sa publication change, avec tous ses documents, même si un seul a changé ;
+- **rien ne part au démarrage de la diffusion**, ni pour une publication ou une destination toute neuve : le premier message est celui du changement suivant ;
+- une destination modifiée ne fait rien renvoyer ;
+- un message qui n'a pas pu partir, après ses tentatives, est abandonné : plus tard, il serait faux.
+
+Ses documents le composent :
+
+| Document | Dans le message |
+| --- | --- |
+| `.txt` | Le texte. Plusieurs se suivent, séparés d'une ligne vide. |
+| `subject.txt` | L'objet, pour un e-mail ; un autre mode l'ignore. |
+| `.jpg`, `.jpeg`, `.png`, `.webp` | Une image. |
+| `.txt` du même nom qu'une image, `affiche.txt` pour `affiche.jpg` | La description de l'image, pour qui ne la voit pas ; elle n'est pas dans le texte. |
+
+Le modèle **Émission à l'antenne, en message** donne un premier texte, « 📻 La matinale, 07:00 → 09:00 ».
+Un template qui ne rend rien ne publie rien : `{% if event(0).name != "Nuit" %}…{% endif %}` n'annonce pas « Nuit ».
+
+⚠ `title(0)` change à chaque morceau : sur un réseau social, préférer `event(0)`, l'émission.
 
 ## Créer une publication
 
@@ -59,7 +93,7 @@ Onglet **Publications**.
 1. **➕ Nouvelle publication…**, puis son nom, par exemple `emission`. Elle commence avec un document d'exemple, `onair.xml`.
 2. **Déclencheur** : **À chaque changement d'événement ou de titre**, pour l'antenne, ou **À chaque changement de la grille, et chaque heure**, pour la grille (ci-dessous).
 3. **Destinations** : cocher celles qui la reçoivent.
-4. **Documents** : **➕ Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Émission à l'antenne, en message**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
+4. **Documents** : **➕ Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
 	- **Le template donne** : **Le document**, rendu tel quel, ou **Le chemin d'un fichier du poste, envoyé tel quel**, par exemple l'image de l'émission en cours, `/srv/images/{{ event(0).internal_name }}.jpg` ;
 	- **Type de contenu**, par exemple `application/xml`, `application/json`, `text/html; charset=utf-8` ou `image/jpeg` ;
 	- **Encodage**, le jeu de caractères du document, `UTF-8` par défaut : `UTF-8 avec BOM`, `UCS-2`, `UCS-2 avec BOM`, `UTF-16`, `UTF-16 avec BOM`, `ISO-8859-15` pour un équipement ancien, `ISO-8859-1` et `Windows-1252` (gardés pour les publications déjà réglées avec eux), `US-ASCII` (7 bits) ou `MS-DOS CP437`.

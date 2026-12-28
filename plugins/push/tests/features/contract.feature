@@ -8,6 +8,14 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 		Alors le contrat « machincast_push.api » est :
 			| nom                    | forme                                                                                                           |
 			| POINT                  | 'push.transports'                                                                                               |
+			| Address                | class()                                                                                                         |
+			| Address.host           | str                                                                                                             |
+			| Address.port           | int                                                                                                             |
+			| Address.path           | str                                                                                                             |
+			| Deposit                | class(Transport)                                                                                                |
+			| Deposit.place          | (self, destination: Destination, documents: Sequence[Rendered]) -> str                                          |
+			| Deposit.attempt        | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome                                      |
+			| Deposit.refusal        | (self, destination: Destination, filename: str) -> str                                                          |
 			| Destination            | class()                                                                                                         |
 			| Destination.name       | str                                                                                                             |
 			| Destination.label      | str = ''                                                                                                        |
@@ -25,16 +33,21 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 			| Destination.secret     | (self, name: str) -> str                                                                                        |
 			| Destination.option     | (self, key: str, default: T) -> T                                                                               |
 			| Destination.hidden     | (self, key: str) -> str                                                                                         |
-			| Image                  | class()                                                                                                         |
-			| Image.filename         | str                                                                                                             |
-			| Image.content_type     | str                                                                                                             |
-			| Image.content          | bytes                                                                                                           |
-			| Image.description      | str = ''                                                                                                        |
+			| File                   | class()                                                                                                         |
+			| File.filename          | str                                                                                                             |
+			| File.content_type      | str                                                                                                             |
+			| File.content           | bytes                                                                                                           |
+			| File.description       | str = ''                                                                                                        |
 			| Message                | class()                                                                                                         |
 			| Message.text           | str                                                                                                             |
-			| Message.images         | tuple[Image, ...] = ()                                                                                          |
-			| Message.attachments    | tuple[Rendered, ...] = ()                                                                                       |
+			| Message.images         | tuple[File, ...] = ()                                                                                           |
+			| Message.attachments    | tuple[File, ...] = ()                                                                                           |
+			| Message.subject        | str = field(default='', compare=False)                                                                          |
 			| Message.empty          | (self) -> bool                                                                                                  |
+			| Messenger              | class(Transport)                                                                                                |
+			| Messenger.message      | True                                                                                                            |
+			| Messenger.send         | (self, destination: Destination, message: Message) -> str                                                       |
+			| Messenger.attempt      | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome                                      |
 			| Outcome                | class()                                                                                                         |
 			| Outcome.success        | bool                                                                                                            |
 			| Outcome.status         | int \| None = None                                                                                              |
@@ -42,16 +55,16 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 			| Outcome.attempts       | int = 1                                                                                                         |
 			| Outcome.answer         | Mapping[str, str] = field(default_factory=dict)                                                                 |
 			| Outcome.body           | bytes = field(default=b'', repr=False)                                                                          |
+			| Refused                | class(Exception)                                                                                                |
 			| Rendered               | class()                                                                                                         |
 			| Rendered.filename      | str                                                                                                             |
 			| Rendered.content_type  | str                                                                                                             |
 			| Rendered.content       | bytes                                                                                                           |
-			| Social                 | class(Transport)                                                                                                |
-			| Social.message         | True                                                                                                            |
+			| Social                 | class(Messenger)                                                                                                |
 			| Social.__init__        | (self, clock: Callable[[], float]=time.monotonic) -> None                                                       |
-			| Social.publish         | (self, destination: Destination, message: Message) -> Outcome                                                   |
-			| Social.check           | (self, destination: Destination) -> Outcome                                                                     |
-			| Social.attempt         | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome                                      |
+			| Social.publish         | (self, destination: Destination, message: Message) -> None                                                      |
+			| Social.check           | (self, destination: Destination) -> str                                                                         |
+			| Social.send            | (self, destination: Destination, message: Message) -> str                                                       |
 			| Social.trial           | (self, destination: Destination, documents: Sequence[Rendered]) -> Outcome                                      |
 			| Social.refusal         | (self, destination: Destination, filename: str) -> str                                                          |
 			| Transport              | class(Protocol)                                                                                                 |
@@ -65,12 +78,12 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 			| Transport.advice       | (self, destination: Destination, outcome: Outcome) -> str                                                       |
 			| Transport.notice       | (self, destinations: Sequence[Destination]) -> str                                                              |
 			| Web                    | class(Protocol)                                                                                                 |
-			| answered               | (outcome: Outcome) -> dict[str, Any]                                                                            |
-			| ask                    | (web: Web, url: str, headers: Mapping[str, str], value: Any=None) -> Outcome                                    |
-			| compose                | (documents: Sequence[Rendered]) -> Message                                                                      |
-			| explained              | (outcome: Outcome) -> Outcome                                                                                   |
-			| plain_name             | (filename: str) -> bool                                                                                         |
+			| accepted               | (outcome: Outcome) -> dict[str, Any]                                                                            |
+			| address_of             | (url: str, example: str, port: int) -> Address                                                                  |
+			| ask                    | (web: Web, url: str, headers: Mapping[str, str], value: Any=None) -> dict[str, Any]                             |
+			| delivered              | (recipients: Sequence[str], refused: Mapping[str, str]) -> str                                                  |
 			| post                   | (url: str, body: bytes \| None, headers: dict[str, str], method: str='POST', timeout: float=TIMEOUT) -> Outcome |
+			| recipients_of          | (text: str) -> list[str]                                                                                        |
 			| shortened              | (text: str, longest: int) -> str                                                                                |
 			| suffix                 | (filename: str) -> str                                                                                          |
 

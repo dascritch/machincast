@@ -1,0 +1,24 @@
+{
+	"name": "push_bluesky",
+	"version": "0.1.0",
+	"description": "Adds a sending mode to Push: a public message on Bluesky, with its images and their description",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_cast",
+		"Machin_interface"
+	],
+	"requires": {
+		"plugins": {
+			"push": ">=0.4,<1"
+		}
+	},
+	"l10n": {
+		"en": {
+			"name": "Bluesky for Push"
+		},
+		"fr": {
+			"name": "Bluesky pour Push",
+			"description": "Ajoute un mode d'envoi à Push : un message public sur Bluesky, avec ses images et leur description"
+		}
+	}
+}

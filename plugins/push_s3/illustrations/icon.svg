@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Un document qui tombe dans un seau</title>
+	<rect width="100" height="100" rx="18" fill="#a63d40"/>
+	<path fill="#ffffff" d="M20 48H80L72 88H28Z"/>
+	<path fill="none" stroke="#ffffff" stroke-width="4" d="M22 48C22 26 78 26 78 48"/>
+	<path fill="#ffffff" stroke="#a63d40" stroke-width="3" d="M40 10H56L62 16V38H40Z"/>
+	<path fill="none" stroke="#a63d40" stroke-width="4" stroke-linecap="round" d="M34 60H66"/>
+</svg>

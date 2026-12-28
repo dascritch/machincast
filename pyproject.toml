@@ -30,6 +30,10 @@ dependencies = [
 	# Les signatures Ed25519 des envois vers l'implant PHP du plugin « push »
 	# (https://github.com/dascritch/machincast/issues/665).
 	"cryptography>=42",
+	# L'envoi par SFTP du plugin « push_sftp » (https://github.com/dascritch/machincast/issues/679) : pur Python, sur cryptography.
+	"asyncssh>=2.21",
+	# L'envoi sur un partage Windows du plugin « push_samba » (https://github.com/dascritch/machincast/issues/680) : pur Python.
+	"smbprotocol>=1.15",
 	# Le contrat des échanges avec Machin player (https://github.com/dascritch/machincast/issues/1088) : la version du
 	# paquet n'est jamais plus ancienne que celle qui a généré le code.
 	"protobuf>=7.35.1",
@@ -154,6 +158,11 @@ ignore_missing_imports = true
 # radon et cognitive-complexity ne publient ni stubs ni marqueur py.typed : le harnais les isole dans
 # harness/metrics/complexity.py, derrière des fonctions typées (https://github.com/dascritch/machincast/issues/738).
 module = ["radon", "radon.*", "cognitive_complexity", "cognitive_complexity.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# smbprotocol ne publie pas de marqueur py.typed : le plugin « push_samba » l'isole dans un adaptateur.
+module = ["smbclient", "smbclient.*", "smbprotocol", "smbprotocol.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

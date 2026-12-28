@@ -5,7 +5,7 @@ les documents ; le crieur, qui publie des messages (https://github.com/dascritch
 from collections.abc import Sequence
 from typing import Any
 
-from machincast_push.api import Destination, Message, Outcome, Rendered, Social, Transport
+from machincast_push.api import Destination, Message, Outcome, Refused, Rendered, Social, Transport
 from machincast_push.api_panel import Editor, Field, FormPanel, NotePanel, Panel, gap_field
 from PySide6.QtWidgets import QLineEdit
 
@@ -91,14 +91,13 @@ class Crier(Social):
 	def label(self) -> str:
 		return "Crieur"
 
-	def publish(self, destination: Destination, message: Message) -> Outcome:
+	def publish(self, destination: Destination, message: Message) -> None:
 		if self.voiceless:
-			return Outcome(success=False, reason="aphone")
+			raise Refused("aphone")
 		self.cried.append(message)
-		return Outcome(success=True, reason="crié")
 
-	def check(self, destination: Destination) -> Outcome:
-		return Outcome(success=True, reason="crieur assermenté")
+	def check(self, destination: Destination) -> str:
+		return "crieur assermenté"
 
 	def panel(self, editor: Editor) -> Panel:
 		fields = (

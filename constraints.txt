@@ -8,6 +8,7 @@
 # contrainte, la suite complète, puis
 #   pip freeze --exclude-editable | sort -f
 ast_serialize==0.13.1
+asyncssh==2.25.0
 certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
@@ -54,6 +55,7 @@ PyGObject==3.58.2
 PySide6==6.10.2
 PySide6_Addons==6.10.2
 PySide6_Essentials==6.10.2
+pyspnego==0.13.0
 pytest-bdd==9.0.1
 pytest-qt==4.5.0
 pytest==9.2.0
@@ -66,6 +68,7 @@ ruff==0.17.8
 setuptools==84.2.1
 shiboken6==6.10.2
 six==1.17.0
+smbprotocol==1.18.0
 sqlparse==0.6.1
 tabulate==0.10.0
 testcontainers==4.15.0

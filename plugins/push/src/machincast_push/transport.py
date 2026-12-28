@@ -12,7 +12,7 @@ renvoyé remplace le même : au moindre doute, « push » le renvoie. Un message
 quand son contenu change (machincast_push.pushing).
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
@@ -37,6 +37,10 @@ class Outcome:
 	"""Les en-têtes de la réponse, leurs noms en minuscules."""
 	body: bytes = field(default=b"", repr=False)
 	"""Le corps de la réponse."""
+
+
+class Refused(Exception):
+	"""Un envoi qui n'a pas eu lieu, et pourquoi : ce que lève un mode bâti sur Deposit ou Messenger."""
 
 
 @runtime_checkable
@@ -75,3 +79,11 @@ class Transport(Protocol):
 	def notice(self, destinations: Sequence[Destination]) -> str:
 		"""Ce qu'il signale de ses destinations dans le menu « Plugins » ; vide si rien ne demande une action."""
 		return ""
+
+
+def outcome_of(done: Callable[[], str]) -> Outcome:
+	"""Le résultat de cet envoi, qui dit ce qu'il en est, ou lève Refused, ou ValueError pour un réglage mal écrit."""
+	try:
+		return Outcome(success=True, reason=done())
+	except (Refused, ValueError) as error:
+		return Outcome(success=False, reason=str(error))

@@ -1,0 +1,59 @@
+# language: fr
+Fonctionnalité: Envoyer les documents de Push par Signal (https://github.com/dascritch/machincast/issues/686)
+	En tant que directeur d'antenne,
+	je veux que « push » envoie ses documents par un message Signal,
+	afin que l'équipe sache ce qui se passe à l'antenne.
+
+	Contexte:
+		Étant donné une passerelle Signal en mémoire, au numéro « +33639980000 »
+
+	Scénario: Un changement de l'antenne fait un message, le démarrage n'en fait pas
+		Étant donné la destination « équipe », de « +33 6 39 98 00 00 » à « +33 6 39 98 00 11 »
+		Et la publication « annonce », vers « équipe », avec le document « message.txt » : « {{ event(0).name }} commence »
+		Quand l'événement « La matinale » passe à l'antenne
+		Alors aucun message n'est parti
+		Quand l'événement « Le journal » passe à l'antenne
+		Alors la passerelle envoie bientôt « Le journal commence » à « +33639980011 »
+
+	Scénario: Chaque destinataire, un numéro ou un groupe, a son message
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011, group.QUJD, »
+		Quand la destination envoie « Bonjour »
+		Alors l'envoi réussit, en disant « parti à 2 destinataire(s) »
+		Et les destinataires servis sont « +33639980011 » et « group.QUJD »
+
+	Scénario: Une image et un calendrier partent en pièces jointes, avec leur nom
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011 »
+		Quand la destination envoie « Bonjour », avec l'image « affiche.jpg » et le calendrier « grille.ics »
+		Alors les pièces jointes sont :
+			| nom         | type          | contenu         |
+			| affiche.jpg | image/jpeg    | image           |
+			| grille.ics  | text/calendar | BEGIN:VCALENDAR |
+
+	Scénario: Un destinataire refusé n'est pas un échec : les autres recevraient le message deux fois
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011, +33639980099 »
+		Et le numéro « +33639980099 » n'est pas sur Signal
+		Quand la destination envoie « Bonjour »
+		Alors l'envoi réussit, en disant « parti à 1 destinataire(s); +33639980099: HTTP 400, Failed to send Unregistered user »
+
+	Scénario: Aucun destinataire servi est un échec
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980099 »
+		Et le numéro « +33639980099 » n'est pas sur Signal
+		Quand la destination envoie « Bonjour »
+		Alors l'envoi échoue, en disant « +33639980099: HTTP 400, Failed to send Unregistered user »
+
+	Scénario: Sans destinataire, rien ne part
+		Étant donné la destination « équipe », de « +33639980000 » à « , »
+		Quand la destination envoie « Bonjour »
+		Alors l'envoi échoue, en disant « aucun destinataire »
+
+	Scénario: La fenêtre règle la passerelle, et l'essai part vraiment, par Machin cast
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « équipe »
+		Et je règle la destination :
+			| champ             | valeur       |
+			| Mode d'envoi      | Signal       |
+			| Numéro qui envoie | +33639980000 |
+			| Destinataires     | +33639980011 |
+		Alors la destination montre les champs « Mode d'envoi, Adresse, Numéro qui envoie, Destinataires, Tentatives, Attente entre les tentatives »
+		Quand je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “équipe”: Envoyé : parti à 1 destinataire(s) »

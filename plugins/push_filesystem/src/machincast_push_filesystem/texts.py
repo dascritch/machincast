@@ -5,13 +5,11 @@ from machincast import i18n
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
 		"Directory of the computer": "Répertoire du poste",
-		"invalid file name: {name}": "nom de fichier invalide : {name}",
 		"written in {directory}": "écrit dans {directory}",
 		"not an absolute path: {directory}": "pas un chemin absolu : {directory}",
 		"{directory}: the network share is not mounted, nothing is written": (
 			"{directory} : le partage réseau n'est pas monté, rien n'est écrit"
 		),
-		"MachinCast never writes a sound file: {name}": "MachinCast n'écrit jamais un fichier sonore : {name}",
 		"{directory}: directory not found; MachinCast does not create it": (
 			"{directory} : répertoire introuvable ; MachinCast ne le crée pas"
 		),

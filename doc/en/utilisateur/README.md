@@ -47,7 +47,14 @@ Each has its guide:
 | [Metadata](../../../plugins/metadata/doc/metadonnees.en.md) | Links, texts, e-mail addresses and images of the shows and of the radio. |
 | [Push](../../../plugins/push/doc/push.en.md) | The information of the air, pushed towards the partners of the radio. |
 | [PHP implant for Push](../../../plugins/php_implant/doc/implant-php.en.md) | A sending mode of Push: a small PHP script drops the documents onto a website. |
+| [Bluesky for Push](../../../plugins/push_bluesky/doc/bluesky.en.md) | A sending mode of Push: a public message on Bluesky. |
+| [E-mail for Push](../../../plugins/push_email/doc/e-mail.en.md) | A sending mode of Push: by e-mail. |
 | [Directory for Push](../../../plugins/push_filesystem/doc/repertoire.en.md) | A sending mode of Push: into a directory of the computer, or of an NFS share. |
+| [Mastodon for Push](../../../plugins/push_mastodon/doc/mastodon.en.md) | A sending mode of Push: a message on Mastodon. |
+| [S3 storage for Push](../../../plugins/push_s3/doc/s3.en.md) | A sending mode of Push: into an S3 storage, of AWS or compatible. |
+| [Windows share for Push](../../../plugins/push_samba/doc/samba.en.md) | A sending mode of Push: onto a Windows or Samba share. |
+| [SFTP for Push](../../../plugins/push_sftp/doc/sftp.en.md) | A sending mode of Push: onto a server, over SFTP. |
+| [Signal for Push](../../../plugins/push_signal/doc/signal.en.md) | A sending mode of Push: a Signal message, through a gateway. |
 | [Cartwall](../../../plugins/cartwall/doc/cartouchier.en.md) | Touch buttons, in the intranet, that act on the air. |
 | [Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.en.md) | The level of the sounds brought to the same loudness. |
 | [Regular station ID](../../../plugins/timely_station_id/doc/station-id.en.md) | A station ID about every quarter of an hour. |

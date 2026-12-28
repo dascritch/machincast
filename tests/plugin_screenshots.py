@@ -80,7 +80,14 @@ CAPTURES = {
 	"php_implant": ("screen-implant",),
 	"public_title": ("screen-event",),
 	"push": ("screen-destination",),
+	"push_bluesky": ("screen-destination",),
+	"push_email": ("screen-destination",),
 	"push_filesystem": ("screen-destination",),
+	"push_mastodon": ("screen-destination",),
+	"push_s3": ("screen-destination",),
+	"push_samba": ("screen-destination",),
+	"push_sftp": ("screen-destination",),
+	"push_signal": ("screen-destination",),
 	"rerun": ("screen-event",),
 	"rotation_audit": ("screen-intervals",),
 	"simulation": ("screen-plays",),
@@ -91,7 +98,14 @@ CAPTURES = {
 """Les captures de chaque plugin qui change l'interface graphique, dans l'ordre de la galerie, celui de leurs noms."""
 
 SENDING_MODES: dict[str, tuple[str, dict[str, str]]] = {
+	"push_bluesky": ("bluesky", {"bluesky_handle": "radio-exemple.bsky.social", "bluesky_password": "secret"}),
+	"push_email": ("email", {"email_host": "smtp.radio-exemple.test"}),
 	"push_filesystem": ("local", {"local_directory": "/srv/www/antenne"}),
+	"push_mastodon": ("mastodon", {"url": "https://mastodon.exemple.test", "mastodon_token": "secret"}),
+	"push_s3": ("s3", {"url": "https://s3.exemple.test/radio/antenne", "s3_region": "fr-par"}),
+	"push_samba": ("samba", {"url": "smb://nas.exemple.test/partage/antenne", "samba_username": "radio"}),
+	"push_sftp": ("sftp", {"url": "sftp://sftp.exemple.test/antenne", "sftp_username": "radio"}),
+	"push_signal": ("signal", {"signal_number": "+33 6 39 98 00 00", "signal_recipients": "+33 6 39 98 00 11"}),
 }
 """Les modes d'envoi que des plugins ajoutent à « push » : le nom du mode, et des champs à montrer, avec leur contenu
 (https://github.com/dascritch/machincast/issues/1152)."""
@@ -112,7 +126,13 @@ ENGLISH = {
 	"Secours": "Fallback",
 	"Site web": "Website",
 	"https://radio-exemple.test/antenne": "https://example-radio.test/live",
+	"radio-exemple.bsky.social": "example-radio.bsky.social",
+	"smtp.radio-exemple.test": "smtp.example-radio.test",
 	"/srv/www/antenne": "/srv/www/antenna",
+	"https://mastodon.exemple.test": "https://mastodon.example.test",
+	"https://s3.exemple.test/radio/antenne": "https://s3.example.test/radio/antenna",
+	"smb://nas.exemple.test/partage/antenne": "smb://nas.example.test/share/antenna",
+	"sftp://sftp.exemple.test/antenne": "sftp://sftp.example.test/antenna",
 }
 """Les textes ajoutés à la démonstration, en français, et leur traduction."""
 
@@ -120,7 +140,8 @@ ENGLISH = {
 def local(french: str) -> str:
 	if screenshots.LANGUAGE == "fr":
 		return french
-	return ENGLISH[french]
+	# Une région, un numéro ou un identifiant se dit pareil.
+	return ENGLISH.get(french, french)
 
 
 def path_of(root: Path, plugin: str, name: str, language: str = screenshots.LANGUAGE) -> Path:

@@ -64,6 +64,13 @@ La PR d'un ticket, vers `preprod`, ne lance jamais la suite complète ; celle d'
 Les tickets se comptent depuis le précédent ticket de ce type ; ce ticket se crée à la fermeture du dixième, et avant de commencer la [préparation d'une version](../developpement/release.md).
 Les échecs qu'il trouve deviennent des tickets, ou des corrections dans le sien quand elles sont petites.
 
+## Données fictives
+
+Un exemple ou un test ne contient ni numéro, ni adresse, ni compte qui puisse être à quelqu'un :
+
+- un numéro de téléphone se prend dans la plage de mobiles réservée à la fiction en France, **06 39 98 XX XX** (`+3363998XXXX`) ;
+- un nom de domaine finit par `.example` ou `.test`.
+
 ## Sortie des tests
 
 Un agent de code garde en contexte chaque ligne qu'il lit ([#989](https://github.com/dascritch/machincast/issues/989)) : il ne lit que le bilan et les échecs.

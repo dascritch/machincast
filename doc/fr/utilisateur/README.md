@@ -47,7 +47,14 @@ Chacun a son guide :
 | [Métadonnées](../../../plugins/metadata/doc/metadonnees.md) | Liens, textes, adresses e-mail et images des émissions et de la radio. |
 | [Push](../../../plugins/push/doc/push.md) | Les informations de l'antenne, poussées vers les partenaires de la radio. |
 | [Implant PHP pour Push](../../../plugins/php_implant/doc/implant-php.md) | Un mode d'envoi de Push : un petit script PHP dépose les documents sur un site. |
+| [Bluesky pour Push](../../../plugins/push_bluesky/doc/bluesky.md) | Un mode d'envoi de Push : un message public sur Bluesky. |
+| [E-mail pour Push](../../../plugins/push_email/doc/e-mail.md) | Un mode d'envoi de Push : par e-mail. |
 | [Répertoire pour Push](../../../plugins/push_filesystem/doc/repertoire.md) | Un mode d'envoi de Push : dans un répertoire du poste, ou d'un partage NFS. |
+| [Mastodon pour Push](../../../plugins/push_mastodon/doc/mastodon.md) | Un mode d'envoi de Push : un message sur Mastodon. |
+| [Stockage S3 pour Push](../../../plugins/push_s3/doc/s3.md) | Un mode d'envoi de Push : dans un espace de stockage S3, d'AWS ou compatible. |
+| [Partage Windows pour Push](../../../plugins/push_samba/doc/samba.md) | Un mode d'envoi de Push : sur un partage Windows ou Samba. |
+| [SFTP pour Push](../../../plugins/push_sftp/doc/sftp.md) | Un mode d'envoi de Push : sur un serveur, par SFTP. |
+| [Signal pour Push](../../../plugins/push_signal/doc/signal.md) | Un mode d'envoi de Push : un message Signal, par une passerelle. |
 | [Cartouchier](../../../plugins/cartwall/doc/cartouchier.md) | Des boutons tactiles, dans l'intranet, qui agissent sur l'antenne. |
 | [Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md) | Le niveau des sonores ramené à une même sonie. |
 | [Station ID régulier](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |

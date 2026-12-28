@@ -19,7 +19,14 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 - [php_implant](php_implant/README.en.md): one more sending mode for push, a small PHP script placed on a website, which drops the documents there ([#665](https://github.com/dascritch/machincast/issues/665), [#1138](https://github.com/dascritch/machincast/issues/1138)).
 - [public_title](public_title/README.md): the hiding of the artist and title and the public name, on the cards; virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [push](push/README.md): the on-air information, event and title, pushed to the partners of the station at each change, from a Jinja2 template, over HTTP ([#123](https://github.com/dascritch/machincast/issues/123)).
+- [push_bluesky](push_bluesky/README.en.md): one more sending mode for push, a public message on Bluesky ([#684](https://github.com/dascritch/machincast/issues/684)).
+- [push_email](push_email/README.en.md): one more sending mode for push, by e-mail, the documents in the text or as attachments ([#683](https://github.com/dascritch/machincast/issues/683)).
 - [push_filesystem](push_filesystem/README.en.md): one more sending mode for push, into a directory of the computer or of an NFS share mounted there ([#681](https://github.com/dascritch/machincast/issues/681)).
+- [push_mastodon](push_mastodon/README.en.md): one more sending mode for push, a message on Mastodon ([#685](https://github.com/dascritch/machincast/issues/685)).
+- [push_s3](push_s3/README.en.md): one more sending mode for push, into an S3 storage, that of AWS or a compatible one ([#682](https://github.com/dascritch/machincast/issues/682)).
+- [push_samba](push_samba/README.en.md): one more sending mode for push, onto a Windows or Samba share, without mounting it ([#680](https://github.com/dascritch/machincast/issues/680)).
+- [push_sftp](push_sftp/README.en.md): one more sending mode for push, onto a server, over SFTP ([#679](https://github.com/dascritch/machincast/issues/679)).
+- [push_signal](push_signal/README.en.md): one more sending mode for push, a Signal message to people or to a group, through a gateway ([#686](https://github.com/dascritch/machincast/issues/686)).
 - [simulation](simulation/README.md): the « Simulation » tab, to simulate the antenna and the programming; virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [spectrum_wave](spectrum_wave/README.md): the waveform of the sounds coloured by their frequencies, bass in red, mids in green, treble in blue ([#807](https://github.com/dascritch/machincast/issues/807)).
 - [rerun](rerun/README.md): the reruns, which replay the previous session of a show or a special, its same sounds or its list ([#664](https://github.com/dascritch/machincast/issues/664)).
