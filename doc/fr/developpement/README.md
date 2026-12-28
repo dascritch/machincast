@@ -18,7 +18,6 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
   - [Plugins et ports : couplage et testabilité](plugins-et-ports.md), le registre global, la connexion dans les points d'extension et les tests des plugins ([#738](https://github.com/dascritch/machincast/issues/738)) ;
   - [Module Push et bibliothèques Pub/Sub](analyse-push-et-pubsub.md), l'architecture de `machincast_push`, ses modes d'envoi et sa comparaison avec un courtier Pub/Sub ([#1124](https://github.com/dascritch/machincast/issues/1124), [#1138](https://github.com/dascritch/machincast/issues/1138)).
 - [Plan de travail de la refactorisation](plan-de-travail-refactorisation.md) : les tranches, leur ordre et les points à trancher ([#738](https://github.com/dascritch/machincast/issues/738)).
-- [Architecture des services player/monitre](architecture-services.md) : décision [issue #738](https://github.com/dascritch/machincast/issues/738) sur la séparation des services de diffusion et d'interface.
 - **Règles du projet**, à lire avant de modifier le code concerné :
   - [Développement](../regles/developpement.md), avant toute modification : tickets, branches, commits, definition of done ;
   - [Code](../regles/code.md) : langue et style du code, dépendances ;
