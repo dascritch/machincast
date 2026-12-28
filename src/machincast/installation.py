@@ -11,6 +11,7 @@
 	python -m machincast.installation logind, system-conf                      touches d'alimentation, Ctrl+Alt+Suppr
 	python -m machincast.installation tasks-unit, tasks-timer                 tâches régulières : Machin tasks
 	python -m machincast.installation indexing-unit, indexing-timer           indexation rapide, toutes les heures
+	python -m machincast.installation cast-unit                               envois de l'antenne : Machin cast
 	python -m machincast.installation intranet-unit                           serveur intranet, éteint par défaut
 	python -m machincast.installation shortcut    --config machincast.toml   raccourci de l'interface (.desktop)
 	python -m machincast.installation autostart   --config machincast.toml   interface lancée à la connexion du compte
@@ -432,6 +433,9 @@ ON_AIR_PRIORITY = (
 qu'une tâche de fond exigeante ne fasse jamais attendre l'antenne sur un poste de faible capacité. La gentillesse
 (Nice) départage les processus d'un même groupe de contrôle, les poids (CPUWeight, IOWeight) les services entre eux.
 Rien de temps réel : un processus bloqué ne bloque pas le poste."""
+CAST_PRIORITY = ("Nice=-5", "CPUWeight=500")
+"""La priorité de Machin cast (https://github.com/dascritch/machincast/issues/1122) : un stream n'attend pas une tâche de fond, et
+n'attend que l'antenne."""
 BACKGROUND_PRIORITY = (
 	"Nice=10",
 	"IOSchedulingClass=idle",
@@ -490,6 +494,34 @@ NotifyAccess=all
 # Devant les autres applicatifs (https://github.com/dascritch/machincast/issues/514).
 {_priority(ON_AIR_PRIORITY)}
 SyslogIdentifier=machincast
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+
+def cast_unit(directory: Path = PROJECT_DIRECTORY) -> str:
+	"""L'unité de Machin cast (https://github.com/dascritch/machincast/issues/1122), au compte et au PipeWire du service. Rien ne la
+	lie à celle de Machin player : la panne ou la relance de l'un laisse l'autre en marche."""
+	return f"""# MachinCast sendings, next to the broadcast (https://github.com/dascritch/machincast/issues/1122).
+{HEADER}
+
+[Unit]
+Description=MachinCast: sendings of the antenna (Machin cast)
+Wants=network-online.target
+After=network-online.target postgresql.service {UNIT}
+
+[Service]
+Type=simple
+{_service_account()}
+WorkingDirectory={directory}
+ExecStart={directory}/bin/Machin cast
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=2
+TimeoutStopSec=15
+{_priority(CAST_PRIORITY)}
+SyslogIdentifier=machincast-cast
 
 [Install]
 WantedBy=multi-user.target
@@ -1165,6 +1197,11 @@ def _indexing_unit(_configuration: Configuration) -> int:
 	return 0
 
 
+def _cast_unit(_configuration: Configuration) -> int:
+	sys.stdout.write(cast_unit())
+	return 0
+
+
 def _intranet_unit(_configuration: Configuration) -> int:
 	sys.stdout.write(intranet_unit())
 	return 0
@@ -1349,6 +1386,7 @@ ACTIONS = {
 	"devices": _devices,
 	"indexing-timer": _indexing_timer,
 	"indexing-unit": _indexing_unit,
+	"cast-unit": _cast_unit,
 	"intranet-unit": _intranet_unit,
 	"logind": _logind,
 	"logrotate": _logrotate,

@@ -69,6 +69,8 @@ class Role(StrEnum):
 	"""Rôles de groupe PostgreSQL, un par binaire. Droits : doc/fr/spec/3-base-de-donnees.md § 3.2 et migrations."""
 
 	PLAYBACK = "machincast_player"
+	CAST = "machincast_cast"
+	"""Machin cast, qui raconte l'antenne aux plugins d'envoi (https://github.com/dascritch/machincast/issues/1120)."""
 	INDEXING = "machincast_indexer"
 	INTERFACE = "machincast_interface"
 	INTRANET = "machincast_webserver"

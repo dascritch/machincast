@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# Machin demo : le player, le webserver et l'interface, dans un seul terminal
-# (https://github.com/dascritch/machincast/issues/1117).
+# Machin demo : le player, ses envois, le webserver et l'interface, dans un seul terminal
+# (https://github.com/dascritch/machincast/issues/1117) ; Machin trial : le player et ses envois
+# (https://github.com/dascritch/machincast/issues/1122).
 
 # ${stderr} est rempli par « run --separate-stderr » de bats.
 # shellcheck disable=SC2154
@@ -13,6 +14,7 @@ setup() {
 	export JOURNAL
 	: >"${JOURNAL}"
 	ecrire_programme Machin_player
+	ecrire_programme Machin_cast
 	ecrire_programme Machin_webserver
 	ecrire_programme Machin_interface
 	ecrire_systemctl not-found
@@ -40,15 +42,15 @@ ecrire_systemctl() {
 	chmod +x "${BOUCHONS}/systemctl"
 }
 
-@test "Machin demo lance les trois programmes avec la même configuration, et nomme leurs messages" {
+@test "Machin demo lance les quatre programmes avec la même configuration, et nomme leurs messages" {
 	DUREE_Machin_interface=1 run "${MACHIN}" --config essai.toml demo
 	[ "${status}" -eq 0 ]
-	for programme in player webserver interface; do
+	for programme in player cast webserver interface; do
 		[[ "${output}" == *"${programme}"*" │ lancé [--config] [essai.toml]"* ]]
 	done
 }
 
-@test "Machin demo : fermer l'interface arrête proprement les deux autres" {
+@test "Machin demo : fermer l'interface arrête proprement les autres" {
 	DUREE_Machin_interface=1 run "${MACHIN}" demo
 	[ "${status}" -eq 0 ]
 	grep -q "Machin_interface terminé" "${JOURNAL}"
@@ -69,11 +71,11 @@ ecrire_systemctl() {
 	grep -q "Machin_interface terminé" "${JOURNAL}"
 }
 
-# Lance Machin demo dans son propre groupe, comme un terminal, et attend ses trois programmes ; son pid est dans ${DEMO}.
+# Lance Machin demo dans son propre groupe, comme un terminal, ou Machin $1, et attend ses $2 programmes ; son pid est dans ${DEMO}.
 lancer_dans_un_terminal() {
-	setsid "${MACHIN}" demo >"${BATS_TEST_TMPDIR}/sortie" 2>&1 3>&- &
+	setsid "${MACHIN}" "${1:-demo}" >"${BATS_TEST_TMPDIR}/sortie" 2>&1 3>&- &
 	DEMO=$!
-	attendre_lignes lancé 3
+	attendre_lignes lancé "${2:-4}"
 }
 
 # Attend que le journal ait $2 lignes qui contiennent $1.
@@ -86,11 +88,11 @@ attendre_lignes() {
 	return 1
 }
 
-@test "Machin demo : Ctrl-C ferme l'interface d'abord, puis arrête les deux autres" {
+@test "Machin demo : Ctrl-C ferme l'interface d'abord, puis arrête les autres" {
 	lancer_dans_un_terminal
 	kill -TERM -- "-${DEMO}"
 	wait "${DEMO}"
-	[ "$(grep -c arrêté "${JOURNAL}")" -eq 3 ]
+	[ "$(grep -c arrêté "${JOURNAL}")" -eq 4 ]
 	[ "$(grep arrêté "${JOURNAL}" | head -1)" = "Machin_interface arrêté" ]
 }
 
@@ -104,7 +106,7 @@ attendre_lignes() {
 	run grep -c arrêté "${JOURNAL}"
 	[ "${output}" -eq 0 ]
 	wait "${DEMO}"
-	[ "$(grep -c arrêté "${JOURNAL}")" -eq 2 ]
+	[ "$(grep -c arrêté "${JOURNAL}")" -eq 3 ]
 }
 
 @test "Machin demo : le service de diffusion installé, il refuse et ne lance rien" {
@@ -126,4 +128,36 @@ attendre_lignes() {
 @test "Machin demo ne prend aucun argument" {
 	run --separate-stderr "${MACHIN}" demo player
 	[ "${status}" -eq 2 ]
+}
+
+# ─── Machin trial ──────────────────────────────────────────
+
+@test "Machin trial lance le player et ses envois, avec la configuration, avant ou après son nom" {
+	DUREE_Machin_player=1 run "${MACHIN}" trial --config essai.toml
+	[ "${status}" -eq 0 ]
+	[[ "${output}" == *"player"*" │ lancé [--config] [essai.toml]"* ]]
+	[[ "${output}" == *"cast"*" │ lancé [--config] [essai.toml]"* ]]
+	[ "$(grep -c lancé "${JOURNAL}")" -eq 2 ]
+	DUREE_Machin_player=1 run "${MACHIN}" --config essai.toml trial
+	[[ "${output}" == *"cast"*" │ lancé [--config] [essai.toml]"* ]]
+}
+
+@test "Machin trial : la fin du player, que l'interface arrête, arrête aussi ses envois, et donne son code" {
+	DUREE_Machin_player=1 CODE_Machin_player=2 run "${MACHIN}" trial
+	[ "${status}" -eq 2 ]
+	grep -q "Machin_cast arrêté" "${JOURNAL}"
+}
+
+@test "Machin trial : Ctrl-C arrête le player d'abord, puis ses envois" {
+	lancer_dans_un_terminal trial 2
+	kill -TERM -- "-${DEMO}"
+	wait "${DEMO}"
+	[ "$(grep arrêté "${JOURNAL}" | tr '\n' ' ')" = "Machin_player arrêté Machin_cast arrêté " ]
+}
+
+@test "Machin trial : le service de diffusion installé, il refuse et ne lance rien" {
+	ecrire_systemctl loaded
+	run --separate-stderr "${MACHIN}" trial
+	[ "${status}" -eq 1 ]
+	[ ! -s "${JOURNAL}" ]
 }

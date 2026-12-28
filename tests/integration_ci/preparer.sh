@@ -9,7 +9,7 @@ read -r version grappe _ < <(pg_lsclusters --no-header)
 pg_ctlcluster "${version}" "${grappe}" start
 su postgres -c "createuser dev && createdb --owner=dev machincast_test"
 roles=()
-for binaire in player indexer interface webserver; do
+for binaire in player cast indexer interface webserver; do
 	su postgres -c "psql -qc 'CREATE ROLE machincast_${binaire} NOLOGIN'"
 	roles+=("machincast_${binaire}")
 done

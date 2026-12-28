@@ -37,6 +37,9 @@ TASKS_TIMER = "machincast-tasks.timer"
 TASKS_TIMER_FILE = Path("/etc/systemd/system") / TASKS_TIMER
 """Le minuteur des tâches régulières, installé par install.sh --service, sauf avec --no-timers."""
 INDEXING_UNIT = "machincast-indexing.service"
+CAST_UNIT = "machincast-cast.service"
+"""Machin cast, qui suit l'antenne pour les plugins d'envoi (https://github.com/dascritch/machincast/issues/1122) : le même nom dans
+install.sh et bin/Machin."""
 INTRANET_UNIT = "machincast-webserver.service"
 """Le serveur intranet (https://github.com/dascritch/machincast/issues/538) : le même nom dans install.sh."""
 INTRANET_UNIT_FILE = Path("/etc/systemd/system") / INTRANET_UNIT

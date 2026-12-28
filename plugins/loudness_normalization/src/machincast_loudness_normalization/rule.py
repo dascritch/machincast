@@ -20,6 +20,7 @@ borne.
 """
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -110,18 +111,18 @@ def as_section(settings: Settings) -> dict[str, Any]:
 	return {"target": settings.target, "ceiling": settings.ceiling}
 
 
-def measure(properties: dict[str, Any]) -> Measure:
+def measure(properties: Mapping[str, Any]) -> Measure:
 	"""La mesure de l'audit complet, dans les properties du sonore."""
 	found = properties.get(MEASURE)
-	if not isinstance(found, dict):
+	if not isinstance(found, Mapping):
 		return Measure()
 	return Measure(_number(found.get("integrated")), _number(found.get("peak")))
 
 
-def manual(properties: dict[str, Any]) -> float:
+def manual(properties: Mapping[str, Any]) -> float:
 	"""L'ajustement manuel du sonore, en dB ; 0 sans ajustement."""
 	found = properties.get(KEY)
-	if not isinstance(found, dict):
+	if not isinstance(found, Mapping):
 		return 0.0
 	return (_number(found.get("gain"))) or (0.0)
 
@@ -158,10 +159,10 @@ def half_below(value: float) -> float:
 	return math.floor(value * 2 + 1e-9) / 2
 
 
-def bank_values(properties: dict[str, Any]) -> Own:
+def bank_values(properties: Mapping[str, Any]) -> Own:
 	"""La cible et le plafond propres à une banque, dans ses properties ; une valeur hors des bornes est ignorée."""
 	found = properties.get(KEY)
-	if not isinstance(found, dict):
+	if not isinstance(found, Mapping):
 		return Own()
 	target = _number(found.get("target"))
 	if (target is not None) and ((target < LOWEST_TARGET) or (target > HIGHEST_TARGET)):

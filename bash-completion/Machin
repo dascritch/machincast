@@ -45,17 +45,17 @@ _Machin() {
 		if [[ "${courant}" == -* ]]; then
 			mapfile -t COMPREPLY < <(compgen -W "-h --help --config --binaries" -- "${courant}")
 		else
-			mapfile -t COMPREPLY < <(compgen -W "$("${commande}" --binaries 2>/dev/null) logs tasks banner demo dev dev-test dev-screenshots" \
+			mapfile -t COMPREPLY < <(compgen -W "$("${commande}" --binaries 2>/dev/null) logs tasks banner demo trial dev dev-test dev-screenshots" \
 				-- "${courant}")
 		fi
 		return 0
 	fi
 
-	# demo et dev ne prennent aucun argument ; dev-test, --failed seul (https://github.com/dascritch/machincast/issues/1024), ou
+	# demo, trial et dev ne prennent aucun argument ; dev-test, --failed seul (https://github.com/dascritch/machincast/issues/1024), ou
 	# --scenarios puis des fonctionnalités, celles de tests/features du
 	# répertoire de MachinCast, et wrapper (https://github.com/dascritch/machincast/issues/408) ; dev-screenshots, un
 	# répertoire.
-	if [[ "${binaire}" == demo || "${binaire}" == dev ]]; then
+	if [[ "${binaire}" == demo || "${binaire}" == trial || "${binaire}" == dev ]]; then
 		return 0
 	fi
 	if [[ "${binaire}" == dev-test ]]; then

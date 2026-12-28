@@ -206,12 +206,12 @@ setup() {
 @test "Machin logs suit en direct le journal du service de lecture" {
 	run "${MACHIN}" logs
 	[ "${status}" -eq 0 ]
-	[ "${output}" = "journalctl [--unit=machincast.service] [--follow]" ]
+	[ "${output}" = "journalctl [--unit=machincast.service] [--unit=machincast-cast.service] [--follow]" ]
 }
 
 @test "Machin logs transmet ses options à journalctl" {
 	run "${MACHIN}" logs --since "1 hour ago" --priority=warning
-	[ "${output}" = "journalctl [--unit=machincast.service] [--follow] [--since] [1 hour ago] [--priority=warning]" ]
+	[ "${output}" = "journalctl [--unit=machincast.service] [--unit=machincast-cast.service] [--follow] [--since] [1 hour ago] [--priority=warning]" ]
 }
 
 @test "Machin logs refuse --config, qui ne le concerne pas" {

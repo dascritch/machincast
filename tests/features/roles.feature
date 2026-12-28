@@ -83,6 +83,31 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| tags             | oui  | non     | non      | non       |
 			| sound_tags       | oui  | non     | non      | non       |
 
+	Scénario: Droits de Machin cast
+		https://github.com/dascritch/machincast/issues/1120 : il raconte l'antenne à ceux qui l'envoient ailleurs, sans pouvoir
+		y toucher : ni l'airplay, ni l'état d'un sonore. Il note au log, et tient l'état de ses envois dans parameters.
+		Alors le rôle "machincast_cast" a exactement ces droits :
+			| table            | lire | inserer | modifier | supprimer |
+			| sounds           | oui  | non     | non      | non       |
+			| feeds            | non  | non     | non      | non       |
+			| banks            | oui  | non     | non      | non       |
+			| bank_directories | non  | non     | non      | non       |
+			| bank_sounds      | non  | non     | non      | non       |
+			| events           | oui  | non     | non      | non       |
+			| event_items      | non  | non     | non      | non       |
+			| event_skips      | oui  | non     | non      | non       |
+			| sequences        | oui  | non     | non      | non       |
+			| sequence_items   | non  | non     | non      | non       |
+			| airplay          | oui  | non     | non      | non       |
+			| log              | non  | oui     | non      | non       |
+			| api_users        | non  | non     | non      | non       |
+			| api_sessions     | non  | non     | non      | non       |
+			| api_browsers     | non  | non     | non      | non       |
+			| parameters       | oui  | oui     | oui      | non       |
+			| tag_types        | non  | non     | non      | non       |
+			| tags             | non  | non     | non      | non       |
+			| sound_tags       | non  | non     | non      | non       |
+
 	Plan du scénario: Seule l'interface accepte une connexion à distance, au pupitre
 		https://github.com/dascritch/machincast/issues/547 : le serveur intranet, exposé au réseau, ne modifie que les
 		colonnes de la validation d'une session, jamais son acceptation.
@@ -121,12 +146,12 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 	Scénario: Une vue se lit par les rôles qui lisent toutes ses tables, et ne s'écrit par aucun
 		https://github.com/dascritch/machincast/issues/780
 		Alors les vues se lisent par ces rôles seulement, et aucun n'y écrit :
-			| vue                 | machincast_player | machincast_indexer | machincast_interface | machincast_webserver |
-			| targets             | oui               | non                | oui                  | oui                  |
-			| located_sounds      | oui               | non                | oui                  | oui                  |
-			| indexed_directories | non               | oui                | oui                  | oui                  |
-			| unfolded_items      | oui               | non                | oui                  | oui                  |
-			| named_plays         | oui               | non                | oui                  | oui                  |
+			| vue                 | machincast_player | machincast_cast | machincast_indexer | machincast_interface | machincast_webserver |
+			| targets             | oui               | non             | non                | oui                  | oui                  |
+			| located_sounds      | oui               | non             | non                | oui                  | oui                  |
+			| indexed_directories | non               | non             | oui                | oui                  | oui                  |
+			| unfolded_items      | oui               | non             | non                | oui                  | oui                  |
+			| named_plays         | oui               | oui             | non                | oui                  | oui                  |
 
 	Plan du scénario: Le binaire lecture ne modifie que le champ « etat » des sonores
 		Alors le rôle "machincast_player" <verdict> modifier la colonne "<colonne>" des sonores
@@ -149,6 +174,7 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| machincast_player    | without_incident | peut        |
 			| machincast_player    | started_at       | ne peut pas |
 			| machincast_player    | title            | ne peut pas |
+			| machincast_cast      | ended_at         | ne peut pas |
 			| machincast_interface | ended_at         | ne peut pas |
 
 	Plan du scénario: L'indexation et la lecture, parmi les rôles, retrouvent le démarrage précédent d'un binaire
@@ -161,6 +187,7 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| role                 | verdict     |
 			| machincast_indexer   | peut        |
 			| machincast_player    | peut        |
+			| machincast_cast      | peut        |
 			| machincast_interface | ne peut pas |
 			| machincast_webserver  | ne peut pas |
 
@@ -171,6 +198,7 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 		Exemples:
 			| role                 |
 			| machincast_player    |
+			| machincast_cast      |
 			| machincast_indexer   |
 			| machincast_interface |
 			| machincast_webserver |
@@ -194,6 +222,7 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 		Exemples:
 			| role                  |
 			| machincast_player    |
+			| machincast_cast      |
 			| machincast_indexer |
 			| machincast_interface  |
 			| machincast_webserver   |

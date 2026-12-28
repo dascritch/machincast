@@ -291,6 +291,34 @@ Fonctionnalité: Vérifications de l'installation
 		Et j'enregistre sa sortie en « machincast-wireplumber.service »
 		Alors « systemd-analyze verify » accepte ensemble « machincast.service », « machincast-pipewire.service » et « machincast-wireplumber.service »
 
+	Scénario: Machin cast démarre avec le poste, et sa panne n'arrête pas la diffusion
+		https://github.com/dascritch/machincast/issues/1122 : il suit l'antenne par la socket d'état, au compte du service et à son PipeWire. Rien ne
+		le lie à machincast.service : une relance de la diffusion ne l'arrête pas non plus.
+		Quand je lance « python -m machincast.installation cast-unit » avec la configuration de test
+		Alors la commande se termine sans erreur
+		Et l'unité de la commande a, dans la section « Service », entre autres :
+			| clé                      | valeur                               |
+			| User                     | machincast                           |
+			| Group                    | machincast                           |
+			| Environment              | HOME=/var/lib/machincast             |
+			| Environment              | XDG_RUNTIME_DIR=/run/machincast      |
+			| Environment              | PIPEWIRE_RUNTIME_DIR=/run/machincast |
+			| Restart                  | on-failure                           |
+			| RestartPreventExitStatus | 2                                    |
+			| Nice                     | -5                                   |
+			| SyslogIdentifier         | machincast-cast                      |
+		Et l'unité a, dans la section « Install » :
+			| clé      | valeur            |
+			| WantedBy | multi-user.target |
+		Et l'unité ne dépend pas de « machincast.service »
+		Et install.sh installe l'unité de Machin cast, l'active, la retire avec le service, et lui donne son rôle
+
+	Scénario: systemd accepte l'unité de Machin cast
+		Étant donné l'outil « systemd-analyze » du poste
+		Quand je lance « python -m machincast.installation cast-unit » avec la configuration de test
+		Et j'enregistre sa sortie en « machincast-cast.service »
+		Alors « systemd-analyze verify » accepte « machincast-cast.service »
+
 	Scénario: Le serveur intranet démarre avec le poste, et s'arrête aussitôt tant qu'il est éteint
 		https://github.com/dascritch/machincast/issues/538 : Machin webserver éteint s'arrête, code 4, sans que systemd le
 		relance.

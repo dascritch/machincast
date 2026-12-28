@@ -50,7 +50,7 @@ def sound_gain(current: Current) -> Callable[[Mapping[str, Any]], float | None]:
 		"""La cible et le plafond de la banque qui a fourni le sonore, s'ils lui sont propres, sinon ceux du plugin."""
 		settings = current.settings
 		properties = data.get("properties")
-		if (settings is None) or (not isinstance(properties, dict)):
+		if (settings is None) or (not isinstance(properties, Mapping)):
 			return None
 		bank = data.get("bank")
 		connection = data.get("connection")
@@ -97,7 +97,7 @@ def detailed(current: Current, open_levels: Opener[LevelsRepository]) -> Callabl
 	def check(data: Mapping[str, Any]) -> None:
 		settings = current.settings
 		measured = data.get("loudness")
-		if (settings is None) or (not isinstance(measured, dict)):
+		if (settings is None) or (not isinstance(measured, Mapping)):
 			return
 		sound = int(data["sound"])
 		try:

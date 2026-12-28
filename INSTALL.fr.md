@@ -141,7 +141,7 @@ Depuis le répertoire de MachinCast, avec son propre compte :
 
 À la fin, il affiche `Installation terminée`. Le service de diffusion n'est installé que sur demande : voir [Service de diffusion](#service-de-diffusion).
 
-**Rôles PostgreSQL.** Chaque programme de MachinCast agit avec ses propres droits : `machincast_player` pour la diffusion, `machincast_indexer` pour l'indexation, `machincast_interface` pour l'interface graphique, `machincast_webserver` pour le serveur intranet ([#537](https://github.com/dascritch/machincast/issues/537)). Un compte de la radio se connecte avec son propre rôle PostgreSQL, qui ne donne accès à rien en lui-même : chaque programme endosse son rôle dès la connexion. Le détail est dans la [spécification, § 3.2](doc/fr/spec/3-base-de-donnees.md#32-rôles-et-droits).
+**Rôles PostgreSQL.** Chaque programme de MachinCast agit avec ses propres droits : `machincast_player` pour la diffusion, `machincast_cast` pour le suivi de l'antenne, `machincast_indexer` pour l'indexation, `machincast_interface` pour l'interface graphique, `machincast_webserver` pour le serveur intranet ([#537](https://github.com/dascritch/machincast/issues/537)). Un compte de la radio se connecte avec son propre rôle PostgreSQL, qui ne donne accès à rien en lui-même : chaque programme endosse son rôle dès la connexion. Le détail est dans la [spécification, § 3.2](doc/fr/spec/3-base-de-donnees.md#32-rôles-et-droits).
 
 ## Adapter la configuration
 
@@ -241,7 +241,7 @@ Les anomalies (fichier endommagé, illisible ou introuvable) s'affichent sur la 
 | Emplacement de MachinCast | Si MachinCast est dans un répertoire personnel (`/home`, `/root`, celui du compte), propose de le déplacer vers `/opt/machincast`, un lien symbolique prenant sa place ; install.sh reprend alors depuis là, avec les mêmes options, et refait l'environnement virtuel. Refusé, rien n'est installé : le service ne lit jamais un répertoire personnel. | MachinCast déplacé, un lien. |
 | Antenne | Vérifie, par `python -m machincast.installation on-air`, que l'antenne joue sur une carte son ([#339](https://github.com/dascritch/machincast/issues/339)) : sur la sortie factice (`audio.output = "dummy"`, ou l'entrée « Sortie factice », `audio.device = "dummy"`), ou sur la sortie PulseAudio, que le service n'a pas ([#381](https://github.com/dascritch/machincast/issues/381)), install.sh s'arrête, sans rien installer du service, et recommande une autre sortie. Une antenne à renseigner est seulement signalée : le service refusera de démarrer sans elle. | Rien. |
 | Compte du service | Crée le compte système et le groupe `machincast` (sans mot de passe ni shell, répertoire `/var/lib/machincast`), et ajoute le compte qui installe au groupe : il lit les logs du service et pré-écoute l'antenne. Le groupe vaut à la prochaine connexion. | Un compte et un groupe. |
-| Base | Crée le rôle PostgreSQL `machincast`, qui se connecte par authentification peer et n'endosse que `machincast_player`, sans en hériter les droits. | Un rôle PostgreSQL. |
+| Base | Crée le rôle PostgreSQL `machincast`, qui se connecte par authentification peer et n'endosse que `machincast_player` et `machincast_cast`, sans en hériter les droits. | Un rôle PostgreSQL. |
 | Répertoire des sonores | Crée `/home/machincast`, au compte qui installe, groupe `machincast`, mode `2750` : les sonores s'y déposent ; le service les lit sans qu'aucun droit ne change. | Un répertoire. |
 | Sonores dans un répertoire personnel | Liste les répertoires de banque et les fichiers ajoutés de la base qui sont dans un répertoire personnel, et que le service ne lit pas ; ceux qu'il lit déjà restent en place. Au choix : les **déplace** dans `/home/machincast` (un répertoire de banque garde son nom, un fichier ajouté va dans `fichiers`, un nom pris reçoit `-2`…), et la base suit, en une transaction, les fichiers revenant à leur place si elle échoue — la seule exception à [#96](https://github.com/dascritch/machincast/issues/96), acceptée à chaque fois ; les **retire** de la base, sans toucher aucun fichier ; ou les **laisse**, sans passer à l'antenne. Sans terminal, ils sont laissés. | Des fichiers déplacés, ou des lignes de la base. |
 | Répertoires | Installe `/etc/tmpfiles.d/machincast.conf` (`python -m machincast.installation tmpfiles`) et crée, à chaque démarrage du poste, `/run/machincast`, `/var/log/machincast` et `/var/log/machincast/crash-dump`, à `machincast`, mode `2770` ; et `/etc/logrotate.d/machincast` (`logrotate`) : les logs tournent chaque semaine, 8 semaines gardées. | Deux fichiers de configuration, trois répertoires. |
@@ -249,15 +249,15 @@ Les anomalies (fichier endommagé, illisible ou introuvable) s'affichent sur la 
 | Interface à la connexion | Crée `~/.config/autostart/machincast.desktop` (`autostart`) : l'interface s'ouvre à la connexion du compte qui installe ([#1104](https://github.com/dascritch/machincast/issues/1104)). Un raccourci déjà là n'est pas touché : décochée dans **Fichier → Préférences de l'interface…**, page **Interface**, la case le reste. `--remove-service` la laisse telle quelle. | Un raccourci. |
 | PipeWire du service | Installe `/etc/systemd/system/machincast-pipewire.service` et `machincast-wireplumber.service` (`pipewire-unit`, `wireplumber-unit`) : un PipeWire et un WirePlumber à lui, sous `machincast`, sans aucune session ; la socket de PipeWire est `/run/machincast/pipewire-0`. WirePlumber ne lit que `/etc/machincast/wireplumber` (`wireplumber-service` : les cartes son seulement) et la configuration du paquet. | Deux unités systemd, un fragment WirePlumber. |
 | Carte de l'antenne | Installe `/etc/wireplumber/wireplumber.conf.d/50-machincast.conf` (`wireplumber-desktop`) : les sessions PipeWire du poste ne voient plus la carte de l'antenne, qui est au service — deux PipeWire n'ouvrent pas la même carte en même temps ; le WirePlumber de la session en cours est relancé. Une autre carte d'antenne choisie dans les paramètres du service se réserve aussitôt, et l'ancienne revient aux sessions du poste. | Un fragment WirePlumber. |
-| Unité systemd | Installe `/etc/systemd/system/machincast.service`, rédigé par `python -m machincast.installation unit`, puis recharge systemd. | Une unité systemd. |
+| Unité systemd | Installe `/etc/systemd/system/machincast.service`, rédigé par `python -m machincast.installation unit`, et `machincast-cast.service` (`cast-unit`), qui lance `bin/Machin cast` : les envois de l'antenne, à part de la diffusion ([#1122](https://github.com/dascritch/machincast/issues/1122)). Puis recharge systemd. | Deux unités systemd. |
 | Règle polkit | Installe `/etc/polkit-1/rules.d/50-machincast.rules`, rédigée par `python -m machincast.installation rule`. | Une règle polkit. |
 | Protection du poste | Installe `/etc/systemd/logind.conf.d/50-machincast.conf` (`python -m machincast.installation logind`) et le relit par `systemctl reload systemd-logind`, sans fermer les sessions ; installe `/etc/systemd/system.conf.d/50-machincast.conf` (`system-conf`) et le relit par `systemctl daemon-reexec` ; masque `ctrl-alt-del.target` ([#448](https://github.com/dascritch/machincast/issues/448)). | Deux fragments de systemd, une cible masquée. |
 | Cartes son éveillées | Installe `/etc/modprobe.d/machincast.conf` (`python -m machincast.installation power-save`), qui ôte l'économie d'énergie des cartes son intégrées (`options snd_hda_intel power_save=0`), et `/etc/udev/rules.d/50-machincast-usb.rules` (`usb-power`), qui laisse éveillés les périphériques USB, cartes son USB comprises ; puis les applique aussitôt, par `python -m machincast.power_save wake` ([#499](https://github.com/dascritch/machincast/issues/499)). Une carte qui s'endort coupe ou fait claquer l'antenne à son réveil ; le surcoût électrique est de quelques watts au plus ([Dépannage](TROUBLESHOOTING.fr.md#lantenne-claque-ou-perd-son-début-quand-une-carte-son-se-réveille)). Sans service, en essai, la case **Cartes son toujours éveillées**, page **Audio** de **Fichier → Paramètres du service…**, les règle depuis l'interface. | Un réglage de module, une règle udev. |
-| Activation | Active le PipeWire du service, son WirePlumber et le service au démarrage du poste, et les démarre ; une unité ou une configuration modifiée les redémarre. | Services activés. |
+| Activation | Active le PipeWire du service, son WirePlumber, la diffusion et ses envois au démarrage du poste, et les démarre ; une unité ou une configuration modifiée les redémarre. | Services activés. |
 | Service déjà installé, sans `--service` | Le met à jour, comme `--service` ([#557](https://github.com/dascritch/machincast/issues/557)), sans redemander de dédier le poste : les minuteurs des tâches restent installés, ou absents, comme avant. Il nomme d'abord ce qui n'est plus à jour pour cette version ([#376](https://github.com/dascritch/machincast/issues/376)). | Le service à jour. |
 | Tâches | Sauf avec `--no-timers`, installe `/etc/systemd/system/machincast-indexing.service` et son minuteur `machincast-indexing.timer` (`python -m machincast.installation indexing-unit` et `indexing-timer`), et `machincast-tasks.service` et son minuteur `machincast-tasks.timer` (`tasks-unit` et `tasks-timer`), qui lance `bin/Machin tasks` tous les quarts d'heure, puis active les deux minuteurs ([#455](https://github.com/dascritch/machincast/issues/455)). L'ancien minuteur de la purge à midi, `machincast-purge.timer`, est retiré avec son unité : la purge passe à 10 h, par défaut, suivie de l'audit complet. | Deux unités et deux minuteurs systemd, un répertoire d'état. |
 
-**Le service** tourne sous son propre compte système, `machincast` ([#381](https://github.com/dascritch/machincast/issues/381)) : il n'a besoin d'aucune session ouverte, et redémarre au démarrage du poste sans connexion de personne. Il joue par son propre PipeWire, son rôle en base est `machincast_player` seul, et il ne fait que lire MachinCast et les banques. Il lance `bin/Machin player`, avec le `machincast.toml` du répertoire de MachinCast, et le relance 5 secondes après un plantage. Son arrêt envoie `SIGTERM`, qui termine proprement le passage en cours. Ses messages vont dans le journal du système, que suit `Machin logs`, et dans `/var/log/machincast/Machin_player.log` ; ses rapports de crash dans `/var/log/machincast/crash-dump`. Le compte qui installe les lit, membre du groupe `machincast`.
+**Le service** tourne sous son propre compte système, `machincast` ([#381](https://github.com/dascritch/machincast/issues/381)) : il n'a besoin d'aucune session ouverte, et redémarre au démarrage du poste sans connexion de personne. Il joue par son propre PipeWire, ses rôles en base sont `machincast_player` pour la diffusion et `machincast_cast` pour ses envois, et il ne fait que lire MachinCast et les banques. Il lance `bin/Machin player`, avec le `machincast.toml` du répertoire de MachinCast, et le relance 5 secondes après un plantage. Son arrêt envoie `SIGTERM`, qui termine proprement le passage en cours. Ses messages vont dans le journal du système, que suit `Machin logs`, et dans `/var/log/machincast/Machin_player.log` ; ses rapports de crash dans `/var/log/machincast/crash-dump`. Le compte qui installe les lit, membre du groupe `machincast`.
 
 **Le serveur intranet**, une fois allumé, tourne sous un autre compte système, `machincast-webserver` ([#549](https://github.com/dascritch/machincast/issues/549)), hors du groupe `machincast` : son rôle en base est `machincast_webserver` seul, il ne lit ni les sonores, ni le PipeWire du service, ni ses logs, et ne peut écrire que dans son répertoire d'état, `/var/lib/machincast-webserver`. Il suit l'antenne par une socket que Machin player lui réserve. Ses messages vont dans le journal du système : `journalctl -u machincast-webserver`.
 
@@ -319,7 +319,7 @@ COMPTE=programmation
 # Rôle PostgreSQL du compte, sans aucun droit particulier sur le serveur
 sudo -u postgres createuser "${COMPTE}"
 # Autorisation à endosser les quatre rôles de MachinCast, sans en hériter les droits
-sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"${COMPTE}\" WITH INHERIT FALSE, SET TRUE"
+sudo -u postgres psql -c "GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO \"${COMPTE}\" WITH INHERIT FALSE, SET TRUE"
 # Lecture du journal du service, effective après le redémarrage du poste
 sudo usermod --append --groups systemd-journal "${COMPTE}"
 ```
@@ -332,7 +332,7 @@ Pour retirer l'accès d'un compte :
 
 ```bash
 COMPTE=programmation
-sudo -u postgres psql -c "REVOKE machincast_player, machincast_indexer, machincast_interface, machincast_webserver FROM \"${COMPTE}\""
+sudo -u postgres psql -c "REVOKE machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver FROM \"${COMPTE}\""
 ```
 
 ## Mettre à jour
@@ -414,7 +414,8 @@ Puis l'adapter (voir [Adapter la configuration](#adapter-la-configuration)).
 sudo -u postgres createuser "$(id -un)"
 sudo -u postgres createdb --owner="$(id -un)" machincast
 sudo -u postgres createdb --owner="$(id -un)" machincast_test
-sudo -u postgres psql -c "CREATE ROLE machincast_player NOLOGIN" -c "CREATE ROLE machincast_indexer NOLOGIN" \
+sudo -u postgres psql -c "CREATE ROLE machincast_player NOLOGIN" -c "CREATE ROLE machincast_cast NOLOGIN" \
+	-c "CREATE ROLE machincast_indexer NOLOGIN" \
 	-c "CREATE ROLE machincast_interface NOLOGIN" -c "CREATE ROLE machincast_webserver NOLOGIN"
 .venv/bin/python -m machincast.installation migrate --config machincast.toml
 ```
@@ -424,7 +425,7 @@ Les quatre rôles de groupe appartiennent au serveur, pas à une base : ils serv
 **5. Rôles du compte.**
 
 ```bash
-sudo -u postgres psql -c "GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
+sudo -u postgres psql -c "GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO \"$(id -un)\" WITH INHERIT FALSE, SET TRUE"
 ```
 
 **Paramètres.** Importer les paramètres de `machincast.toml` en base, chiffrer leurs secrets, et les retirer du fichier ([#123](https://github.com/dascritch/machincast/issues/123)) :

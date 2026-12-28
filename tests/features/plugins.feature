@@ -172,6 +172,23 @@ Fonctionnalité: Le socle des plugins
 		Quand le point « horloge.pages » est demandé
 		Alors les réponses sont « horloge » « accueil », « pendule » « balancier »
 
+	Plan du scénario: Un plugin ne change ni les données des autres, ni celles du cœur
+		https://github.com/dascritch/machincast/issues/1155 : chaque abonné reçoit une photographie, figée jusqu'aux
+		feuilles.
+
+		Étant donné un registre où « horloge » déclare le point « horloge.tic »
+		Et que « horloge » s'abonne à « horloge.tic » en changeant ce qu'il reçoit
+		Et que « pendule » s'abonne à « horloge.tic » en notant ce qu'il reçoit
+		Quand le point « horloge.tic » est <appel> avec des données imbriquées
+		Alors « pendule » reçoit ces données, intactes
+		Et les données du cœur sont intactes
+		Et le journal dit que chaque changement tenté par « horloge » a échoué
+
+		Exemples:
+			| appel    |
+			| notifié  |
+			| demandé  |
+
 	Scénario: Un plugin ne s'abonne qu'à un point déclaré, et ne déclare que les siens
 		Étant donné un registre où « horloge » déclare le point « horloge.tic »
 		Alors s'abonner au point « horloge.tac » est refusé parce que « point d'extension inconnu « horloge.tac » »

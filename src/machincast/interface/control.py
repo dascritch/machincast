@@ -4,7 +4,7 @@ Avec le service (install.sh --service, https://github.com/dascritch/machincast/i
 appellent systemctl sur machincast.service, dans un processus à part : la règle polkit du service les
 autorise avec l'authentification d'un administrateur, que demande l'agent polkit de la session. Jamais sudo.
 
-Sans le service, l'installation n'est pas définitive, et le menu pilote une diffusion d'essai : Machin player lancé
+Sans le service, l'installation n'est pas définitive, et le menu pilote une diffusion d'essai : Machin trial lancé
 dans une fenêtre de terminal (konsole, sinon x-terminal-emulator), par la commande du service, sur sa configuration :
 la diffusion d'essai sort sur le même périphérique que sortirait le service. L'arrêter
 lui envoie SIGTERM, comme Ctrl-C dans ce terminal ; son processus est celui qui répond sur la socket d'état
@@ -40,9 +40,10 @@ TRIAL = {
 """Les entrées du menu sans le service."""
 TERMINALS = ("konsole", "x-terminal-emulator")
 """Les terminaux essayés, dans l'ordre : celui de Kubuntu, puis celui que choisit le poste."""
-WITHOUT_TERMINAL = _("No terminal found (konsole, x-terminal-emulator): run Machin player by hand.")
-SERVICE_COMMAND = [str(PROJECT_DIRECTORY / "bin" / "Machin"), "player"]
-"""Comme l'ExecStart de machincast.service : la diffusion d'essai sort là où sortirait le service."""
+WITHOUT_TERMINAL = _("No terminal found (konsole, x-terminal-emulator): run Machin trial by hand.")
+SERVICE_COMMAND = [str(PROJECT_DIRECTORY / "bin" / "Machin"), "trial"]
+"""Machin player, comme l'ExecStart de machincast.service, et Machin cast
+(https://github.com/dascritch/machincast/issues/1122) : la diffusion d'essai sort là où sortirait le service."""
 LAUNCHED = _("Trial broadcast launched in a terminal: Ctrl-C stops it there.")
 MAINTENANCE = _("Database maintenance…")
 """L'entrée du menu « Maintenance » (https://github.com/dascritch/machincast/issues/127)."""

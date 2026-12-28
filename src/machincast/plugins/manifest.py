@@ -43,7 +43,7 @@ NAME = re.compile(r"^[_\-a-zA-Z0-9]+$")
 """Le nom d'un plugin, celui de son répertoire."""
 DESCRIPTION = 200
 """Caractères d'une description courte, au plus."""
-BINARIES = frozenset({"Machin_player", "Machin_indexer", "Machin_interface", "Machin_webserver"})
+BINARIES = frozenset({"Machin_player", "Machin_cast", "Machin_indexer", "Machin_interface", "Machin_webserver"})
 """Les binaires où un plugin peut s'accrocher."""
 KEYS = frozenset(
 	{"name", "version", "description", "machincast", "binaries", "requires", "l10n", "virtual_output", "virtual"}

@@ -9,6 +9,9 @@ plugin qui l'a déclaré, l'appelle avec ses données, de deux façons :
 - collect : demander, et attendre les réponses de chaque abonné, dans l'ordre de chargement des plugins, par exemple
   les pages qu'il ajoute à l'intranet.
 
+Chaque abonné reçoit une photographie des données, figée jusqu'aux feuilles (machincast.plugins.frozen) : un plugin ne
+change ni ce que reçoit le suivant, ni ce que garde le cœur (https://github.com/dascritch/machincast/issues/1155).
+
 Un plugin n'a pas la connexion à la base : il dit une fois comment construire son dépôt (repository), et le cœur le lui
 donne, sous la clé « repository », construit sur la connexion du moment. Un plugin qui n'en déclare pas n'a rien de la
 base (https://github.com/dascritch/machincast/issues/925). Seuls les points de Machin player donnent encore une
@@ -22,9 +25,11 @@ import threading
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 from machincast.i18n import N_, _
+from machincast.plugins.frozen import frozen
 
 log = logging.getLogger(__name__)
 
@@ -157,6 +162,28 @@ CORE: dict[str, str] = {
 	"player.sound_stop": (
 		"notified by Machin player when a sound ends, with the data of its start, “instant”, “start”, “played” and "
 		"“end_position” in seconds, “cut” and “error” (https://github.com/dascritch/machincast/issues/589)"
+	),
+	"cast.air_start": (
+		"notified by Machin cast when it finds Machin player on air, with “instant” "
+		"(https://github.com/dascritch/machincast/issues/1120)"
+	),
+	"cast.air_back": (
+		"notified by Machin cast when Machin player comes back in less than 30 seconds, before the antenna is over, with "
+		"“instant”: a sending cut by its absence can start again at once "
+		"(https://github.com/dascritch/machincast/issues/1120)"
+	),
+	"cast.air_stop": (
+		"notified by Machin cast when Machin player has been stopped or out of reach for 30 seconds, or when Machin cast "
+		"itself stops, with “instant” (https://github.com/dascritch/machincast/issues/1120)"
+	),
+	"cast.event_start": (
+		"notified by Machin cast when the event on air changes, or the one that lends it its name, with “instant”, "
+		"“event”, an Event of machincast.plugins.cast, and “lender”, another one, or None "
+		"(https://github.com/dascritch/machincast/issues/1120)"
+	),
+	"cast.sound_start": (
+		"notified by Machin cast when a sound starts, with “instant” and “sound”, a Sound of machincast.plugins.cast, its "
+		"public text included (https://github.com/dascritch/machincast/issues/1120)"
 	),
 	"indexer.sound_spotted": (
 		"notified by Machin indexer when it registers a new file, in preview, with “sound”, “location”, “bank” and "
@@ -298,7 +325,7 @@ class Points:
 		"""Les données du point, avec le dépôt de ce plugin, s'il en déclare un et si l'appel a une connexion."""
 		if (connection is None) or (plugin not in self._repositories):
 			return data
-		return {**data, "repository": self.access(plugin, connection)}
+		return MappingProxyType({**data, "repository": self.access(plugin, connection)})
 
 	def subscribers(self, point: str) -> list[str]:
 		"""Les plugins abonnés au point, dans l'ordre de leur chargement."""
@@ -312,7 +339,7 @@ class Points:
 	) -> list[tuple[str, object]]:
 		"""La réponse de chaque abonné, avec son plugin ; celui qui échoue n'en donne pas. connection : celle sur laquelle
 		construire le dépôt de chacun, pour un point qui en donne un."""
-		given: Mapping[str, Any] = (data) or ({})
+		given: Mapping[str, Any] = frozen((data) or ({}))
 		answers = []
 		for subscription in self._subscriptions.get(point, []):
 			try:
@@ -324,7 +351,7 @@ class Points:
 
 	def collect_from(self, plugin: str, point: str, data: Mapping[str, Any] | None = None) -> list[object]:
 		"""Les réponses d'un seul plugin abonné au point, comme collect : celui dont s'ouvre la fenêtre, par exemple."""
-		given: Mapping[str, Any] = (data) or ({})
+		given: Mapping[str, Any] = frozen((data) or ({}))
 		answers = []
 		for subscription in self._subscriptions.get(point, []):
 			if subscription.plugin == plugin:
@@ -339,7 +366,7 @@ class Points:
 		subscriptions = self._subscriptions.get(point, [])
 		if subscriptions == []:
 			return
-		given: Mapping[str, Any] = dict((data) or ({}))
+		given: Mapping[str, Any] = frozen((data) or ({}))
 		with self._lock:
 			if self._executor is None:
 				self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="plugins")

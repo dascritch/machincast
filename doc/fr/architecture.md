@@ -153,6 +153,7 @@ flowchart TB
 		wrapper["Machin et install.sh<br/>bash<br/>point d'entrée, installation"]
 		player["Machin_player<br/>Python, GStreamer<br/>service systemd : joue la grille"]
 		indexer["Machin_indexer<br/>Python, GStreamer<br/>vérifie et indexe les sonores"]
+		cast["Machin_cast<br/>Python<br/>suit l'antenne, pour les plugins d'envoi"]
 		outils["Machin_maintenance-db<br/>Machin_backup-db<br/>Machin_restore-db<br/>Machin_purge<br/>Machin_grant-read<br/>Machin_status<br/>Machin_webserver"]
 		base[("PostgreSQL<br/>base machincast")]
 		fichiers[("Fichiers sonores")]
@@ -171,6 +172,8 @@ flowchart TB
 	player --> base
 	indexer --> base
 	outils --> base
+	cast -->|"état"| player
+	cast --> base
 	player -->|"audio"| pipewire
 	player -->|"lit"| fichiers
 	indexer -->|"lit"| fichiers
@@ -182,6 +185,7 @@ Chaque binaire lit `machincast.toml` à son lancement et joint la base par socke
 | Brique | Responsabilité | Interfaces |
 | --- | --- | --- |
 | `Machin_player` | Lire la grille et la jouer ; écrire l'airplay et le log ; produire les sorties. Il ne décide rien d'éditorial et ne modifie que l'information en base concernant un sonore. | Base (rôle `machincast_player`), socket d'état, carte son, fichiers de sortie. |
+| `Machin_cast` | Suivre l'antenne et la raconter aux plugins qui l'envoient ailleurs ([#1120](https://github.com/dascritch/machincast/issues/1120)). | Socket d'état ; base (rôle `machincast_cast`). |
 | `Machin_indexer` | Vérifier les sonores connus, parcourir les répertoires des banques, mesurer durées et silences. | Base (rôle `machincast_indexer`), fichiers sonores en lecture. |
 | `Machin_interface` | Superviser l'antenne, éditer banques, séquences et événements, simuler, pré-écouter, piloter le service. | Base (rôle `machincast_interface`), socket d'état, systemd par polkit, PipeWire. |
 | `Machin` | Point d'entrée unique en ligne de commande ; suivi des logs ; outils de développement. | Shell, journal de systemd. |

@@ -70,6 +70,9 @@ FICHIER_UNITE_TACHES="/etc/systemd/system/${UNITE_TACHES}"
 # Le serveur intranet (https://github.com/dascritch/machincast/issues/538), éteint tant que intranet.enabled n'est pas
 # vrai ; le même nom dans machincast.service.
 UNITE_INTRANET="machincast-webserver.service"
+# Machin cast, qui suit l'antenne pour les plugins d'envoi (https://github.com/dascritch/machincast/issues/1122).
+UNITE_CAST="machincast-cast.service"
+FICHIER_UNITE_CAST="/etc/systemd/system/${UNITE_CAST}"
 FICHIER_UNITE_INTRANET="/etc/systemd/system/${UNITE_INTRANET}"
 FICHIER_MINUTEUR_TACHES="/etc/systemd/system/machincast-tasks.timer"
 FICHIER_UNITE_INDEXATION="/etc/systemd/system/${UNITE_INDEXATION}"
@@ -127,7 +130,7 @@ CONFIGURATION="${RACINE}/machincast.toml"
 # (https://github.com/dascritch/machincast/issues/652) : le même nom dans machincast.created_files.
 LISTE_FICHIERS="${RACINE}/fichiers-machincast.txt"
 VENV="${RACINE}/.venv"
-ROLES=(player indexer interface webserver)
+ROLES=(player cast indexer interface webserver)
 # Machin intranet, devenu Machin webserver (https://github.com/dascritch/machincast/issues/654) : ses anciens noms, que
 # renommer_machin_intranet reprend sur un poste installé avant.
 ANCIEN_COMPTE_INTRANET="machincast-intranet"
@@ -464,6 +467,7 @@ arreter_les_programmes() {
 		if [[ "${service}" == yes ]]; then
 			if ! "${SERVICE_ARRETE}"; then
 				executer sudo systemctl stop "${UNITE}"
+				[[ ! -e "${FICHIER_UNITE_CAST}" ]] || executer sudo systemctl stop "${UNITE_CAST}"
 				SERVICE_ARRETE=true
 			fi
 		elif [[ "${du_compte}" == yes ]]; then
@@ -490,6 +494,9 @@ relancer_les_programmes() {
 			annonce 'broadcast service removed: not relaunched'
 		else
 			executer sudo systemctl start "${UNITE}" || info 'broadcast service not relaunched: Machin logs tells why'
+			if [[ -e "${FICHIER_UNITE_CAST}" ]]; then
+				executer sudo systemctl start "${UNITE_CAST}" || info 'broadcast service not relaunched: Machin logs tells why'
+			fi
 		fi
 	fi
 	local options=() ligne
@@ -593,7 +600,7 @@ adopter_les_fichiers() {
 	bureau="$(dossier_du_bureau)"
 	sortie="$(fichiers_crees adopt "${designes[@]}" "${FICHIER_UNITE}" "${FICHIER_REGLE}" \
 		"${FICHIER_POLITIQUE}" "${FICHIER_LOGIND}" "${FICHIER_SYSTEME}" "${FICHIER_MODPROBE}" "${FICHIER_USB}" \
-		"${FICHIER_UNITE_TACHES}" "${FICHIER_UNITE_INTRANET}" "${ANCIEN_FICHIER_UNITE_INTRANET}" "${FICHIER_MINUTEUR_TACHES}" "${FICHIER_UNITE_INDEXATION}" \
+		"${FICHIER_UNITE_TACHES}" "${FICHIER_UNITE_CAST}" "${FICHIER_UNITE_INTRANET}" "${ANCIEN_FICHIER_UNITE_INTRANET}" "${FICHIER_MINUTEUR_TACHES}" "${FICHIER_UNITE_INDEXATION}" \
 		"${FICHIER_MINUTEUR_INDEXATION}" "${FICHIER_ANCIENNE_UNITE_PURGE}" "${FICHIER_ANCIEN_MINUTEUR_PURGE}" \
 		"${FICHIER_UNITE_PIPEWIRE}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_TMPFILES}" "${FICHIER_LOGROTATE}" \
 		"${FICHIER_PROFIL}" "${FICHIER_WIREPLUMBER_SERVICE}" "${FICHIER_WIREPLUMBER_BUREAU}" \
@@ -669,7 +676,7 @@ preparer_postgresql() {
 			DECLARE
 				role text;
 			BEGIN
-				FOREACH role IN ARRAY ARRAY['machincast_player', 'machincast_indexer', 'machincast_interface', 'machincast_webserver'] LOOP
+				FOREACH role IN ARRAY ARRAY['machincast_player', 'machincast_cast', 'machincast_indexer', 'machincast_interface', 'machincast_webserver'] LOOP
 					IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = role) THEN
 						EXECUTE format('CREATE ROLE %I NOLOGIN', role);
 					END IF;
@@ -677,7 +684,7 @@ preparer_postgresql() {
 			END;
 			$$;
 		SQL
-		info 'roles machincast_player, machincast_indexer, machincast_interface and machincast_webserver present'
+		info 'roles machincast_player, machincast_cast, machincast_indexer, machincast_interface and machincast_webserver present'
 	fi
 	# Une base de production neuve peut reprendre celle d'une installation précédente, avant le schéma, qui lui applique
 	# ensuite les migrations qui lui manquent (https://github.com/dascritch/machincast/issues/347).
@@ -690,10 +697,10 @@ preparer_postgresql() {
 	# l'utilisateur postgres, qui peut attribuer les rôles quel que soit le compte qui les a créés. Sans héritage
 	# des droits : chaque binaire endosse son rôle par SET ROLE (doc/fr/spec/3-base-de-donnees.md § 3.2).
 	if "${SIMULATION}"; then
-		info '[simulation] sudo -u postgres psql: GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO %s WITH INHERIT FALSE, SET TRUE' "${UTILISATEUR}"
+		info '[simulation] sudo -u postgres psql: GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO %s WITH INHERIT FALSE, SET TRUE' "${UTILISATEUR}"
 	else
 		sudo -u postgres psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 --variable=nom="${UTILISATEUR}" <<-'SQL'
-			GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO :"nom" WITH INHERIT FALSE, SET TRUE;
+			GRANT machincast_player, machincast_cast, machincast_indexer, machincast_interface, machincast_webserver TO :"nom" WITH INHERIT FALSE, SET TRUE;
 		SQL
 		info '%s can assume the roles %s' "${UTILISATEUR}" "${ROLES[*]}"
 	fi
@@ -916,7 +923,7 @@ fichier_a_jour() {
 # à jour, l'unité d'avant peut appeler un programme qui n'existe plus (https://github.com/dascritch/machincast/issues/376).
 fichiers_du_service_perimes() {
 	local paire
-	for paire in "unit:${FICHIER_UNITE}" "intranet-unit:${FICHIER_UNITE_INTRANET}" "pipewire-unit:${FICHIER_UNITE_PIPEWIRE}" \
+	for paire in "unit:${FICHIER_UNITE}" "cast-unit:${FICHIER_UNITE_CAST}" "intranet-unit:${FICHIER_UNITE_INTRANET}" "pipewire-unit:${FICHIER_UNITE_PIPEWIRE}" \
 		"wireplumber-unit:${FICHIER_UNITE_WIREPLUMBER}" "wireplumber-service:${FICHIER_WIREPLUMBER_SERVICE}" \
 		"wireplumber-desktop:${FICHIER_WIREPLUMBER_BUREAU}" "tmpfiles:${FICHIER_TMPFILES}" \
 		"logrotate:${FICHIER_LOGROTATE}" "profile:${FICHIER_PROFIL}" \
@@ -1075,11 +1082,11 @@ autoriser_l_intranet_en_base() {
 	info '%s can assume the role machincast_webserver' "${COMPTE_INTRANET}"
 }
 
-# Le rôle PostgreSQL du compte du service : il se connecte par authentification peer, et n'endosse que le rôle de
-# Machin player, sans en hériter les droits (doc/fr/spec/3-base-de-donnees.md § 3.2).
+# Le rôle PostgreSQL du compte du service : il se connecte par authentification peer, et n'endosse que les rôles
+# de Machin player et de Machin cast, sans en hériter les droits (doc/fr/spec/3-base-de-donnees.md § 3.2).
 autoriser_le_service_en_base() {
 	if "${SIMULATION}"; then
-		info '[simulation] sudo -u postgres psql: CREATE ROLE %s LOGIN; GRANT machincast_player TO %s WITH INHERIT FALSE, SET TRUE' \
+		info '[simulation] sudo -u postgres psql: CREATE ROLE %s LOGIN; GRANT machincast_player, machincast_cast TO %s WITH INHERIT FALSE, SET TRUE' \
 			"${COMPTE_SERVICE}" "${COMPTE_SERVICE}"
 		return
 	fi
@@ -1091,9 +1098,9 @@ autoriser_le_service_en_base() {
 			END IF;
 		END;
 		$$;
-		GRANT machincast_player TO machincast WITH INHERIT FALSE, SET TRUE;
+		GRANT machincast_player, machincast_cast TO machincast WITH INHERIT FALSE, SET TRUE;
 	SQL
-	info '%s can assume the role machincast_player' "${COMPTE_SERVICE}"
+	info '%s can assume the roles machincast_player and machincast_cast' "${COMPTE_SERVICE}"
 }
 
 # Vrai si le chemin est dans un répertoire personnel, liens résolus : /home, sauf le répertoire d'accueil des sonores,
@@ -1427,7 +1434,7 @@ installer_service() {
 	fi
 	local paire
 	for paire in "pipewire-unit:${FICHIER_UNITE_PIPEWIRE}" "wireplumber-unit:${FICHIER_UNITE_WIREPLUMBER}" \
-		"unit:${FICHIER_UNITE}" "intranet-unit:${FICHIER_UNITE_INTRANET}"; do
+		"unit:${FICHIER_UNITE}" "cast-unit:${FICHIER_UNITE_CAST}" "intranet-unit:${FICHIER_UNITE_INTRANET}"; do
 		if installer_fichier "${paire%%:*}" "${paire#*:}"; then
 			unites_changees=true
 		fi
@@ -1439,12 +1446,12 @@ installer_service() {
 	installer_fichier policy "${FICHIER_POLITIQUE}" || true
 	proteger_le_poste
 	garder_les_cartes_eveillees
-	executer sudo systemctl enable --now "${UNITE_PIPEWIRE}" "${UNITE_WIREPLUMBER}" "${UNITE}"
+	executer sudo systemctl enable --now "${UNITE_PIPEWIRE}" "${UNITE_WIREPLUMBER}" "${UNITE}" "${UNITE_CAST}"
 	# Le serveur intranet démarre avec le poste, et s'arrête aussitôt tant qu'il est éteint dans machincast.toml.
 	executer sudo systemctl enable "${UNITE_INTRANET}"
 	if "${unites_changees}" || "${service_change}"; then
 		# Une unité ou une configuration modifiée ne vaut qu'au redémarrage du service, s'il tournait déjà.
-		executer sudo systemctl try-restart "${UNITE_PIPEWIRE}" "${UNITE_WIREPLUMBER}" "${UNITE}" "${UNITE_INTRANET}"
+		executer sudo systemctl try-restart "${UNITE_PIPEWIRE}" "${UNITE_WIREPLUMBER}" "${UNITE}" "${UNITE_CAST}" "${UNITE_INTRANET}"
 	fi
 	# Les tâches du service (https://github.com/dascritch/machincast/issues/455) : sans --service, une mise à jour garde
 	# les minuteurs s'ils sont installés, l'ancien de la purge compris, et n'en ajoute pas sinon
@@ -1567,13 +1574,13 @@ retirer_service() {
 	local unite
 	retirer_minuteurs
 	retirer_ancienne_purge
-	for unite in "${UNITE_INTRANET}" "${UNITE}" "${UNITE_WIREPLUMBER}" "${UNITE_PIPEWIRE}"; do
+	for unite in "${UNITE_INTRANET}" "${UNITE_CAST}" "${UNITE}" "${UNITE_WIREPLUMBER}" "${UNITE_PIPEWIRE}"; do
 		if [[ -e "/etc/systemd/system/${unite}" ]]; then
 			executer sudo systemctl disable --now "${unite}"
 		fi
 	done
 	local fichier
-	for fichier in "${FICHIER_UNITE}" "${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_UNITE_PIPEWIRE}" \
+	for fichier in "${FICHIER_UNITE}" "${FICHIER_UNITE_CAST}" "${FICHIER_UNITE_INTRANET}" "${FICHIER_UNITE_WIREPLUMBER}" "${FICHIER_UNITE_PIPEWIRE}" \
 		"${FICHIER_REGLE}" "${FICHIER_POLITIQUE}" "${FICHIER_TMPFILES}" \
 		"${FICHIER_LOGROTATE}" "${FICHIER_PROFIL}" "${FICHIER_WIREPLUMBER_SERVICE}" "${FICHIER_LOGIND}" "${FICHIER_SYSTEME}" \
 		"${FICHIER_MODPROBE}" "${FICHIER_USB}"; do

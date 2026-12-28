@@ -65,6 +65,7 @@ Tickets = "https://github.com/dascritch/machincast/issues"
 
 [project.scripts]
 Machin_player = "machincast.player.__main__:main"
+Machin_cast = "machincast.cast.__main__:main"
 Machin_indexer = "machincast.indexer.__main__:main"
 Machin_interface = "machincast.interface.__main__:main"
 Machin_maintenance-db = "machincast.maintenance:main"
