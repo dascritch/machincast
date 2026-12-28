@@ -13,7 +13,8 @@ import ast
 import functools
 import re
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections import deque
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -26,6 +27,7 @@ SCREENS = ("interface", "prepare")
 """Les paquets qui ont des écrans, donc Qt."""
 
 type Finder = Callable[[Source], Iterator[Gap]]
+type WholeFinder = Callable[[Sequence[Source]], Iterator[Gap]]
 
 
 @dataclass(frozen=True)
@@ -35,13 +37,18 @@ class Rule:
 	key: str
 	number: int
 	text: str
-	find: Finder
+	find: Finder | None = None
 	blocking: bool = False
+	find_all: WholeFinder | None = None
 
 	def gaps(self, sources: Sequence[Source]) -> list[Gap]:
+		if self.find_all is not None:
+			return list(self.find_all(sources))
 		found: list[Gap] = []
-		for source in sources:
-			found.extend(self.find(source))
+		find = self.find
+		if find is not None:
+			for source in sources:
+				found.extend(find(source))
 		return found
 
 
@@ -228,6 +235,199 @@ def in_played_plugins(find: Finder) -> Finder:
 	return finder
 
 
+def _module_name(path: str) -> str:
+	"""Le nom du module d'un fichier : « machincast.player.engine » pour le cœur, « machincast_essai.panel » pour un plugin."""
+	parts = PurePosixPath(path).parts
+	if parts[0] == "plugins":
+		parts = parts[3:]
+	if parts[0] == "src":
+		parts = parts[1:]
+	name = parts[-1].removesuffix(".py")
+	if name == "__init__":
+		parts = parts[:-1]
+	if name != "__init__":
+		parts = (*parts[:-1], name)
+	return ".".join(parts)
+
+
+def _is_type_checking(node: ast.If) -> bool:
+	return (isinstance(node.test, ast.Name)) and (node.test.id == "TYPE_CHECKING")
+
+
+def _at_load(tree: ast.Module) -> Iterator[ast.Import | ast.ImportFrom]:
+	"""Les imports exécutés au chargement du module : hors « TYPE_CHECKING » et hors corps de fonctions."""
+	pending: list[tuple[ast.AST, bool]] = [(tree, False)]
+	while pending:
+		node, deferred = pending.pop()
+		if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
+			deferred = True
+		handled = False
+		if (isinstance(node, ast.If)) and (_is_type_checking(node)):
+			handled = True
+			for statement in reversed(node.body):
+				pending.append((statement, True))
+			for statement in reversed(node.orelse):
+				pending.append((statement, deferred))
+		if (not handled) and (not deferred):
+			if isinstance(node, ast.Import | ast.ImportFrom):
+				yield node
+			for child in reversed(list(ast.iter_child_nodes(node))):
+				pending.append((child, deferred))
+
+
+def _from_names(node: ast.ImportFrom, package: list[str]) -> Iterator[str]:
+	"""Les noms d'un « from », résolus depuis le paquet du module : les imports relatifs compris."""
+	parts: list[str] = []
+	if (node.level == 0) and (node.module is not None):
+		parts = node.module.split(".")
+	if node.level > 0:
+		anchor = len(package) - (node.level - 1)
+		if anchor < 0:
+			anchor = 0
+		parts = package[:anchor]
+		if node.module is not None:
+			parts = [*parts, *node.module.split(".")]
+	for alias in node.names:
+		yield ".".join([*parts, alias.name])
+
+
+def _imported_names(node: ast.Import | ast.ImportFrom, package: list[str]) -> Iterator[str]:
+	"""Les noms importés par un import, en entier."""
+	if isinstance(node, ast.Import):
+		for alias in node.names:
+			yield alias.name
+	if isinstance(node, ast.ImportFrom):
+		yield from _from_names(node, package)
+
+
+def _known_module(name: str, modules: Mapping[str, Source]) -> str | None:
+	"""Le plus long préfixe d'un nom importé qui soit un module connu ; None pour un module extérieur au graphe."""
+	parts = name.split(".")
+	for end in range(len(parts), 0, -1):
+		candidate = ".".join(parts[:end])
+		if candidate in modules:
+			return candidate
+	return None
+
+
+def _dependencies(sources: Sequence[Source]) -> tuple[dict[str, Source], dict[str, dict[str, int]]]:
+	"""Les modules lus, et ce que chacun importe au chargement : module importé, ligne de l'import."""
+	modules = {_module_name(source.path): source for source in sources}
+	graph: dict[str, dict[str, int]] = {}
+	for name, source in modules.items():
+		package = name.split(".")
+		if PurePosixPath(source.path).name != "__init__.py":
+			package = package[:-1]
+		edges: dict[str, int] = {}
+		for node in _at_load(source.tree):
+			for imported_name in _imported_names(node, package):
+				target = _known_module(imported_name, modules)
+				if (target is not None) and (target != name) and (target not in edges):
+					edges[target] = node.lineno
+		graph[name] = edges
+	return modules, graph
+
+
+def _next_unseen(following: Iterator[str], seen: set[str]) -> str | None:
+	"""Le prochain module non visité d'un parcours, ou None à sa fin."""
+	for candidate in following:
+		if candidate not in seen:
+			return candidate
+	return None
+
+
+def _visit(graph: Mapping[str, Mapping[str, int]], module: str, seen: set[str], order: list[str]) -> None:
+	"""Un parcours en profondeur : « seen » gagne chaque module atteint, « order » chaque module terminé."""
+	seen.add(module)
+	stack: list[tuple[str, Iterator[str]]] = [(module, iter(sorted(graph[module])))]
+	while stack:
+		current, following = stack[-1]
+		arrived = _next_unseen(following, seen)
+		if arrived is None:
+			order.append(current)
+			stack.pop()
+		if arrived is not None:
+			seen.add(arrived)
+			stack.append((arrived, iter(sorted(graph[arrived]))))
+
+
+def _finished(graph: Mapping[str, Mapping[str, int]]) -> list[str]:
+	"""Les modules dans l'ordre où un parcours en profondeur les termine."""
+	seen: set[str] = set()
+	order: list[str] = []
+	for module in sorted(graph):
+		if module not in seen:
+			_visit(graph, module, seen, order)
+	return order
+
+
+def _group(incoming: Mapping[str, list[str]], module: str, seen: set[str]) -> list[str]:
+	"""Les modules qu'un parcours à rebours atteint depuis « module » : un groupe du graphe."""
+	group: list[str] = []
+	stack = [module]
+	seen.add(module)
+	while stack:
+		current = stack.pop()
+		group.append(current)
+		for previous in incoming[current]:
+			if previous not in seen:
+				seen.add(previous)
+				stack.append(previous)
+	return group
+
+
+def _groups(graph: Mapping[str, Mapping[str, int]]) -> list[list[str]]:
+	"""Les groupes de modules qui s'importent en cercle : plus d'un module chacun."""
+	incoming: dict[str, list[str]] = {module: [] for module in graph}
+	for module, targets in graph.items():
+		for target in targets:
+			incoming[target].append(module)
+	seen: set[str] = set()
+	groups: list[list[str]] = []
+	for module in reversed(_finished(graph)):
+		if module not in seen:
+			group = _group(incoming, module, seen)
+			if len(group) > 1:
+				groups.append(group)
+	return groups
+
+
+def _path_to(graph: Mapping[str, Mapping[str, int]], members: set[str], start: str, goal: str) -> list[str]:
+	"""Un chemin de « start » à « goal » dans le groupe, par parcours en largeur. « goal » est atteint dans un groupe."""
+	parents: dict[str, str | None] = {start: None}
+	queue: deque[str] = deque([start])
+	while queue:
+		current = queue.popleft()
+		for target in sorted(graph[current]):
+			if (target in members) and (target not in parents):
+				parents[target] = current
+				queue.append(target)
+	path: list[str] = []
+	member: str | None = goal
+	while member is not None:
+		path.append(member)
+		member = parents[member]
+	path.reverse()
+	return path
+
+
+def _cycle(graph: Mapping[str, Mapping[str, int]], group: list[str]) -> list[str]:
+	"""Un cycle du groupe : son premier module, un module qu'il importe dans le groupe, et le chemin qui y revient."""
+	members = set(group)
+	first = min(members)
+	following = min(target for target in graph[first] if target in members)
+	return [first, *_path_to(graph, members, following, first)]
+
+
+def cyclic_dependencies(sources: Sequence[Source]) -> Iterator[Gap]:
+	"""Un écart par cycle d'imports au chargement, à la ligne du premier import du cycle."""
+	modules, graph = _dependencies(sources)
+	for group in _groups(graph):
+		cycle = _cycle(graph, group)
+		first = cycle[0]
+		yield Gap(modules[first].path, graph[first][cycle[1]], "cycle d'imports : " + " -> ".join(cycle))
+
+
 RULES = (
 	Rule("base", 1, "seuls les adaptateurs et les points d'entrée touchent la base", base_imports),
 	Rule("connexion", 2, "le code métier reçoit un port, jamais une connexion", connection_parameters),
@@ -282,6 +482,13 @@ RULES = (
 		"un point demandé par Machin player donne un type du contrat",
 		loose_questions,
 		blocking=True,
+	),
+	Rule(
+		"cycles",
+		18,
+		"les modules ne s'importent pas en cercle au chargement",
+		blocking=True,
+		find_all=cyclic_dependencies,
 	),
 )
 

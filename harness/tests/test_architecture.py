@@ -11,6 +11,11 @@ ADAPTER = "src/machincast/player/airplay_postgres.py"
 ENTRY = "src/machincast/player/__main__.py"
 CONTRACT = "src/machincast/plugins/on_air.py"
 PLUGIN = "plugins/essai/src/machincast_essai/section.py"
+FIRST = "src/machincast/player/first.py"
+SECOND = "src/machincast/player/second.py"
+THIRD = "src/machincast/player/third.py"
+PANEL = "plugins/essai/src/machincast_essai/panel.py"
+TRANSPORT = "plugins/essai/src/machincast_essai/transport.py"
 
 
 def gaps(key: str, path: str, text: str) -> list[int]:
@@ -102,6 +107,96 @@ def test_a_port_needs_its_adapter_and_its_contract(tmp_path: Path, port: str, co
 	(tmp_path / port).with_name("sound_postgres.py").touch()
 	(tmp_path / contracts / "test_sound_repository.py").touch()
 	assert list(architecture.incomplete_ports(source, tmp_path)) == []
+
+
+CYCLE = "cycle d'imports : machincast.player.first -> machincast.player.second -> machincast.player.first"
+"""Le cycle fictif de deux modules, dans les exemples qui suivent."""
+
+
+@pytest.mark.parametrize(
+	("fictional", "expected"),
+	[
+		(
+			[
+				(FIRST, "from machincast.player.second import effort\n"),
+				(SECOND, "from machincast.player.first import travail\n"),
+			],
+			[f"{FIRST}:1 : {CYCLE}"],
+		),
+		(
+			[
+				(FIRST, "from machincast.player import second\n"),
+				(SECOND, "from machincast.player.first import travail\n"),
+			],
+			[f"{FIRST}:1 : {CYCLE}"],
+		),
+		(
+			[(FIRST, "from .second import effort\n"), (SECOND, "from machincast.player.first import travail\n")],
+			[f"{FIRST}:1 : {CYCLE}"],
+		),
+		(
+			[
+				(FIRST, "from machincast.player.second import effort\n"),
+				(SECOND, "from machincast.player.third import suite\n"),
+				(THIRD, "from machincast.player.first import travail\n"),
+			],
+			[
+				f"{FIRST}:1 : cycle d'imports : machincast.player.first -> machincast.player.second"
+				" -> machincast.player.third -> machincast.player.first"
+			],
+		),
+		(
+			[
+				(PANEL, "from machincast_essai.transport import Depot\n"),
+				(TRANSPORT, "from machincast_essai.panel import Panneau\n"),
+			],
+			[
+				f"{PANEL}:1 : cycle d'imports : machincast_essai.panel -> machincast_essai.transport -> machincast_essai.panel"
+			],
+		),
+		(
+			[(FIRST, "from machincast.player.second import effort\n"), (SECOND, "import os\n")],
+			[],
+		),
+		(
+			[
+				(FIRST, "import os\nfrom machincast.player.absent import rien\n"),
+				(SECOND, "from machincast.player.first import travail\n"),
+			],
+			[],
+		),
+		(
+			[
+				(FIRST, "from machincast.player.second import effort\n"),
+				(
+					SECOND,
+					"from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n\tfrom machincast.player.first import travail\n",
+				),
+			],
+			[],
+		),
+		(
+			[
+				(FIRST, "from machincast.player.second import effort\n"),
+				(SECOND, "def preparer():\n\tfrom machincast.player.first import travail\n\treturn travail\n"),
+			],
+			[],
+		),
+	],
+)
+def test_cyclic_dependencies(fictional: list[tuple[str, str]], expected: list[str]) -> None:
+	sources = [Source.from_text(path, text) for path, text in fictional]
+	assert [str(gap) for gap in architecture.cyclic_dependencies(sources)] == expected
+
+
+def test_the_cycles_rule_is_blocking() -> None:
+	(rule,) = [rule for rule in architecture.RULES if rule.key == "cycles"]
+	sources = [
+		Source.from_text(FIRST, "from machincast.player.second import effort\n"),
+		Source.from_text(SECOND, "from machincast.player.first import travail\n"),
+	]
+	assert rule.blocking
+	assert [str(gap) for gap in rule.gaps(sources)] == [f"{FIRST}:1 : {CYCLE}"]
 
 
 def test_the_command_lists_the_gaps_and_fails_only_on_a_blocking_rule(
