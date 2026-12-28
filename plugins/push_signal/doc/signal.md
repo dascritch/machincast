@@ -35,7 +35,8 @@ Pour un appareil de plus : ouvrir `http://127.0.0.1:8080/v1/qrcodelink?device_na
 ## Désinscrire une personne
 
 Le RGPD permet à une personne de s'opposer à ces envois.
-Chaque message finit donc par une phrase qui lui dit à qui s'adresser : « Pour ne plus recevoir ces messages, s'adresser à Claire Martin, claire@radio.example. »
+Son premier message finit donc par une phrase qui lui dit à qui s'adresser : « Pour ne plus recevoir ces messages, s'adresser à Claire Martin, claire@radio.example. »
+Elle revient ensuite une fois par mois, et au premier message qui suit un changement de contact ou un redémarrage de la diffusion.
 Tous les destinataires voient ce contact : choisir une adresse, ou un numéro, que quelqu'un suit.
 
 Pour désinscrire une personne, retirer son numéro du champ **Destinataires**, puis **Enregistrer** : elle ne reçoit pas le message suivant.

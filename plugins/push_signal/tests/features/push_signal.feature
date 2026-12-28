@@ -46,13 +46,43 @@ Fonctionnalité: Envoyer les documents de Push par Signal (https://github.com/da
 		Quand la destination envoie « Bonjour »
 		Alors l'envoi échoue, en disant « aucun destinataire »
 
-	Scénario: Un message finit par la personne à qui demander de ne plus le recevoir
+	Scénario: Le premier message dit à qui demander de ne plus en recevoir, puis un seul par mois le rappelle
 		https://github.com/dascritch/machincast/issues/1192
 
 		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011 »
-		Et son contact pour se désinscrire est « Claire, 06 39 98 00 22 »
-		Quand la destination envoie « Bonjour »
-		Alors le message finit par « Pour ne plus recevoir ces messages, s'adresser à Claire, 06 39 98 00 22. »
+		Quand la destination envoie « un »
+		Alors le contact pour se désinscrire est rappelé à « +33639980011 »
+		Quand 29 jours passent
+		Et la destination envoie « deux »
+		Alors « +33639980011 » ne reçoit que « deux »
+		Quand 1 jours passent
+		Et la destination envoie « trois »
+		Alors le contact pour se désinscrire est rappelé à « +33639980011 »
+		Quand la destination envoie « quatre »
+		Alors « +33639980011 » ne reçoit que « quatre »
+
+	Scénario: Une personne ajoutée, ou un contact changé : le message suivant le dit
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011 »
+		Quand la destination envoie « un »
+		Et ses destinataires deviennent « +33639980011, +33639980022 »
+		Et la destination envoie « deux »
+		Alors « +33639980011 » ne reçoit que « deux »
+		Et le contact pour se désinscrire est rappelé à « +33639980022 »
+		Quand son contact pour se désinscrire est « Paul, 06 39 98 00 33 »
+		Et la destination envoie « trois »
+		Alors le contact pour se désinscrire est rappelé à « +33639980011 »
+
+	Scénario: Un message qui n'est pas arrivé n'a rien rappelé
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980099 »
+		Et le numéro « +33639980099 » n'est pas sur Signal
+		Quand la destination envoie « un »
+		Et le numéro « +33639980099 » arrive sur Signal
+		Et la destination envoie « deux »
+		Alors le contact pour se désinscrire est rappelé à « +33639980099 »
 
 	Plan du scénario: Sans personne à joindre pour se désinscrire, aucun message ne part
 		https://github.com/dascritch/machincast/issues/1192

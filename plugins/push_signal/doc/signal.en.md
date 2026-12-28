@@ -35,7 +35,8 @@ For one more device: open `http://127.0.0.1:8080/v1/qrcodelink?device_name=machi
 ## Unsubscribing a person
 
 The GDPR lets a person object to these messages.
-Each message therefore ends with a sentence that tells them whom to ask: “To stop receiving these messages, ask Claire Martin, claire@radio.example.”
+Their first message therefore ends with a sentence that tells them whom to ask: “To stop receiving these messages, ask Claire Martin, claire@radio.example.”
+It then comes back once a month, and with the first message after a change of contact or a restart of the broadcast.
 All the recipients see this contact: choose an address, or a number, that someone follows.
 
 To unsubscribe a person, remove their number from the **Recipients** field, then **Save**: they do not receive the next message.

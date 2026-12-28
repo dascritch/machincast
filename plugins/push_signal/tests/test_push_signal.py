@@ -51,6 +51,8 @@ class Bench:
 	web: FakeGateway
 	destination: Destination = field(default_factory=lambda: Destination(""))
 	outcome: Outcome | None = None
+	now: float = 0.0
+	"""En secondes."""
 
 	def send(self, *documents: Rendered) -> None:
 		self.outcome = self.transport.attempt(self.destination, documents)
@@ -59,9 +61,9 @@ class Bench:
 @given(parsers.parse("une passerelle Signal en mémoire, au numéro « {number} »"), target_fixture="bench")
 def gateway(context: Context, number: str) -> Bench:
 	web = FakeGateway(number=number)
-	transport = Signal(web)
-	context.points.subscribe("push_signal", POINT, lambda _data: transport)
-	return Bench(transport, web)
+	bench = Bench(Signal(web, lambda: bench.now), web)
+	context.points.subscribe("push_signal", POINT, lambda _data: bench.transport)
+	return bench
 
 
 @given(parsers.parse("la destination « {name} », de « {number} » à « {recipients} »"))
@@ -71,10 +73,15 @@ def signal_destination(context: Context, bench: Bench, name: str, number: str, r
 	save_parameter(context, model.DESTINATIONS, name, model.destination_public(bench.destination), {})
 
 
-@given(parsers.re("son contact pour se désinscrire est « (?P<contact>.*) »$"))
-def contact(bench: Bench, contact: str) -> None:
-	own = {**bench.destination.settings["signal"], "contact": contact}
+def _set(bench: Bench, key: str, value: str) -> None:
+	own = {**bench.destination.settings["signal"], key: value}
 	bench.destination = dataclasses.replace(bench.destination, settings={"signal": own})
+
+
+@given(parsers.re("son contact pour se désinscrire est « (?P<contact>.*) »$"))
+@when(parsers.re("son contact pour se désinscrire est « (?P<contact>.*) »$"))
+def contact(bench: Bench, contact: str) -> None:
+	_set(bench, "contact", contact)
 
 
 @given(parsers.parse("le numéro « {number} » n'est pas sur Signal"))
@@ -112,10 +119,34 @@ def delivered(bench: Bench, text: str, recipient: str) -> None:
 	)
 
 
-@then(parsers.parse("le message finit par « {text} »"))
-def ends(bench: Bench, text: str) -> None:
-	(message,) = bench.web.delivered
-	assert message["message"].endswith(f"\n\n{text}")
+def _last_to(bench: Bench, recipient: str) -> str:
+	return str([one["message"] for one in bench.web.delivered if one["recipients"] == [recipient]][-1])
+
+
+@then(parsers.parse("le contact pour se désinscrire est rappelé à « {recipient} »"))
+def reminded(bench: Bench, recipient: str) -> None:
+	contact = bench.destination.settings["signal"]["contact"]
+	assert _last_to(bench, recipient).endswith(f"\n\nPour ne plus recevoir ces messages, s'adresser à {contact}.")
+
+
+@then(parsers.parse("« {recipient} » ne reçoit que « {text} »"))
+def only(bench: Bench, recipient: str, text: str) -> None:
+	assert _last_to(bench, recipient) == text
+
+
+@when(parsers.parse("{days:d} jours passent"))
+def days_pass(bench: Bench, days: int) -> None:
+	bench.now += days * 24 * 3600
+
+
+@when(parsers.parse("ses destinataires deviennent « {recipients} »"))
+def new_recipients(bench: Bench, recipients: str) -> None:
+	_set(bench, "recipients", recipients)
+
+
+@when(parsers.parse("le numéro « {number} » arrive sur Signal"))
+def registered(bench: Bench, number: str) -> None:
+	bench.web.unregistered.remove(number)
 
 
 @then(parsers.re(r"les destinataires servis sont (?P<names>.+)$"))
