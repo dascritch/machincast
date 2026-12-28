@@ -95,13 +95,12 @@ Les lots du lecteur attendent [#848](https://github.com/dascritch/machincast/iss
 
 ## Hors de cette vague
 
-- La séparation du lecteur et de l'analyse du moniteur est à l'étude, [discussion 829](https://github.com/dascritch/machincast/discussions/829).
+- Le VU-mètre est mesuré par `Machin_interface` : le lecteur n'a rien à séparer pour lui, [discussion 829](https://github.com/dascritch/machincast/discussions/829).
 - Le stockage et les adaptateurs système relèvent de la vague 2, [discussion 776](https://github.com/dascritch/machincast/discussions/776). Les plugins entrent dans cette vague par la tranche 7.
 
 ## Références
 
 - [Mémo de découplage, ports et adaptateurs](memo-decouplage-ports-adaptateurs.md)
 - [Événements et stratégie de tests](refactoring-evenements-et-tests.md)
-- [Architecture des services](architecture-services.md)
 - [Comparatif des bibliothèques Result](comparatif-bibliotheques-result.md)
 - [Plugins et ports : couplage et testabilité](plugins-et-ports.md)
