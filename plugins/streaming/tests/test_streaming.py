@@ -1396,7 +1396,7 @@ def broadcast_button(context: Context, state: str) -> None:
 	assert _card(context).broadcast_button.isEnabled() == (state == "actif")
 
 
-@when(parsers.re(r"je teste la diffusion de la fiche(?:, en n'attendant que (?P<seconds>\d+) seconde)?$"))
+@when(parsers.re(r"je teste la diffusion de la fiche(?:, en n'attendant que (?P<seconds>\d+) secondes?)?$"))
 def try_broadcast(context: Context, monkeypatch: pytest.MonkeyPatch, seconds: str | None) -> None:
 	card = _card(context)
 	card.open_url = lambda url: context.opened.append(url) or True
@@ -1411,9 +1411,15 @@ def relay_without_source(context: Context) -> None:
 	assert _relay(context).sources == []
 
 
-@then(parsers.parse("le relais a reçu le titre « {title} » pour « {mount} »"))
+@then(parsers.re(r"l'administration du relais a reçu pour « (?P<mount>\S+) » le titre « (?P<title>.*) »$"))
 def relay_title(context: Context, title: str, mount: str) -> None:
-	assert _soon(lambda: _relay(context).song.get(mount) == title), _relay(context).song
+	"""Vide : aucun, en Ogg, dont le titre est dans le flux."""
+	assert _relay(context).song.get(mount, "") == title
+
+
+@given(parsers.parse("le relais garde le titre « {title} » pour « {mount} »"))
+def own_title(context: Context, title: str, mount: str) -> None:
+	_relay(context).kept[mount] = title
 
 
 @then(parsers.parse("la fiche a proposé de tester la connexion, avec le bouton « {label} »"))
