@@ -3,7 +3,9 @@
 - Dans Machin cast (https://github.com/dascritch/machincast/issues/1123), « cast.air_start » démarre un fil par destination
   active, qui capte le port de monitoring de la carte de l'antenne, l'encode et l'envoie au relais ; « cast.sound_start »
   donne à chaque flux le texte public du sonore qui commence ; « cast.air_back » relance aussitôt ceux qui ne partent
-  plus, au retour de Machin player ; « cast.air_stop » les arrête (machincast_streaming.streamer).
+  plus, au retour de Machin player ; « cast.air_stop » les arrête (machincast_streaming.streamer). Les tests que commande
+  la fiche d'une destination s'y font aussi (« cast.order », machincast_streaming.orders,
+  https://github.com/dascritch/machincast/issues/1157).
 - Dans Machin interface, la fenêtre du plugin, menu « Plugins », règle les destinations, chacune dans sa fiche
   (machincast_streaming.window, machincast_streaming.card),
   et le point « interface.on_air_outputs » montre les destinations actives sous la carte de l'antenne, dans les
@@ -15,11 +17,13 @@ Les destinations sont des paramètres de la table parameters du cœur (machincas
 passe chiffrés par la clé parameters.key de machincast.toml.
 """
 
+import functools
 from datetime import datetime
 from typing import Any
 
 from machincast.plugins import Plugin
 from machincast.plugins.repository import Opener, Unreachable
+from machincast.shared import cast_orders
 from machincast.shared.protocol import player_pb2 as contract
 from machincast_streaming.destinations import Destination, summary, usable
 from machincast_streaming.states import message
@@ -70,11 +74,17 @@ def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
 	open_streams = plugin.repository(PostgresStreams)
 	if plugin.context.executable == "Machin_cast":
+		# Les ordres chargent GStreamer, dont le serveur intranet se passe.
+		from machincast_streaming.orders import Orders
+
 		station = _station(plugin, open_streams)
 		plugin.on("cast.air_start", station.start)
 		plugin.on("cast.air_back", station.resume)
 		plugin.on("cast.air_stop", station.stop)
 		plugin.on("cast.sound_start", station.sound_start)
+		configuration = plugin.context.configuration
+		orders = Orders(open_streams, configuration.parameters.key, configuration.metadata.public_text)
+		plugin.on("cast.order", orders.follow)
 		return
 	if plugin.context.executable == "Machin_interface":
 		from machincast.interface.plugin_banners import BANNERS
@@ -83,6 +93,7 @@ def register(plugin: Plugin) -> None:
 		from machincast_streaming.card import DestinationCard
 
 		configuration = plugin.context.configuration
+		ask = functools.partial(cast_orders.ask, configuration.player.state_socket, plugin.manifest.name)
 
 		def outputs(_data: Any) -> object:
 			return on_air_outputs(open_streams)
@@ -92,7 +103,7 @@ def register(plugin: Plugin) -> None:
 
 		def open_window(data: Any) -> object:
 			return window.StreamingWindow(
-				open_streams, configuration.parameters.key, data.get("parent"), configuration.metadata.public_text
+				open_streams, configuration.parameters.key, ask, data.get("parent"), configuration.metadata.public_text
 			)
 
 		def launched(data: Any) -> None:
@@ -104,6 +115,7 @@ def register(plugin: Plugin) -> None:
 				DestinationCard(
 					open_streams,
 					configuration.parameters.key,
+					ask,
 					None,
 					set(),
 					configuration.metadata.public_text,

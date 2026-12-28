@@ -7,7 +7,7 @@ longueur ; l'un et l'autre portent un objet JSON que seul le plugin connaît. Un
 
 import json
 import socket
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +16,9 @@ from google.protobuf.message import DecodeError
 from machincast.i18n import _
 from machincast.shared.protocol import cast_pb2 as contract
 from machincast.shared.protocol.framing import TooLong, framed, received
+
+type Ask = Callable[[Mapping[str, Any]], dict[str, Any]]
+"""Donne un ordre au plugin de Machin cast, et rend sa réponse ; lève NotDone."""
 
 SOCKET = "cast.sock"
 TIMEOUT = 300.0

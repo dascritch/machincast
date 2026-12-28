@@ -13,7 +13,7 @@ import os
 import re
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -27,6 +27,7 @@ from machincast_streaming import broadcast_test, icecast, states, streamer
 from machincast_streaming.card import DestinationCard
 from machincast_streaming.destinations import SCOPE, Destination
 from machincast_streaming.encoding import Encoding, Gst
+from machincast_streaming.orders import Orders
 from machincast_streaming.streamer import FAILED, Shared, Station
 from machincast_streaming.streams_postgres import PostgresStreams
 from machincast_streaming.streams_repository import StreamsRepository
@@ -54,6 +55,7 @@ from machincast.plugins.cast import Sound
 from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
 from machincast.plugins.repository import Opener
+from machincast.shared.cast_orders import NotDone
 from machincast.shared.protocol import player_pb2 as contract
 
 scenarios(
@@ -106,6 +108,9 @@ class Context:
 	live: plugins.Live = field(default_factory=plugins.Live)
 	present: bool = True
 	"""Machin player est à l'antenne."""
+	cast_running: bool = True
+	orders: list[str] = field(default_factory=list)
+	"""Les ordres de la fiche à Machin cast, tels qu'ils voyagent (https://github.com/dascritch/machincast/issues/1157)."""
 
 	@property
 	def streams(self) -> StreamsRepository:
@@ -556,11 +561,42 @@ def still_flowing(context: Context, mount: str) -> None:
 	assert len(_relay(context).sources) == 1
 
 
+def _ordered(context: Context, order: Mapping[str, Any]) -> dict[str, Any]:
+	"""Machin cast, dans le même processus : l'ordre et sa réponse passent en JSON, comme par sa socket."""
+	if not context.cast_running:
+		raise NotDone("Machin cast ne tourne pas")
+	given_order = json.dumps(order, ensure_ascii=False)
+	context.orders.append(given_order)
+	answer = Orders(context.opener("Machin_cast"), KEY, "Radio de test").follow({"content": given_order})
+	found: dict[str, Any] = json.loads(json.dumps(answer))
+	return found
+
+
+@given("Machin cast ne tourne pas")
+def no_cast(context: Context) -> None:
+	context.cast_running = False
+
+
+@when(parsers.parse("je tape le mot de passe « {password} » dans la fiche"))
+def type_password(context: Context, password: str) -> None:
+	card = _card(context)
+	card.password.setText(password)
+	card.password.textEdited.emit(password)
+
+
+@then(parsers.parse("le mot de passe « {password} » n'est dans aucun ordre de la fiche"))
+def not_in_orders(context: Context, password: str) -> None:
+	assert context.orders != []
+	assert [order for order in context.orders if password in order] == []
+
+
 @when("la fenêtre de la diffusion en stream s'ouvre")
 def open_window(context: Context, qtbot: QtBot) -> None:
 	if context.window is not None:
 		context.window.close()
-	context.window = StreamingWindow(context.opener("Machin_interface"), KEY, None, "Radio de test")
+	context.window = StreamingWindow(
+		context.opener("Machin_interface"), KEY, partial(_ordered, context), None, "Radio de test"
+	)
 	qtbot.addWidget(context.window)
 	context.window.show()
 

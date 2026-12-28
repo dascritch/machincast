@@ -42,8 +42,11 @@ Chaque destination se règle dans sa fiche : **➕ Ajouter une destination** en 
 	Si la connexion n'a pas été testée depuis la dernière modification, la fiche propose de la tester d'abord : **Tester la connexion**, ou **Ne pas tester**, qui enregistre sans tester.
 	**Abandonner les modifications** ferme la fiche sans rien enregistrer.
 
+Les deux tests sont faits par Machin cast, le programme qui envoie le flux à l'antenne : ils disent ce que fera la diffusion, sous le même compte et par le même réseau.
+Il doit donc tourner ; sinon, la fiche répond « Machin cast ne tourne pas : lancer la diffusion ».
+
 Le mot de passe en base ne se montre pas : le champ vide, marqué « inchangé », le garde, même si la destination est renommée.
-L'œil à côté du champ le révèle.
+L'œil à côté du champ le révèle : il n'est lu qu'à ce moment, et quitte la fiche quand l'œil se referme.
 Le service de diffusion installé, une fenêtre explique d'abord qu'il faut taper le mot de passe de la session, celui qui ouvre le poste, et pas celui du stream ; le poste le demande ensuite.
 Sans le service installé, sur un poste d'essai, le mot de passe se révèle sans rien demander.
 Il est enregistré chiffré ; sans la clé des secrets, que l'installation de MachinCast crée, il ne s'enregistre pas.

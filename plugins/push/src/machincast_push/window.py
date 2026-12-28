@@ -18,8 +18,7 @@ from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration, InvalidConfiguration, load
 from machincast.interface.tab_widget import TabWidget
 from machincast.plugins.repository import Opener
-from machincast.shared.cast_orders import NotDone
-from machincast_push.orders import Ask
+from machincast.shared.cast_orders import Ask, NotDone
 from machincast_push.push_repository import PushRepository
 from machincast_push.texts import t
 from machincast_push.transports import Transports

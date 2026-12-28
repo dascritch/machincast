@@ -514,6 +514,57 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Et le relais a reçu sur « /radio.mp3 » une source « audio/mpeg », au compte « source », mot de passe « hackme », sans son
 		Et le relais n'a plus de source sur « /radio.mp3 »
 
+	Scénario: Le mot de passe enregistré n'est lu que par Machin cast, même pour une fiche renommée
+		https://github.com/dascritch/machincast/issues/1157
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je renomme la fiche « direct »
+		Et je teste la connexion de la fiche
+		Alors la fiche dit bientôt « Connexion réussie : le relais accepte la source. »
+		Et le relais a reçu sur « /radio.mp3 » une source « audio/mpeg », au compte « source », mot de passe « hackme », sans son
+		Et le mot de passe « hackme » n'est dans aucun ordre de la fiche
+
+	Scénario: Un mot de passe tapé, pas encore enregistré, s'essaie à la place de celui de la base
+		https://github.com/dascritch/machincast/issues/1157
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je tape le mot de passe « nouveau » dans la fiche
+		Et je teste la connexion de la fiche
+		Alors la fiche dit bientôt « Connexion réussie : le relais accepte la source. »
+		Et le relais a reçu sur « /radio.mp3 » une source « audio/mpeg », au compte « source », mot de passe « nouveau », sans son
+
+	Plan du scénario: Machin cast arrêté : la fiche dit que le test n'est pas fait
+		https://github.com/dascritch/machincast/issues/1157
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et Machin cast ne tourne pas
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et j'écris l'URL de sortie du point « /radio.mp3 » du relais dans la fiche
+		Et je teste la <test> de la fiche
+		Alors la fiche dit bientôt « <début> : Machin cast ne tourne pas »
+		Et le relais n'a reçu aucune source
+
+		Exemples:
+			| test      | début                  |
+			| connexion | Échec de la connexion  |
+			| diffusion | Diffusion en échec     |
+
+	Scénario: Une clé qui ne déchiffre pas le mot de passe : la fiche dit pourquoi le test n'est pas fait
+		https://github.com/dascritch/machincast/issues/1157
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et une autre clé que celle de « machincast.toml » chiffre le mot de passe de « principal »
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je teste la connexion de la fiche
+		Alors la fiche dit bientôt un message qui commence par « Échec de la connexion : la clé parameters.key de machincast.toml ne déchiffre pas »
+		Et le relais n'a reçu aucune source
+
 	Plan du scénario: Un relais qui refuse la source : la fiche dit l'erreur, et ce qu'elle veut dire
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et le relais refuse les sources, « <réponse> »
@@ -580,6 +631,35 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Et la fiche n'a rien demandé
 		Quand je clique sur l'œil du mot de passe
 		Alors le mot de passe de la fiche est masqué
+		Et le mot de passe de la fiche est vide, marqué « inchangé »
+
+	Scénario: Le mot de passe que l'œil a montré n'est ni envoyé avec un test, ni enregistré de nouveau
+		https://github.com/dascritch/machincast/issues/1157
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le service de diffusion n'est pas installé
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Alors le mot de passe de la fiche est vide, marqué « inchangé »
+		Quand je clique sur l'œil du mot de passe
+		Et je teste la connexion de la fiche
+		Alors la fiche dit bientôt « Connexion réussie : le relais accepte la source. »
+		Et le mot de passe « hackme » n'est dans aucun ordre de la fiche
+		Quand j'enregistre la fiche, sans tester la connexion
+		Alors les destinations enregistrées sont « principal », au mot de passe « hackme »
+
+	Scénario: Un mot de passe tapé reste dans la fiche quand l'œil se referme
+		https://github.com/dascritch/machincast/issues/1157
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et le service de diffusion n'est pas installé
+		Quand la fenêtre de la diffusion en stream s'ouvre
+		Et j'ouvre la fiche de « principal »
+		Et je clique sur l'œil du mot de passe
+		Et je tape le mot de passe « nouveau » dans la fiche
+		Et je clique sur l'œil du mot de passe
+		Et j'enregistre la fiche, sans tester la connexion
+		Alors les destinations enregistrées sont « principal », au mot de passe « nouveau »
 
 	Scénario: Le service installé, l'œil explique qu'il faut le mot de passe de la session, puis le demande à polkit
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
