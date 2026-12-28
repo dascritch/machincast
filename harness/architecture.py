@@ -266,12 +266,14 @@ RULES = (
 		17,
 		"un plugin de Machin player n'importe pas machincast.player",
 		in_played_plugins(player_internals),
+		blocking=True,
 	),
 	Rule(
 		"fil-de-plugin",
 		17,
 		"un plugin de Machin player ne lance ni fil ni processus",
 		in_played_plugins(started_threads),
+		blocking=True,
 	),
 	Rule(
 		"question-figee",

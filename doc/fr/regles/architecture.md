@@ -68,7 +68,7 @@ Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dan
 Des tests lisent le code, règle par règle, comme ceux d'ArchUnit ([#1160](https://github.com/dascritch/machincast/issues/1160), `harness/architecture.py`, [`architecture.feature`](../../../tests/features/architecture.feature)) :
 
 - une règle qui a encore des écarts **avertit** sans échouer : l'avertissement dit combien, et dans quels fichiers ;
-- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14), la connexion dans une charge utile (15), une question de Machin player aux plugins qui n'est pas d'un type figé, un état gardé dans un module de plugin (17).
+- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14), la connexion dans une charge utile (15), une question de Machin player aux plugins qui n'est pas d'un type figé, un module de plugin de Machin player qui garde un état, importe `machincast.player` ou lance un fil ou un processus (17).
 
 ```bash
 python -m harness.architecture                    # chaque écart, avec son fichier et sa ligne
