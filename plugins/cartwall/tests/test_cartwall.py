@@ -331,19 +331,16 @@ def done(api: Api) -> None:
 	assert (_answer(api).status, _json(api)) == (200, {"outcome": "done"}), _answer(api).text()
 
 
-@then(parsers.parse("Machin player a reçu, de « {user} », la demande « {request} »"))
-def received(player: FakePlayer, user: str, request: str) -> None:
+@then(
+	parsers.re(
+		r"Machin player a reçu, de « (?P<user>[^»]+) »(?:, d'identifiant « (?P<identifier>[^»]+) »)?, la demande « (?P<request>.+) »$"
+	)
+)
+def received(player: FakePlayer, user: str, identifier: str | None, request: str) -> None:
 	(asked,) = player.received
 	assert asked.user == user
-	asked.ClearField("user")
-	asked.ClearField("id")
-	assert asked == json_format.Parse(request, contract.Request())
-
-
-@then(parsers.parse("Machin player a reçu, de « {user} », d'identifiant « {identifier} », la demande « {request} »"))
-def received_identified(player: FakePlayer, user: str, identifier: str, request: str) -> None:
-	(asked,) = player.received
-	assert (asked.user, asked.id) == (user, identifier)
+	if identifier is not None:
+		assert asked.id == identifier
 	asked.ClearField("user")
 	asked.ClearField("id")
 	assert asked == json_format.Parse(request, contract.Request())
