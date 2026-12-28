@@ -45,7 +45,9 @@ from typing import TYPE_CHECKING
 from google.protobuf.message import DecodeError
 
 from machincast import service
+from machincast.clock import Clock, SystemClock
 from machincast.i18n import _
+from machincast.player.replies import Replies
 from machincast.protection import check_writing
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.framing import Frames, TooLong, framed
@@ -246,7 +248,7 @@ class StateSocket:
 	socket au même protocole, pour le seul serveur intranet, dont chaque demande nomme le compte de l'API qui la fait
 	(https://github.com/dascritch/machincast/issues/549) ; les clients des deux reçoivent les mêmes états."""
 
-	def __init__(self, path: Path, intranet: Path | None = None) -> None:
+	def __init__(self, path: Path, intranet: Path | None = None, clock: Clock | None = None) -> None:
 		self.path = path
 		self.intranet = intranet
 		self._servers: list[tuple[socket.socket, Path]] = []
@@ -258,22 +260,19 @@ class StateSocket:
 		"""Dernier message envoyé à chaque client, par identifiant de fil."""
 		self._feeds: list[threading.Thread] = []
 		self._requests: queue.SimpleQueue[Request] = queue.SimpleQueue()
-		self._replies: dict[tuple[str, str], contract.Reply] = {}
-		"""La réponse déjà donnée à une demande de l'intranet, par compte et identifiant
-		(https://github.com/dascritch/machincast/issues/1174) : une demande renvoyée avec les mêmes (user, id)
-		reçoit la même réponse, sans rejouer la commande."""
-		self._waiting: dict[tuple[str, str], list[Callable[[contract.Reply], None]]] = {}
-		"""Les clients qui attendent la réponse d'une demande en cours, par compte et identifiant."""
-		self._replies_lock = threading.Lock()
+		self._replies = Replies((clock) or (SystemClock()))
 
 	def requests(self) -> list[Request]:
-		"""Les demandes reçues depuis le dernier appel, dans l'ordre d'arrivée."""
-		received_list = []
+		"""Les demandes à faire, reçues depuis le dernier appel, dans l'ordre d'arrivée ; sans celles que l'intranet a
+		renvoyées, qui reçoivent la réponse de la première (https://github.com/dascritch/machincast/issues/1174)."""
+		received_list: list[Request] = []
 		while True:
 			try:
-				received_list.append(self._requests.get_nowait())
+				request = self._replies.to_do(self._requests.get_nowait())
 			except queue.Empty:
 				return received_list
+			if request is not None:
+				received_list.append(request)
 
 	def open_(self) -> None:
 		"""Crée la socket, et celle de l'intranet ; lève BusyStateSocket si un autre Machin player l'a déjà ouverte."""
@@ -436,41 +435,15 @@ class StateSocket:
 				return
 
 	def _receive(self, frame: bytes, origin: str, answer: Callable[[contract.Reply], None]) -> None:
-		"""Une demande reçue attend le pas suivant de la diffusion ; illisible ou incomplète, elle est ignorée. Une
-		demande de l'intranet déjà reçue avec le même (user, id) reçoit sa réponse d'origine sans être rejouée."""
+		"""Une demande reçue attend le pas suivant de la diffusion ; illisible ou incomplète, elle est ignorée."""
 		message = contract.Request()
 		try:
 			message.ParseFromString(frame)
-			received = read_request(message, origin)
+			self._requests.put(dataclasses.replace(read_request(message, origin), answer=answer))
 		except (DecodeError, ValueError) as error:
 			log.warning(_("{ignored_request}: {error}").format(ignored_request=IGNORED_REQUEST, error=error))
 			if (origin == INTRANET) and (REQUEST_ID.fullmatch(message.id) is not None):
 				answer(contract.Reply(request_id=message.id, done=False, reason=str(error)))
-			return
-		if (received.user is None) or (received.reply is None):
-			self._requests.put(dataclasses.replace(received, answer=answer))
-			return
-		key = (received.user, received.reply)
-		with self._replies_lock:
-			previous = self._replies.get(key)
-			if previous is None:
-				listeners = self._waiting.setdefault(key, [])
-				listeners.append(answer)
-				first = len(listeners) == 1
-		if previous is not None:
-			answer(previous)
-			return
-		if not first:
-			return
-
-		def settle(reply: contract.Reply) -> None:
-			with self._replies_lock:
-				self._replies[key] = reply
-				waiting = self._waiting.pop(key, [])
-			for waiting_answer in waiting:
-				waiting_answer(reply)
-
-		self._requests.put(dataclasses.replace(received, answer=settle))
 
 
 def _hang_up(client: socket.socket) -> None:

@@ -9,11 +9,14 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
+from machincast.clock import FixedClock
 from machincast.i18n import _
 from machincast.player.state import (
 	ADVANCE,
@@ -78,8 +81,13 @@ SKIP = ASKED["sauter le sonore"][0]
 
 
 @pytest.fixture
-def player(tmp_path: Path) -> Iterator[StateSocket]:
-	state = StateSocket(tmp_path / "run" / "etat.sock", tmp_path / "run" / "intranet.sock")
+def clock() -> FixedClock:
+	return FixedClock(datetime(2026, 10, 14, 20, 0, tzinfo=UTC))
+
+
+@pytest.fixture
+def player(tmp_path: Path, clock: FixedClock) -> Iterator[StateSocket]:
+	state = StateSocket(tmp_path / "run" / "etat.sock", tmp_path / "run" / "intranet.sock", clock)
 	state.open_()
 	state.publish(contract.State(status=contract.STATUS_DEAD_AIR))
 	yield state
@@ -176,44 +184,90 @@ def test_une_demande_envoyee_sans_reponse_est_d_issue_inconnue(player: StateSock
 	assert received(player) == [Request(command=REREAD_GRID, origin=INTRANET, user="regie", reply="a1")]
 
 
+class Broadcast:
+	"""La diffusion : à chaque pas, elle fait les demandes qu'elle prend, et y répond."""
+
+	def __init__(self, player: StateSocket) -> None:
+		self.player = player
+		self.done: list[Request] = []
+		self.refusal: str | None = None
+
+	def step(self) -> None:
+		for request in self.player.requests():
+			self.done.append(request)
+			request.respond(self.refusal)
+
+	def answers(self, *asked: tuple[contract.Request, str]) -> list[live.Answer]:
+		"""Les réponses à ces demandes, chacune d'un compte, envoyées ensemble par le serveur intranet."""
+		assert self.player.intranet is not None
+		path = self.player.intranet
+		with ThreadPoolExecutor(len(asked)) as clients:
+			waiting = [clients.submit(live.ask, path, request, user, WAITING) for request, user in asked]
+			while not all(answer.done() for answer in waiting):
+				self.step()
+				time.sleep(0.005)
+		return [answer.result() for answer in waiting]
+
+
+@pytest.fixture
+def broadcast(player: StateSocket) -> Broadcast:
+	return Broadcast(player)
+
+
+JINGLE = identified(contract.Request(insert=contract.Insert(sound_id=6)), "appui")
+DONE = Answer(Outcome.DONE)
+
+
 @pytest.mark.parametrize("refusal", [None, "no sequence on air"])
-def test_une_demande_deja_recue_n_est_pas_rejouee(player: StateSocket, refusal: str | None) -> None:
+def test_une_demande_deja_recue_n_est_pas_rejouee(broadcast: Broadcast, refusal: str | None) -> None:
 	"""Le même compte et le même identifiant reçoivent la réponse d'origine, sans nouvelle demande au player."""
-	assert player.intranet is not None
-	path = player.intranet
-	request = identified(contract.Request(interrupt=contract.Interrupt(item=contract.INTERRUPTION_SOUND)), "meme")
-	first: list[live.Answer] = []
-	asking = threading.Thread(target=lambda: first.append(live.ask(path, request, "regie", WAITING)))
-	asking.start()
-	(read,) = received(player)
-	read.respond(refusal)
-	asking.join(WAITING)
+	broadcast.refusal = refusal
+	first = broadcast.answers((JINGLE, "regie"))
+	broadcast.refusal = "autre réponse"
 
-	second = live.ask(path, request, "regie", WAITING)
-
-	assert first == [second]
-	assert player.requests() == []
+	assert broadcast.answers((JINGLE, "regie")) == first
+	assert len(broadcast.done) == 1
 
 
-def test_le_meme_identifiant_d_un_autre_compte_est_une_autre_demande(player: StateSocket) -> None:
-	assert player.intranet is not None
-	path = player.intranet
-	request = identified(contract.Request(reread_grid=contract.RereadGrid()), "commun")
-	answers: list[live.Answer] = []
+def test_une_demande_renvoyee_avant_sa_reponse_attend_la_meme(broadcast: Broadcast) -> None:
+	assert broadcast.answers((JINGLE, "regie"), (JINGLE, "regie"), (JINGLE, "regie")) == [DONE] * 3
+	assert len(broadcast.done) == 1
 
-	def ask_as(user: str) -> None:
-		answers.append(live.ask(path, request, user, WAITING))
 
-	for user in ("regie", "invite"):
-		asking = threading.Thread(target=ask_as, args=(user,))
-		asking.start()
-		(read,) = received(player)
-		assert read.user == user
-		read.respond(None)
-		asking.join(WAITING)
+def test_le_meme_identifiant_d_un_autre_compte_est_une_autre_demande(broadcast: Broadcast) -> None:
+	assert broadcast.answers((JINGLE, "regie"), (JINGLE, "invite")) == [DONE, DONE]
+	assert {request.user for request in broadcast.done} == {"regie", "invite"}
 
-	assert answers == [Answer(Outcome.DONE), Answer(Outcome.DONE)]
-	assert player.requests() == []
+
+def test_une_reponse_s_oublie_au_bout_d_une_minute(broadcast: Broadcast, clock: FixedClock) -> None:
+	"""L'animateur qui rappuie plus tard sur son bouton veut jouer de nouveau : lui répondre « faite » sans rien jouer
+	serait faux."""
+	broadcast.answers((JINGLE, "regie"))
+	clock.advance(timedelta(seconds=59))
+	assert (broadcast.answers((JINGLE, "regie")), len(broadcast.done)) == ([DONE], 1)
+
+	clock.advance(timedelta(seconds=1))
+
+	assert (broadcast.answers((JINGLE, "regie")), len(broadcast.done)) == ([DONE], 2)
+
+
+def test_un_identifiant_deja_pris_refuse_une_autre_demande(broadcast: Broadcast) -> None:
+	"""Un outil qui donne toujours le même identifiant l'apprend, au lieu de croire sa demande faite."""
+	other = identified(contract.Request(insert=contract.Insert(sound_id=7)), "appui")
+	broadcast.answers((JINGLE, "regie"))
+
+	(answer,) = broadcast.answers((other, "regie"))
+
+	assert answer == Answer(Outcome.REFUSED, "cet identifiant est déjà celui d'une autre demande")
+	assert [request.sound for request in broadcast.done] == [6]
+
+
+def test_une_demande_sans_identifiant_en_recoit_un(broadcast: Broadcast) -> None:
+	"""Un plugin qui n'en donne pas a tout de même la réponse à sa demande, et chacune est jouée."""
+	anonymous = contract.Request(insert=contract.Insert(sound_id=6))
+
+	assert broadcast.answers((anonymous, "regie"), (anonymous, "regie")) == [DONE, DONE]
+	assert len({request.reply for request in broadcast.done}) == 2
 
 
 def test_chaque_demande_est_notee_au_journal_d_audit(player: StateSocket, caplog: pytest.LogCaptureFixture) -> None:

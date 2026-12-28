@@ -19,8 +19,8 @@ Un compte « consulter » voit l'antenne, et ses boutons grisés : seul un compt
 ## Appuyer
 
 Chaque bouton demande une action à Machin player, au nom du compte connecté, et la ligne sous les boutons dit la réponse : ✓ faite, ✗ refusée avec sa raison (par exemple « aucune séquence à l'antenne »), ou ⚠ issue inconnue quand Machin player n'a pas répondu.
-Dans ce dernier cas, vérifiez l'antenne avant d'appuyer de nouveau : le cartouchier renvoie la même demande, que Machin player reconnaît pour ne pas la rejouer tant qu'il n'a pas redémarré.
-Un redémarrage de Machin player efface cette mémoire, et une demande renvoyée avec l'ancien identifiant serait alors rejouée.
+Dans ce dernier cas, vérifiez l'antenne avant d'appuyer de nouveau : pendant une minute, le cartouchier renvoie la même demande, que Machin player reconnaît et ne rejoue pas ; il répond ✓ si elle était faite.
+Passé cette minute, ou si Machin player a redémarré, le bouton joue de nouveau.
 Le log de MachinCast consigne chaque action avec le compte qui l'a demandée ; l'onglet Incidents montre l'action, ou la raison de son refus.
 
 Les actions possibles sont celles du menu « Diffusion » de l'interface, sauf démarrer et arrêter la diffusion :

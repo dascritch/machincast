@@ -7,6 +7,7 @@ imité par FakePlayer.
 """
 
 import asyncio
+import html
 import json
 import re
 import socket
@@ -223,6 +224,14 @@ def live_then_section(api: Api, title: str) -> None:
 	assert 'id="direct"' in text
 	assert text.index('id="direct"') < text.index('<section id="cartouchier"'), text
 	assert f"<h2>{title}</h2>" in text
+
+
+@then(parsers.parse("la page donne au script le texte d'une demande sans réponse, « {text} »"))
+def unknown_text(api: Api, text: str) -> None:
+	assert f'data-inconnue="{text}"' in html.unescape(_page(api))
+	assert "antenne avant" not in (intranet.STATIC / "cartwall.js").read_text(encoding="utf-8"), (
+		"un texte du script ne se traduit pas"
+	)
 
 
 @then(parsers.parse("le bandeau n'a pas d'entrée « {label} »"))

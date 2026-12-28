@@ -9225,6 +9225,10 @@ msgstr ""
 msgid "fields missing from the contract: {names}"
 msgstr "champs absents du contrat : {names}"
 
+#: machincast/player/replies.py
+msgid "this identifier is already that of another request"
+msgstr "cet identifiant est déjà celui d'une autre demande"
+
 #: machincast/player/rundown.py
 msgid "nothing to cut: the broadcast checks that a sound is on air"
 msgstr "rien à couper : la diffusion vérifie qu'un sonore est à l'antenne"

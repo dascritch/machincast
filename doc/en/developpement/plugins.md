@@ -526,7 +526,7 @@ async def cadran_accueil(tools, request):
 
 
 async def sonner(tools, request):
-	answer = await tools.ask(contract.Request(insert=contract.Insert(sequence_id=12), id="sonnerie-1"))
+	answer = await tools.ask(contract.Request(insert=contract.Insert(sequence_id=12)))
 	return 200, {"outcome": answer.outcome.value, "reason": answer.reason}
 
 
@@ -550,10 +550,11 @@ def register(plugin):
 - The static files are those of a single directory (`static`), served under `/plugins/<name>/static/`, of the types `.css`, `.js`, `.svg`, `.png`, `.woff2` and `.json`.
 	The intranet refuses the styles and the scripts written in the page: they go into these files, which the page loads through `assets`.
 - `tools` gives the session (`tools.session.user`, `tools.session.role`), the plugin repository under the `machincast_webserver` role in a separate thread (`await tools.repository(open_genres, function)`), the last on-air state (`await tools.state()`), the agenda (`await tools.agenda(date)`) and template rendering (`tools.render(...)`).
-	Requests to Machin player are made in the name of the account by `await tools.ask(request)`, with the identifier in `request.id` supplied by the caller and passed as is ([#1174](https://github.com/dascritch/machincast/issues/1174)).
+	Requests to Machin player are made in the name of the account by `await tools.ask(request)`.
+	A route that lets its caller send a request again without replaying it puts in `request.id` the identifier the caller gives, a new one for each request: Machin player remembers its answer for one minute, and refuses an identifier already taken by another one ([#1174](https://github.com/dascritch/machincast/issues/1174)).
 	It is reserved to sessions with the `actions` role: a `consult` session receives a refusal and sends nothing on the socket, even from a GET route declared `consult` ([#1175](https://github.com/dascritch/machincast/issues/1175)).
 	The answer carries an outcome, `answer.outcome`: `done`, `refused` with `answer.reason`, or `unknown` when Machin player did not answer after the request was sent ([#1173](https://github.com/dascritch/machincast/issues/1173)).
-	`connect`, `state_socket` and `grid_of` are internal to the server and are no longer exposed to plugins.
+	A plugin opens neither the database nor the socket of Machin player itself.
 
 Details: [specification, § 14.3](../spec/14-plugins/14.3-pages-et-routes-intranet.md).
 

@@ -17,7 +17,8 @@
 		}
 	};
 	// Un identifiant par demande, gardé tant que son issue est inconnue : un nouvel appui renvoie le même, que
-	// Machin player reconnaît pour ne pas rejouer la commande (https://github.com/dascritch/machincast/issues/1174).
+	// Machin player reconnaît pendant une minute, pour ne pas rejouer la commande
+	// (https://github.com/dascritch/machincast/issues/1174).
 	const identifiants = new Map();
 	const identifiant = (bouton) => {
 		if (!identifiants.has(bouton)) {
@@ -44,7 +45,7 @@
 				}
 				const valeur = await reponse.json();
 				if (valeur.outcome === "unknown") {
-					dire(`⚠ ${bouton.textContent} : ${valeur.reason || "vérifiez l'antenne avant d'appuyer de nouveau."}`);
+					dire(`⚠ ${bouton.textContent} : ${valeur.reason}`);
 					return;
 				}
 				identifiants.delete(bouton);
@@ -54,7 +55,7 @@
 				}
 				dire(`✗ ${bouton.textContent} : ${valeur.reason || valeur.error}`);
 			} catch {
-				dire(`⚠ ${bouton.textContent} : vérifiez l'antenne avant d'appuyer de nouveau.`);
+				dire(`⚠ ${bouton.textContent} : ${zone.dataset.inconnue}`);
 			} finally {
 				bouton.classList.remove("envoi");
 			}

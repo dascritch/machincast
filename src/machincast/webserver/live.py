@@ -13,7 +13,9 @@ Avec le service, le serveur intranet tourne sous son propre compte, et lit la so
 session, et attend sa réponse (https://github.com/dascritch/machincast/issues/593).
 """
 
+import contextlib
 import logging
+import secrets
 import socket
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -28,7 +30,7 @@ from machincast.i18n import _, logged
 from machincast.shared.grid import Planned, plan, wall_hour
 from machincast.shared.grid_repository import GridRepository
 from machincast.shared.protocol import player_pb2 as contract
-from machincast.shared.protocol.framing import Frames, TooLong, framed
+from machincast.shared.protocol.framing import TooLong, framed, received
 from machincast.shared.protocol.reading import LONGEST_PUBLICATION, given, last_state, local, reference, word
 from machincast.webserver import queries
 from machincast.webserver.queries import Connection
@@ -191,14 +193,22 @@ class Answer:
 	reason: str | None = None
 
 
+NO_ANSWER = Answer(Outcome.UNKNOWN, _("Machin player did not answer"))
+"""La demande est partie, sans réponse à temps : elle a pu être faite."""
+
+
 def ask(path: Path, request: contract.Request, user: str, timeout: float = ANSWER) -> Answer:
-	"""Envoie à Machin player, par la socket de l'intranet, la demande identifiée par Request.id, au nom du compte de
-	la session, et attend sa réponse : les états qu'il publie entre-temps sont passés. Une connexion refusée avant
-	tout envoi est un échec certain, refusé ; une absence de réponse après envoi est d'issue inconnue. Chaque demande
-	laisse une ligne d'audit : le compte, l'identifiant, la commande et l'issue, sans donnée sensible."""
+	"""Envoie à Machin player, par la socket de l'intranet, la demande, au nom du compte de la session, et attend sa
+	réponse : les états qu'il publie entre-temps sont passés. L'appelant qui veut pouvoir la renvoyer sans qu'elle soit
+	rejouée lui donne un identifiant, Request.id ; sans lui, elle en reçoit un, qui ne sert qu'à sa réponse. Une
+	connexion refusée avant tout envoi est un échec certain, refusé ; une absence de réponse après envoi est d'issue
+	inconnue. Chaque demande laisse une ligne d'audit : le compte, l'identifiant, la commande et l'issue, sans donnée
+	sensible."""
 	sent = contract.Request()
 	sent.CopyFrom(request)
 	sent.user = user
+	if sent.id == "":
+		sent.id = secrets.token_hex(8)
 	answer = _exchange(path, sent, timeout)
 	command = request.WhichOneof("command")
 	log.info(
@@ -211,35 +221,29 @@ def ask(path: Path, request: contract.Request, user: str, timeout: float = ANSWE
 
 def _exchange(path: Path, sent: contract.Request, timeout: float) -> Answer:
 	"""Envoie la demande déjà identifiée et attend la réponse qui porte son identifiant."""
-	clock = SystemClock()
-	deadline = clock.now() + timedelta(seconds=timeout)
-	frames = Frames(LONGEST_PUBLICATION)
-	try:
-		client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-	except OSError:
-		return Answer(Outcome.REFUSED, _("Machin player is not broadcasting"))
-	with client:
+	with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+		client.settimeout(timeout)
 		try:
-			client.settimeout(timeout)
 			client.connect(str(path))
 		except OSError:
 			# Aucun octet n'est parti : l'échec est certain.
 			return Answer(Outcome.REFUSED, _("Machin player is not broadcasting"))
-		try:
+		with contextlib.suppress(OSError, DecodeError, TooLong):
 			client.sendall(framed(sent))
-			while clock.now() < deadline:
-				client.settimeout(max(0.01, (deadline - clock.now()).total_seconds()))
-				chunk = client.recv(65536)
-				if chunk == b"":
-					break
-				for frame in frames.feed(chunk):
-					reply = contract.Publication.FromString(frame).reply
-					if reply.request_id == sent.id:
-						return _reply(reply)
-		except (OSError, DecodeError, TooLong):
-			pass
-	# La demande est partie : sans réponse, son issue est inconnue.
-	return Answer(Outcome.UNKNOWN, _("Machin player did not answer"))
+			return _awaited(client, sent.id, timeout)
+	return NO_ANSWER
+
+
+def _awaited(client: socket.socket, identifier: str, timeout: float) -> Answer:
+	"""La réponse à cette demande, partie : sans elle à temps, son issue est inconnue."""
+	clock = SystemClock()
+	deadline = clock.now() + timedelta(seconds=timeout)
+	for frame in received(client, LONGEST_PUBLICATION):
+		reply = contract.Publication.FromString(frame).reply
+		if reply.request_id == identifier:
+			return _reply(reply)
+		client.settimeout(max(0.01, (deadline - clock.now()).total_seconds()))
+	return NO_ANSWER
 
 
 def _reply(reply: contract.Reply) -> Answer:

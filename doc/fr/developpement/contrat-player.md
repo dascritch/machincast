@@ -58,11 +58,11 @@ Dans `Machin cast`, le plugin répond au point « cast.order » ([§ 14.25](../s
 
 ## Les demandes identifiées
 
-- L'appelant HTTP fournit l'identifiant d'une demande dans `Request.id` ; le serveur intranet le transmet tel quel à `Machin player` ([#1174](https://github.com/dascritch/machincast/issues/1174)).
-	`machincast.webserver.live.ask` ne le régénère plus.
-- `Machin player` mémorise la réponse par `(user, id)` en mémoire et la renvoie sans rejouer la commande.
-	Cette mémoire dure la vie du processus : après un redémarrage du player, une demande de même identifiant est exécutée de nouveau.
-	Sa persistance demanderait un stockage à part.
+- L'appelant HTTP qui veut pouvoir renvoyer sa demande sans qu'elle soit rejouée lui donne un identifiant, `Request.id` ; le serveur intranet le transmet tel quel à `Machin player` ([#1174](https://github.com/dascritch/machincast/issues/1174)).
+	`machincast.webserver.live.ask` en donne un à une demande qui n'en a pas, pour reconnaître sa réponse.
+- `Machin player` retient la réponse par `(user, id)` pendant une minute : la même demande, renvoyée d'ici là, reçoit la même réponse, sans être rejouée.
+	Passé ce délai, ou après un redémarrage, elle est une nouvelle demande.
+- Un même `id`, donné par le même compte à une autre demande dans la minute, est refusé : un appelant donne un nouvel identifiant à chaque demande.
 - `live.ask` rend un `Answer` dont `outcome` est `done`, `refused` (avec sa `reason`, traduite) ou `unknown` ([#1173](https://github.com/dascritch/machincast/issues/1173)).
 	Une connexion refusée avant tout envoi est un échec certain, `refused` ; une demande envoyée sans réponse à temps est `unknown`.
 - Chaque demande identifiée écrit une ligne d'audit dans le journal, avec le compte, l'identifiant, la commande et l'issue, sans donnée sensible.
