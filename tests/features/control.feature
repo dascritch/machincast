@@ -231,6 +231,16 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Et la barre d'état annonce « Paramètres du service enregistrés : la diffusion redémarre pour les prendre… »
 		Et la fenêtre du plugin « simulation » n'avertit de rien
 
+	Scénario: Avec Machin demo, une diffusion arrêtée le reste, et la barre d'état ne dit pas qu'elle redémarre
+		Machin demo ne relance pas un programme arrêté exprès ; prévenu, il relance Machin cast.
+		Étant donné le service de diffusion non installé
+		Et l'interface lancée par Machin demo
+		Et les paramètres du service activeront le plugin « simulation »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors Machin demo est prévenu 1 fois
+		Et la barre d'état annonce « Réglages enregistrés dans …/machincast.toml ; Machin player les prendra à son prochain démarrage. »
+
 	Scénario: Avec Machin demo, une préférence de l'interface ne relance rien
 		Étant donné le service de diffusion non installé
 		Et l'interface lancée par Machin demo
@@ -258,9 +268,11 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 	Plan du scénario: La diffusion attend qu'un plugin ait créé ses tables pour redémarrer : elle le refuserait
 		Étant donné le service de diffusion <service>
 		Et l'interface lancée par Machin demo
+		Et une diffusion d'essai qui tourne, lancée à la main
 		Et les paramètres du service activeront le plugin « simulation »
 		Et l'installation de ce plugin prend son temps
 		Quand la fenêtre de l'interface s'ouvre
+		Et l'état du binaire lecture est bientôt « En diffusion » sur l'onglet Antenne
 		Et je choisis « Paramètres du service… » dans le menu « Fichier »
 		Alors la barre d'état annonce « Installation des plugins : simulation… »
 		Et systemctl n'a reçu que des demandes d'état

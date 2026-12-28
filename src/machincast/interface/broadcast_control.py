@@ -232,17 +232,18 @@ class BroadcastControl(QObject):
 
 	def take_settings(self, former: str, previous: preferences.Settings) -> bool:
 		"""Les paramètres du service viennent de changer : la diffusion redémarre, et les prend, par le service en marche ou
-		par Machin demo (https://github.com/dascritch/machincast/issues/1171). False si rien ne la redémarre. former,
-		previous : le fichier de configuration et les réglages d'avant."""
+		par Machin demo (https://github.com/dascritch/machincast/issues/1171). False si rien ne la redémarre, ou si elle est
+		arrêtée, et le reste. former, previous : le fichier de configuration et les réglages d'avant."""
 		self.reread_service()
 		if self.service.running:
 			# Le redémarrage demande le mot de passe d'un administrateur : refusé, les paramètres reviennent.
 			self.restoring = (former, previous)
 			self.control.control("restart")
 			return True
+		player = self.window.home.client.player_pid()
 		if control.relaunch_by_demo(self.demo):
-			return True
-		self.outdated_player = self.window.home.client.player_pid()
+			return player is not None
+		self.outdated_player = player
 		return False
 
 	def is_outdated(self) -> bool:
