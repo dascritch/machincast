@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QTableView, QWidget
 from machincast.i18n import _, counted, logged, ngettext
 from machincast.interface import display, kinds
 from machincast.interface.columns import Columns
-from machincast.interface.incidents_repository import Cited, IncidentsRepository, LogEntry
+from machincast.interface.incidents_repository import IncidentsRepository, LogEntry
 from machincast.interface.queries.folding import without_accents
 from machincast.interface.ui.incidents import Ui_IncidentScreen
 from machincast.player.saving import LEVELS
@@ -141,18 +141,15 @@ class IncidentScreen(QWidget):
 
 	def _cells(self, entry: LogEntry) -> list[QStandardItem]:
 		self._known.add(entry.identifier)
-		sound = None
-		if entry.sound is not None:
-			identifier, *names = entry.sound
-			sound = Cited(identifier, display.sound_name(*names))
+		sound, *names = entry.sound
 		return [
 			QStandardItem(f"{entry.logged_at.astimezone():%Y-%m-%d %H:%M:%S}"),
 			QStandardItem(LEVELS.get(entry.level, entry.level)),
 			QStandardItem(logged(entry.kind)),
 			QStandardItem(logged(entry.message)),
-			_link(sound),
-			_link(entry.bank),
-			_link(entry.event),
+			_link(sound, display.sound_name(*names)),
+			_link(*entry.bank),
+			_link(*entry.event),
 		]
 
 	def _apply_filter(self, text: str) -> None:
@@ -183,10 +180,10 @@ class IncidentScreen(QWidget):
 			self.opened.emit(LINKS[index.column()], int(identifier), str(index.data()))
 
 
-def _link(cited: Cited | None) -> QStandardItem:
+def _link(identifier: int | None, name: str | None) -> QStandardItem:
 	"""La cellule d'un élément ; vide quand l'entrée n'en désigne pas, ou plus."""
-	if cited is None:
+	if identifier is None:
 		return QStandardItem("")
-	cell = QStandardItem(cited.name)
-	cell.setData(cited.identifier, ITEM)
+	cell = QStandardItem(str(name))
+	cell.setData(identifier, ITEM)
 	return cell

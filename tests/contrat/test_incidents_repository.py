@@ -22,8 +22,8 @@ PUBS, SHOW = Cited(4, "Publicité"), Cited(3, "Continue")
 ENTRIES = [
 	LogEntry(1, START, "info", "start", "Machin player"),
 	LogEntry(2, START + timedelta(minutes=1), "warning", "changed file", "taille changée", FILE, PUBS, SHOW),
-	LogEntry(3, START + timedelta(minutes=2), "incident", "stream failed", "", STREAM, None, SHOW),
-	LogEntry(4, START + timedelta(minutes=2), "warning", "dead air", "rien à diffuser", None, None, None),
+	LogEntry(3, START + timedelta(minutes=2), "incident", "stream failed", "", STREAM, Cited(), SHOW),
+	LogEntry(4, START + timedelta(minutes=2), "warning", "dead air", "rien à diffuser"),
 ]
 
 type Case = tuple[IncidentsRepository, Callable[[Sequence[LogEntry]], None], Callable[[], None]]
@@ -31,29 +31,28 @@ type Case = tuple[IncidentsRepository, Callable[[Sequence[LogEntry]], None], Cal
 
 
 def _write(owner: Connection, entries: Sequence[LogEntry]) -> None:
-	for sound in {entry.sound for entry in entries if entry.sound is not None}:
+	for sound in {entry.sound for entry in entries if entry.sound.identifier is not None}:
 		kind = {True: "stream", False: "file"}[sound.location is None]
 		owner.execute(
 			"INSERT INTO sounds (id, type, artist, title, location, stream_url) OVERRIDING SYSTEM VALUE"
 			" VALUES (%s, %s, %s, %s, %s, %s)",
 			(sound.identifier, kind, sound.artist, sound.title, sound.location, sound.address),
 		)
-	for bank in {entry.bank for entry in entries if entry.bank is not None}:
+	for bank in {entry.bank for entry in entries if entry.bank.identifier is not None}:
 		owner.execute(
 			"INSERT INTO banks (id, internal_name, mode) OVERRIDING SYSTEM VALUE VALUES (%s, %s, 'random')", bank
 		)
-	for event in {entry.event for entry in entries if entry.event is not None}:
+	for event in {entry.event for entry in entries if entry.event.identifier is not None}:
 		owner.execute(
 			"INSERT INTO events (id, internal_name, priority) OVERRIDING SYSTEM VALUE"
 			" VALUES (%s, %s, 'background_programming')",
 			event,
 		)
 	for entry in entries:
-		cited = [getattr(one, "identifier", None) for one in (entry.sound, entry.bank, entry.event)]
 		owner.execute(
 			"INSERT INTO log (id, logged_at, level, kind, message, sound_id, bank_id, event_id)"
 			" OVERRIDING SYSTEM VALUE VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-			(*entry[:5], *cited),
+			(*entry[:5], entry.sound.identifier, entry.bank.identifier, entry.event.identifier),
 		)
 
 

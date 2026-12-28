@@ -9,8 +9,8 @@ from machincast.interface.transaction_postgres import transaction
 class PostgresIncidents(PostgresKinds):
 	def latest_entries(self, limit: int) -> list[LogEntry]:
 		with transaction(self.connection):
-			return queries.latest_entries(self.connection, limit)
+			return queries.entries(self.connection, limit)
 
 	def latest_incidents(self, limit: int) -> list[LogEntry]:
 		with transaction(self.connection):
-			return queries.latest_incidents(self.connection, limit)
+			return queries.entries(self.connection, limit, queries.WITHOUT_INFORMATION)

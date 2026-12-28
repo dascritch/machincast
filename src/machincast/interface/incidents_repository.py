@@ -10,31 +10,31 @@ from machincast.interface.kinds_repository import KindsRepository
 class CitedSound(NamedTuple):
 	"""Le sonore que cite une entrée, et de quoi le nommer."""
 
-	identifier: int
-	artist: str | None
-	title: str | None
-	location: str | None
-	address: str | None
+	identifier: int | None = None
+	artist: str | None = None
+	title: str | None = None
+	location: str | None = None
+	address: str | None = None
 
 
 class Cited(NamedTuple):
 	"""La banque ou l'événement que cite une entrée."""
 
-	identifier: int
-	name: str
+	identifier: int | None = None
+	name: str | None = None
 
 
 class LogEntry(NamedTuple):
-	"""Une entrée du log. Ce qu'elle cite est None quand elle ne cite rien, ou un élément effacé depuis."""
+	"""Une entrée du log. Ce qu'elle cite n'a pas d'identifiant quand elle ne cite rien, ou un élément effacé depuis."""
 
 	identifier: int
 	logged_at: datetime
 	level: str
 	kind: str
 	message: str
-	sound: CitedSound | None = None
-	bank: Cited | None = None
-	event: Cited | None = None
+	sound: CitedSound = CitedSound()
+	bank: Cited = Cited()
+	event: Cited = Cited()
 
 
 class IncidentsRepository(KindsRepository, Protocol):

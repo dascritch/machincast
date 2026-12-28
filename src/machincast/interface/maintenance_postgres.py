@@ -1,5 +1,7 @@
 """L'adaptateur PostgreSQL des fenêtres du menu « Maintenance » (https://github.com/dascritch/machincast/issues/1159)."""
 
+from dataclasses import dataclass
+
 import psycopg
 from psycopg.rows import TupleRow
 
@@ -9,9 +11,9 @@ from machincast.interface.queries import banks, deletion, indexing
 from machincast.interface.transaction_postgres import transaction
 
 
+@dataclass(frozen=True)
 class PostgresMaintenance:
-	def __init__(self, connection: psycopg.Connection[TupleRow]) -> None:
-		self.connection = connection
+	connection: psycopg.Connection[TupleRow]
 
 	def status(self) -> Status:
 		with transaction(self.connection):

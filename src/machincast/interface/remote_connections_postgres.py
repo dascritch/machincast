@@ -1,6 +1,8 @@
 """L'adaptateur PostgreSQL des connexions à distance à valider (https://github.com/dascritch/machincast/issues/1159). Ses
 requêtes sont celles des comptes de l'intranet, que l'onglet « API » partage."""
 
+from dataclasses import dataclass
+
 import psycopg
 from psycopg.rows import TupleRow
 
@@ -9,9 +11,9 @@ from machincast.interface.remote_connections_repository import Pending
 from machincast.interface.transaction_postgres import transaction
 
 
+@dataclass(frozen=True)
 class PostgresRemoteConnections:
-	def __init__(self, connection: psycopg.Connection[TupleRow]) -> None:
-		self.connection = connection
+	connection: psycopg.Connection[TupleRow]
 
 	def pending(self) -> list[Pending]:
 		with transaction(self.connection):
