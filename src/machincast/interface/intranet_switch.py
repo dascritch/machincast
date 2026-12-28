@@ -25,7 +25,7 @@ from machincast.clock import Clock, SystemClock
 from machincast.i18n import _
 from machincast.interface import control
 from machincast.service import INTRANET_UNIT, INTRANET_UNIT_FILE
-from machincast.webserver import process
+from machincast.webserver import network, process
 
 UNIT_FILE = INTRANET_UNIT_FILE
 SWITCHED_ON = _("Intranet server switched on: {addresses}")
@@ -50,8 +50,8 @@ CODES = {
 """Ce que veut dire le code de sortie de Machin webserver, ou de Machin qui le lance."""
 LAUNCHED = _("Machin webserver launched in a terminal, in test mode under your account: {addresses}")
 TEST_MODE = _(
-	"Test mode: without the broadcast service, Machin webserver runs under your account, without the partitioning of "
-	"the service; for a computer open to the network of the radio, install the service (./install.sh --service)."
+	"Test mode: without the broadcast service, Machin webserver runs under your account and only answers this computer; "
+	"to open the intranet to the other computers of the radio, install the service (./install.sh --service)."
 )
 """Ce que dit la page « Intranet » des paramètres sans le service (https://github.com/dascritch/machincast/issues/549) :
 la documentation de la sécurité dit ce qui diffère (doc/fr/administration/securite.md)."""
@@ -66,6 +66,14 @@ STOP_STEP = 0.1
 def service_installed() -> bool:
 	"""L'unité du serveur intranet est installée : il tourne sous son propre compte, cloisonné."""
 	return UNIT_FILE.exists()
+
+
+def reachable_at(address: str, port: int) -> list[str]:
+	"""Les adresses à donner aux autres postes, avec le service ; sans lui, celle du poste pour lui-même
+	(https://github.com/dascritch/machincast/issues/1183)."""
+	if service_installed():
+		return network.to_give(address, port)
+	return [network.local(port)]
 
 
 RUNNING = _("Intranet server: running.")

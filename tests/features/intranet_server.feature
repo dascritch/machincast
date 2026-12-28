@@ -1,14 +1,16 @@
 # language: fr
-Fonctionnalité: Serveur intranet en HTTPS, éteint par défaut, et son certificat
+Fonctionnalité: Serveur intranet, éteint par défaut, en HTTPS sur le réseau, en HTTP sur le poste seul
 	En tant que responsable de l'antenne,
-	je veux allumer, depuis les paramètres du service, un serveur intranet qui n'écoute qu'en HTTPS, même sur une
-	simple adresse IP de sous-réseau,
+	je veux allumer, depuis les paramètres du service, un serveur intranet qui n'écoute le réseau qu'en HTTPS, même sur
+	une simple adresse IP de sous-réseau,
 	afin d'ouvrir l'accès à distance à la demande, sans jamais l'exposer en clair.
 
 	https://github.com/dascritch/machincast/issues/538, ticket enfant de
 	https://github.com/dascritch/machincast/issues/524. Machin webserver (machincast.webserver) sert une application
-	ASGI par Hypercorn, en TLS seulement. Sans certificat donné, il en génère un auto-signé, par openssl, au nom du
-	poste et de chacune de ses adresses IP ; il le refait quand il ne couvre plus une adresse du poste.
+	ASGI par Hypercorn. Lancé par son service, il écoute le réseau, en TLS seulement ; sans certificat donné, il en génère
+	un auto-signé, par openssl, au nom du poste et de chacune de ses adresses IP, et le refait quand il ne couvre plus une
+	adresse du poste. Lancé autrement, il ne répond qu'au poste lui-même, en HTTP
+	(https://github.com/dascritch/machincast/issues/1183).
 
 	# ─── Configuration ─────────────────────────────────────
 
@@ -167,8 +169,8 @@ Fonctionnalité: Serveur intranet en HTTPS, éteint par défaut, et son certific
 		Alors la réponse est 500, « Erreur interne. »
 		Et la sortie d'erreur dit « intranet : la requête /panne a échoué », puis le traceback de « RuntimeError: base injoignable »
 
-	Scénario: Allumé, Machin webserver répond en HTTPS, avec ses en-têtes de sécurité
-		Quand je lance Machin webserver avec l'intranet allumé
+	Scénario: Allumé, lancé par son service, Machin webserver répond en HTTPS, avec ses en-têtes de sécurité
+		Quand le service lance Machin webserver avec l'intranet allumé
 		Alors une requête HTTPS « GET /login » reçoit 200, une page « Machin webserver »
 		Et la réponse a les en-têtes :
 			| en-tête                   | valeur                                                          |
@@ -183,6 +185,35 @@ Fonctionnalité: Serveur intranet en HTTPS, éteint par défaut, et son certific
 		Et une requête HTTPS « POST / » reçoit 405
 		Et une requête en HTTP clair ne reçoit aucune réponse HTTP
 		Et son journal donne l'adresse à donner et l'empreinte du certificat
+
+	Scénario: Lancé sans le service, Machin webserver répond en HTTP, au poste seulement, sans certificat
+		https://github.com/dascritch/machincast/issues/1183 : la configuration de l'essai écoute « 0.0.0.0 », ce qui ne
+		vaut que pour le service.
+		Quand je lance Machin webserver avec l'intranet allumé
+		Alors une requête HTTP « GET /login » reçoit 200, une page « Machin webserver »
+		Et la réponse n'a pas l'en-tête « strict-transport-security »
+		Et une requête HTTP « GET /login » pour l'hôte « 10.0.0.12 » reçoit 403
+		Et Machin webserver n'écoute aucune autre adresse
+		Et aucun certificat n'a été généré
+		Et son journal dit que l'intranet est sur « http://localhost », pour ce poste seulement
+
+	Plan du scénario: En clair, l'intranet ne répond qu'à un nom du poste lui-même
+		https://github.com/dascritch/machincast/issues/1183 : un site dont le nom mène à 127.0.0.1 lirait sinon
+		l'intranet par le navigateur du poste.
+		Quand une requête en clair vient pour l'hôte « <hôte> »
+		Alors l'intranet répond <statut>
+
+		Exemples:
+			| hôte                       | statut |
+			| localhost:8443             | 200    |
+			| LocalHost                  | 200    |
+			| 127.0.0.1:8443             | 200    |
+			| [::1]:8443                 | 200    |
+			| 10.0.0.12:8443             | 403    |
+			| pirate.example:8443        | 403    |
+			| localhost.pirate.example   | 403    |
+			| 127.0.0.1.pirate.example   | 403    |
+			| aucun                      | 403    |
 
 	Scénario: Machin webserver s'arrête proprement à SIGTERM, son PID noté le temps qu'il sert
 		https://github.com/dascritch/machincast/issues/544 : l'interface le retrouve par ce PID pour l'arrêter.

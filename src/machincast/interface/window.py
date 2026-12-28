@@ -132,7 +132,7 @@ from machincast.interface.event_card import EventCard
 from machincast.interface.feed_card import FeedCard
 from machincast.interface.incidents import IncidentScreen
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
-from machincast.interface.intranet_switch import IntranetSwitch
+from machincast.interface.intranet_switch import IntranetSwitch, reachable_at
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.plugin_banners import PluginBanners
@@ -156,7 +156,6 @@ from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
 from machincast.interface.ui.main_window import Ui_MainWindow
 from machincast.shared import week
 from machincast.shared.grid_repository import GridRepository
-from machincast.webserver import network
 
 log = logging.getLogger(__name__)
 
@@ -1659,7 +1658,7 @@ class MainWindow(QMainWindow):
 		if preferences.intranet_changed(shown_list, settings):
 			# Le serveur intranet prend ses réglages (https://github.com/dascritch/machincast/issues/538).
 			chosen = settings.intranet
-			self.intranet_switch.apply(enabled=chosen.enabled, addresses=network.to_give(chosen.address, chosen.port))
+			self.intranet_switch.apply(enabled=chosen.enabled, addresses=reachable_at(chosen.address, chosen.port))
 		if not changed:
 			self.statusBar().showMessage(text)
 			return

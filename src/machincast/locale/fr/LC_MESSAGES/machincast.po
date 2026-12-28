@@ -5936,12 +5936,12 @@ msgstr ""
 #: machincast/interface/intranet_switch.py
 msgid ""
 "Test mode: without the broadcast service, Machin webserver runs under your "
-"account, without the partitioning of the service; for a computer open to "
-"the network of the radio, install the service (./install.sh --service)."
+"account and only answers this computer; to open the intranet to the other "
+"computers of the radio, install the service (./install.sh --service)."
 msgstr ""
 "Mode test : sans le service de diffusion, Machin webserver tourne sous "
-"votre compte, sans le cloisonnement du service ; pour un poste ouvert au "
-"réseau de la radio, installez le service (./install.sh --service)."
+"votre compte et ne répond qu'à ce poste ; pour ouvrir l'intranet aux autres "
+"postes de la radio, installez le service (./install.sh --service)."
 
 #: machincast/interface/intranet_switch.py
 msgid ""
@@ -6627,6 +6627,15 @@ msgstr ""
 
 #: machincast/interface/preferences.py
 msgid ""
+"Addresses to give to the other computers, for the intranet and its API:"
+msgstr "Adresses à donner aux autres postes, pour l'intranet et son API :"
+
+#: machincast/interface/preferences.py
+msgid "Address of the intranet and its API, for this computer only:"
+msgstr "Adresse de l'intranet et de son API, pour ce poste seulement :"
+
+#: machincast/interface/preferences.py
+msgid ""
 "Consultation only: an administrator did not allow to set the service."
 msgstr ""
 "Consultation seulement : un administrateur n'a pas autorisé à régler le "
@@ -6684,11 +6693,6 @@ msgstr "Au dixième de seconde"
 #: machincast/interface/preferences.py
 msgid "To the second"
 msgstr "À la seconde"
-
-#: machincast/interface/preferences.py
-msgid ""
-"Addresses to give to the other computers, for the intranet and its API:"
-msgstr "Adresses à donner aux autres postes, pour l'intranet et son API :"
 
 #: machincast/interface/preferences.py
 #: machincast/interface/ui/bank_card.ui
@@ -10463,10 +10467,8 @@ msgstr "Introuvable : le poste ne voit pas cette entrée audio."
 
 #: machincast/webserver/__main__.py
 msgid ""
-"Serves the intranet and its API of MachinCast, in HTTPS only, when it is "
-"switched on."
-msgstr ""
-"Sert l'intranet et l'API de MachinCast, en HTTPS seulement, une fois allumé."
+"Serves the intranet and its API of MachinCast, when it is switched on."
+msgstr "Sert l'intranet et l'API de MachinCast, une fois allumé."
 
 #: machincast/webserver/__main__.py
 msgid ""
@@ -10483,6 +10485,14 @@ msgid ""
 msgstr ""
 "la première connexion sans validation est impossible en production : elle "
 "se valide au pupitre, avec un code"
+
+#: machincast/webserver/__main__.py
+msgid ""
+"listens to the network, in HTTPS only, as its service runs it; without it, "
+"answers this computer only"
+msgstr ""
+"écoute le réseau, en HTTPS seulement, comme le lance son service ; sans "
+"elle, ne répond qu'à ce poste"
 
 #: machincast/webserver/__main__.py
 msgid ""
@@ -10504,6 +10514,11 @@ msgstr ""
 #, python-brace-format
 msgid "intranet on {addresses}, certificate {fingerprint}"
 msgstr "intranet sur {addresses}, certificat {fingerprint}"
+
+#: machincast/webserver/__main__.py
+#, python-brace-format
+msgid "intranet on {address}, for this computer only"
+msgstr "intranet sur {address}, pour ce poste seulement"
 
 #: machincast/webserver/__main__.py
 #, python-brace-format
@@ -10540,6 +10555,12 @@ msgstr ""
 #, python-brace-format
 msgid "after is an identifier, and limit a number from 1 to {maximum}."
 msgstr "after est un identifiant, et limit un nombre de 1 à {maximum}."
+
+#: machincast/webserver/app.py
+msgid ""
+"Without HTTPS, the intranet only answers its own computer, on localhost."
+msgstr ""
+"Sans HTTPS, l'intranet ne répond qu'à son propre poste, sur localhost."
 
 #: machincast/webserver/app.py
 msgid "Not found."
@@ -11885,8 +11906,8 @@ msgid "Intranet"
 msgstr "Intranet"
 
 #: machincast/interface/ui/preferences.ui
-msgid "Switch on the &intranet server, in HTTPS only"
-msgstr "Allumer le serveur &intranet, en HTTPS seulement"
+msgid "Switch on the &intranet server"
+msgstr "Allumer le serveur &intranet"
 
 #: machincast/interface/ui/preferences.ui
 msgid "&Port"
@@ -11926,20 +11947,21 @@ msgstr ""
 
 #: machincast/interface/ui/preferences.ui
 msgid ""
-"Off by default. Switched on, Machin webserver serves the intranet and its "
-"API to the other computers of the network, in HTTPS only, even on a simple "
-"IP address; without a certificate given in machincast.toml, it generates a "
-"self-signed one. Only the accounts of the API tab connect. The first "
-"connection of a browser goes through the validation chosen here: by "
-"default, it is accepted at the studio desk, which then gives a 6-digit "
-"code, within the time set here."
+"Off by default. Switched on, with the broadcast service installed, Machin "
+"webserver serves the intranet and its API to the other computers of the "
+"network, in HTTPS only, even on a simple IP address; without a certificate "
+"given in machincast.toml, it generates a self-signed one. Only the accounts "
+"of the API tab connect. The first connection of a browser goes through the "
+"validation chosen here: by default, it is accepted at the studio desk, "
+"which then gives a 6-digit code, within the time set here."
 msgstr ""
-"Éteint par défaut. Allumé, Machin webserver sert l'intranet et son API aux "
-"autres postes du réseau, en HTTPS seulement, même sur une simple adresse IP "
-"; sans certificat donné dans machincast.toml, il en génère un auto-signé. "
-"Seuls les comptes de l'onglet API se connectent. La première connexion d'un "
-"navigateur passe par la validation choisie ici : par défaut, elle s'accepte "
-"au pupitre, qui donne alors un code à 6 chiffres, dans le délai réglé ici."
+"Éteint par défaut. Allumé, avec le service de diffusion installé, Machin "
+"webserver sert l'intranet et son API aux autres postes du réseau, en HTTPS "
+"seulement, même sur une simple adresse IP ; sans certificat donné dans "
+"machincast.toml, il en génère un auto-signé. Seuls les comptes de l'onglet "
+"API se connectent. La première connexion d'un navigateur passe par la "
+"validation choisie ici : par défaut, elle s'accepte au pupitre, qui donne "
+"alors un code à 6 chiffres, dans le délai réglé ici."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Local preferences"
@@ -12615,9 +12637,11 @@ msgid ""
 "(https://github.com/dascritch/machincast/issues/518),\n"
 "               antenna (all that Machin player last published, in JSON, for "
 "troubleshooting)\n"
-"  webserver    serves the intranet and its API to the other computers of "
-"the radio, over\n"
-"               HTTPS only; off by default "
+"  webserver    serves the intranet and its API to this computer, on "
+"http://localhost; run by\n"
+"               its service, to the other computers of the radio, over HTTPS "
+"only; off by\n"
+"               default "
 "(https://github.com/dascritch/machincast/issues/538)\n"
 "  prepare      asks for the first settings of a new installation, in "
 "graphical windows\n"
@@ -12803,9 +12827,11 @@ msgstr ""
 "(https://github.com/dascritch/machincast/issues/518),\n"
 "               antenna (tout ce que Machin player a publié en dernier, en "
 "JSON, pour le dépannage)\n"
-"  webserver    sert l'intranet et son API aux autres postes de la radio, en "
-"HTTPS\n"
-"               seulement ; éteint par défaut "
+"  webserver    sert l'intranet et son API à ce poste, sur http://localhost "
+"; lancé par\n"
+"               son service, aux autres postes de la radio, en HTTPS "
+"seulement ; éteint\n"
+"               par défaut "
 "(https://github.com/dascritch/machincast/issues/538)\n"
 "  prepare      demande les premiers réglages d'une installation neuve, en "
 "fenêtres\n"

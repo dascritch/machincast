@@ -633,7 +633,7 @@ def sh_old_purge() -> None:
 @then(parsers.parse("l'unité de la commande a, dans la section « {name} », entre autres :"))
 def command_section(command: subprocess.CompletedProcess[str], name: str, datatable: list[list[str]]) -> None:
 	_headers, *rows = datatable
-	_among(_section(command.stdout, name), _expected(rows))
+	_among(_section(command.stdout, name), _expected(rows, {"<répertoire>": str(PROJECT_DIRECTORY)}))
 
 
 @then(parsers.parse("l'unité a, dans la section « {name} », entre autres :"))

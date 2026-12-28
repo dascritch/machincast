@@ -35,10 +35,11 @@ def call(
 	client: str = "10.0.0.31",
 	repeated: list[tuple[str, str]] | None = None,
 	body: bytes = b"",
+	scheme: str = "https",
 ) -> Answer:
 	"""La réponse de l'application à une requête ; un formulaire part en application/x-www-form-urlencoded ; repeated,
 	des en-têtes de plus, envoyés après les autres, même s'ils les répètent, comme HTTP/2 le permet ; body, un corps
-	brut, pour une route d'API en JSON."""
+	brut, pour une route d'API en JSON ; scheme, « http » pour une requête en clair."""
 	sent = {"host": "studio.radio.lan:8443", "user-agent": "Firefox/140 (scénario)"}
 	if form is not None:
 		body = urlencode(form).encode()
@@ -49,6 +50,7 @@ def call(
 		raw_headers.append((name.encode("latin-1"), value.encode("latin-1")))
 	scope: dict[str, Any] = {
 		"type": "http",
+		"scheme": scheme,
 		"method": method,
 		"path": path.partition("?")[0],
 		"query_string": path.partition("?")[2].encode("latin-1"),

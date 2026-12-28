@@ -328,6 +328,7 @@ Fonctionnalité: Vérifications de l'installation
 		Et l'unité de la commande a, dans la section « Service », entre autres :
 			| clé                      | valeur              |
 			| Type                     | exec                |
+			| ExecStart                | <répertoire>/bin/Machin webserver --service |
 			| StateDirectory           | machincast-webserver |
 			| StateDirectoryMode       | 0700                |
 			| SuccessExitStatus        | 4                   |
