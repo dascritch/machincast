@@ -114,6 +114,15 @@ class DestinationsTab(QWidget):
 	def widget(self) -> QWidget:
 		return self
 
+	def keeps_secrets(self) -> bool:
+		return self.shared.current_key() is not None
+
+	def tell(self, text: str) -> None:
+		self.shared.tell(text)
+
+	def notify(self, text: str, *, failure: bool) -> None:
+		self.shared.notify(text, failure=failure)
+
 	def _line(self, name: str) -> QLineEdit:
 		field = QLineEdit(self)
 		field.setObjectName(name)

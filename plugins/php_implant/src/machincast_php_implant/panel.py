@@ -9,8 +9,8 @@ le bouton devient « Regénérer l'implant PHP… ».
 from pathlib import Path
 from typing import Any
 
-from machincast_push.model import Destination
-from machincast_push.panel import Editor, Panel
+from machincast_push.api import Destination
+from machincast_push.api_panel import Editor, Panel
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QFileDialog, QLabel, QPushButton, QWidget
@@ -87,7 +87,7 @@ class ImplantPanel(Panel):
 
 	def _copy_name(self) -> None:
 		QGuiApplication.clipboard().setText(self.found.name)
-		self.editor.shared.tell(t("“{name}” copied: paste it at the end of the address.").format(name=self.found.name))
+		self.editor.tell(t("“{name}” copied: paste it at the end of the address.").format(name=self.found.name))
 
 	def _ask_directory(self) -> None:
 		directory = QFileDialog.getExistingDirectory(self.editor.widget(), t("Where to write the PHP implant"))
@@ -97,10 +97,9 @@ class ImplantPanel(Panel):
 	def generate(self, directory: Path) -> Path | None:
 		"""Génère l'implant PHP de la destination : une nouvelle paire de clés et un nouveau jeton, enregistrés chiffrés
 		avec elle, puis son script, écrit dans ce répertoire. Un implant déjà posé ne la reconnaît plus."""
-		shared = self.editor.shared
-		if shared.current_key() is None:
+		if not self.editor.keeps_secrets():
 			error = parameters.MissingSecretKey()
-			shared.notify(t("The PHP implant cannot be generated: {error}").format(error=error), failure=True)
+			self.editor.notify(t("The PHP implant cannot be generated: {error}").format(error=error), failure=True)
 			return None
 		created = self.pending = implant.new_implant()
 		if not self.editor.save():
@@ -109,9 +108,9 @@ class ImplantPanel(Panel):
 		try:
 			created_files.write_text(path, implant.script(created))
 		except OSError as error:
-			shared.notify(t("The PHP implant cannot be written: {error}").format(error=error), failure=True)
+			self.editor.notify(t("The PHP implant cannot be written: {error}").format(error=error), failure=True)
 			return None
-		shared.notify(
+		self.editor.notify(
 			t(
 				"PHP implant written: {path}. Place it on the web server, in the directory where the files go, then give"
 				" its address here, and save."

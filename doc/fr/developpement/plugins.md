@@ -176,19 +176,25 @@ Un abonnement à un point que personne ne déclare est refusé : c'est une faute
 ([#1138](https://github.com/dascritch/machincast/issues/1138), `push` et `php_implant`)
 
 Un plugin qui veut se laisser compléter déclare un point, et le demande à chaque usage, jamais dans son `register` : les plugins qui le demandent se chargent après lui.
-Ce que son point attend est un port, un `Protocol` dans un module à part, sans Qt, que l'autre plugin importe :
+Ce que son point attend est un port, un `Protocol`. L'autre plugin l'importe de son **contrat**, et de lui seul :
+
+- `api` : le port, les types qu'il échange et les fonctions offertes, sans Qt ;
+- `api_panel` : la partie Qt, si le point ajoute des champs à une fenêtre.
 
 ```python
 # plugins/push : le port, et ses propres adaptateurs, HTTP et le test local
 plugin.declare("push.transports", "asked at each use of the sending modes, …")
 modes = plugin.points.collect("push.transports")
 
-# plugins/php_implant : "requires": {"plugins": {"push": ">=0.3"}}
-from machincast_push.transport import POINT, Transport
+# plugins/php_implant : "requires": {"plugins": {"push": ">=0.3,<1"}}
+from machincast_push.api import POINT, Transport
 
 plugin.on(POINT, lambda data: ImplantTransport())
 ```
 
+- Le contrat est stable : une addition demande une version mineure du plugin, une rupture une version majeure. L'autre plugin demande donc une version avant la majeure suivante, `>=0.3,<1`, et une rupture l'écarte au lieu de le faire échouer.
+- Le contrat ne donne ni écran, ni dépôt, ni adaptateur, ni la clé des secrets : la fenêtre prête à l'autre plugin ce qu'il lui faut, par des méthodes (`Editor.tell`, `Editor.keeps_secrets`).
+- Un scénario garde la forme exacte du contrat (`plugins/push/tests/features/contract.feature`), et un autre refuse tout autre import entre plugins (`code_rules.feature`).
 - Le plugin qui déclare le point ne nomme jamais celui qui y répond : ce que l'autre range chez lui, réglages ou secrets, reste sous les clés de l'autre.
 - L'autre peut ne pas être activé : ce qui dépendait de lui est gardé tel quel, et dit pourquoi il ne marche pas.
 - Les tests du premier jouent le port avec une doublure, comme `plugins/push/tests/pigeon.py` ; ceux du second peuvent reprendre ses étapes, `plugins/push/tests/push_steps.py`.

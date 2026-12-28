@@ -2,21 +2,16 @@
 (https://github.com/dascritch/machincast/issues/1138)."""
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import Any, Protocol
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QLabel, QWidget
 
 from machincast_push.model import Destination
 
-if TYPE_CHECKING:
-	from machincast_push.window import Shared
-
 
 class Editor(Protocol):
 	"""Ce que l'onglet « Destinations » prête aux champs d'un mode d'envoi."""
-
-	shared: "Shared"
 
 	def widget(self) -> QWidget:
 		"""Le parent des champs."""
@@ -28,6 +23,18 @@ class Editor(Protocol):
 
 	def save(self) -> bool:
 		"""Enregistre la destination telle que le formulaire la montre ; vrai si elle l'est."""
+		...
+
+	def keeps_secrets(self) -> bool:
+		"""machincast.toml a la clé qui chiffre les secrets : sans elle, enregistrer un secret est refusé."""
+		...
+
+	def tell(self, text: str) -> None:
+		"""Écrit ce texte dans la ligne de résultat de la fenêtre."""
+		...
+
+	def notify(self, text: str, *, failure: bool) -> None:
+		"""Un résultat à ne pas manquer : dans la ligne de résultat, et dans une fenêtre."""
 		...
 
 

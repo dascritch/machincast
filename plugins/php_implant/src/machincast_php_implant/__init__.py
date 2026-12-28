@@ -7,7 +7,7 @@ la fenêtre de « push » montre ses champs. Il n'a ni fenêtre, ni table à lui
 les réglages et les secrets de celle-ci.
 """
 
-from machincast_push.transport import POINT
+from machincast_push.api import POINT
 
 from machincast.plugins import Plugin
 from machincast_php_implant.transport import ImplantTransport

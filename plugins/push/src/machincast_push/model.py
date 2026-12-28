@@ -76,6 +76,10 @@ class Destination:
 		"""Le nom que l'équipe lui a donné, sinon sa clé."""
 		return (self.label) or (self.name)
 
+	def setting(self, name: str) -> str:
+		"""Un réglage de son mode d'envoi, un texte ; vide sans lui."""
+		return text(self.settings.get(name), "")
+
 	def secret(self, name: str) -> str:
 		"""Un secret d'une seule valeur ; vide sans lui."""
 		return text(self.secrets.get(name), "")

@@ -6,16 +6,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from machincast_push.http_transport import post
-from machincast_push.model import Destination, text
-from machincast_push.rendering import Rendered
-from machincast_push.transport import Outcome, Transport
+from machincast_push.api import Destination, Outcome, Rendered, Transport, post
 
 from machincast_php_implant import implant
 from machincast_php_implant.texts import t
 
 if TYPE_CHECKING:
-	from machincast_push.panel import Editor, Panel
+	from machincast_push.api_panel import Editor, Panel
 
 PRIVATE_KEY, IMPLANT_TOKEN = "private_key", "implant_token"
 """Les secrets d'une destination : la clé privée Ed25519 de son implant, et son jeton."""
@@ -43,11 +40,10 @@ class Generated:
 
 
 def generated(destination: Destination) -> Generated:
-	settings = destination.settings
-	version = settings.get("implant_version")
+	version = destination.settings.get("implant_version")
 	if (not isinstance(version, int)) or (version < implant.FIRST_VERSION):
 		version = implant.FIRST_VERSION
-	return Generated(text(settings.get("implant"), ""), text(settings.get("public_key"), ""), version)
+	return Generated(destination.setting("implant"), destination.setting("public_key"), version)
 
 
 class ImplantTransport(Transport):

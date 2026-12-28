@@ -1,13 +1,11 @@
 """Un mode d'envoi qu'un plugin ajoute à « push » : le pigeon voyageur, doublure en mémoire du port
-machincast_push.transport.Transport (https://github.com/dascritch/machincast/issues/1138)."""
+machincast_push.api.Transport (https://github.com/dascritch/machincast/issues/1138)."""
 
 from collections.abc import Sequence
 from typing import Any
 
-from machincast_push.model import Destination
-from machincast_push.panel import Editor, Panel
-from machincast_push.rendering import Rendered
-from machincast_push.transport import Outcome, Transport
+from machincast_push.api import Destination, Outcome, Rendered, Transport
+from machincast_push.api_panel import Editor, Panel
 from PySide6.QtWidgets import QLineEdit
 
 
