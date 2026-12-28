@@ -258,12 +258,18 @@ class BankCard(Card):
 	CLOSES_AFTER_SAVE = True
 
 	def __init__(
-		self, connection: Connection, identifier: int | None, clock: Clock, parent: QWidget | None = None
+		self,
+		connection: Connection,
+		identifier: int | None,
+		clock: Clock,
+		parent: QWidget | None = None,
+		*,
+		offered: frozenset[str] = frozenset(),
 	) -> None:
 		super().__init__(connection, identifier, clock, parent)
 		self.ui = Ui_BankCard()
 		self.ui.setupUi(self)
-		public_title.conceal(self.ui.form, self.ui.public_name, self.ui.hiding)
+		public_title.conceal(offered, self.ui.form, self.ui.public_name, self.ui.hiding)
 		expandable.make_expandable(self.ui.transition_group, EXPANDED_PANELS)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message, self.ui.duplicate)
 		scrolling.separate(self.ui.lists)

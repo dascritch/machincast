@@ -108,9 +108,10 @@ def registry_in_player(source: Source) -> Iterator[Gap]:
 
 
 def plugin_states(source: Source) -> Iterator[Gap]:
-	for call, name in calls(source.tree):
-		if (name.endswith(".enabled")) and (call.args != []) and (isinstance(call.args[0], ast.Constant)):
-			yield Gap(source.path, call.lineno, f"nomme le plugin {call.args[0].value!r}")
+	"""« "feed" in plugins.active().names() » ; une fonction se cherche dans « offered »."""
+	for node in ast.walk(source.tree):
+		if (isinstance(node, ast.Compare)) and (ast.unparse(node.comparators[0]).endswith("active().names()")):
+			yield Gap(source.path, node.lineno, f"nomme le plugin {ast.unparse(node.left)}")
 
 
 def connection_payloads(source: Source) -> Iterator[Gap]:
@@ -241,7 +242,7 @@ RULES = (
 		registry_in_player,
 		blocking=True,
 	),
-	Rule("nom-de-plugin", 10, "le cœur ne nomme pas un plugin pour savoir s'il est activé", plugin_states),
+	Rule("nom-de-plugin", 10, "le cœur teste une fonction offerte, jamais un plugin", plugin_states, blocking=True),
 	Rule("qt", 12, "Qt ne s'importe que dans les écrans", qt_outside_screens, blocking=True),
 	Rule("regle-metier", 12, "une règle métier n'importe ni Qt ni GStreamer", sound_in_rules, blocking=True),
 	Rule("binaires", 13, "les binaires ne s'importent pas entre eux", between_binaries),

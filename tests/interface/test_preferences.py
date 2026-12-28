@@ -1837,7 +1837,10 @@ def second_factor_restarts() -> None:
 @when(parsers.parse("la fenêtre des paramètres du service s'ouvre avec les plugins {names}"))
 def open_with_plugins(sound_ports: SoundPorts, opened: Opened, parent: QWidget, names: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/996"""
-	offered = (Offered("api", "API", "0.1.0", "", ()), Offered("web_space", "Espace web", "0.1.0", "", ()))
+	offered = (
+		Offered("api", "API", "0.1.0", "", (), functions=("api",)),
+		Offered("web_space", "Espace web", "0.1.0", "", (), functions=("web_space",)),
+	)
 	enabled = tuple(plugin.name for plugin in offered if plugin.label in names.split(", "))
 	all_ = Settings(Crossfades(), None, TEST_PREVIEW, plugins=enabled)
 	opened.window = PreferencesWindow(all_, "dummy", parent, offered=offered, sound_ports=sound_ports)

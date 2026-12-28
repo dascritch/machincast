@@ -275,11 +275,12 @@ class SoundCard(Card):
 		parent: QWidget | None = None,
 		*,
 		sound_ports: SoundPorts,
+		offered: frozenset[str] = frozenset(),
 	) -> None:
 		super().__init__(connection, identifier, clock, parent)
 		self.ui = Ui_SoundCard()
 		self.ui.setupUi(self)
-		public_title.conceal(self.ui.broadcast_form, self.ui.hiding)
+		public_title.conceal(offered, self.ui.broadcast_form, self.ui.hiding)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message)
 		scrolling.separate(self.ui.columns)
 		name_dict = {}

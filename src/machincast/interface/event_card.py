@@ -154,6 +154,7 @@ class EventCard(Card):
 		parent: QWidget | None = None,
 		*,
 		repository: GridRepository,
+		offered: frozenset[str] = frozenset(),
 	) -> None:
 		super().__init__(connection, identifier, clock, parent)
 		self.repository = repository
@@ -172,7 +173,7 @@ class EventCard(Card):
 		self.ui = Ui_EventCard()
 		self.ui.setupUi(self)
 		ui = self.ui
-		public_title.conceal(ui.form, ui.public_name, ui.hiding)
+		public_title.conceal(offered, ui.form, ui.public_name, ui.hiding)
 		self.plug(ui.save, ui.cancel, ui.delete, ui.message, ui.duplicate)
 		scrolling.separate(ui.top, ui.lists)
 		self._build_session_announcement()

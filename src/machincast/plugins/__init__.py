@@ -28,6 +28,7 @@ import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from itertools import chain
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -188,10 +189,11 @@ class Loaded:
 		self.virtual_outputs[:] = sorted({*self.virtual_outputs} - {name})
 		self.points.forget(name)
 
-	def enabled(self, name: str) -> bool:
-		"""Le plugin est-il chargé dans ce binaire ? Pour un plugin virtuel : la fonction du cœur est-elle offerte
-		(https://github.com/dascritch/machincast/issues/374) ?"""
-		return name in self.names()
+	@property
+	def offered(self) -> frozenset[str]:
+		"""Les fonctions du cœur que ces plugins activent, parmi machincast.plugins.manifest.FUNCTIONS. Le point d'entrée
+		du binaire les donne à ce qui en dépend (https://github.com/dascritch/machincast/issues/1169)."""
+		return frozenset(chain.from_iterable(plugin.manifest.offers for plugin in self.plugins.values()))
 
 
 _active = Loaded()
