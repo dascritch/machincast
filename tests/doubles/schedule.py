@@ -43,7 +43,7 @@ class InMemoryRepository(InMemoryGrid):
 	def transaction(self) -> Generator[None]:
 		"""Une copie des données, rendue si le bloc lève une exception : l'annulation d'une transaction."""
 		saved_marked = copy.deepcopy(self.marked)
-		saved_events = copy.deepcopy(self._events)
+		saved_events = dict(self._events)
 		saved_items = copy.deepcopy(self._items)
 		saved_item_by_id = copy.deepcopy(self._item_by_id)
 		saved_seq = copy.deepcopy(self._sequence_names)

@@ -1,7 +1,6 @@
 """Les événements d'un scénario des émissions en alternance, en mémoire ou dans la base de test : les mêmes étapes les
 préparent et les relisent (https://github.com/dascritch/machincast/issues/908)."""
 
-import copy
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -70,10 +69,16 @@ def event(scene: Scene, name: str) -> grid.Event:
 	return found
 
 
+def own_properties(scene: Scene, name: str) -> dict[str, Any]:
+	"""Une copie des propriétés de l'événement, modifiable, comme les donne la base."""
+	found: dict[str, Any] = json.loads(json.dumps(dict(event(scene, name).properties), default=dict))
+	return found
+
+
 def update(scene: Scene, name: str, path: list[str], value: object) -> None:
 	"""Range cette valeur à cet endroit des propriétés de l'événement."""
-	properties: Any = copy.deepcopy(dict(event(scene, name).properties))
-	place = properties
+	properties = own_properties(scene, name)
+	place: Any = properties
 	for key in path[:-1]:
 		place = place[key]
 	place[path[-1]] = value

@@ -177,6 +177,7 @@ Machin player attend la réponse à ses points demandés : le plugin répond vit
 
 - **Vite** : une réponse prend moins de 50 ms, un pas de la diffusion (`machincast.plugins.points.BUDGET`). Au-delà, le journal nomme le plugin, le point et la durée. Python ne sait pas interrompre un appel : un plugin lent fait attendre l'antenne. Ni réseau, ni attente, ni long calcul dans cette fonction.
 - **Juste** : une réponse d'un autre type, ou qui n'a pas de sens, est consignée et laissée (`machincast.player.plugin_answers`) ; la diffusion fait comme si le plugin n'avait pas répondu. `None` veut dire « rien à répondre ».
+
 Un abonnement à un point que personne ne déclare est refusé : c'est une faute de frappe, ou un plugin demandé qui manque.
 
 ## Offrir un point à d'autres plugins
@@ -425,7 +426,10 @@ def register(plugin):
 
 Ils lisent l'événement, ses `properties` comprises : c'est là qu'un plugin range ses choix.
 Il y désigne un autre événement par son identifiant, un nombre : pour la prochaine diffusion, l'onglet Événements ne lit, parmi les événements finis depuis deux jours, que ceux qui sont désignés ainsi ([#1009](https://github.com/dascritch/machincast/issues/1009)).
+Ces `properties` sont figées ([#1155](https://github.com/dascritch/machincast/issues/1155)) : une liste JSON y est un tuple.
 Appelés à chaque lecture de la grille, ils ne lisent pas la base.
+La diffusion les attend : ils répondent en moins de 50 ms, comme les [points de Machin player](#lenregistrer).
+Une erreur, ou une réponse d'un autre type, est consignée, une fois par sorte d'erreur, et ne substitue rien.
 `Machin player` garde la grille en mémoire tant qu'aucun événement, ni aucune session sautée, n'a changé ([#1014](https://github.com/dascritch/machincast/issues/1014)) : un choix rangé ailleurs que dans les `properties` d'un événement n'y serait pas vu.
 
 ## Colorer un événement

@@ -5,6 +5,7 @@ ou, sans elle, contre un PostgreSQL lancé par Testcontainers. Un poste sans l'u
 PostgreSQL, avec un message ; jamais un échec.
 """
 
+import json
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
@@ -138,7 +139,7 @@ def _insert(owner: psycopg.Connection[Any], event: Event) -> None:
 			event.end,
 			"{" + ",".join(days) + "}",
 			event.deleted_at,
-			psycopg.types.json.Jsonb(dict(event.properties)),
+			psycopg.types.json.Jsonb(dict(event.properties), dumps=partial(json.dumps, default=dict)),
 		),
 	)
 	for day in event.skipped_list:
@@ -186,6 +187,16 @@ def test_un_evenement_garde_ce_qui_regle_ses_occurrences(build: Build) -> None:
 		SKIPPED.days,
 	)
 	assert found.skipped_list == SKIPPED.skipped_list
+
+
+def test_un_plugin_ne_change_pas_les_proprietes_d_un_evenement(build: Build) -> None:
+	"""La diffusion garde la grille, et la donne aux plugins (https://github.com/dascritch/machincast/issues/1155)."""
+	stored = {"essai": {"liste": [1, 2]}}
+	properties: Any = build((replace(SLOT, properties=stored),), ()).grid()[0].properties
+
+	with pytest.raises(TypeError):
+		properties["essai"]["liste"] = []
+	assert properties == {"essai": {"liste": (1, 2)}}
 
 
 def test_une_substitution_cache_l_evenement_qu_un_autre_fait_jouer(build: Build) -> None:

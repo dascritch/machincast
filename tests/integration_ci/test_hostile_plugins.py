@@ -8,7 +8,7 @@ ports, et chaque plugin hostile est une fonction abonnée au point.
 import logging
 import sys
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -19,10 +19,11 @@ from machincast.player.airplay_repository import PlayStart
 from machincast.player.plugin_answers import MAXIMUM_GAIN, MINIMUM_GAIN
 from machincast.player.rundown import BEFORE_CHOICE, Choice, Item, Scheduler
 from machincast.plugins.on_air import Candidate, SoundToPlay, WatchedBank
-from machincast.plugins.points import BUDGET, Points
+from machincast.plugins.points import BUDGET, SUBSTITUTIONS, Points
 from machincast.randomness import create_randomness
-from machincast.shared.grid import Event, Priority
+from machincast.shared.grid import Event, Priority, Substitution, substitutions_of
 from tests.doubles.airplay import InMemoryRepository as InMemoryAirplay
+from tests.doubles.grid import InMemoryGrid
 from tests.doubles.schedule import InMemoryRepository as InMemorySchedule
 from tests.doubles.sound import InMemoryRepository as InMemorySounds
 
@@ -102,7 +103,21 @@ def quitting(_data: Any) -> object:
 	sys.exit(1)
 
 
+class Samples:
+	"""Un tableau de mesures, qui ne se compare pas et ne se montre pas, comme ceux des bibliothèques de calcul."""
+
+	def __eq__(self, other: object) -> bool:
+		raise ValueError("plusieurs valeurs")
+
+	def __hash__(self) -> int:
+		return 0
+
+	def __repr__(self) -> str:
+		raise ValueError("plusieurs valeurs")
+
+
 WRONG: dict[str, Answer] = {
+	"un tableau": answering(Samples()),
 	"un texte": answering("fort"),
 	"un booléen": answering(True),
 	"une liste": answering([STATION]),
@@ -243,3 +258,106 @@ def test_un_plugin_lent_est_nomme_une_fois_jusqu_a_ce_qu_il_reponde_a_temps(capl
 		(True, True)
 	] * 2
 	assert "100 ms" in caplog.messages[0]
+
+
+DAY = date(2026, 10, 14)
+SHOW, GUEST = 1, 2
+"""L'émission du créneau, et celle qu'un plugin peut faire jouer à sa place."""
+
+
+def show(identifier: int) -> Event:
+	return Event(
+		id=identifier,
+		name=f"Émission {identifier}",
+		priority=Priority.SHOW,
+		start=INSTANT,
+		end=INSTANT + timedelta(hours=1),
+		days=frozenset({DAY.weekday()}),
+		modified_at=INSTANT,
+		properties={"essai": {"invitée": GUEST}},
+	)
+
+
+def hiding_an_absent(_event: Event) -> frozenset[int]:
+	"""Un événement effacé depuis : la grille n'y perd rien, mais demande au plugin ce qui joue le créneau."""
+	return frozenset({99})
+
+
+def playing_itself(_event: Event, _day: date) -> None:
+	return None
+
+
+def substituting(points: Points, plugin: str, **functions: Any) -> None:
+	"""Abonne un plugin à la grille ; il ne substitue rien, hors de ces fonctions."""
+	given = {"hidden": hiding_an_absent, "playing": playing_itself, **functions}
+	points.subscribe(plugin, SUBSTITUTIONS, lambda _data: Substitution(**given))
+
+
+def played(points: Points) -> list[tuple[int, int | None, bool]]:
+	"""Chaque événement de la grille, ce qui joue son occurrence du jour, et si elle a lieu."""
+	found = []
+	for event in InMemoryGrid([show(SHOW), show(GUEST)], substitutions_of(points)).grid():
+		player = None
+		if (event.played_by is not None) and (event.played_by(DAY) is not None):
+			player = GUEST
+		found.append((event.id, player, (event.occurs is None) or (event.occurs(DAY))))
+	return found
+
+
+WRONG_IN_GRID: dict[str, Callable[..., object]] = {
+	"un nombre à virgule": lambda *_given: 2.5,
+	"un texte": lambda *_given: "demain",
+	"une erreur": lambda *_given: {}["absente"],
+	"l'arrêt du programme": lambda *_given: sys.exit(1),
+}
+
+
+@pytest.mark.parametrize("function", ["hidden", "playing", "occurs", "replaying"])
+@pytest.mark.parametrize("answer", WRONG_IN_GRID.values(), ids=WRONG_IN_GRID.keys())
+def test_une_fonction_fausse_laisse_la_grille_et_se_consigne_une_fois(
+	points: Points, caplog: pytest.LogCaptureFixture, answer: Callable[..., object], function: str
+) -> None:
+	"""La diffusion lit la grille sans cesse : une exception l'arrêterait, une ligne par lecture noierait le journal."""
+	substituting(points, "hostile", **{function: answer})
+	assert [played(points) for _reading in range(3)] == [[(SHOW, None, True), (GUEST, None, True)]] * 3
+	assert ["hostile" in message for message in caplog.messages] == [True]
+
+
+@pytest.mark.parametrize("function", ["hidden", "playing", "occurs", "replaying"])
+def test_la_substitution_du_plugin_suivant_sapplique(points: Points, function: str) -> None:
+	substituting(points, "hostile", **{function: WRONG_IN_GRID["une erreur"]})
+	guests = {SHOW: frozenset({GUEST})}
+	substituting(
+		points,
+		"sage",
+		hidden=lambda event: guests.get(event.id, frozenset()),
+		playing=lambda _event, _day: GUEST,
+	)
+	assert played(points) == [(SHOW, GUEST, True)]
+
+
+def test_un_plugin_ne_change_pas_les_proprietes_dun_evenement(points: Points) -> None:
+	seen: list[object] = []
+
+	def hostile(event: Any) -> frozenset[int]:
+		event.properties["essai"].clear()
+		return frozenset({GUEST})
+
+	def noting(event: Event) -> frozenset[int]:
+		seen.append(event.properties)
+		return frozenset()
+
+	substituting(points, "hostile", hidden=hostile)
+	substituting(points, "sage", hidden=noting)
+	assert [event for event, _player, _occurs in played(points)] == [SHOW, GUEST]
+	assert seen == [{"essai": {"invitée": GUEST}}] * 2
+
+
+def test_une_fonction_lente_est_nommee_une_fois(caplog: pytest.LogCaptureFixture) -> None:
+	clock = iter(range(1000))
+	points = Points(chronometer=lambda: float(next(clock)))
+	points.subscribe("lent", SUBSTITUTIONS, lambda _data: Substitution(hiding_an_absent, playing_itself))
+	caplog.clear()
+	played(points)
+	played(points)
+	assert [("lent" in message, "1000 ms" in message) for message in caplog.messages] == [(True, True)]

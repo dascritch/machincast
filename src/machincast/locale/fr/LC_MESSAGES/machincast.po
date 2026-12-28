@@ -9215,11 +9215,10 @@ msgstr "à l'antenne : {artist_and_title}{place}"
 #: machincast/player/plugin_answers.py
 #, python-brace-format
 msgid ""
-"plugin “{plugin}”: answer refused at the extension point “{point}”: "
-"{answer!r}"
+"plugin “{plugin}”: answer refused at the extension point “{point}”: {answer}"
 msgstr ""
 "plugin « {plugin} » : réponse refusée au point d'extension « {point} » : "
-"{answer!r}"
+"{answer}"
 
 #: machincast/player/publication.py
 #, python-brace-format
@@ -9715,10 +9714,10 @@ msgstr "point d'extension inconnu « {point} »"
 #, python-brace-format
 msgid ""
 "plugin “{plugin}”: {duration} ms to answer at the extension point "
-"“{point}”, more than {budget} ms: the broadcast waited for it"
+"“{point}”, more than {budget} ms: the broadcast waits for this answer"
 msgstr ""
 "plugin « {plugin} » : {duration} ms pour répondre au point d'extension « "
-"{point} », plus de {budget} ms : la diffusion l'a attendu"
+"{point} », plus de {budget} ms : la diffusion attend cette réponse"
 
 #: machincast/plugins/schema.py
 #, python-brace-format
@@ -10361,6 +10360,11 @@ msgstr "samedi"
 #: machincast/interface/ui/event_card.ui
 msgid "Sunday"
 msgstr "dimanche"
+
+#: machincast/shared/grid.py
+#, python-brace-format
+msgid "unexpected answer: {answer}"
+msgstr "réponse inattendue : {answer}"
 
 #: machincast/shared/grid.py
 #, python-brace-format

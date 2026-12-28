@@ -29,13 +29,16 @@ Au changement d'heure, un événement garde donc son heure (spec § 4.1 : aucune
 """
 
 import logging
+import reprlib
 from collections.abc import Callable, Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
+from typing import Any
 
 from machincast.i18n import _, current
-from machincast.plugins.points import Points
+from machincast.plugins.frozen import frozen
+from machincast.plugins.points import SUBSTITUTIONS, Points
 
 log = logging.getLogger(__name__)
 
@@ -106,7 +109,8 @@ class Event:
 	stream_fallback: int | None = None
 	"""Le secours d'un stream de sa liste qui tombe ; il l'emporte sur celui du stream."""
 	properties: Mapping[str, object] = field(default_factory=dict, compare=False, hash=False)
-	"""Sa colonne properties (https://github.com/dascritch/machincast/issues/607), celles des plugins comprises."""
+	"""Sa colonne properties (https://github.com/dascritch/machincast/issues/607), celles des plugins comprises, figée : la
+	diffusion donne ses événements aux plugins (https://github.com/dascritch/machincast/issues/1155)."""
 	played_by: Callable[[date], "Event | None"] | None = field(default=None, compare=False, hash=False, repr=False)
 	"""L'événement qui joue son occurrence qui commence ce jour, choisi par un plugin ; None, ou sans lui, elle se joue
 	elle-même (https://github.com/dascritch/machincast/issues/608)."""
@@ -122,6 +126,9 @@ class Event:
 	"""Pour l'événement qui joue l'occurrence d'un autre en rejouant l'une de ses sessions
 	(https://github.com/dascritch/machincast/issues/691) : cette session, celle de l'événement qui l'a effectivement
 	jouée."""
+
+	def __post_init__(self) -> None:
+		object.__setattr__(self, "properties", frozen(self.properties))
 
 
 @dataclass(frozen=True)
@@ -152,10 +159,6 @@ class Substitution:
 	replaying: Callable[[Event, date], Replay | None] | None = None
 	"""La session passée d'un autre événement que rejoue l'occurrence de cet événement qui commence ce jour
 	(https://github.com/dascritch/machincast/issues/691) ; None, elle n'en rejoue pas."""
-
-
-SUBSTITUTIONS = "grid.substitutions"
-"""Le point d'extension des substitutions (machincast.plugins.points.CORE)."""
 
 
 @dataclass(frozen=True)
@@ -813,14 +816,40 @@ def slots(events: Sequence[Event], substitutions: Sequence[Substitution]) -> dic
 	return found
 
 
+def _guarded(points: Points, plugin: str, given: Substitution) -> Substitution:
+	"""La substitution d'un plugin, appelée sans risque (https://github.com/dascritch/machincast/issues/1155) : une fonction qui
+	échoue, ou dont la réponse n'est pas du type attendu, ne substitue rien ; Points la consigne, et mesure sa durée."""
+
+	def guarded(function: Callable[..., object], kind: Any, otherwise: object) -> Callable[..., Any]:
+		def answer(*asked: object) -> Any:
+			return points.call(plugin, SUBSTITUTIONS, lambda: _expected(function(*asked), kind), otherwise)
+
+		return answer
+
+	occurs, replaying = None, None
+	if given.occurs is not None:
+		occurs = guarded(given.occurs, bool | None, None)
+	if given.replaying is not None:
+		replaying = guarded(given.replaying, Replay | None, None)
+	hidden = guarded(given.hidden, Set, frozenset())
+	return Substitution(hidden, guarded(given.playing, int | None, None), occurs, replaying)
+
+
+def _expected(answer: object, kind: Any) -> object:
+	if not isinstance(answer, kind):
+		raise TypeError(_("unexpected answer: {answer}").format(answer=reprlib.repr(answer)))
+	return answer
+
+
 def substitutions_of(points: Points | None) -> list[Substitution]:
-	"""Les substitutions des plugins abonnés à ces points ; une réponse d'un autre type est consignée, et laissée."""
+	"""Les substitutions des plugins abonnés à ces points, dont chaque fonction peut échouer sans arrêter la lecture ; une
+	réponse d'un autre type est consignée, et laissée."""
 	found: list[Substitution] = []
 	if points is None:
 		return found
 	for plugin, answer in points.collect(SUBSTITUTIONS):
 		if isinstance(answer, Substitution):
-			found.append(answer)
+			found.append(_guarded(points, plugin, answer))
 		else:
 			log.warning(_("plugin “{plugin}”: a substitution of the grid is expected").format(plugin=plugin))
 	return found

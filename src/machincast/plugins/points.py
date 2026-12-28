@@ -280,6 +280,10 @@ for _category, _shown in {"event": "an event", **CARD_CATEGORIES}.items():
 		"(https://github.com/dascritch/machincast/issues/591)"
 	)
 
+SUBSTITUTIONS = "grid.substitutions"
+"""Le point des substitutions de la grille, que la diffusion lit aussi : le plugin y répond par des fonctions, qu'elle rappelle."""
+AWAITED = ("player.", SUBSTITUTIONS)
+"""Le début des points dont la diffusion attend la réponse."""
 BUDGET = 0.05
 """Secondes laissées à la réponse d'un plugin que Machin player attend : un pas de la diffusion (https://github.com/dascritch/machincast/issues/1155).
 Python ne sait pas interrompre un appel : un plugin plus lent est nommé au journal, pas coupé."""
@@ -319,6 +323,8 @@ class Points:
 		self._chronometer = chronometer
 		self._slow: set[tuple[str, str]] = set()
 		"""Les plugins qui ont fait attendre la diffusion à leur dernière réponse, et à quel point."""
+		self._told: set[tuple[str, str, type[BaseException]]] = set()
+		"""Les erreurs déjà consignées des fonctions qu'un plugin a répondues."""
 		self._declared: dict[str, str] = dict(CORE)
 		self._subscriptions: dict[str, list[_Subscription]] = {}
 		self._repositories: dict[str, RepositoryFactory] = {}
@@ -391,22 +397,37 @@ class Points:
 				received = self._given(subscription.plugin, given, connection)
 				answers.append((subscription.plugin, subscription.function(received)))
 			except FAILURES as error:
-				_failed(subscription, point, error)
+				_failed(subscription.plugin, point, error)
 			self._timed(subscription.plugin, point, self._chronometer() - start)
 		return answers
 
+	def call(self, plugin: str, point: str, function: Callable[[], Any], otherwise: object) -> Any:
+		"""La réponse d'une fonction qu'un plugin a donnée à ce point, et que le cœur appelle à son heure ; otherwise si elle
+		échoue. Le cœur l'appelle sans cesse : chaque sorte d'erreur n'est consignée qu'une fois."""
+		start = self._chronometer()
+		try:
+			return function()
+		except FAILURES as error:
+			key = (plugin, point, type(error))
+			if key not in self._told:
+				self._told.add(key)
+				_failed(plugin, point, error)
+			return otherwise
+		finally:
+			self._timed(plugin, point, self._chronometer() - start)
+
 	def _timed(self, plugin: str, point: str, seconds: float) -> None:
-		"""Consigne un plugin qui fait attendre la diffusion, une fois, jusqu'à ce qu'il réponde de nouveau à temps."""
+		"""Consigne un plugin qui fait attendre la diffusion, une fois, jusqu'à ce qu'il réponde de nouveau à temps ; pour la
+		grille, lue sans cesse, une fois pour toutes."""
 		key = (plugin, point)
-		if (not point.startswith("player.")) or (seconds <= BUDGET):
+		if (seconds <= BUDGET) and (point != SUBSTITUTIONS):
 			self._slow.discard(key)
-			return
-		if key not in self._slow:
+		if (seconds > BUDGET) and (point.startswith(AWAITED)) and (key not in self._slow):
 			self._slow.add(key)
 			log.warning(
 				_(
 					"plugin “{plugin}”: {duration} ms to answer at the extension point “{point}”, more than {budget} ms:"
-					" the broadcast waited for it"
+					" the broadcast waits for this answer"
 				).format(plugin=plugin, point=point, duration=round(seconds * 1000), budget=round(BUDGET * 1000))
 			)
 
@@ -419,7 +440,7 @@ class Points:
 				try:
 					answers.append(subscription.function(given))
 				except FAILURES as error:
-					_failed(subscription, point, error)
+					_failed(subscription.plugin, point, error)
 		return answers
 
 	def notify(self, point: str, data: Mapping[str, Any] | None = None) -> None:
@@ -447,8 +468,8 @@ class Points:
 		executor.shutdown(wait=False, cancel_futures=True)
 
 
-def _failed(subscription: _Subscription, point: str, error: BaseException) -> None:
-	log.error(_(FAILED).format(plugin=subscription.plugin, point=point, error=error), exc_info=error)
+def _failed(plugin: str, point: str, error: BaseException) -> None:
+	log.error(_(FAILED).format(plugin=plugin, point=point, error=error), exc_info=error)
 
 
 def _call(subscription: _Subscription, point: str, data: Mapping[str, Any]) -> None:
@@ -456,6 +477,6 @@ def _call(subscription: _Subscription, point: str, data: Mapping[str, Any]) -> N
 	try:
 		subscription.function(data)
 	except FAILURES as error:
-		_failed(subscription, point, error)
+		_failed(subscription.plugin, point, error)
 	finally:
 		_calling.point = None

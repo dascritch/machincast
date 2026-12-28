@@ -7,6 +7,7 @@ un nombre ou un texte : le cœur peut la garder.
 
 import logging
 import math
+import reprlib
 from collections.abc import Callable, Iterable, Iterator
 
 from machincast.i18n import _
@@ -24,12 +25,12 @@ LARGEST_IDENTIFIER = 2**63 - 1
 def accepted[A](answers: Iterable[tuple[str, object]], point: str, read: Callable[[object], A | None]) -> Iterator[A]:
 	"""Les réponses valides à ce point, dans leur ordre, telles que read les comprend ; None de read refuse la réponse."""
 	for plugin, answer in answers:
-		if answer not in (None, ""):
+		if (answer is not None) and ((not isinstance(answer, str)) or (answer != "")):
 			value = read(answer)
 			if value is None:
 				log.error(
-					_("plugin “{plugin}”: answer refused at the extension point “{point}”: {answer!r}").format(
-						plugin=plugin, point=point, answer=answer
+					_("plugin “{plugin}”: answer refused at the extension point “{point}”: {answer}").format(
+						plugin=plugin, point=point, answer=reprlib.repr(answer)
 					)
 				)
 			else:

@@ -87,7 +87,7 @@ class Base:
 				event.start,
 				event.end,
 				[DAYS[day] for day in event.days],
-				json.dumps(dict(event.properties)),
+				json.dumps(dict(event.properties), default=dict),
 				event.deleted_at,
 			),
 		).fetchone()

@@ -1,6 +1,7 @@
 """Doublure en mémoire du port des rediffusions (machincast_rerun.reruns_repository), pour tester la section de la fiche
 et l'onglet Événements sans PostgreSQL (https://github.com/dascritch/machincast/issues/917)."""
 
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime
 
@@ -38,7 +39,7 @@ class InMemoryReruns:
 		found = []
 		for event in self._kept():
 			stored = event.properties.get(KEY)
-			if (isinstance(stored, dict)) and (stored.get("source") == source):
+			if (isinstance(stored, Mapping)) and (stored.get("source") == source):
 				found.append(event)
 		return found
 
