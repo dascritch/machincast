@@ -74,13 +74,16 @@ class Shared:
 		self.result.setText(text)
 
 	def order(self, order: Mapping[str, Any], told: Callable[[dict[str, Any]], object]) -> None:
-		"""Donne un ordre à Machin cast ; told reçoit sa réponse, dans un fil à part. Un ordre qui n'a pas été suivi se dit
-		dans une fenêtre."""
+		"""Donne un ordre à Machin cast ; told reçoit sa réponse, dans un fil à part. Un ordre qui n'a pas été suivi, par
+		Machin cast ou par « push », se dit dans une fenêtre."""
 		self.tell(t("Sending…"))
 
 		def run() -> None:
 			try:
-				told(self.ask(order))
+				answer = self.ask(order)
+				if "error" in answer:
+					raise NotDone(answer["error"])
+				told(answer)
 			except NotDone as error:
 				self.answers.notified.emit(t("Not sent: {reason}").format(reason=error), True)
 

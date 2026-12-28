@@ -5,6 +5,7 @@ Une socket rend des octets sans égard aux messages : la moitié d'un, ou trois 
 """
 
 import io
+import socket
 from collections.abc import Iterator
 
 from google.protobuf import proto
@@ -26,6 +27,13 @@ def framed(message: Message) -> bytes:
 	output = io.BytesIO()
 	proto.serialize_length_prefixed(message, output)
 	return output.getvalue()
+
+
+def received(client: socket.socket, longest: int) -> Iterator[bytes]:
+	"""Les messages, encore encodés, que reçoit cette socket, jusqu'à ce que l'autre bout la ferme."""
+	frames = Frames(longest)
+	while (chunk := client.recv(65536)) != b"":
+		yield from frames.feed(chunk)
 
 
 class Frames:

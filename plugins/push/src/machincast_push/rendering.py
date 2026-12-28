@@ -217,25 +217,22 @@ def _file(path_text: str) -> bytes:
 
 
 def render_document(document: Document, antenna: Antenna, publication: str = "") -> Rendered:
-	"""Le document rendu : son template, encodé dans son encodage, ou le fichier du poste dont il donne le chemin."""
-	text = render(document.template, antenna, publication, document.escaping)
-	if document.content_type.startswith(CALENDAR):
-		text = fold(text)
-	if document.source == FILE:
-		return Rendered(document.filename, document.content_type, _file(text))
-	return Rendered(document.filename, document.content_type, charsets.encode(text, document.encoding))
+	"""Le document rendu : son template, encodé dans son encodage, ou le fichier du poste dont il donne le chemin ; lève
+	RenderingError, qui le nomme."""
+	try:
+		text = render(document.template, antenna, publication, document.escaping)
+		if document.content_type.startswith(CALENDAR):
+			text = fold(text)
+		if document.source == FILE:
+			return Rendered(document.filename, document.content_type, _file(text))
+		return Rendered(document.filename, document.content_type, charsets.encode(text, document.encoding))
+	except RenderingError as error:
+		raise RenderingError(None, f"{document.filename}: {error}") from None
 
 
 def render_all(publication: Publication, antenna: Antenna) -> list[Rendered]:
-	"""Tous les documents de la publication, dans leur ordre ; lève RenderingError, qui nomme le premier qui ne se rend
-	pas."""
-	found = []
-	for document in publication.documents:
-		try:
-			found.append(render_document(document, antenna, publication.name))
-		except RenderingError as error:
-			raise RenderingError(None, f"{document.filename}: {error}") from None
-	return found
+	"""Tous les documents de la publication, dans leur ordre."""
+	return [render_document(document, antenna, publication.name) for document in publication.documents]
 
 
 def shown(document: Document, content: bytes) -> str:

@@ -590,22 +590,15 @@ class PublicationsTab(QWidget):
 
 	def _order_sending(self, *, sample: bool) -> None:
 		publication = self.shown_publication()
-		if [name for name in publication.destinations if name in self.destinations] == []:
+		if self.destinations.keys().isdisjoint(publication.destinations):
 			self.shared.tell(t("No destination ticked."))
 			return
 		self.shared.order(orders.sending_order(publication, sample=sample), self.sending_answered.emit)
 
 	def _show_sending(self, answer: dict[str, Any]) -> None:
-		"""Ce qu'a répondu chaque destination, et le document choisi, tel qu'il est parti ; ou l'erreur."""
-		if "error" in answer:
-			self.preview.setPlainText(answer["error"])
-			self.shared.tell(t("Not sent: {reason}").format(reason=answer["error"]))
-			return
+		"""Ce qu'a répondu chaque destination, et le document choisi, tel qu'il est parti."""
 		self.preview.setPlainText(answer["preview"].get(self.filename.text().strip(), ""))
-		lines = []
-		for result in answer["results"]:
-			lines.append(f"“{result['destination']}”: {said(result)}")
-		self.shared.tell("\n".join(lines))
+		self.shared.tell("\n".join(f"“{result['destination']}”: {said(result)}" for result in answer["results"]))
 
 	# ─── Éditeur externe ────────────────────────────────────
 

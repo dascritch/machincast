@@ -35,70 +35,53 @@ def desk(state_socket: Path, points: Points) -> Iterator[None]:
 	"""Reçoit les ordres tant que dure le bloc. Une socket qui ne s'ouvre pas se dit au journal : les envois continuent
 	sans elle. Machin cast est seul sur son antenne : une socket déjà là vient d'un arrêt brutal."""
 	path = cast_orders.address(state_socket)
-	try:
-		server = _open(path)
-	except OSError as error:
-		log.error(_("the orders of the interface cannot be received: {error}").format(error=error))
-		yield
-		return
-	threading.Thread(target=_accept, args=(server, points), name="orders", daemon=True).start()
-	try:
-		yield
-	finally:
-		with contextlib.suppress(OSError):
-			server.shutdown(socket.SHUT_RDWR)
-		server.close()
-		path.unlink(missing_ok=True)  # fichier de MachinCast : socket des ordres de Machin cast
+	with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server:
+		try:
+			_open(server, path)
+		except OSError as error:
+			log.error(_("the orders of the interface cannot be received: {error}").format(error=error))
+			yield
+			return
+		threading.Thread(target=_accept, args=(server, points), name="orders", daemon=True).start()
+		try:
+			yield
+		finally:
+			with contextlib.suppress(OSError):
+				server.shutdown(socket.SHUT_RDWR)
+			path.unlink(missing_ok=True)  # fichier de MachinCast : socket des ordres de Machin cast
 
 
-def _open(path: Path) -> socket.socket:
-	"""La socket qui écoute à ce chemin : au groupe dans le répertoire du service, privée ailleurs."""
-	mode = 0o660
-	if path.parent != service.runtime():
-		mode = 0o600
-		path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+def _open(server: socket.socket, path: Path) -> None:
+	"""La socket écoute à ce chemin : au groupe dans le répertoire du service, privée ailleurs."""
+	path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
 	if path.is_socket():
 		path.unlink()  # fichier de MachinCast : socket des ordres laissée par un arrêt brutal
-	server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-	try:
-		server.bind(str(path))
-		# Avant listen, personne ne peut s'y connecter.
-		path.chmod(mode)
-		server.listen()
-	except OSError:
-		server.close()
-		raise
-	return server
+	server.bind(str(path))
+	# Avant listen, personne ne peut s'y connecter.
+	path.chmod({service.runtime(): 0o660}.get(path.parent, 0o600))
+	server.listen()
 
 
 def _accept(server: socket.socket, points: Points) -> None:
-	while True:
-		try:
+	"""Un fil par ordre, jusqu'à ce que desk ferme la socket."""
+	with contextlib.suppress(OSError):
+		while True:
 			client, _address = server.accept()
-		except OSError:
-			# Le bloc de desk est fini : sa socket est fermée.
-			return
-		threading.Thread(target=_serve, args=(client, points), name="order", daemon=True).start()
+			threading.Thread(target=_serve, args=(client, points), name="order", daemon=True).start()
 
 
 def _serve(client: socket.socket, points: Points) -> None:
 	"""Un ordre, suivi, puis sa réponse ; un client parti ne reçoit rien."""
 	with client, contextlib.suppress(OSError):
 		client.settimeout(RECEIVING)
-		try:
-			received = cast_orders.message(client)
-		except TooLong as error:
-			client.sendall(framed(contract.Answer(error=str(error))))
-			return
-		if received is not None:
-			client.sendall(framed(_answer(received, points)))
+		client.sendall(framed(_answer(client, points)))
 
 
-def _answer(received: bytes, points: Points) -> contract.Answer:
+def _answer(client: socket.socket, points: Points) -> contract.Answer:
 	"""La réponse du plugin que nomme l'ordre, ou pourquoi il n'y en a pas."""
 	try:
-		order = contract.Order.FromString(received)
-	except DecodeError as error:
+		order = contract.Order.FromString(cast_orders.message(client))
+	except (DecodeError, TooLong) as error:
 		return contract.Answer(error=_("order that cannot be read: {error}").format(error=error))
 	if order.plugin not in points.subscribers(POINT):
 		return contract.Answer(

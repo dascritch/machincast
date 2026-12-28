@@ -85,7 +85,7 @@ def parameters(connection: Connection, scope: str, name: str | None, key: str | 
 	).fetchall()
 
 
-def kept_secrets(connection: Connection, scope: str, key: str) -> list[TupleRow]:
+def kept_secrets(connection: Connection, scope: str, key: str | None) -> list[TupleRow]:
 	"""Le nom de chaque paramètre de la portée qui a des secrets, et ses secrets, chaque valeur remplacée par vrai avant
 	de quitter la base ; ceux d'un groupe, un à un. Une clé qui ne les déchiffre pas lève
 	ExternalRoutineInvocationException."""
@@ -95,7 +95,7 @@ def kept_secrets(connection: Connection, scope: str, key: str) -> list[TupleRow]
 		" (SELECT COALESCE(jsonb_object_agg(part.key, true), '{}'::jsonb) FROM jsonb_each(one.value) AS part)"
 		" ELSE 'true'::jsonb END) AS names"
 		" FROM jsonb_each(pgp_sym_decrypt(parameters.secret, %s)::jsonb) AS one) AS kept"
-		" WHERE parameters.scope = %s AND parameters.secret IS NOT NULL",
+		" WHERE parameters.scope = %s AND kept.names IS NOT NULL",
 		(key, scope),
 	).fetchall()
 

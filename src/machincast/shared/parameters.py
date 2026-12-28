@@ -106,15 +106,13 @@ def read(connection: Connection, scope: str, name: str, key: str | None) -> Para
 def kept(connection: Connection, scope: str, key: str | None) -> dict[str, dict[str, Any]]:
 	"""Les secrets enregistrés de chaque paramètre de la portée, sans leurs valeurs, qui restent dans PostgreSQL : vrai à
 	la place de chacune (https://github.com/dascritch/machincast/issues/1153). Pour un écran, qui dit seulement qu'un secret
-	est là ; rien sans clé."""
-	if key is None:
-		return {}
+	est là ; rien sans clé, avec laquelle PostgreSQL ne déchiffre rien."""
 	try:
 		with connection.transaction():
 			rows = queries.kept_secrets(connection, scope, key)
 	except psycopg.errors.ExternalRoutineInvocationException:
 		raise WrongSecretKey(scope) from None
-	return {str(name): _object(names) for name, names in rows}
+	return dict(rows)
 
 
 def merged(existing: Mapping[str, Any], changes: Mapping[str, Any]) -> dict[str, Any]:

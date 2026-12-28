@@ -165,10 +165,10 @@ class Pusher:
 	incidents: Incidents
 	attempt: sending.Attempt
 	"""Une tentative d'envoi, par le mode de la destination (https://github.com/dascritch/machincast/issues/1138)."""
-	grid: Callable[[AirRepository, int], tuple[Show, ...]] | None = None
+	grid: Callable[[AirRepository, int], tuple[Show, ...]]
 	"""La grille, du premier jour de la semaine en cours au dernier de tant de jours à venir, pour les publications de la grille
 	(https://github.com/dascritch/machincast/issues/303, https://github.com/dascritch/machincast/issues/760)."""
-	weeks: Callable[[AirRepository, int], tuple[Show, ...]] | None = None
+	weeks: Callable[[AirRepository, int], tuple[Show, ...]]
 	"""Les semaines entières de la grille horaire, pour tant de jours publiés : du premier jour de la semaine en cours au
 	dimanche de celle du dernier jour (https://github.com/dascritch/machincast/issues/760)."""
 	settle: float = SETTLE
@@ -229,35 +229,21 @@ class Pusher:
 		try:
 			with self.open_push() as repository:
 				destinations, publications = repository.destinations(), repository.publications()
-				antenna = self.read(repository, trigger, publications)
+				wanted = [one for one in publications.values() if (one.enabled) and (one.trigger == trigger)]
+				if wanted == []:
+					return
+				antenna = self.read(repository, trigger, max(one.days for one in wanted))
 		except (Unreachable, WrongSecretKey) as error:
 			log.error(t("push: the antenna could not be read: {error}").format(error=error))
 			return
-		if antenna is None:
-			return
-		for publication in publications.values():
-			if (publication.enabled) and (publication.trigger == trigger):
-				self._publish(publication, destinations, antenna)
+		for publication in wanted:
+			self._publish(publication, destinations, antenna)
 
-	def read(self, repository: AirRepository, trigger: str, publications: dict[str, Publication]) -> Antenna | None:
-		"""L'antenne, ou la grille, selon le déclencheur ; None sans publication à rendre."""
-		wanted = False
-		days = 1
-		for publication in publications.values():
-			if (publication.enabled) and (publication.trigger == trigger):
-				wanted = True
-				days = max(days, publication.days)
-		if not wanted:
-			return None
-		if trigger == model.GRID:
-			shows: tuple[Show, ...] = ()
-			if self.grid is not None:
-				shows = self.grid(repository, days)
-			weeks = None
-			if self.weeks is not None:
-				weeks = self.weeks(repository, days)
-			return Antenna(now=self.clock.now(), shows=shows, week_shows=weeks)
-		return self.antenna(repository)
+	def read(self, repository: AirRepository, trigger: str, days: int) -> Antenna:
+		"""L'antenne du moment, ou la grille de tant de jours, selon le déclencheur."""
+		if trigger != model.GRID:
+			return self.antenna(repository)
+		return Antenna(now=self.clock.now(), shows=self.grid(repository, days), week_shows=self.weeks(repository, days))
 
 	def _render(self, publication: Publication, antenna: Antenna) -> list[Rendered]:
 		found = []
@@ -265,9 +251,7 @@ class Pusher:
 			try:
 				found.append(rendering.render_document(document, antenna, publication.name))
 			except rendering.RenderingError as error:
-				self.incidents.failed(
-					publication.name, f"{document.filename}: {error}", self.clock.now(), kind="publication"
-				)
+				self.incidents.failed(publication.name, str(error), self.clock.now(), kind="publication")
 		if len(found) == len(publication.documents):
 			self.incidents.succeeded(publication.name, kind="publication")
 		return found

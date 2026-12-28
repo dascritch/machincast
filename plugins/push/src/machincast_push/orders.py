@@ -13,13 +13,12 @@ Un ordre et sa réponse sont des objets JSON. Un secret enregistré n'y passe ja
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
 
 from machincast.plugins.repository import Unreachable
 from machincast.shared.parameters import Parameter, WrongSecretKey, merged
 from machincast_push import antenna, model, rendering, sending
-from machincast_push.antenna import Antenna
 from machincast_push.model import Destination, Publication
 from machincast_push.pushing import Pusher, narrowed
 from machincast_push.rendering import Rendered
@@ -60,10 +59,13 @@ class Orders:
 	transports: Transports
 
 	def follow(self, data: Mapping[str, Any]) -> dict[str, Any]:
+		"""Ce que demande l'ordre, ou pourquoi il n'a pas été suivi."""
 		order = json.loads(data["content"])
-		if order["order"] == TRIAL:
-			return self._try(order)
-		return self._send(order)
+		follow = {TRIAL: self._try, SEND: self._send}[order["order"]]
+		try:
+			return follow(order)
+		except (Unreachable, WrongSecretKey, rendering.RenderingError) as error:
+			return {"error": str(error)}
 
 	def _stored(self, name: str) -> Destination | None:
 		"""La destination enregistrée, avec ses secrets : lue au moment de lui envoyer."""
@@ -71,15 +73,10 @@ class Orders:
 			return repository.destination(name, self.pusher.key)
 
 	def _try(self, order: Mapping[str, Any]) -> dict[str, Any]:
-		secrets: Mapping[str, Any] = {}
-		try:
-			stored = self._stored(order["name"])
-		except (Unreachable, WrongSecretKey) as error:
-			return {"success": False, "reason": str(error), "advice": ""}
-		if stored is not None:
-			secrets = stored.secrets
+		name = order["name"]
+		stored = (self._stored(name)) or (Destination(name))
 		destination = model.destination_from(
-			Parameter(model.DESTINATIONS, order["name"], order["public"], merged(secrets, order["secret"]))
+			Parameter(model.DESTINATIONS, name, order["public"], merged(stored.secrets, order["secret"]))
 		)
 		transport = self.transports.of(destination)
 		document = sending.trial_document(self.pusher.clock.now().isoformat())
@@ -91,29 +88,18 @@ class Orders:
 		}
 
 	def _send(self, order: Mapping[str, Any]) -> dict[str, Any]:
-		"""Ce qu'a répondu chaque destination, et le texte de chaque document ; ou pourquoi rien n'est parti."""
+		"""Ce qu'a répondu chaque destination, et le texte de chaque document."""
 		publication = model.publication_from(Parameter(model.PUBLICATIONS, order["name"], order["public"], {}))
-		try:
-			rendered = rendering.render_all(publication, self._antenna(publication, sample=order["sample"]))
-			results = self._results(publication, rendered)
-		except (Unreachable, WrongSecretKey, rendering.RenderingError) as error:
-			return {"error": str(error)}
+		found = antenna.sample(self.pusher.clock.now())
+		if not order["sample"]:
+			with self.pusher.open_push() as repository:
+				found = self.pusher.read(repository, publication.trigger, publication.days)
+		rendered = rendering.render_all(publication, narrowed(publication, found))
 		preview = {
 			document.filename: rendering.shown(document, one.content)
 			for document, one in zip(publication.documents, rendered, strict=True)
 		}
-		return {"preview": preview, "results": results}
-
-	def _antenna(self, publication: Publication, *, sample: bool) -> Antenna:
-		"""L'antenne à rendre, d'exemple ou du moment, telle que cette publication la publie."""
-		if sample:
-			return narrowed(publication, antenna.sample(self.pusher.clock.now()))
-		with self.pusher.open_push() as repository:
-			found = self.pusher.read(
-				repository, publication.trigger, {publication.name: replace(publication, enabled=True)}
-			)
-		assert found is not None, "une publication active a toujours une antenne à rendre"
-		return narrowed(publication, found)
+		return {"preview": preview, "results": self._results(publication, rendered)}
 
 	def _results(self, publication: Publication, rendered: list[Rendered]) -> list[dict[str, Any]]:
 		"""Une tentative vers chaque destination enregistrée de la publication, l'une après l'autre."""
