@@ -25,7 +25,7 @@ Fonctionnalité: Machin cast signale un blanc à l'antenne (https://github.com/d
 			| incident | silence on the antenna    | nothing above -60 dB heard for 12 s        |
 			| info     | sound back on the antenna | the sound came back after 73 s of silence  |
 
-	Scénario: Les plugins de Machin cast sont prévenus du blanc et de sa fin
+	Scénario: Les plugins de Machin cast sont prévenus du blanc et de sa fin, en données figées
 		Quand l'antenne se tait 20 secondes
 		Et l'antenne s'entend 4 secondes
 		Alors les plugins ont reçu « cast.silence_start », puis « cast.silence_stop » après 21 secondes de blanc

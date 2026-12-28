@@ -301,4 +301,4 @@ def in_database(empty_database: Connection, name: str) -> None:
 
 @then(parsers.parse("le plugin a exporté la banque « {name} »"))
 def exported(empty_database: Connection, recorder: Recorder, name: str) -> None:
-	assert recorder.received == [("export", {"category": "bank", "identifiers": [_bank(empty_database, name)]})]
+	assert recorder.received == [("export", {"category": "bank", "identifiers": (_bank(empty_database, name),)})]

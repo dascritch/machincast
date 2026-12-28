@@ -18,6 +18,28 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 			| cast.event_start | Matinale     |
 			| cast.sound_start | Radio Thune  |
 
+	Scénario: Ce que Machin cast donne ne change plus, jusqu'aux feuilles
+		https://github.com/dascritch/machincast/issues/1155 : chaque plugin reçoit la même photographie, et aucun ne change celle
+		des autres.
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et Machin player relit la grille
+		Et Machin player disparaît
+		Et Machin player joue « Matin clair » de l'événement « Matinale », avec le texte public « Aube »
+		Et Machin player s'arrête
+		Et 30 secondes passent, sans lui
+		Alors le plugin a reçu chaque point de Machin cast, sauf ceux du blanc
+		Et rien de ce qu'il a reçu ne peut être changé
+
+	Plan du scénario: Un sonore et son événement se donnent en types du contrat
+		Quand Machin player joue <sonore>, de l'événement « Matinale » <prêt>
+		Alors le plugin a reçu l'événement « Matinale », <lender>
+		Et le plugin a reçu le sonore « Café à minuit », de « Ada », publié « Radio Thune », et sa durée est <durée>
+
+		Exemples:
+			| sonore                  | prêt                           | lender                 | durée    |
+			| un fichier de 200 s     | en son nom                     | sans prêt              | 0:03:20  |
+			| un stream               | sous le nom de « Nuit blanche » | prêté par « Nuit blanche » | inconnue |
+
 	Scénario: Le même sonore qui avance ne se redit pas
 		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
 		Et 10 secondes passent, le sonore continue
@@ -78,6 +100,30 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 			| fin        |
 			| s'arrête   |
 			| disparaît  |
+
+	Scénario: Après une coupure, le sonore qui jouait encore ne se redit pas
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et Machin player disparaît
+		Et 29 secondes passent, sans lui
+		Et Machin player revient, toujours dans ce sonore
+		Alors le plugin a reçu, dans l'ordre :
+			| point            | dit         |
+			| cast.air_start   |             |
+			| cast.event_start | Matinale    |
+			| cast.sound_start | Radio Thune |
+			| cast.air_back    |             |
+
+	Plan du scénario: Après une coupure, seul le présent se dit, dans l'ordre : rien ne se rejoue
+		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »
+		Et Machin player disparaît
+		Et <absence> secondes passent, sans lui
+		Et Machin player joue « Café à minuit » de l'événement « Nuit blanche », avec le texte public « Minuit »
+		Alors depuis la coupure, le plugin a reçu, dans l'ordre : <points>
+
+		Exemples:
+			| absence | points                                                              |
+			| 29      | cast.air_back, cast.event_start, cast.sound_start                   |
+			| 30      | cast.air_stop, cast.air_start, cast.event_start, cast.sound_start   |
 
 	Scénario: Absent plus longtemps, l'antenne est finie, et son retour la recommence
 		Quand Machin player joue « Café à minuit » de l'événement « Matinale », avec le texte public « Radio Thune »

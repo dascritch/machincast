@@ -423,7 +423,7 @@ class Station:
 
 	def sound_start(self, data: Any) -> None:
 		"""Le texte public du sonore qui commence devient le titre de chaque flux."""
-		title = data["playing"].sound.public_text
+		title = data["sound"].public_text
 		with self.lock:
 			self.title = title
 			for streamer in self.streamers.values():

@@ -25,7 +25,7 @@ from machincast.plugins.points import Points
 from machincast.shared.protocol import player_pb2 as contract
 from tests.database_fixtures import configuration_test
 from tests.doubles.levels import InMemoryLevels
-from tests.plugin_steps import Recorder
+from tests.plugin_steps import Recorder, mutable
 
 scenarios("silence.feature")
 
@@ -199,6 +199,7 @@ def told(watch: Watch, seconds: int) -> None:
 	start = {"instant": NOON + timedelta(seconds=17), "since": NOON + timedelta(seconds=5), "reason": ""}
 	stop = {"instant": NOON + timedelta(seconds=5 + seconds), "seconds": seconds}
 	assert watch.recorder.received == [("cast.silence_start", start), ("cast.silence_stop", stop)]
+	assert mutable(tuple(watch.recorder.received), "reçu") == []
 
 
 @then("l'écoute de l'antenne est fermée")

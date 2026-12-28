@@ -161,6 +161,9 @@ def register(plugin):
 
 - `plugin.context` : la version de MachinCast, le binaire, la configuration, les plugins chargés et leurs versions, ses réglages (`settings`), et ce qui se joue (`playing`, le dernier état publié par Machin player, quand le binaire le connaît, un `State` du [contrat](contrat-player.md)).
 - `plugin.on(point, fonction)` : s'abonne à un point d'extension ; la fonction reçoit les données du point.
+	Ces données sont une photographie, la même pour chaque abonné, figée jusqu'aux feuilles ([#1155](https://github.com/dascritch/machincast/issues/1155)) : un dictionnaire en lecture seule, des tuples et des `frozenset`.
+	Un plugin qui veut les changer en fait une copie, `dict(data)` ; pour les écrire en JSON, `json.dumps(data, default=dict)`.
+	Un objet de Qt que donne un point de l'interface, comme un menu, reste l'objet lui-même : le plugin le complète.
 - `plugin.declare(point, description)` : déclare un point du plugin, préfixé de son nom, pour les plugins qui le demandent.
 
 Un point est appelé de deux façons (`machincast.plugins.points`) :
@@ -236,10 +239,10 @@ Il s'accroche à `Machin_cast` ([#1120](https://github.com/dascritch/machincast/
 ```python
 def register(plugin: Plugin) -> None:
 	if plugin.context.executable == "Machin_cast":
-		plugin.on("cast.sound_start", lambda data: publier(data["playing"].sound.public_text))
+		plugin.on("cast.sound_start", lambda data: publier(data["sound"].public_text))
 ```
 
-Ses points sont décrits au [§ 14.25](../spec/14-plugins/14.25-points-extension-cast.md) de la spécification. Leurs données sont des messages du [contrat](contrat-player.md), et non des dictionnaires.
+Ses points sont décrits au [§ 14.25](../spec/14-plugins/14.25-points-extension-cast.md) de la spécification. Leurs données sont des types figés, `Event` et `Sound` de `machincast.plugins.cast`, et non des messages du [contrat](contrat-player.md).
 Un plugin qui agit sur la diffusion, son gain, ses effets ou le choix d'un sonore, reste dans Machin player.
 
 ## Ses paramètres et ses secrets en base
