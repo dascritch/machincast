@@ -212,10 +212,67 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Alors la fenêtre du plugin « simulation » n'avertit de rien
 		Quand je choisis « Paramètres du service… » dans le menu « Fichier »
 		Alors l'interface a chargé le plugin « simulation »
-		Et la fenêtre du plugin « simulation » avertit « ⚠️ Machin player et Machin cast tournent encore avec les anciens paramètres du service, plugins compris : relancez-les. Avec Machin demo, fermez l'interface, puis relancez la commande. »
+		Et la fenêtre du plugin « simulation » avertit « ⚠️ Machin player et Machin cast tournent encore avec les anciens paramètres du service, plugins compris : relancez-les. »
 		Quand je choisis « Arrêter la diffusion d'essai » dans le menu « Diffusion »
 		Alors la barre d'état annonce bientôt « Diffusion d'essai arrêtée. »
 		Et la fenêtre du plugin « simulation » n'avertit de rien
+
+	# ─── Machin demo (https://github.com/dascritch/machincast/issues/1171) ───
+
+	Scénario: Avec Machin demo, des paramètres du service changés relancent la diffusion, comme avec le service
+		Étant donné le service de diffusion non installé
+		Et l'interface lancée par Machin demo
+		Et une diffusion d'essai qui tourne, lancée à la main
+		Et les paramètres du service activeront le plugin « simulation »
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'état du binaire lecture est bientôt « En diffusion » sur l'onglet Antenne
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors Machin demo est prévenu 1 fois
+		Et la barre d'état annonce « Paramètres du service enregistrés : la diffusion redémarre pour les prendre… »
+		Et la fenêtre du plugin « simulation » n'avertit de rien
+
+	Scénario: Avec Machin demo, une préférence de l'interface ne relance rien
+		Étant donné le service de diffusion non installé
+		Et l'interface lancée par Machin demo
+		Et les préférences régleront seulement la pré-écoute « casque-usb »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors la barre d'état annonce « Réglages enregistrés dans …/machincast.toml. »
+		Et Machin demo est prévenu 0 fois
+
+	Scénario: Les programmes que lance l'interface n'héritent pas de son lien avec Machin demo
+		Étant donné la variable d'environnement « MACHINCAST_DEMO », à « 1234 »
+		Quand l'interface cherche le Machin demo qui l'a lancée
+		Alors elle trouve le processus 1234
+		Et la variable d'environnement « MACHINCAST_DEMO » n'existe plus
+
+	Scénario: Machin demo tué, les paramètres du service s'enregistrent, et valent au prochain démarrage
+		Étant donné le service de diffusion non installé
+		Et l'interface lancée par Machin demo
+		Et les paramètres du service activeront le plugin « simulation »
+		Quand la fenêtre de l'interface s'ouvre
+		Et Machin demo est tué
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce « Réglages enregistrés dans …/machincast.toml ; Machin player les prendra à son prochain démarrage. »
+
+	Plan du scénario: La diffusion attend qu'un plugin ait créé ses tables pour redémarrer : elle le refuserait
+		Étant donné le service de diffusion <service>
+		Et l'interface lancée par Machin demo
+		Et les paramètres du service activeront le plugin « simulation »
+		Et l'installation de ce plugin prend son temps
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce « Installation des plugins : simulation… »
+		Et systemctl n'a reçu que des demandes d'état
+		Et Machin demo est prévenu 0 fois
+		Quand l'installation du plugin se termine
+		Alors la barre d'état annonce bientôt « plugin « simulation » installé. Paramètres du service enregistrés : la diffusion redémarre pour les prendre… »
+		Et <redémarrage>
+
+		Exemples:
+			| service             | redémarrage                                         |
+			| non installé        | Machin demo est prévenu 1 fois                      |
+			| installé, en marche | systemctl a reçu bientôt « restart machincast.service » |
 
 	Scénario: Sans service, « Arrêter la diffusion d'essai » arrête Machin player comme Ctrl-C
 		Étant donné le service de diffusion non installé

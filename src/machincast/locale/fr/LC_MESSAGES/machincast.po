@@ -6510,12 +6510,10 @@ msgstr ""
 #: machincast/interface/plugins_page.py
 msgid ""
 "Machin player and Machin cast still run with the former settings of the "
-"broadcast service, its plugins included: launch them again. With Machin "
-"demo, close the interface, then launch the command again."
+"broadcast service, its plugins included: launch them again."
 msgstr ""
 "Machin player et Machin cast tournent encore avec les anciens paramètres du "
-"service, plugins compris : relancez-les. Avec Machin demo, fermez "
-"l'interface, puis relancez la commande."
+"service, plugins compris : relancez-les."
 
 #: machincast/interface/plugins_page.py
 msgid ""
@@ -13025,6 +13023,10 @@ msgstr ""
 #: bin/Machin
 msgid "Ctrl-C, or the end of Machin %s, stops all the programs.\\n"
 msgstr "Ctrl-C, ou la fin de Machin %s, arrête tous les programmes.\n"
+
+#: bin/Machin
+msgid "Settings of the broadcast service changed, launched again: %s.\\n"
+msgstr "Paramètres du service changés, programmes relancés : %s.\n"
 
 #: bin/Machin
 msgid "stopped, exit code %s\\n"

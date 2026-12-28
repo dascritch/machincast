@@ -64,7 +64,7 @@ INTERFACE = "Machin_interface"
 NOT_LOADED = _("This plugin is not loaded in Machin interface, so its settings are missing:")
 OUTDATED = _(
 	"Machin player and Machin cast still run with the former settings of the broadcast service, its plugins included: "
-	"launch them again. With Machin demo, close the interface, then launch the command again."
+	"launch them again."
 )
 """La diffusion en cours garde ses réglages (https://github.com/dascritch/machincast/issues/1138)."""
 TO_INSTALL = _("Its tables will be created when the settings are validated, after a backup of the database.")

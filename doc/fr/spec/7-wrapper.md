@@ -109,6 +109,8 @@ Machin -h | --help | --binaries
 	Il refuse, code 1, sans rien lancer, quand systemd connaît l'unité `machincast.service`, qu'elle tourne ou non.
 	Chaque message est précédé du nom de son programme (« player │ … »), et la fin de chacun est dite avec son code (« arrêté, code 4 »).
 	Le player, ses envois ou le webserver qui s'arrête seul n'arrête pas les autres : l'intranet éteint, son défaut, ou la carte de l'antenne non choisie laissent essayer le reste.
+	Il donne son processus à l'interface, dans `MACHINCAST_DEMO` : à la validation de paramètres du service changés, elle lui envoie SIGUSR1, et il relance le player et ses envois ([#1171](https://github.com/dascritch/machincast/issues/1171)).
+	Un programme en échec est relancé aussi ; un programme terminé sans erreur a été arrêté exprès, et le reste.
 	Fermer l'interface arrête les autres, par SIGTERM ; le code de sortie est le sien.
 	`Ctrl-C`, SIGTERM ou la fermeture du terminal ne vont qu'au wrapper, qui demande à l'interface de se fermer : une fiche modifiée pose sa question, et la garder ouverte laisse tout en marche.
 - `Machin trial` ([#1122](https://github.com/dascritch/machincast/issues/1122)) lance de même `Machin player` et `Machin cast` : la diffusion d'essai, avec ses envois, telle que la lance l'interface ([§ 8.11](8-interface-graphique/8.11-menu.md)).

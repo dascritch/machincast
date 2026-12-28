@@ -40,9 +40,11 @@ if TYPE_CHECKING:
 class BroadcastControl(QObject):
 	"""L'état du service de diffusion, ses commandes, et les interruptions de l'antenne."""
 
-	def __init__(self, window: "MainWindow") -> None:
+	def __init__(self, window: "MainWindow", demo: int | None) -> None:
 		super().__init__(window)
 		self.window = window
+		self.demo = demo
+		"""Le processus de Machin demo, s'il a lancé l'interface."""
 		self.control = control.Control(window)
 		self.control.finished.connect(self.finished_control)
 		self.control.restarted.connect(self.restarted)
@@ -227,6 +229,21 @@ class BroadcastControl(QObject):
 		self.window.apply_preferences(previous)
 		self.window.follow_plugins()
 		self.window.statusBar().showMessage(SETTINGS_RESTORED)
+
+	def take_settings(self, former: str, previous: preferences.Settings) -> bool:
+		"""Les paramètres du service viennent de changer : la diffusion redémarre, et les prend, par le service en marche ou
+		par Machin demo (https://github.com/dascritch/machincast/issues/1171). False si rien ne la redémarre. former,
+		previous : le fichier de configuration et les réglages d'avant."""
+		self.reread_service()
+		if (self.service.installed) and (self.service.running):
+			# Le redémarrage demande le mot de passe d'un administrateur : refusé, les paramètres reviennent.
+			self.restoring = (former, previous)
+			self.control.control("restart")
+			return True
+		if control.relaunch_by_demo(self.demo):
+			return True
+		self.outdated_player = self.window.home.client.player_pid()
+		return False
 
 	def is_outdated(self) -> bool:
 		"""La diffusion en cours garde les paramètres d'avant : sans service, rien ne la redémarre."""
