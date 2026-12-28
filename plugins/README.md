@@ -22,6 +22,7 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 - [push_bluesky](push_bluesky/README.en.md): one more sending mode for push, a public message on Bluesky ([#684](https://github.com/dascritch/machincast/issues/684)).
 - [push_email](push_email/README.en.md): one more sending mode for push, by e-mail, the documents in the text or as attachments ([#683](https://github.com/dascritch/machincast/issues/683)).
 - [push_filesystem](push_filesystem/README.en.md): one more sending mode for push, into a directory of the computer or of an NFS share mounted there ([#681](https://github.com/dascritch/machincast/issues/681)).
+- [push_mastodon](push_mastodon/README.en.md): one more sending mode for push, a message on Mastodon ([#685](https://github.com/dascritch/machincast/issues/685)).
 - [push_s3](push_s3/README.en.md): one more sending mode for push, into an S3 storage, that of AWS or a compatible one ([#682](https://github.com/dascritch/machincast/issues/682)).
 - [push_samba](push_samba/README.en.md): one more sending mode for push, onto a Windows or Samba share, without mounting it ([#680](https://github.com/dascritch/machincast/issues/680)).
 - [push_sftp](push_sftp/README.en.md): one more sending mode for push, onto a server, over SFTP ([#679](https://github.com/dascritch/machincast/issues/679)).

@@ -50,6 +50,7 @@ Each has its guide:
 | [Bluesky for Push](../../../plugins/push_bluesky/doc/bluesky.en.md) | A sending mode of Push: a public message on Bluesky. |
 | [E-mail for Push](../../../plugins/push_email/doc/e-mail.en.md) | A sending mode of Push: by e-mail. |
 | [Directory for Push](../../../plugins/push_filesystem/doc/repertoire.en.md) | A sending mode of Push: into a directory of the computer, or of an NFS share. |
+| [Mastodon for Push](../../../plugins/push_mastodon/doc/mastodon.en.md) | A sending mode of Push: a message on Mastodon. |
 | [S3 storage for Push](../../../plugins/push_s3/doc/s3.en.md) | A sending mode of Push: into an S3 storage, of AWS or compatible. |
 | [Windows share for Push](../../../plugins/push_samba/doc/samba.en.md) | A sending mode of Push: onto a Windows or Samba share. |
 | [SFTP for Push](../../../plugins/push_sftp/doc/sftp.en.md) | A sending mode of Push: onto a server, over SFTP. |
