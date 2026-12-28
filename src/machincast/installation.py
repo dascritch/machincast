@@ -40,12 +40,14 @@ import logging
 import os
 import pwd
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import gi
 import psycopg
+import tomlkit
 from psycopg.rows import TupleRow
 
 gi.require_version("Gst", "1.0")
@@ -76,7 +78,7 @@ from machincast.indexer.indexer import ONGOING_CODE  # noqa: E402
 from machincast.interface import columns  # noqa: E402
 from machincast.service import INDEXING_UNIT, TASKS_UNIT, UNIT  # noqa: E402
 from machincast.shared.parameters import WrongSecretKey  # noqa: E402
-from machincast.webserver import certificate, process  # noqa: E402
+from machincast.webserver import certificate, process, system_nginx  # noqa: E402
 
 EXECUTABLE = "machincast.installation"
 DESCRIPTION = _("MachinCast installation steps, called by install.sh.")
@@ -594,8 +596,10 @@ def tmpfiles(account: Account | None = None, listing: Path | None = None) -> str
 	# La socket que Machin player réserve au serveur intranet, que seul son groupe joint
 	# (https://github.com/dascritch/machincast/issues/549).
 	lines.append(f"d {INTRANET_RUNTIME} 2750 {SERVICE_ACCOUNT} {INTRANET_ACCOUNT} -")
-	# La socket par où nginx, et lui seul, joint le serveur intranet (https://github.com/dascritch/machincast/issues/1183).
+	# La socket du serveur intranet, dans le répertoire du nginx choisi, celui de MachinCast ou celui du poste, et lui
+	# seul (https://github.com/dascritch/machincast/issues/1183).
 	lines.append(f"d {service.WEB_RUNTIME} 2750 {INTRANET_ACCOUNT} {service.NGINX_ACCOUNT} -")
+	lines.append(f"d {service.system_web_runtime()} 2750 {INTRANET_ACCOUNT} {service.SYSTEM_NGINX_GROUP} -")
 	# Le journal du serveur intranet, à son compte et au groupe du service, qui le lit et le fait tourner (logrotate,
 	# copytruncate) ; son compte, hors du groupe, ne fait que traverser le répertoire des logs, sans le lister ni lire
 	# les autres journaux (https://github.com/dascritch/machincast/issues/578).
@@ -911,7 +915,7 @@ StateDirectory={INTRANET_STATE}
 StateDirectoryMode=0700
 # Son journal, que prépare tmpfiles ; sans lui, l'unité démarre quand même
 # (https://github.com/dascritch/machincast/issues/578).
-ReadWritePaths=-{INTRANET_LOG} {service.WEB_RUNTIME}
+ReadWritePaths=-{INTRANET_LOG} {service.WEB_RUNTIME} {service.system_web_runtime()}
 ExecStart={directory}/bin/Machin webserver --service
 SuccessExitStatus={INTRANET_DISABLED}
 RestartPreventExitStatus={INTRANET_DISABLED}
@@ -937,7 +941,7 @@ def nginx_unit(directory: Path = PROJECT_DIRECTORY) -> str:
 [Unit]
 Description=MachinCast: nginx in front of the intranet, HTTPS only
 PartOf={service.INTRANET_UNIT}
-After=network-online.target {service.INTRANET_UNIT}
+After=network-online.target {service.SYSTEM_NGINX_UNIT} {service.INTRANET_UNIT}
 Wants=network-online.target
 
 [Service]
@@ -951,11 +955,21 @@ RuntimeDirectory={NGINX_STATE}
 RuntimeDirectoryMode=0700
 ExecStart={directory}/.venv/bin/python -m machincast.webserver.nginx
 SuccessExitStatus={INTRANET_DISABLED}
-RestartPreventExitStatus={INTRANET_DISABLED}
+RestartPreventExitStatus={system_nginx.REFUSED_CODE} {INTRANET_DISABLED}
 Restart=on-failure
 RestartSec=10
 {hardening}
 SyslogIdentifier={NGINX_STATE}
+"""
+
+
+def nginx_include() -> str:
+	"""Le fichier de MachinCast dans la configuration du nginx du poste : le site de l'intranet, seulement s'il est là
+	(https://github.com/dascritch/machincast/issues/1183, machincast.webserver.system_nginx)."""
+	return f"""# The MachinCast intranet (https://github.com/dascritch/machincast/issues/1183).
+{HEADER}
+# It includes nothing, unless intranet.system_nginx makes the intranet go through this nginx.
+include /run/{NGINX_STATE}/{system_nginx.INCLUDED};
 """
 
 
@@ -1018,8 +1032,9 @@ def polkit_rule(account: Account) -> str:
 	(https://github.com/dascritch/machincast/issues/538) ; rien d'autre, ni sur une autre unité. Elle protège aussi le poste :
 	l'éteindre, le redémarrer ou le mettre en veille demande l'authentification d'un administrateur, à tout compte
 	(https://github.com/dascritch/machincast/issues/448). Elle donne au compte les paramètres du service, dans Machin
-	interface, de la même façon (https://github.com/dascritch/machincast/issues/603). Elle est en ES5, comme Duktape, le
-	moteur de polkitd."""
+	interface, de la même façon (https://github.com/dascritch/machincast/issues/603). Elle laisse enfin le compte de nginx faire
+	relire sa configuration au nginx du poste, et rien d'autre, sans mot de passe : l'unité n'a personne à qui le demander
+	(https://github.com/dascritch/machincast/issues/1183). Elle est en ES5, comme Duktape, le moteur de polkitd."""
 	quoted = []
 	for action in POWER_ACTIONS:
 		quoted.append(f'"{action}"')
@@ -1052,6 +1067,17 @@ polkit.addRule(function (action, subject) {{
 		{actions}
 	].indexOf(action.id) >= 0) {{
 		return byAdministrator(subject);
+	}}
+	return polkit.Result.NOT_HANDLED;
+}});
+
+// The nginx of the computer, when the intranet goes through it, reads its configuration again when the intranet starts
+// or stops (https://github.com/dascritch/machincast/issues/1183).
+polkit.addRule(function (action, subject) {{
+	if ((action.id == "org.freedesktop.systemd1.manage-units")
+		&& (action.lookup("unit") == "{service.SYSTEM_NGINX_UNIT}") && (action.lookup("verb") == "reload")
+		&& (subject.user == "{service.NGINX_ACCOUNT}")) {{
+		return polkit.Result.YES;
 	}}
 	return polkit.Result.NOT_HANDLED;
 }});
@@ -1262,6 +1288,19 @@ def _nginx_unit(_configuration: Configuration) -> int:
 	return 0
 
 
+def _nginx_include(_configuration: Configuration) -> int:
+	sys.stdout.write(nginx_include())
+	return 0
+
+
+def _choose_nginx(configuration: Configuration, *, system: bool) -> int:
+	"""intranet.system_nginx, que demande install.sh ; le reste du fichier est gardé."""
+	document = tomlkit.parse(configuration.path.read_text(encoding="utf-8"))
+	document.setdefault("intranet", tomlkit.table())["system_nginx"] = system
+	created_files.write_text(configuration.path, tomlkit.dumps(document))
+	return 0
+
+
 def _indexing_timer(_configuration: Configuration) -> int:
 	sys.stdout.write(indexing_timer())
 	return 0
@@ -1431,7 +1470,7 @@ def _parameters(configuration: Configuration) -> int:
 	return 0
 
 
-ACTIONS = {
+ACTIONS: dict[str, Callable[[Configuration], int]] = {
 	"autostart": _autostart,
 	"check": _check,
 	"created-files": _created_files,
@@ -1446,7 +1485,10 @@ ACTIONS = {
 	"logind": _logind,
 	"logrotate": _logrotate,
 	"migrate": _migrate,
+	"nginx-include": _nginx_include,
 	"nginx-unit": _nginx_unit,
+	"own-nginx": partial(_choose_nginx, system=False),
+	"system-nginx": partial(_choose_nginx, system=True),
 	"plugins": _plugins,
 	"move-personal-sounds": _move_personal_sounds,
 	"forget-personal-sounds": _forget_personal_sounds,

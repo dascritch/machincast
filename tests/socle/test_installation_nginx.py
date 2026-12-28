@@ -1,15 +1,17 @@
 """Scénarios d'install.sh pour nginx, devant l'intranet (https://github.com/dascritch/machincast/issues/1183)."""
 
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from machincast import installation, service
-from machincast.configuration import PROJECT_DIRECTORY
+from machincast import created_files, installation, service
+from machincast.configuration import PROJECT_DIRECTORY, load
 from machincast.webserver import certificate, process
+from tests.database_fixtures import sample_configuration_path
 
 scenarios("installation_nginx.feature")
 
@@ -29,8 +31,8 @@ class Context:
 	variables: dict[str, str] = field(default_factory=dict)
 	shown: list[str] = field(default_factory=list)
 
-	def simulate(self, function: str, *others: str) -> None:
-		"""La fonction d'install.sh, en simulation : ce qu'elle aurait lancé."""
+	def simulate(self, function: str, *others: str, script: Sequence[str] = ()) -> None:
+		"""La fonction d'install.sh, en simulation : ce qu'elle aurait lancé ; script, ce que le scénario imite."""
 		lines = [
 			"set -euo pipefail",
 			f'. "{PROJECT_DIRECTORY / "bin" / "i18n.bash"}"',
@@ -47,7 +49,7 @@ class Context:
 			lines.append(f'{name}="{value}"')
 		for name in (*SHARED, *others, function):
 			lines.append(_function(name))
-		lines.extend(["choisir_couleurs", function])
+		lines.extend([*script, "choisir_couleurs", function])
 		result = subprocess.run(
 			["bash", "-c", "\n".join(lines)], capture_output=True, text=True, timeout=10, check=False
 		)
@@ -181,3 +183,104 @@ def never_starts_default(context: Context, verdict: str) -> None:
 			"sudo systemctl disable nginx.service",
 		]
 	assert about_nginx == expected
+
+
+# ─── Le nginx du poste, au choix ───────────────────────────
+
+
+@when(
+	parsers.parse("je lance « python -m machincast.installation {action} »"),
+	target_fixture="written",
+)
+def written(action: str, capsys: pytest.CaptureFixture[str]) -> list[str]:
+	assert installation.ACTIONS[action](load(sample_configuration_path())) == 0
+	return [line for line in capsys.readouterr().out.splitlines() if not line.startswith("#")]
+
+
+@then(parsers.parse("il n'inclut que « {path} »"))
+def only_includes(written: list[str], path: str) -> None:
+	assert written == [f"include {path};"]
+
+
+@then(parsers.parse("install.sh l'installe en « {path} » si nginx est là, et le retire avec le service"))
+def include_in_install(path: str) -> None:
+	text = (PROJECT_DIRECTORY / "install.sh").read_text(encoding="utf-8")
+	assert f'FICHIER_INCLUSION_NGINX="{path}"' in text
+	step = '[[ ! -e "${PROGRAMME_NGINX}" ]] || installer_fichier nginx-include "${FICHIER_INCLUSION_NGINX}" || true'
+	assert step in _function("installer_service")
+	assert '"${FICHIER_INCLUSION_NGINX}"' in _function("adopter_les_fichiers")
+	assert '"${FICHIER_INCLUSION_NGINX}"' in _function("retirer_service")
+
+
+@given(
+	parsers.re(
+		r"un poste (?P<state>sans nginx|où nginx tourne), et (?P<installed>un premier service|un service déjà installé)"
+	)
+)
+def computer_and_service(context: Context, state: str, installed: str) -> None:
+	context.variables = {
+		"SERVICE_DEJA_INSTALLE": str(installed == "un service déjà installé").lower(),
+		"NGINX_TOURNE": str(state == "où nginx tourne").lower(),
+	}
+
+
+@when(
+	parsers.re(
+		r"install.sh choisit le nginx de l'intranet, (?:sans option|avec (?P<option>\S+)),"
+		r" la réponse étant « (?P<response>oui|non) »"
+	)
+)
+def choose_nginx(context: Context, option: str | None, response: str) -> None:
+	chosen = {None: "demander", "--system-nginx": "poste", "--own-nginx": "machincast"}
+	context.variables["NGINX_CHOISI"] = chosen[option]
+	context.variables["SIMULATION"] = "false"
+	answer = {"oui": "true", "non": "false"}[response]
+	context.simulate(
+		"choisir_le_nginx",
+		script=[
+			'systemctl() { [[ "$*" == "is-active --quiet nginx.service" ]] && "${NGINX_TOURNE}"; }',
+			'sudo() { echo "[simulation] sudo $*"; }',
+			"peut_demander() { true; }",
+			f'interroger() {{ echo "[simulation] question"; {answer}; }}',
+			'installation() { echo "[simulation] $1"; }',
+		],
+	)
+
+
+@then(
+	parsers.re(
+		r"il (?P<verdict>pose|ne pose pas) la question, et choisit (?P<choice>le nginx du poste|son propre nginx|rien)"
+	)
+)
+def nginx_chosen(context: Context, verdict: str, choice: str) -> None:
+	expected = {"le nginx du poste": ["system-nginx"], "son propre nginx": ["own-nginx"], "rien": []}[choice]
+	if verdict == "pose":
+		expected = ["question", *expected]
+	assert context.shown == expected
+
+
+@given(parsers.parse("un fichier de configuration dont l'intranet a : {values}"))
+def configuration_file(context: Context, values: str) -> None:
+	path = context.directory / "machincast.toml"
+	sample = sample_configuration_path().read_text(encoding="utf-8")
+	path.write_text(f"{sample}\n[intranet]\n# à garder\n" + "\n".join(values.split(", ")) + "\n", encoding="utf-8")
+	created_files.use(path)
+	created_files.record([path])
+
+
+@when(parsers.parse("je lance l'action « {action} » de l'installation"))
+def launch_action(context: Context, action: str) -> None:
+	assert installation.ACTIONS[action](load(context.directory / "machincast.toml")) == 0
+
+
+@then(parsers.re(r"l'intranet de ce fichier passe par (?P<chosen>son propre nginx|le nginx du poste)"))
+def file_nginx(context: Context, chosen: str) -> None:
+	settings = load(context.directory / "machincast.toml").intranet
+	assert (settings.system_nginx, settings.port) == (chosen == "le nginx du poste", 9443)
+
+
+@then("ses commentaires et ses autres réglages sont gardés")
+def rest_kept(context: Context) -> None:
+	text = (context.directory / "machincast.toml").read_text(encoding="utf-8")
+	assert text.startswith(sample_configuration_path().read_text(encoding="utf-8"))
+	assert "# à garder\nport = 9443\n" in text

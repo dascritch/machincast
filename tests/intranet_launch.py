@@ -52,11 +52,17 @@ class Context:
 		"""Le répertoire de la socket entre nginx et Machin webserver."""
 		return self.directory / "web"
 
+	@property
+	def sockets(self) -> tuple[Path, Path]:
+		"""La socket pour le nginx de MachinCast, et celle pour le nginx du poste."""
+		return self.web / service.WEB_SOCKET, service.system_web_runtime(self.web) / service.WEB_SOCKET
+
 
 @pytest.fixture
 def context(tmp_path: Path) -> Iterator[Context]:
 	found = Context(tmp_path)
-	found.web.mkdir()
+	for path in found.sockets:
+		path.parent.mkdir()
 	yield found
 	for launched in (found.front, found.process):
 		if (launched is not None) and (launched.poll() is None):
@@ -115,11 +121,15 @@ def to_port(context: Context) -> socket.socket:
 
 
 def to_webserver(context: Context) -> socket.socket:
-	"""Comme nginx, par la socket de Machin webserver."""
+	"""Comme nginx, par la socket de Machin webserver, pour l'un ou l'autre."""
+	own, system = context.sockets
 	connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 	connection.settimeout(5)
+	path = own
+	if system.exists():
+		path = system
 	try:
-		connection.connect(str(context.web / service.WEB_SOCKET))
+		connection.connect(str(path))
 	except OSError:
 		connection.close()
 		raise

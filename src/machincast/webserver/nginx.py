@@ -7,13 +7,14 @@ Machin webserver n'a ainsi ni port ouvert, ni la clé du certificat. nginx lui p
 que seuls leurs deux comptes ouvrent, avec l'adresse, l'hôte et le protocole qu'il a vus : ce qu'un client en dit
 lui-même est remplacé.
 
-C'est un nginx à part : ni /etc/nginx, ni un nginx ou un Apache du poste ne sont touchés. Une requête en clair n'obtient
-aucune réponse. Il refuse de démarrer, avec le même code que Machin webserver, tant que intranet.enabled n'est pas vrai.
+C'est un nginx à part : ni la configuration, ni la marche d'un nginx ou d'un Apache du poste ne sont touchées ; intranet.system_nginx
+choisit celui du poste à sa place (machincast.webserver.system_nginx). Une requête en clair n'obtient aucune réponse. Il refuse de démarrer, avec le même code que Machin webserver, tant que intranet.enabled n'est pas vrai.
 """
 
 import ipaddress
 import logging
 import os
+import textwrap
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from machincast import service
 from machincast.cli import launch
 from machincast.configuration import Configuration, Intranet
 from machincast.i18n import _
-from machincast.webserver import certificate, network, process
+from machincast.webserver import certificate, network, process, system_nginx
 from machincast.webserver.app import MAXIMUM_BODY
 
 EXECUTABLE = "machincast.webserver.nginx"
@@ -52,9 +53,41 @@ def bind(settings: Intranet) -> str:
 	return f"{settings.address}:{settings.port}"
 
 
+def server(settings: Intranet, directory: Path, socket: Path) -> str:
+	"""Le site de l'intranet, pour ce nginx ou celui du poste. Son certificat et sa clé sont, dans directory, des liens :
+	leur vrai chemin peut avoir des caractères que nginx interprète, comme « $ »."""
+	return f"""server {{
+	listen {bind(settings)} ssl;
+	ssl_certificate {directory}/{certificate.CERTIFICATE};
+	ssl_certificate_key {directory}/{certificate.KEY};
+	ssl_protocols TLSv1.2 TLSv1.3;
+	server_tokens off;
+	# The connections are in the journal of Machin webserver.
+	access_log off;
+	client_max_body_size {MAXIMUM_BODY};
+	client_header_timeout 10s;
+	client_body_timeout 10s;
+	# A request in plain HTTP gets no answer.
+	error_page 497 = @plain;
+
+	location / {{
+		proxy_pass http://unix:{socket};
+		# What nginx saw, never what the client says of itself.
+		proxy_set_header Host $http_host;
+		proxy_set_header X-Forwarded-Host $http_host;
+		proxy_set_header X-Forwarded-For $remote_addr;
+		proxy_set_header X-Forwarded-Proto https;
+	}}
+
+	location @plain {{
+		return 444;
+	}}
+}}
+"""
+
+
 def configuration(settings: Intranet, directory: Path, socket: Path) -> str:
-	"""La configuration de nginx, dont tous les fichiers sont dans directory : son certificat et sa clé y sont des liens,
-	leur vrai chemin pouvant avoir des caractères que nginx interprète, comme « $ »."""
+	"""La configuration du nginx de MachinCast, dont tous les fichiers sont dans directory."""
 	return f"""# Written by MachinCast at each start of {service.NGINX_UNIT}: do not edit.
 daemon off;
 worker_processes 1;
@@ -66,40 +99,13 @@ events {{
 }}
 
 http {{
-	server_tokens off;
-	# The connections are in the journal of Machin webserver.
-	access_log off;
 	client_body_temp_path {directory}/body;
 	proxy_temp_path {directory}/proxy;
 	fastcgi_temp_path {directory}/fastcgi;
 	uwsgi_temp_path {directory}/uwsgi;
 	scgi_temp_path {directory}/scgi;
-	client_max_body_size {MAXIMUM_BODY};
-	client_header_timeout 10s;
-	client_body_timeout 10s;
 
-	server {{
-		listen {bind(settings)} ssl;
-		ssl_certificate {directory}/{certificate.CERTIFICATE};
-		ssl_certificate_key {directory}/{certificate.KEY};
-		ssl_protocols TLSv1.2 TLSv1.3;
-		# A request in plain HTTP gets no answer.
-		error_page 497 = @plain;
-
-		location / {{
-			proxy_pass http://unix:{socket};
-			# What nginx saw, never what the client says of itself.
-			proxy_set_header Host $http_host;
-			proxy_set_header X-Forwarded-Host $http_host;
-			proxy_set_header X-Forwarded-For $remote_addr;
-			proxy_set_header X-Forwarded-Proto https;
-		}}
-
-		location @plain {{
-			return 444;
-		}}
-	}}
-}}
+{textwrap.indent(server(settings, directory, socket), "	")}}}
 """
 
 
@@ -110,7 +116,7 @@ def _linked(target: Path, link: Path) -> None:
 
 
 def prepare(directory: Path, settings: Intranet) -> int:
-	"""Le certificat et la configuration de nginx, prêts dans directory ; le code de sortie."""
+	"""Le certificat de l'intranet, prêt dans directory ; le code de sortie."""
 	if not settings.enabled:
 		log.error(_("the intranet is switched off: intranet.enabled, or the « Intranet » page of the service settings"))
 		return process.DISABLED_CODE
@@ -121,8 +127,6 @@ def prepare(directory: Path, settings: Intranet) -> int:
 	except (OSError, ValueError) as error:
 		log.error(_("no TLS certificate for the intranet: {error}").format(error=error))
 		return FAILURE_CODE
-	written = configuration(settings, directory, service.web_runtime() / service.WEB_SOCKET)
-	(directory / CONFIGURATION).write_text(written, encoding="utf-8")
 	log.info(
 		_("intranet on {addresses}, certificate {fingerprint}").format(
 			addresses=", ".join(network.to_give(settings.address, settings.port)),
@@ -132,18 +136,34 @@ def prepare(directory: Path, settings: Intranet) -> int:
 	return 0
 
 
-def main(arguments: Sequence[str] | None = None) -> int:
-	directory = Path(os.environ["RUNTIME_DIRECTORY"])
+def runtime() -> Path:
+	"""Le répertoire d'exécution que systemd donne à l'unité, vide à chaque démarrage."""
+	return Path(os.environ["RUNTIME_DIRECTORY"])
 
-	def prepared(found: Configuration, _options: object) -> int:
-		return prepare(directory, found.intranet)
 
-	code = launch(EXECUTABLE, DESCRIPTION, arguments, prepared)
+def prepared(found: Configuration, _options: object) -> int:
+	"""Tout est prêt pour le nginx de MachinCast ; ou celui du poste a servi l'intranet, jusqu'à l'arrêt de l'unité."""
+	settings, directory = found.intranet, runtime()
+	code = prepare(directory, settings)
 	if code != 0:
+		return code
+	socket = service.web_socket(system_nginx=settings.system_nginx)
+	if settings.system_nginx:
+		site = server(settings, directory, socket)
+		return system_nginx.serve(directory, settings, directory / certificate.CERTIFICATE, site)
+	(directory / CONFIGURATION).write_text(configuration(settings, directory, socket), encoding="utf-8")
+	return 0
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+	code = launch(EXECUTABLE, DESCRIPTION, arguments, prepared)
+	directory = runtime()
+	written = directory / CONFIGURATION
+	if not written.exists():
 		return code
 	program = os.environ.get(NGINX_ENVIRONMENT, NGINX)
 	try:
-		os.execv(program, [program, "-e", "stderr", "-p", str(directory), "-c", str(directory / CONFIGURATION)])
+		os.execv(program, [program, "-e", "stderr", "-p", str(directory), "-c", str(written)])
 	except OSError as error:
 		log.error(_("nginx cannot be run, ./install.sh --service installs it: {error}").format(error=error))
 	return MISSING_CODE

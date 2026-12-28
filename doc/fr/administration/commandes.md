@@ -234,6 +234,22 @@ Machin status && echo "à l'antenne : $(Machin status event)"
 - **Essayer l'API par un script**, sans le service : voir [Essayer l'API sur ce poste](#essayer-lapi-sur-ce-poste).
 - Le pare-feu du poste, s'il y en a un, doit laisser entrer le port choisi (8443 par défaut) depuis le réseau local seulement : l'intranet n'a pas à être joignable d'Internet.
 
+### Quel nginx répond
+
+Avec le service, l'intranet répond au réseau par un nginx ([#1183](https://github.com/dascritch/machincast/issues/1183)) :
+
+| | Un nginx à lui, par défaut | Le nginx du poste |
+| --- | --- | --- |
+| Pour qui | Un poste dédié à l'antenne | Un poste qui sert déjà d'autres sites avec nginx |
+| Qui le démarre | L'unité `machincast-nginx.service`, avec l'intranet | L'administrateur ; MachinCast ne fait que lui faire relire sa configuration |
+| Port, certificat, adresse | Ceux de la page **Intranet** | Les mêmes : passer de l'un à l'autre ne change rien pour les navigateurs |
+| Ce que MachinCast écrit dans `/etc/nginx` | `conf.d/machincast.conf`, sans effet | Le même fichier, qui inclut alors le site de l'intranet |
+
+- **Le choisir** : **Fichier → Paramètres du service…**, page **Intranet**, **Passer par le nginx du poste** ; ou `./install.sh --system-nginx`, et `--own-nginx` pour revenir. À la première installation du service, `install.sh` pose la question si un nginx tourne déjà.
+- **Son nginx doit être en marche** (`sudo systemctl enable --now nginx`) et lire `/etc/nginx/conf.d/*.conf`, comme celui d'Ubuntu.
+- **S'il ne sert pas l'intranet**, à l'arrêt, le port déjà pris ou une configuration refusée, une alerte le dit, et le site de l'intranet est aussitôt retiré : ses autres sites continuent. La raison est dans `journalctl -u machincast-nginx -u nginx`. Une fois corrigée, rallumer l'intranet.
+- L'intranet éteint, ou le service retiré, son site quitte ce nginx.
+
 ### Essayer l'API sur ce poste
 
 Sans le service, `Machin webserver` ou `Machin demo` ouvrent l'intranet à ce poste seulement, sans certificat à accepter. Un script de test s'y connecte directement :

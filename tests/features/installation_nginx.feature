@@ -34,3 +34,39 @@ Fonctionnalité: install.sh --service installe nginx devant l'intranet, sans tou
 			| sans nginx             | avec le service | installe    | empêche       |
 			| où nginx est déjà là   | avec le service | installe    | n'empêche pas |
 			| sans nginx             | sans le service | n'installe pas | n'empêche pas |
+
+	# ─── Le nginx du poste, au choix ───────────────────────
+
+	Scénario: Le nginx du poste lit le site de l'intranet, s'il y en a un, par un fichier de MachinCast
+		Ce fichier est le seul de MachinCast dans /etc/nginx. Il n'a d'effet que si ce nginx est choisi : changer d'avis,
+		dans les paramètres du service, n'y écrit rien.
+		Quand je lance « python -m machincast.installation nginx-include »
+		Alors il n'inclut que « /run/machincast-nginx/site*.conf »
+		Et install.sh l'installe en « /etc/nginx/conf.d/machincast.conf » si nginx est là, et le retire avec le service
+
+	Plan du scénario: Au premier service, install.sh propose le nginx du poste, s'il tourne déjà
+		Étant donné un poste <nginx>, et <service>
+		Quand install.sh choisit le nginx de l'intranet, <options>, la réponse étant « <réponse> »
+		Alors il <pose> la question, et choisit <choix>
+
+		Exemples:
+			| nginx             | service                      | options             | réponse | pose        | choix               |
+			| où nginx tourne   | un premier service           | sans option         | oui     | pose        | le nginx du poste   |
+			| où nginx tourne   | un premier service           | sans option         | non     | pose        | son propre nginx    |
+			| sans nginx        | un premier service           | sans option         | oui     | ne pose pas | rien                |
+			| sans nginx        | un premier service           | avec --system-nginx | non     | ne pose pas | le nginx du poste   |
+			| où nginx tourne   | un service déjà installé     | sans option         | oui     | ne pose pas | rien                |
+			| où nginx tourne   | un service déjà installé     | avec --system-nginx | non     | ne pose pas | le nginx du poste   |
+			| où nginx tourne   | un service déjà installé     | avec --own-nginx    | oui     | ne pose pas | son propre nginx    |
+
+	Plan du scénario: Le choix s'écrit dans machincast.toml, le reste du fichier gardé
+		Étant donné un fichier de configuration dont l'intranet a : <avant>
+		Quand je lance l'action « <action> » de l'installation
+		Alors l'intranet de ce fichier passe par <nginx>
+		Et ses commentaires et ses autres réglages sont gardés
+
+		Exemples:
+			| avant                               | action       | nginx             |
+			| port = 9443                         | system-nginx | le nginx du poste |
+			| port = 9443, system_nginx = true    | own-nginx    | son propre nginx  |
+			| port = 9443                         | own-nginx    | son propre nginx  |

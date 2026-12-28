@@ -277,7 +277,7 @@ Fonctionnalité: Vérifications de l'installation
 			| User             | machincast                               |
 			| WorkingDirectory | /home/radio/machincast                   |
 			| ExecStart        | /home/radio/machincast/bin/Machin player |
-		Et la règle ne concerne que le compte « radio »
+		Et la règle ne concerne que le compte « radio », et celui de nginx
 
 	Scénario: systemd accepte les unités du service, ensemble
 		Étant donné l'outil « systemd-analyze » du poste
@@ -353,7 +353,7 @@ Fonctionnalité: Vérifications de l'installation
 		Et l'unité de la commande a, dans la section « Service », entre autres :
 			| clé                     | valeur                                   |
 			| User                    | machincast-webserver                      |
-			| ReadWritePaths          | -/var/log/machincast/Machin_webserver.log /run/machincast-web |
+			| ReadWritePaths          | -/var/log/machincast/Machin_webserver.log /run/machincast-web /run/machincast-web-system |
 			| Group                   | machincast-webserver                      |
 			| ProtectSystem           | strict                                   |
 			| ProtectHome             | yes                                      |
@@ -376,7 +376,7 @@ Fonctionnalité: Vérifications de l'installation
 		Et l'unité de la commande a, dans la section « Unit », entre autres :
 			| clé    | valeur                                            |
 			| PartOf | machincast-webserver.service                      |
-			| After  | network-online.target machincast-webserver.service |
+			| After  | network-online.target nginx.service machincast-webserver.service |
 		Et l'unité de la commande a, dans la section « Service », entre autres :
 			| clé                      | valeur                                                     |
 			| User                     | machincast-nginx                                           |
@@ -387,7 +387,7 @@ Fonctionnalité: Vérifications de l'installation
 			| RuntimeDirectory         | machincast-nginx                                           |
 			| RuntimeDirectoryMode     | 0700                                                       |
 			| SuccessExitStatus        | 4                                                          |
-			| RestartPreventExitStatus | 4                                                          |
+			| RestartPreventExitStatus | 3 4                                                        |
 			| ProtectSystem            | strict                                                     |
 			| CapabilityBoundingSet    |                                                            |
 			| RestrictAddressFamilies  | AF_UNIX AF_INET AF_INET6 AF_NETLINK                        |
@@ -428,6 +428,7 @@ Fonctionnalité: Vérifications de l'installation
 			| d /var/log/machincast/crash-dump 2770 machincast machincast - |
 			| d /run/machincast-webserver 2750 machincast machincast-webserver - |
 			| d /run/machincast-web 2750 machincast-webserver machincast-nginx - |
+			| d /run/machincast-web-system 2750 machincast-webserver www-data - |
 			| f /var/log/machincast/Machin_webserver.log 0660 machincast-webserver machincast - |
 			| a+ /var/log/machincast - - - - u:machincast-webserver:--x   |
 
@@ -502,6 +503,11 @@ Fonctionnalité: Vérifications de l'installation
 			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | stop    | le compte | « auth_admin » |
 			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | restart | le compte | « auth_admin » |
 			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | enable  | le compte | rien           |
+			| org.freedesktop.systemd1.manage-units  | nginx.service | reload  | le compte de nginx | « yes »        |
+			| org.freedesktop.systemd1.manage-units  | nginx.service | restart | le compte de nginx | rien           |
+			| org.freedesktop.systemd1.manage-units  | nginx.service | stop    | le compte de nginx | rien           |
+			| org.freedesktop.systemd1.manage-units  | ssh.service   | reload  | le compte de nginx | rien           |
+			| org.freedesktop.systemd1.manage-units  | nginx.service | reload  | un autre compte    | rien           |
 			| org.freedesktop.systemd1.manage-units  | machincast.service | restart | le compte, administrateur | « auth_self_keep » |
 			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | restart | le compte, administrateur | « auth_self_keep » |
 			| org.freedesktop.systemd1.manage-units  | machincast-webserver.service | enable  | le compte, administrateur | rien |

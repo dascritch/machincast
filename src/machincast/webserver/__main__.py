@@ -35,7 +35,7 @@ from machincast.configuration import Configuration, Intranet
 from machincast.database import Role, open_connection
 from machincast.i18n import _
 from machincast.maintenance import stay_open
-from machincast.service import INTRANET_UNIT_FILE, WEB_SOCKET, web_runtime
+from machincast.service import INTRANET_UNIT_FILE, web_socket
 from machincast.shared.grid_postgres import PostgresGrid
 from machincast.webserver import network, process, queries, rendering
 from machincast.webserver.api import ApiV1
@@ -186,7 +186,7 @@ def serve_intranet(configuration: Configuration, *, service: bool) -> int:
 	config = on_this_computer(settings.port)
 	said = _("intranet on {address}, for this computer only").format(address=network.local(settings.port))
 	if service:
-		socket = web_runtime() / WEB_SOCKET
+		socket = web_socket(system_nginx=settings.system_nginx)
 		served = trusting_nginx(served)
 		config = behind_nginx(socket)
 		said = _("intranet behind nginx, on {socket}").format(socket=socket)

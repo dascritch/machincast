@@ -441,7 +441,7 @@ answer;
 @then(
 	parsers.re(
 		r"la règle polkit répond (?:« (?P<response>[^»]+) »|rien) à l'action « (?P<action>[^»]+) »"
-		r"(?: sur « (?P<unit>[^»]+) », verbe « (?P<verb>[^»]+) »)?, pour (?P<who>le compte|un autre compte)"
+		r"(?: sur « (?P<unit>[^»]+) », verbe « (?P<verb>[^»]+) »)?, pour (?P<who>le compte de nginx|le compte|un autre compte)"
 		r"(?P<administrator>, administrateur)?$"
 	)
 )
@@ -460,6 +460,8 @@ def polkit_response(
 	user = _account()[0]
 	if who == "un autre compte":
 		user = f"autre-que-{user}"
+	if who == "le compte de nginx":
+		user = service.NGINX_ACCOUNT
 	groups = [user]
 	if administrator is not None:
 		groups.append("sudo")
@@ -812,10 +814,10 @@ def sh_welcome(directory: str, group: str, mode: str) -> None:
 	assert expected in _function(install, "creer_l_accueil")
 
 
-@then(parsers.parse("la règle ne concerne que le compte « {name} »"))
+@then(parsers.parse("la règle ne concerne que le compte « {name} », et celui de nginx"))
 def count_rule(written_list: tuple[str, str], name: str) -> None:
 	# Ses services, et les paramètres du service (https://github.com/dascritch/machincast/issues/603).
-	assert set(re.findall(r'subject\.user == "([^"]+)"', written_list[1])) == {name}
+	assert set(re.findall(r'subject\.user == "([^"]+)"', written_list[1])) == {name, service.NGINX_ACCOUNT}
 
 
 # ─── Raccourci et icône de l'interface (https://github.com/dascritch/machincast/issues/62) ─────

@@ -71,6 +71,9 @@ NGINX_UNIT = "machincast-nginx.service"
 Il démarre, redémarre et s'arrête avec INTRANET_UNIT."""
 NGINX_ACCOUNT = "machincast-nginx"
 """Le compte système de nginx, et son groupe : les mêmes noms dans install.sh."""
+SYSTEM_NGINX_UNIT = "nginx.service"
+SYSTEM_NGINX_GROUP = "www-data"
+"""Le nginx du poste, et le groupe de ses processus, sur Ubuntu : il sert l'intranet si intranet.system_nginx le dit."""
 WEB_RUNTIME = Path("/run/machincast-web")
 """Le répertoire de la socket par où nginx joint Machin webserver, au compte de l'un et au groupe de l'autre (2750) :
 tmpfiles.d le recrée à chaque démarrage du poste."""
@@ -101,12 +104,18 @@ def intranet_runtime() -> Path:
 	return INTRANET_RUNTIME
 
 
-def web_runtime() -> Path:
-	"""Le répertoire de la socket entre nginx et Machin webserver : celui de WEB_RUNTIME_ENVIRONMENT, sinon WEB_RUNTIME."""
-	value = os.environ.get(WEB_RUNTIME_ENVIRONMENT)
-	if value:
-		return Path(value)
-	return WEB_RUNTIME
+def web_socket(*, system_nginx: bool) -> Path:
+	"""La socket de Machin webserver, dans le répertoire que seul ouvre le nginx choisi : celui de MachinCast, ou celui du
+	poste."""
+	directory = Path((os.environ.get(WEB_RUNTIME_ENVIRONMENT)) or (WEB_RUNTIME))
+	if system_nginx:
+		directory = system_web_runtime(directory)
+	return directory / WEB_SOCKET
+
+
+def system_web_runtime(directory: Path = WEB_RUNTIME) -> Path:
+	"""Le répertoire de la socket pour le nginx du poste, à côté de celui du nginx de MachinCast."""
+	return directory.with_name(f"{directory.name}-system")
 
 
 def shared_runtime() -> bool:

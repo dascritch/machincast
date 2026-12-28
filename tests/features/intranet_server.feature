@@ -35,6 +35,7 @@ Fonctionnalité: Serveur intranet, éteint par défaut, derrière nginx avec le 
 			| first_login = "personne"                   | intranet.first_login |
 			| first_login = 1                            | intranet.first_login |
 			| second_factor = "sms"                      | intranet.second_factor |
+			| system_nginx = "oui"                       | intranet.system_nginx |
 			| sans_https = true                          | sans_https           |
 
 	Plan du scénario: La sécurité de la première connexion se règle

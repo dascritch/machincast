@@ -566,6 +566,16 @@ Fonctionnalité: Pilotage de la diffusion depuis l'interface
 		Alors systemctl a reçu bientôt « restart machincast-webserver.service »
 		Et la barre d'état annonce bientôt « Serveur intranet non démarré : nginx s'est arrêté, code de sortie 1. bind() to 0.0.0.0:9443 failed (98: Address already in use) »
 
+	Scénario: Un nginx du poste qui ne sert pas l'intranet est nommé dans l'alerte
+		https://github.com/dascritch/machincast/issues/1183
+		Étant donné le service de diffusion installé, arrêté
+		Et l'unité du serveur intranet installée
+		Et nginx qui s'arrête aussitôt lancé par son unité, avec le code 3
+		Et les paramètres du service allumeront l'intranet sur « 127.0.0.1 », port 9443
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors la barre d'état annonce bientôt « Serveur intranet non démarré : nginx s'est arrêté, code de sortie 3. Le nginx du poste ne sert pas l'intranet : il doit être en marche, et le port libre. »
+
 	# ─── Sans le service (https://github.com/dascritch/machincast/issues/544) ───
 
 	Scénario: Sans le service installé, l'intranet allumé se lance dans un terminal, sur la configuration de l'interface

@@ -5974,6 +5974,14 @@ msgstr "Sa configuration est invalide."
 
 #: machincast/interface/intranet_switch.py
 msgid ""
+"The nginx of the computer does not serve the intranet: it must be running, "
+"and the port must be free."
+msgstr ""
+"Le nginx du poste ne sert pas l'intranet : il doit être en marche, et le "
+"port libre."
+
+#: machincast/interface/intranet_switch.py
+msgid ""
 "It is switched off in machincast.toml of the MachinCast directory, which "
 "the service reads."
 msgstr ""
@@ -10982,6 +10990,24 @@ msgstr ""
 "[{address}] connexion à l'intranet refusée, compte « {name} » : pas "
 "d'application d'authentification"
 
+#: machincast/webserver/system_nginx.py
+msgid "intranet served by the nginx of the computer"
+msgstr "intranet servi par le nginx du poste"
+
+#: machincast/webserver/system_nginx.py
+#, python-brace-format
+msgid ""
+"port {port} does not give the certificate of the intranet; journalctl -u "
+"nginx may say why"
+msgstr ""
+"le port {port} ne donne pas le certificat de l'intranet ; journalctl -u "
+"nginx peut dire pourquoi"
+
+#: machincast/webserver/system_nginx.py
+#, python-brace-format
+msgid "the nginx of the computer does not serve the intranet: {reason}"
+msgstr "le nginx du poste ne sert pas l'intranet : {reason}"
+
 #: machincast/interface/ui/api_tab.ui
 msgid ""
 "The accounts that can connect to the intranet and to the API, once the "
@@ -11964,6 +11990,20 @@ msgid ""
 msgstr ""
 "Ce que passe chaque connexion après le mot de passe, même d'un navigateur "
 "connu"
+
+#: machincast/interface/ui/preferences.ui
+msgid "Go through the &nginx of the computer, instead of one of its own"
+msgstr "Passer par le &nginx du poste, au lieu d'un nginx à lui"
+
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"For a computer that already serves other sites with nginx: the intranet "
+"keeps its port and its certificate. This nginx must be running; MachinCast "
+"never starts nor stops it."
+msgstr ""
+"Pour un poste qui sert déjà d'autres sites avec nginx : l'intranet garde "
+"son port et son certificat. Ce nginx doit être en marche ; MachinCast ne le "
+"démarre ni ne l'arrête jamais."
 
 #: machincast/interface/ui/preferences.ui
 msgid ""
@@ -13151,7 +13191,8 @@ msgstr "binaire inconnu : %s"
 #: install.sh
 msgid ""
 "Usage: ./install.sh [--simulation] [--verbose] [--dev] [--service "
-"[--dedicated] [--no-timers] | --remove-service] [--desktop | --no-desktop]\n"
+"[--dedicated] [--no-timers] [--system-nginx | --own-nginx] | "
+"--remove-service] [--desktop | --no-desktop]\n"
 "                    [--stop-programs | --leave-programs] [--restore FILE | "
 "--no-restore]\n"
 "\n"
@@ -13253,6 +13294,13 @@ msgid ""
 "the on-air output only);\n"
 "                once installed, install.sh updates it even without "
 "--service\n"
+"  --system-nginx, --own-nginx\n"
+"                with --service, makes the intranet go through the nginx of "
+"the computer, which already serves\n"
+"                other sites, or through one of its own, the default: asked, "
+"without them, on the first\n"
+"                installation of the service, if an nginx already runs; then "
+"set in the service settings\n"
 "  --no-timers   with --service, installs neither timer of the tasks, and "
 "removes those installed before:\n"
 "                the tasks are run by another tool, such as Ansible\n"
@@ -13278,7 +13326,8 @@ msgid ""
 "  -h, --help    this help\n"
 msgstr ""
 "Usage : ./install.sh [--simulation] [--verbose] [--dev] [--service "
-"[--dedicated] [--no-timers] | --remove-service] [--desktop | --no-desktop]\n"
+"[--dedicated] [--no-timers] [--system-nginx | --own-nginx] | "
+"--remove-service] [--desktop | --no-desktop]\n"
 "                    [--stop-programs | --leave-programs] [--restore FICHIER "
 "| --no-restore]\n"
 "\n"
@@ -13383,6 +13432,13 @@ msgstr ""
 "l'antenne seulement) ;\n"
 "                une fois installé, install.sh le met à jour même sans "
 "--service\n"
+"  --system-nginx, --own-nginx\n"
+"                avec --service, fait passer l'intranet par le nginx du "
+"poste, qui sert déjà d'autres sites, ou\n"
+"                par un nginx à lui, par défaut : demandé, sans elles, à la "
+"première installation du service,\n"
+"                si un nginx tourne déjà ; se règle ensuite dans les "
+"paramètres du service\n"
 "  --no-timers   avec --service, n'installe aucun des minuteurs des tâches, "
 "et retire ceux installés avant :\n"
 "                les tâches sont lancées par un autre outil, comme Ansible\n"
@@ -13896,6 +13952,22 @@ msgstr "rôles de Machin intranet non renommés"
 #: install.sh
 msgid "roles of Machin webserver under their new names"
 msgstr "rôles de Machin webserver sous leurs nouveaux noms"
+
+#: install.sh
+msgid ""
+"the nginx of the computer does not run: sudo systemctl enable --now nginx, "
+"otherwise the intranet does not answer"
+msgstr ""
+"le nginx du poste ne tourne pas : sudo systemctl enable --now nginx, sans "
+"quoi l'intranet ne répond pas"
+
+#: install.sh
+msgid ""
+"An nginx already runs on this computer. Should the intranet go through it, "
+"rather than through an nginx of its own? [y/N]"
+msgstr ""
+"Un nginx tourne déjà sur ce poste. L'intranet doit-il passer par lui, "
+"plutôt que par un nginx à lui ? [o/N]"
 
 #: install.sh
 msgid ""
