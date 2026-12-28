@@ -172,6 +172,16 @@ def full(real: Real, monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(disk.os, "replace", refuse)
 
 
+@given("le compte n'a pas le droit d'y écrire")
+def unwritable(real: Real, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Vrai aussi pour root, qui joue parfois les tests."""
+
+	def refuse(**_where: object) -> tuple[int, str]:
+		raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+
+	monkeypatch.setattr(disk.tempfile, "mkstemp", refuse)
+
+
 @given(parsers.re(r"j'y publie « (?P<name>[^»]+) » : « (?P<text>[^»]+) »$"))
 @when(parsers.re(r"j'y publie « (?P<name>[^»]+) » : « (?P<text>[^»]+) »$"))
 def publishes(real: Real, name: str, text: str) -> None:
@@ -207,6 +217,11 @@ def nothing(real: Real) -> None:
 @then(parsers.parse("« {name} » est dans la liste des fichiers de MachinCast"))
 def in_list(real: Real, name: str) -> None:
 	assert created_files.listed(real.directory / name)
+
+
+@then(parsers.parse("« {name} » n'est pas dans la liste des fichiers de MachinCast"))
+def not_in_list(real: Real, name: str) -> None:
+	assert not created_files.listed(real.directory / name)
 
 
 @given("les montages :")

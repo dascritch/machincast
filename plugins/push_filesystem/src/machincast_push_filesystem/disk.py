@@ -7,7 +7,7 @@ fichier qui n'y est pas n'est jamais remplacé, un sonore jamais écrit.
 import contextlib
 import os
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from machincast import created_files
@@ -27,17 +27,14 @@ class Disk:
 	def publish(self, directory: Path, files: Mapping[str, bytes]) -> None:
 		if not directory.is_dir():
 			raise NotADirectoryError(directory)
-		paths = [directory / name for name in files]
-		for path in paths:
-			check_writing(path)
-			created_files.check(path)
-		# Inscrits d'abord : arrêté entre les deux, MachinCast ne reconnaîtrait plus son fichier.
-		created_files.record(paths)
-		_write(directory, files)
+		for name in files:
+			check_writing(directory / name)
+			created_files.check(directory / name)
+		_write(directory, files, enrol=created_files.record)
 
 	def try_out(self, directory: Path, files: Mapping[str, bytes]) -> None:
 		directory.mkdir(parents=True, exist_ok=True)
-		_write(directory, files)
+		_write(directory, files, enrol=lambda _paths: None)
 
 	def on_network(self, directory: Path) -> bool:
 		# Y aller d'abord : un partage monté à la demande, par autofs, ne l'est qu'à ce moment.
@@ -52,8 +49,9 @@ class Disk:
 		return kind in NETWORKS
 
 
-def _write(directory: Path, files: Mapping[str, bytes]) -> None:
-	"""Chaque fichier d'un coup, par un renommage : un lecteur a l'ancien ou le nouveau, jamais un morceau."""
+def _write(directory: Path, files: Mapping[str, bytes], *, enrol: Callable[[list[Path]], None]) -> None:
+	"""Chaque fichier d'un coup, par un renommage : un lecteur a l'ancien ou le nouveau, jamais un morceau. enrol inscrit
+	le fichier une fois le droit d'écrire éprouvé : refusé, il n'est pas à MachinCast, ni celui qu'un autre y poserait."""
 	for name, content in files.items():
 		descriptor, temporary = tempfile.mkstemp(dir=directory, prefix=f".{name}.")
 		try:
@@ -62,6 +60,7 @@ def _write(directory: Path, files: Mapping[str, bytes]) -> None:
 				with contextlib.suppress(PermissionError):
 					# Un partage Windows n'a pas ces droits.
 					os.fchmod(file.fileno(), READABLE)
+			enrol([directory / name])
 			os.replace(temporary, directory / name)  # fichier de MachinCast : de sa liste, ou un essai dans /tmp
 		except BaseException:
 			Path(temporary).unlink(missing_ok=True)  # fichier de MachinCast : temporaire, que cet envoi vient de créer
