@@ -113,10 +113,13 @@ Toutes les requêtes d'un binaire sont dans son module de requêtes : ce que cha
 
 ([#1176](https://github.com/dascritch/machincast/issues/1176))
 
-- Une requête liste ses colonnes, toujours. `SELECT *` est interdit, sous toutes ses formes : sur une table, sur une vue, sur une relation dérivée (`VALUES`, `jsonb_to_recordset`), sur un alias (`elements.*`, `found.*`), dans une migration comme dans un test.
-- La raison est le contrat de l'API : une colonne ajoutée par une migration n'entre dans aucune réponse sans que personne le décide. Une colonne lue sans servir coûte aussi des octets transférés, et une colonne lourde (`properties`, `jsonb`) est lue même quand elle ne sert pas.
-- `count(*)` reste permis : c'est une fonction, pas une projection.
-- Un sondage qui doit couvrir toutes les colonnes d'une table, comme la matrice des droits de [`roles.feature`](../../../tests/features/roles.feature), liste ces colonnes depuis le catalogue (`pg_attribute`) au moment du test. Le sens du sondage reste le même, sans `*`.
+- Une requête liste ses colonnes, toujours.
+- `SELECT *` est interdit, sous toutes ses formes : sur une table, sur une vue, sur une relation dérivée (`VALUES`, `jsonb_to_recordset`), sur un alias (`elements.*`, `found.*`), dans une migration comme dans un test.
+- La raison est le contrat de l'API : une colonne ajoutée par une migration n'entre dans aucune réponse sans que personne le décide.
+- Une colonne lue sans servir coûte aussi des octets transférés, et une colonne lourde (`properties`, `jsonb`) est lue même quand elle ne sert pas.
+- `count(*)` reste permis, car c'est une fonction et non une projection.
+- Un sondage qui doit couvrir toutes les colonnes d'une table, comme la matrice des droits de [`roles.feature`](../../../tests/features/roles.feature), liste ces colonnes depuis le catalogue (`pg_attribute`) au moment du test.
+- Le sens du sondage reste le même, sans `*`.
 - Un scénario de [`code_rules.feature`](../../../tests/features/code_rules.feature) le vérifie : il parcourt chaque chaîne littérale de `src/`, `plugins/` et `tests/`, ainsi que les migrations `.sql`, et échoue sur une projection `*`.
 
 ## Migrations
