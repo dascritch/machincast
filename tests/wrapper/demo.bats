@@ -121,8 +121,8 @@ attendre_lignes() {
 
 @test "Machin demo : un binaire absent est signalé avec le code 127, sans rien lancer" {
 	rm "${VENV}/Machin_interface"
-	run --separate-stderr "${MACHIN}" demo
-	[ "${status}" -eq 127 ]
+	# Sans le venv du dépôt, que Machin dev-test met dans le PATH : la vraie interface y serait trouvée.
+	PATH="${BOUCHONS}:/usr/bin:/bin" run -127 --separate-stderr "${MACHIN}" demo
 	[[ "${stderr}" == *"Machin_interface"* ]]
 	[ ! -s "${JOURNAL}" ]
 }
