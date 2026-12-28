@@ -121,12 +121,9 @@ class Interruptions:
 		return self.asked.user
 
 	def _announce(self, kind: str, message: str) -> None:
-		"""L'annonce de la demande, par le port de publication ; à défaut, par les sorties de la diffusion."""
+		"""L'annonce de la demande, par le port de publication."""
 		if self.broadcast.publisher is not None:
 			self.broadcast.publisher.announce(kind, message)
-		else:
-			if self.broadcast.outputs is not None:
-				self.broadcast.outputs.announce(kind, message)
 
 	def advance(self, event: int | None) -> bool:
 		"""L'événement suivant commence aussitôt (https://github.com/dascritch/machincast/issues/257), s'il est bien

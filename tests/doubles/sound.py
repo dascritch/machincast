@@ -164,7 +164,12 @@ class InMemoryRepository:
 		record = self._sounds.get(sound)
 		if record is None:
 			return None
-		return self._titles.get(sound) or record.location or None
+		name = self._titles.get(sound)
+		if name is not None:
+			return name
+		if record.location:
+			return record.location
+		return None
 
 	def present_sound_name(self, sound: int) -> str | None:
 		if sound in self._deleted:

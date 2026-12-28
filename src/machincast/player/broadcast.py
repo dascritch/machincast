@@ -82,10 +82,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 from types import FrameType
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-	from machincast.player.outputs import Outputs
+from typing import Any
 
 import psycopg
 from psycopg.rows import TupleRow
@@ -95,7 +92,7 @@ from machincast.clock import Clock, SystemClock
 from machincast.configuration import Crossfades, DeadAirSettings, Metadata
 from machincast.conversion import boolean_or_none
 from machincast.i18n import N_, _
-from machincast.player import plugin_points, queries
+from machincast.player import plugin_points
 from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.analysis import PER_STEP, Analyser, files_ahead
 from machincast.player.broadcast_plan import (
@@ -144,6 +141,7 @@ from machincast.player.engine import (
 )
 from machincast.player.history import IN_DATABASE, History
 from machincast.player.interruptions import Interruptions
+from machincast.player.outputs import Outputs, OutputsPublisher
 from machincast.player.publication import state_message
 from machincast.player.publisher import AirplayPublisherPort
 from machincast.player.repositories import postgres_repositories
@@ -359,6 +357,9 @@ class Broadcast:
 		self.schedule_port = schedule
 		self.sound_port = sound
 		self.airplay_port = airplay
+		if (self.publisher is None) and (self.outputs is not None) and (self.connection is not None):
+			# Les sorties existantes, derrière le port de publication : la diffusion ne les appelle plus qu'ainsi.
+			self.publisher = OutputsPublisher(self.outputs, self.connection)
 		self.scheduler = Scheduler(
 			self.connection,
 			self.randomness,
@@ -540,8 +541,8 @@ class Broadcast:
 		current.choice = self._lent(current.choice)
 		current.details = None
 		self._note_events(current.choice, instant)
-		if (self.outputs is not None) and (self.connection is not None):
-			self.outputs.lend(self.connection, _lender_id(current.choice), instant)
+		if self.publisher is not None:
+			self.publisher.lend(_lender_id(current.choice), instant)
 
 	def _preload(self, instant: datetime) -> None:
 		"""PRELOAD avant son début estimé, le prochain stream d'un feed, le prochain sonore ou l'un des sonores à venir,
@@ -638,11 +639,9 @@ class Broadcast:
 		self._reserve(instant)
 		self._publish(instant)
 
-	def _announced_text(self, choice: Choice, parameters: Parameters) -> str | None:
+	def _announced_text(self, choice: Choice, parameters: Parameters) -> str:
 		"""Ce que les auditeurs verront du sonore annoncé, masquage appliqué, au nom de l'événement qui lui prête le sien
-		(https://github.com/dascritch/machincast/issues/858) ; None sans base, en simulation."""
-		if self.connection is None:
-			return None
+		(https://github.com/dascritch/machincast/issues/858), par le port de l'ordonnanceur."""
 		from machincast.player.outputs import first_public_name, shown_text
 
 		event = choice.occurrence.event.id
@@ -651,9 +650,7 @@ class Broadcast:
 		key = (event, choice.item.sequence, choice.bank, choice.sound)
 		known = self._public_context.get(key)
 		if known is None:
-			with self.connection.transaction():
-				line = queries.public_context(self.connection, *key)
-			assert line is not None
+			line = self.schedule_port.public_context(*key)
 			known = (first_public_name(*line[:3]), tuple(boolean_or_none(hiding) for hiding in line[3:]))
 			self._public_context[key] = known
 		return shown_text(parameters.artist, parameters.title, known[0], known[1], self._metadata())
@@ -1364,13 +1361,9 @@ class Broadcast:
 		if self.publisher is not None:
 			self.publisher.lend(_lender_id(choice))
 			self.publisher.started_play(play)
-		else:
-			if (self.outputs is not None) and (self.connection is not None):
-				self.outputs.lend(self.connection, _lender_id(choice))
-				self.outputs.started_play(self.connection, play)
 		if self._listened(plugin_points.SOUND_START, plugin_points.SOUND_STOP):
 			told = plugin_points.sound_data(play, parameters, instant)
-			told["public_text"] = self._public_text(play, choice)
+			told["public_text"] = self._announced_text(choice, parameters)
 			self._told_sounds[play.id] = told
 			self._tell(plugin_points.SOUND_START, told)
 		return play
@@ -1387,9 +1380,6 @@ class Broadcast:
 		self.airplay_port.finish_play(play, instant, cut=cut, error=error, kind=kind)
 		if self.publisher is not None:
 			self.publisher.finished_play(play, instant)
-		else:
-			if (self.outputs is not None) and (self.connection is not None):
-				self.outputs.finished_play(self.connection, play, instant)
 		told = self._told_sounds.pop(play.id, None)
 		if told is not None:
 			self._tell(
@@ -1585,18 +1575,14 @@ class Broadcast:
 		if choice is None:
 			return
 		if (choice.line is not None) and (not remainder):
-			# Dans sa propre transaction : la connexion n'en laisse jamais une ouverte, qui retiendrait l'airplay.
-			assert self.connection is not None
-			with self.connection.transaction():
-				line = queries.sequence_name(self.connection, choice.line.sequence)
-			name = str(choice.line.sequence)
-			if line is not None:
-				name = str(line[0])
+			name = self.schedule_port.sequence_name(choice.line.sequence)
+			if name is None:
+				name = str(choice.line.sequence)
 			self._on_air_sequence = N_("“{name}”, in “{name2}”").format(name=name, name2=choice.occurrence.event.name)
 			self._note(SEQUENCE_START, self._on_air_sequence, choice.occurrence.event.id, instant)
 			if self._listened(plugin_points.SEQUENCE_START, plugin_points.SEQUENCE_STOP):
 				self._told_sequence = plugin_points.sequence_data(
-					self.connection, choice.line.sequence, choice.occurrence, instant
+					self.schedule_port, choice.line.sequence, choice.occurrence, instant
 				)
 				self._tell(plugin_points.SEQUENCE_START, self._told_sequence)
 
@@ -1621,8 +1607,7 @@ class Broadcast:
 			)
 		self._note(EVENT_START, message, on_air.event.id, instant)
 		if self._listened(plugin_points.EVENT_START, plugin_points.EVENT_STOP):
-			assert self.connection is not None
-			told = plugin_points.event_data(self.connection, on_air, instant)
+			told = plugin_points.event_data(self.schedule_port, on_air, instant)
 			told["playing"] = None
 			if choice.lender is not None:
 				told["playing"] = choice.occurrence.event.id
@@ -1658,9 +1643,6 @@ class Broadcast:
 		self.airplay_port.record("info", kind, message, instant, event=event)
 		if self.publisher is not None:
 			self.publisher.announce(kind, message)
-		else:
-			if self.outputs is not None:
-				self.outputs.announce(kind, message)
 
 	def _details(self, choice: Choice, play: Play | None) -> dict[str, Any]:
 		"""Le contexte d'un sonore pour la socket d'état (https://github.com/dascritch/machincast/issues/144) :
@@ -1668,15 +1650,7 @@ class Broadcast:
 		publique affiche de son passage, masquage appliqué."""
 		occurrence = choice.occurrence
 		sequence = choice.item.sequence
-		sequence_name: str | None = None
-		bank_name: str | None = None
-		# Sans base (diffusion simulée), les noms et le texte public ne sont pas lus : ils restent vides.
-		if self.connection is not None:
-			with self.connection.transaction():
-				names = queries.sequence_and_bank_names(self.connection, sequence, choice.bank)
-			assert names is not None
-			sequence_name = names[0]
-			bank_name = names[1]
+		sequence_name, bank_name = self.schedule_port.sequence_and_bank_names(sequence, choice.bank)
 		details: dict[str, Any] = {
 			"event_id": occurrence.event.id,
 			"event_priority": occurrence.event.priority.value,
@@ -1687,24 +1661,10 @@ class Broadcast:
 			"bank": bank_name,
 			"bank_id": choice.bank,
 		}
-		if (play is not None) and (self.connection is not None):
-			from machincast.player.outputs import public_text, read_plays
-
-			lines = read_plays(self.connection, 1, play.id, ongoing_lender=(_lender_id(choice),))
-			details["public_text"] = None
-			if lines != []:
-				details["public_text"] = public_text(lines[0], self._metadata())
+		current = self.current
+		if (play is not None) and (current is not None):
+			details["public_text"] = self._announced_text(choice, current.parameters)
 		return details
-
-	def _public_text(self, play: Play, choice: Choice) -> str | None:
-		"""Ce que la page publique affiche du passage, masquage appliqué (https://github.com/dascritch/machincast/issues/123)."""
-		from machincast.player.outputs import public_text, read_plays
-
-		assert self.connection is not None
-		lines = read_plays(self.connection, 1, play.id, ongoing_lender=(_lender_id(choice),))
-		if lines == []:
-			return None
-		return public_text(lines[0], self._metadata())
 
 	def _metadata(self) -> Metadata:
 		if self.metadata is not None:

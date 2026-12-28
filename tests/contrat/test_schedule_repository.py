@@ -8,7 +8,7 @@ production. Un poste sans Docker ignore la suite PostgreSQL, avec un message ; j
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, LiteralString
+from typing import Any
 
 import psycopg
 import pytest
@@ -29,14 +29,6 @@ MODIFIED_AT = datetime(2026, 10, 14, 20, 0, tzinfo=UTC)
 
 
 @dataclass
-class Facts:
-	"""Ce que les plugins savent d'un candidat (https://github.com/dascritch/machincast/issues/1155), à créer dans chaque adaptateur."""
-
-	bank: Callable[[str, dict[str, Any], bool], int]
-	event: Callable[[dict[str, Any]], int]
-
-
-@dataclass
 class Harness:
 	"""Un adaptateur, et le moyen de créer les données qu'il doit lire. La connexion, pour l'adaptateur PostgreSQL."""
 
@@ -47,8 +39,8 @@ class Harness:
 	add_sound: Callable[[str], int]
 	add_event_item: Callable[..., int]
 	add_sequence_item: Callable[..., int]
-	facts: Facts
 	add_feed: Callable[..., tuple[int, str, int | None]]
+	add_public_context: Callable[[], tuple[tuple[int, int, int, int], tuple[str, str, str, bool, bool, bool, bool]]]
 	connection: psycopg.Connection | None = None
 
 
@@ -59,30 +51,31 @@ def memory_harness() -> Iterator[Harness]:
 	event_positions: dict[int, int] = {}
 	sequence_positions: dict[int, int] = {}
 
-	def add_bank(name: str, no_repeat: bool = False, *, deleted: bool = False) -> int:
+	def add_bank(
+		name: str, no_repeat: bool = False, *, deleted: bool = False, properties: dict[str, Any] | None = None
+	) -> int:
 		identifier = next(identifiers)
-		repository.add_bank(identifier, name, deleted=deleted)
+		repository.add_bank(identifier, name, properties, deleted=deleted)
 		if no_repeat:
 			repository.marked[identifier] = name
 		return identifier
 
 	def add_sequence(name: str, deleted: bool = False, *, public_name: str | None = None) -> int:
 		identifier = next(identifiers)
-		repository.add_sequence(identifier, name, deleted=deleted)
+		repository.add_sequence(identifier, name, deleted=deleted, public_name=public_name)
 		return identifier
 
-	def bank(name: str, properties: dict[str, Any], deleted: bool) -> int:
+	def add_event(
+		name: str,
+		public_name: str | None = None,
+		*,
+		deleted: bool = False,
+		properties: dict[str, Any] | None = None,
+	) -> int:
 		identifier = next(identifiers)
-		repository.add_bank(identifier, name, properties, deleted=deleted)
-		return identifier
-
-	def event(properties: dict[str, Any]) -> int:
-		identifier = next(identifiers)
-		repository.set_event_properties(identifier, properties)
-		return identifier
-
-	def add_event(name: str, public_name: str | None = None, *, deleted: bool = False) -> int:
-		identifier = next(identifiers)
+		deleted_at = None
+		if deleted:
+			deleted_at = MODIFIED_AT
 		event = Event(
 			id=identifier,
 			name=name,
@@ -91,9 +84,10 @@ def memory_harness() -> Iterator[Harness]:
 			end=None,
 			days=frozenset(),
 			modified_at=MODIFIED_AT,
-			deleted_at=MODIFIED_AT if deleted else None,
+			deleted_at=deleted_at,
 		)
 		repository.add_event(event, public_name=public_name)
+		repository.set_event_properties(identifier, (properties) or ({}))
 		return identifier
 
 	def add_sound(name: str) -> int:
@@ -126,9 +120,21 @@ def memory_harness() -> Iterator[Harness]:
 		repository.add_sequence_item(sequence, SequenceItem(identifier, sequence, position, sound, bank))
 		return identifier
 
+	def add_public_context() -> tuple[tuple[int, int, int, int], tuple[str, str, str, bool, bool, bool, bool]]:
+		event = add_event("Emission", "Événement public")
+		sequence = add_sequence("Seq", False, public_name="Seq publique")
+		bank = add_bank("Banque", False)
+		sound = add_sound("ctx")
+		key = (event, sequence, bank, sound)
+		expected = ("Événement public", "Seq publique", "Banque publique", True, False, True, False)
+		repository.set_public_context(*key, expected)
+		return key, expected
+
 	def add_feed(name: str, with_stream: bool) -> tuple[int, str, int | None]:
 		feed = next(identifiers)
-		stream = next(identifiers) if with_stream else None
+		stream = None
+		if with_stream:
+			stream = next(identifiers)
 		repository.add_feed(feed, name, stream)
 		return (feed, name, stream)
 
@@ -140,8 +146,8 @@ def memory_harness() -> Iterator[Harness]:
 		add_sound=add_sound,
 		add_event_item=add_event_item,
 		add_sequence_item=add_sequence_item,
-		facts=Facts(bank, event),
 		add_feed=add_feed,
+		add_public_context=add_public_context,
 	)
 
 
@@ -164,11 +170,13 @@ def postgres_harness() -> Iterator[Harness]:
 		player.commit()
 		try:
 
-			def add_bank(name: str, no_repeat: bool = False, *, deleted: bool = False) -> int:
+			def add_bank(
+				name: str, no_repeat: bool = False, *, deleted: bool = False, properties: dict[str, Any] | None = None
+			) -> int:
 				row = owner.execute(
-					"INSERT INTO banks (internal_name, mode, no_repeat, deleted_at)"
-					" VALUES (%s, 'random', %s, CASE WHEN %s THEN now() END) RETURNING id",
-					(name, no_repeat, deleted),
+					"INSERT INTO banks (internal_name, mode, no_repeat, deleted_at, properties)"
+					" VALUES (%s, 'random', %s, CASE WHEN %s THEN now() END, %s) RETURNING id",
+					(name, no_repeat, deleted, Jsonb((properties) or ({}))),
 				).fetchone()
 				assert row is not None
 				return int(row[0])
@@ -182,11 +190,17 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
-			def add_event(name: str, public_name: str | None = None, *, deleted: bool = False) -> int:
+			def add_event(
+				name: str,
+				public_name: str | None = None,
+				*,
+				deleted: bool = False,
+				properties: dict[str, Any] | None = None,
+			) -> int:
 				row = owner.execute(
-					"INSERT INTO events (internal_name, public_name, priority, deleted_at)"
-					" VALUES (%s, %s, 'background_programming', CASE WHEN %s THEN now() END) RETURNING id",
-					(name, public_name, deleted),
+					"INSERT INTO events (internal_name, public_name, priority, deleted_at, properties)"
+					" VALUES (%s, %s, 'background_programming', CASE WHEN %s THEN now() END, %s) RETURNING id",
+					(name, public_name, deleted, Jsonb((properties) or ({}))),
 				).fetchone()
 				assert row is not None
 				return int(row[0])
@@ -207,9 +221,9 @@ def postgres_harness() -> Iterator[Harness]:
 				position: int | None = None,
 			) -> int:
 				row = owner.execute(
-					"INSERT INTO event_items (event_id, position, sound_id, bank_id, sequence_id) VALUES (%s,"
-					" COALESCE(%s, (SELECT COALESCE(MAX(position), 0) + 1 FROM event_items WHERE event_id = %s)),"
-					" %s, %s, %s) RETURNING id",
+					"INSERT INTO event_items (event_id, position, sound_id, bank_id, sequence_id)"
+					" VALUES (%s, COALESCE(%s, (SELECT COALESCE(MAX(position), 0) + 1 FROM event_items"
+					" WHERE event_id = %s)), %s, %s, %s) RETURNING id",
 					(event, position, event, sound, bank, sequence),
 				).fetchone()
 				assert row is not None
@@ -222,9 +236,9 @@ def postgres_harness() -> Iterator[Harness]:
 				position: int | None = None,
 			) -> int:
 				row = owner.execute(
-					"INSERT INTO sequence_items (sequence_id, position, sound_id, bank_id) VALUES (%s,"
-					" COALESCE(%s, (SELECT COALESCE(MAX(position), 0) + 1 FROM sequence_items WHERE sequence_id = %s)),"
-					" %s, %s) RETURNING id",
+					"INSERT INTO sequence_items (sequence_id, position, sound_id, bank_id)"
+					" VALUES (%s, COALESCE(%s, (SELECT COALESCE(MAX(position), 0) + 1 FROM sequence_items"
+					" WHERE sequence_id = %s)), %s, %s) RETURNING id",
 					(sequence, position, sequence, sound, bank),
 				).fetchone()
 				assert row is not None
@@ -248,24 +262,27 @@ def postgres_harness() -> Iterator[Harness]:
 					stream = int(row[0])
 				return (feed, name, stream)
 
-			def created(query: LiteralString, values: tuple[object, ...]) -> int:
-				row = owner.execute(query, values).fetchone()
-				assert row is not None
-				return int(row[0])
-
-			def bank(name: str, properties: dict[str, Any], deleted: bool) -> int:
-				return created(
-					"INSERT INTO banks (internal_name, mode, properties, deleted_at)"
-					" VALUES (%s, 'random', %s, CASE WHEN %s THEN now() END) RETURNING id",
-					(name, Jsonb(properties), deleted),
-				)
-
-			def event(properties: dict[str, Any]) -> int:
-				return created(
-					"INSERT INTO events (internal_name, priority, properties)"
-					" VALUES ('Continue', 'background_programming', %s) RETURNING id",
-					(Jsonb(properties),),
-				)
+			def add_public_context() -> tuple[tuple[int, int, int, int], tuple[str, str, str, bool, bool, bool, bool]]:
+				event_row = owner.execute(
+					"INSERT INTO events (internal_name, public_name, priority, hide_metadata)"
+					" VALUES ('Emission', 'Événement public', 'background_programming', true) RETURNING id"
+				).fetchone()
+				sequence_row = owner.execute(
+					"INSERT INTO sequences (internal_name, public_name, hide_metadata)"
+					" VALUES ('Seq', 'Seq publique', false) RETURNING id"
+				).fetchone()
+				bank_row = owner.execute(
+					"INSERT INTO banks (internal_name, public_name, mode, hide_metadata)"
+					" VALUES ('Banque', 'Banque publique', 'random', true) RETURNING id"
+				).fetchone()
+				sound_row = owner.execute(
+					"INSERT INTO sounds (type, location, state, hide_metadata)"
+					" VALUES ('file', '/path/ctx.flac', 'active', false) RETURNING id"
+				).fetchone()
+				assert (event_row is not None) and (sequence_row is not None)
+				assert (bank_row is not None) and (sound_row is not None)
+				key = (int(event_row[0]), int(sequence_row[0]), int(bank_row[0]), int(sound_row[0]))
+				return key, ("Événement public", "Seq publique", "Banque publique", True, False, True, False)
 
 			yield Harness(
 				repository=PostgresRepository(player, None),
@@ -275,8 +292,8 @@ def postgres_harness() -> Iterator[Harness]:
 				add_sound=add_sound,
 				add_event_item=add_event_item,
 				add_sequence_item=add_sequence_item,
-				facts=Facts(bank, event),
 				add_feed=add_feed,
+				add_public_context=add_public_context,
 				connection=player,
 			)
 		finally:
@@ -447,6 +464,30 @@ def test_feed_et_son_stream(harness: Harness) -> None:
 	assert harness.repository.feed_stream(None) is None
 
 
+def test_noms_interne_et_public_dune_sequence(harness: Harness) -> None:
+	sequence = harness.add_sequence("Accroche", False, public_name="Nom public")
+	plain = harness.add_sequence("Plain", False)
+
+	assert harness.repository.sequence_names(sequence) == ("Accroche", "Nom public")
+	assert harness.repository.sequence_names(plain) == ("Plain", None)
+	assert harness.repository.sequence_names(ABSENT) == (None, None)
+
+
+def test_contexte_public_dun_sonore(harness: Harness) -> None:
+	key, expected = harness.add_public_context()
+
+	assert harness.repository.public_context(*key) == expected
+	assert harness.repository.public_context(ABSENT, None, None, ABSENT) == (
+		None,
+		None,
+		None,
+		None,
+		None,
+		None,
+		None,
+	)
+
+
 def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness) -> None:
 	"""Chaque lecture ferme sa transaction, appelée seule comme dans une transaction de l'appelant : la connexion de la
 	diffusion reste inactive, et ce qu'elle écrit ensuite est validé. Le dépôt en mémoire n'a pas de connexion."""
@@ -478,6 +519,8 @@ def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness) -
 		"present_sequence_name": lambda: harness.repository.present_sequence_name(sequence),
 		"bank_name": lambda: harness.repository.bank_name(bank),
 		"feed_stream": lambda: harness.repository.feed_stream(ABSENT),
+		"sequence_names": lambda: harness.repository.sequence_names(sequence),
+		"public_context": lambda: harness.repository.public_context(event, sequence, bank, ABSENT),
 	}
 
 	for name, read in reads.items():
@@ -535,15 +578,15 @@ def test_lecture_dans_la_transaction_de_lappelant_ne_la_ferme_pas(harness: Harne
 
 def test_banques_par_leur_nom_sans_les_absentes_ni_les_supprimees(harness: Harness) -> None:
 	"""https://github.com/dascritch/machincast/issues/1155"""
-	station = harness.facts.bank("Station", {}, False)
-	harness.facts.bank("Ancienne", {}, True)
+	station = harness.add_bank("Station")
+	harness.add_bank("Ancienne", deleted=True)
 	assert harness.repository.banks_named(["Station", "Ancienne", "Inconnue"]) == {"Station": station}
 	assert harness.repository.banks_named([]) == {}
 
 
 def test_proprietes_dune_banque_et_dun_evenement(harness: Harness) -> None:
-	bank = harness.facts.bank("Station", {"essai": {"cible": -23}}, False)
-	event = harness.facts.event({"essai": True})
+	bank = harness.add_bank("Station", properties={"essai": {"cible": -23}})
+	event = harness.add_event("Continue", properties={"essai": True})
 	assert harness.repository.bank_properties(bank) == {"essai": {"cible": -23}}
 	assert harness.repository.event_properties(event) == {"essai": True}
 	assert (harness.repository.bank_properties(ABSENT), harness.repository.event_properties(ABSENT)) == ({}, {})

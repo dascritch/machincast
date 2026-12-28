@@ -13,7 +13,7 @@ from typing import Any
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.conversion import integer_or_none, text_or_none
+from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
 from machincast.player import banks, queries
 from machincast.player.schedule_repository import Item
 from machincast.player.sequences import Sequence, SequenceItem
@@ -86,6 +86,7 @@ class PostgresRepository(PostgresGrid):
 		return text_or_none(line[0])
 
 	def sequence(self, sequence_id: int) -> Sequence | None:
+		"""La séquence et ses éléments dans leur ordre ; None si elle n'existe pas."""
 		with self.connection.transaction():
 			line = queries.sequence_name(self.connection, sequence_id)
 			if line is None:
@@ -158,6 +159,31 @@ class PostgresRepository(PostgresGrid):
 			return None
 		name, stream = line
 		return (str(name), integer_or_none(stream))
+
+	def sequence_names(self, sequence_id: int) -> tuple[str | None, str | None]:
+		with self.connection.transaction():
+			line = queries.sequence_names(self.connection, sequence_id)
+		if line is None:
+			return (None, None)
+		return (text_or_none(line[0]), text_or_none(line[1]))
+
+	def public_context(
+		self, event_id: int | None, sequence_id: int | None, bank_id: int | None, sound_id: int | None
+	) -> tuple[str | None, str | None, str | None, bool | None, bool | None, bool | None, bool | None]:
+		"""Les noms publics et le masquage des quatre niveaux ; des None pour ce qui n'existe pas."""
+		with self.connection.transaction():
+			line = queries.public_context(self.connection, event_id, sequence_id, bank_id, sound_id)
+		if line is None:
+			return (None, None, None, None, None, None, None)
+		return (
+			text_or_none(line[0]),
+			text_or_none(line[1]),
+			text_or_none(line[2]),
+			boolean_or_none(line[3]),
+			boolean_or_none(line[4]),
+			boolean_or_none(line[5]),
+			boolean_or_none(line[6]),
+		)
 
 
 def _items(lines: list[TupleRow]) -> list[Item]:

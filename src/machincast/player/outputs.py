@@ -433,3 +433,24 @@ class Outputs:
 				)
 		else:
 			self._inaccessible_list.discard(path)
+
+
+@dataclass
+class OutputsPublisher:
+	"""Les sorties de la diffusion vues par le port de publication (machincast.player.publisher) : la connexion de
+	lecture, qu'elles lisent, reste derrière cet adaptateur."""
+
+	outputs: Outputs
+	connection: psycopg.Connection[TupleRow]
+
+	def lend(self, lender: int | None, instant: datetime | None = None) -> None:
+		self.outputs.lend(self.connection, lender, instant)
+
+	def started_play(self, play: Play) -> None:
+		self.outputs.started_play(self.connection, play)
+
+	def finished_play(self, play: Play, instant: datetime) -> None:
+		self.outputs.finished_play(self.connection, play, instant)
+
+	def announce(self, kind: str, message: str) -> None:
+		self.outputs.announce(kind, message)
