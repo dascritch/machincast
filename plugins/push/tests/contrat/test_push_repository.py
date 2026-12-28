@@ -32,6 +32,7 @@ POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""
 DATABASE = "contrat"
 KEY = "une-cle-de-chiffrement-de-32-caracteres"
+INCIDENTS = ("incident",)
 SEVEN = datetime(2026, 12, 1, 7, tzinfo=UTC)
 SHOW = Event(0, "Matinale", Priority.SHOW, SEVEN, SEVEN + timedelta(hours=2), frozenset({1}), NEVER)
 SITE = Destination(
@@ -51,6 +52,7 @@ PUBLICATION = Publication(
 	days=7,
 	reruns=True,
 	gap=20,
+	empty=True,
 )
 
 
@@ -312,14 +314,18 @@ def test_un_incident_va_au_log(harness: Harness) -> None:
 def test_les_incidents_se_lisent_apres_une_ligne_entre_deux_instants(harness: Harness) -> None:
 	repository, scene = harness
 	first = scene.add_log("incident", "dead air", "un", SEVEN)
-	scene.add_log("warning", "blank", "une alerte", SEVEN)
+	warning = scene.add_log("warning", "blank", "une alerte", SEVEN)
 	scene.add_log("info", "start", "une information", SEVEN)
 	second = scene.add_log("incident", "dead air", "deux", SEVEN + MINUTE)
 	third = scene.add_log("incident", "dead air", "trois", SEVEN + 2 * MINUTE)
 
-	assert repository.incidents(first, SEVEN, SEVEN + MINUTE) == [LogEntry(second, SEVEN + MINUTE, "dead air", "deux")]
-	found = repository.incidents(first, SEVEN + MINUTE, SEVEN + timedelta(days=1))
+	assert repository.incidents(INCIDENTS, first, SEVEN, SEVEN + MINUTE) == [
+		LogEntry(second, SEVEN + MINUTE, "incident", "dead air", "deux")
+	]
+	found = repository.incidents(INCIDENTS, first, SEVEN + MINUTE, SEVEN + timedelta(days=1))
 	assert ([entry.identifier for entry in found], repository.last_logged()) == ([second, third], third)
+	found = repository.incidents(("incident", "warning"), first - 1, SEVEN, SEVEN)
+	assert [(entry.identifier, entry.level) for entry in found] == [(first, "incident"), (warning, "warning")]
 
 
 def test_un_envoi_a_un_nombre_d_incidents_borne_les_plus_anciens_d_abord(harness: Harness) -> None:
@@ -327,7 +333,7 @@ def test_un_envoi_a_un_nombre_d_incidents_borne_les_plus_anciens_d_abord(harness
 	before = repository.last_logged()
 	lines = [scene.add_log("incident", "dead air", str(rank), SEVEN) for rank in range(MOST_INCIDENTS + 1)]
 
-	assert [entry.identifier for entry in repository.incidents(before, SEVEN, SEVEN)] == lines[:-1]
+	assert [entry.identifier for entry in repository.incidents(INCIDENTS, before, SEVEN, SEVEN)] == lines[:-1]
 
 
 def test_le_dernier_incident_recu_se_retient_par_destination_et_s_oublie_avec_la_publication(harness: Harness) -> None:
@@ -368,7 +374,9 @@ def test_machin_cast_lit_les_reglages_et_note_les_incidents_a_son_role(base: Bas
 	assert len(repository.plays(5)) == 1
 	before = repository.last_logged()
 	repository.note_incident("push failed", "“site”: refusé", SEVEN)
-	assert [entry.identifier for entry in repository.incidents(before, SEVEN, SEVEN)] == [repository.last_logged()]
+	assert [entry.identifier for entry in repository.incidents(INCIDENTS, before, SEVEN, SEVEN)] == [
+		repository.last_logged()
+	]
 	repository.tell("antenne", "site", 1)
 	with pytest.raises(psycopg.errors.InsufficientPrivilege):
 		repository.delete_destination("site")

@@ -234,6 +234,8 @@ La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** e
 
 ![L'onglet Incidents : un fichier introuvable, un événement terminé plus tôt, un blanc](../captures/incidents.png)
 
+Pour ne pas avoir à le surveiller, le plugin Push envoie un e-mail [à chaque incident](../../../plugins/push/doc/push.md#être-prévenu-dun-incident), ou [leur bilan chaque jour](../../../plugins/push/doc/push.md#recevoir-le-bilan-du-jour).
+
 - **Montrer aussi les informations** ajoute les opérations normales : démarrages, débuts et fins d'événements, interruptions manuelles…
 - **Filtre** : comme dans les listes, sans tenir compte des majuscules ni des accents.
 - **Double-clic** sur le sonore, la banque ou l'événement d'une ligne : sa fiche.

@@ -73,11 +73,11 @@ class PostgresPush:
 		event: int | None = found[0]
 		return event
 
-	def incidents(self, after: int, since: datetime, until: datetime) -> list[LogEntry]:
+	def incidents(self, levels: Collection[str], after: int, since: datetime, until: datetime) -> list[LogEntry]:
 		found = self._connection.execute(
-			"SELECT id, logged_at, kind, message FROM log WHERE level = 'incident' AND id > %s"
+			"SELECT id, logged_at, level::text, kind, message FROM log WHERE level = ANY(%s::log_level[]) AND id > %s"
 			" AND logged_at BETWEEN %s AND %s ORDER BY id LIMIT %s",
-			(after, since, until, MOST_INCIDENTS),
+			(list(levels), after, since, until, MOST_INCIDENTS),
 		).fetchall()
 		return [LogEntry(*line) for line in found]
 

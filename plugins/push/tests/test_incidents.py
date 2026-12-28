@@ -4,7 +4,7 @@ La surveillance du log (machincast_push.log_watch) avance pas à pas, à l'horlo
 les autres étapes sont dans push_steps.py."""
 
 import dataclasses
-from datetime import timedelta
+from datetime import time, timedelta
 
 import pytest
 from machincast_push import model
@@ -22,6 +22,10 @@ scenarios(str(PLUGIN / "tests" / "features" / "incidents.feature"))
 LINES = (
 	"{% for incident in incidents() %}{{ incident.at | hour }} {{ incident.kind }} : {{ incident.message }}"
 	"{% if not loop.last %} / {% endif %}{% endfor %}"
+)
+REPORT = (
+	"bilan : {% for incident in incidents() %}{{ incident.at | hour }} {{ incident.level }}, {{ incident.kind }} : "
+	"{{ incident.message }}{% if not loop.last %} / {% endif %}{% else %}rien à signaler{% endfor %}"
 )
 LEVELS = {"l'incident": "incident", "l'alerte": "warning", "l'information": "info"}
 
@@ -68,10 +72,27 @@ def disabled_publication(context: Context, name: str, destination: str) -> None:
 	_publication(context, name, destination, 5, LINES, enabled=False)
 
 
+@given(
+	parsers.re(
+		r"la publication « (?P<name>[^»]+) », vers « (?P<destination>[^»]+) », chaque jour"
+		r"(?: à l'heure de la tâche quotidienne|(?P<empty>, même sans incident))$"
+	)
+)
+def daily_publication(context: Context, name: str, destination: str, empty: str | None) -> None:
+	publication = model.Publication(
+		name=name,
+		trigger=model.DAILY,
+		destinations=(destination,),
+		documents=(Document("message.txt", REPORT, content_type="text/plain"),),
+		empty=empty is not None,
+	)
+	save_parameter(context, model.PUBLICATIONS, name, model.publication_public(publication), {})
+
+
 @given("Machin cast surveille le log")
 @when("Machin cast est relancé, et surveille le log")
 def watching(context: Context, watches: list[LogWatch]) -> None:
-	watches[:] = [LogWatch(pusher(context), run=lambda job: job())]
+	watches[:] = [LogWatch(pusher(context), time(10), run=lambda job: job())]
 	watches[0].step()
 
 
@@ -117,6 +138,20 @@ def cried_last(crier: Crier, text: str) -> None:
 	assert [message.text for message in crier.cried][-1:] == [text]
 
 
+def _reports(crier: Crier) -> list[str]:
+	return [message.text for message in crier.cried if message.text.startswith("bilan : ")]
+
+
+@then("aucun bilan n'est crié")
+def no_report(crier: Crier) -> None:
+	assert _reports(crier) == []
+
+
+@then(parsers.parse("{count:d} bilan est crié"))
+def reports(crier: Crier, count: int) -> None:
+	assert len(_reports(crier)) == count, crier.cried
+
+
 @then(parsers.re(r"le dernier incident du log est « (?P<kind>[^»]+) » : « (?P<message>.+) »$"))
 def last_noted(context: Context, kind: str, message: str) -> None:
 	assert context.scene.noted()[-1] == (kind, message)
@@ -138,3 +173,9 @@ def sets_gap(context: Context, minutes: int) -> None:
 def gap_saved(context: Context, name: str, minutes: int) -> None:
 	public = stored_parameter(context, model.PUBLICATIONS, name).public
 	assert (public["trigger"], public["gap"]) == (model.INCIDENT, minutes)
+
+
+@then(parsers.parse("la publication « {name} » est enregistrée, chaque jour, même sans incident"))
+def empty_saved(context: Context, name: str) -> None:
+	public = stored_parameter(context, model.PUBLICATIONS, name).public
+	assert (public["trigger"], public["empty"]) == (model.DAILY, True)

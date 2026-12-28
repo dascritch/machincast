@@ -103,7 +103,10 @@ class Antenna:
 
 	def incidents(self) -> list[LogEntry]:
 		"""Les incidents à dire, dans leur ordre, dans la langue de MachinCast."""
-		return [replace(one, kind=logged(one.kind), message=logged(one.message)) for one in self.log]
+		return [
+			replace(one, level=logged(one.level), kind=logged(one.kind), message=logged(one.message))
+			for one in self.log
+		]
 
 	def grid(self) -> list["Show"]:
 		"""Les émissions et les spéciaux de la grille, du premier jour de la semaine en cours au dernier jour publié, ce qui a déjà
@@ -255,8 +258,8 @@ def sample(now: datetime) -> Antenna:
 			-1: Item("Rita – Tango", artist="Rita", title="Tango", duration=180.0),
 		},
 		log=(
-			LogEntry(1, now - timedelta(minutes=2), "blocked playback", "/srv/café.flac"),
-			LogEntry(2, now - timedelta(minutes=1), "push failed", "“site”: onair: HTTP 503"),
+			LogEntry(1, now - timedelta(minutes=2), "incident", "blocked playback", "/srv/café.flac"),
+			LogEntry(2, now - timedelta(minutes=1), "incident", "push failed", "“site”: onair: HTTP 503"),
 		),
 	)
 
