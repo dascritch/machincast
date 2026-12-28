@@ -243,7 +243,7 @@ Un document de type `text/calendar` a ses lignes finies et pliées comme l'atten
 Ces envois partent du service de diffusion, comme les vrais, avec son compte et ses droits.
 S'il est arrêté, rien ne part, et la fenêtre le dit : « Machin cast ne tourne pas : lancer la diffusion ».
 
-Ces essais ne font qu'une tentative, et marchent aussi avec une publication désactivée, et sans le service de diffusion.
+Ces essais ne font qu'une tentative, et marchent aussi avec une publication désactivée.
 
 ## À l'antenne
 
