@@ -59,14 +59,16 @@ class Panel(QObject):
 		return True
 
 	def fill(self, destination: Destination) -> None:
-		"""Montre les réglages de cette destination ; un secret ne se réaffiche jamais."""
+		"""Montre les réglages de cette destination ; d'un secret, la fenêtre sait seulement s'il est enregistré
+		(Destination.kept)."""
 
 	def settings(self) -> dict[str, Any]:
 		"""Les réglages en clair à enregistrer, par leur clé."""
 		return {}
 
 	def secrets(self, stored: Destination) -> dict[str, Any]:
-		"""Les secrets à changer, par leur clé ; un champ laissé vide garde celui de la destination enregistrée."""
+		"""Les secrets à changer, par leur clé ; None en retire un, et un champ laissé vide garde celui qui est
+		enregistré."""
 		return {}
 
 

@@ -91,6 +91,18 @@ class Incidents:
 			self.last.pop(f"{kind} {subject}", None)
 
 
+def narrowed(publication: Publication, antenna: Antenna) -> Antenna:
+	"""L'antenne telle que cette publication la publie : pour la grille, les jours et les rediffusions qu'elle règle."""
+	if publication.trigger != model.GRID:
+		return antenna
+	return replace(
+		antenna,
+		shows=within(antenna.shows, antenna.now, publication.days, reruns=publication.reruns),
+		week_shows=weeks_within(antenna.week_shows, antenna.now, publication.days, reruns=publication.reruns),
+		days=publication.days,
+	)
+
+
 Work = tuple[Destination, str, tuple[Rendered, ...]]
 """Un envoi à faire : la destination, la publication, ses documents."""
 
@@ -153,18 +165,18 @@ class Pusher:
 	incidents: Incidents
 	attempt: sending.Attempt
 	"""Une tentative d'envoi, par le mode de la destination (https://github.com/dascritch/machincast/issues/1138)."""
-	grid: Callable[[AirRepository, int], tuple[Show, ...]] | None = None
+	grid: Callable[[AirRepository, int], tuple[Show, ...]]
 	"""La grille, du premier jour de la semaine en cours au dernier de tant de jours à venir, pour les publications de la grille
 	(https://github.com/dascritch/machincast/issues/303, https://github.com/dascritch/machincast/issues/760)."""
-	weeks: Callable[[AirRepository, int], tuple[Show, ...]] | None = None
+	weeks: Callable[[AirRepository, int], tuple[Show, ...]]
 	"""Les semaines entières de la grille horaire, pour tant de jours publiés : du premier jour de la semaine en cours au
 	dimanche de celle du dernier jour (https://github.com/dascritch/machincast/issues/760)."""
 	settle: float = SETTLE
 	wait: Callable[[float], bool] | None = None
 	"""L'attente entre deux tentatives, vraie pour arrêter ; celle de la fin de l'antenne sans elle."""
-	sent: dict[tuple[str, str, str], tuple[bytes, Destination]] = field(default_factory=dict)
+	sent: dict[tuple[str, str, str], tuple[bytes, Destination, str]] = field(default_factory=dict)
 	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier, avec la
-	destination telle qu'elle était : modifiée, elle reçoit de nouveau le document
+	destination telle qu'elle était, et sa révision : modifiée, elle reçoit de nouveau le document
 	(https://github.com/dascritch/machincast/issues/788)."""
 	workers: dict[str, Worker] = field(default_factory=dict)
 	stop: threading.Event = field(default_factory=threading.Event)
@@ -216,36 +228,22 @@ class Pusher:
 		ceux qui ont changé."""
 		try:
 			with self.open_push() as repository:
-				destinations, publications = repository.destinations(self.key), repository.publications()
-				antenna = self._read(repository, trigger, publications)
+				destinations, publications = repository.destinations(), repository.publications()
+				wanted = [one for one in publications.values() if (one.enabled) and (one.trigger == trigger)]
+				if wanted == []:
+					return
+				antenna = self.read(repository, trigger, max(one.days for one in wanted))
 		except (Unreachable, WrongSecretKey) as error:
 			log.error(t("push: the antenna could not be read: {error}").format(error=error))
 			return
-		if antenna is None:
-			return
-		for publication in publications.values():
-			if (publication.enabled) and (publication.trigger == trigger):
-				self._publish(publication, destinations, antenna)
+		for publication in wanted:
+			self._publish(publication, destinations, antenna)
 
-	def _read(self, repository: AirRepository, trigger: str, publications: dict[str, Publication]) -> Antenna | None:
-		"""L'antenne, ou la grille, selon le déclencheur ; None sans publication à rendre."""
-		wanted = False
-		days = 1
-		for publication in publications.values():
-			if (publication.enabled) and (publication.trigger == trigger):
-				wanted = True
-				days = max(days, publication.days)
-		if not wanted:
-			return None
-		if trigger == model.GRID:
-			shows: tuple[Show, ...] = ()
-			if self.grid is not None:
-				shows = self.grid(repository, days)
-			weeks = None
-			if self.weeks is not None:
-				weeks = self.weeks(repository, days)
-			return Antenna(now=self.clock.now(), shows=shows, week_shows=weeks)
-		return self.antenna(repository)
+	def read(self, repository: AirRepository, trigger: str, days: int) -> Antenna:
+		"""L'antenne du moment, ou la grille de tant de jours, selon le déclencheur."""
+		if trigger != model.GRID:
+			return self.antenna(repository)
+		return Antenna(now=self.clock.now(), shows=self.grid(repository, days), week_shows=self.weeks(repository, days))
 
 	def _render(self, publication: Publication, antenna: Antenna) -> list[Rendered]:
 		found = []
@@ -253,60 +251,54 @@ class Pusher:
 			try:
 				found.append(rendering.render_document(document, antenna, publication.name))
 			except rendering.RenderingError as error:
-				self.incidents.failed(
-					publication.name, f"{document.filename}: {error}", self.clock.now(), kind="publication"
-				)
+				self.incidents.failed(publication.name, str(error), self.clock.now(), kind="publication")
 		if len(found) == len(publication.documents):
 			self.incidents.succeeded(publication.name, kind="publication")
 		return found
 
 	def _publish(self, publication: Publication, destinations: dict[str, Destination], antenna: Antenna) -> None:
-		if publication.trigger == model.GRID:
-			antenna = replace(
-				antenna,
-				shows=within(antenna.shows, antenna.now, publication.days, reruns=publication.reruns),
-				week_shows=weeks_within(antenna.week_shows, antenna.now, publication.days, reruns=publication.reruns),
-				days=publication.days,
-			)
-		rendered = self._render(publication, antenna)
+		rendered = self._render(publication, narrowed(publication, antenna))
 		for name in publication.destinations:
 			destination = destinations.get(name)
 			if destination is not None:
 				changed = []
 				for document in rendered:
 					key = (publication.name, name, document.filename)
-					if self.sent.get(key) != (document.content, destination):
-						self.sent[key] = (document.content, destination)
+					sent = (document.content, destination, destination.revision)
+					if self.sent.get(key) != sent:
+						self.sent[key] = sent
 						changed.append(document)
 				if changed != []:
 					if name not in self.workers:
 						self.workers[name] = Worker(self.deliver_queued, name)
 					self.workers[name].put(destination, publication.name, tuple(changed))
 
-	def current(self, destination: Destination) -> Destination | None:
-		"""La destination telle qu'elle est enregistrée maintenant, secrets compris ; None si elle a été supprimée ; celle
-		de l'envoi si la base, ou ses secrets, ne se lisent pas (https://github.com/dascritch/machincast/issues/788)."""
-		try:
-			with self.open_push() as repository:
-				return repository.destinations(self.key).get(destination.name)
-		except (Unreachable, WrongSecretKey) as error:
-			log.warning(
-				t("push: the destination “{name}” is not read again: {error}").format(
-					name=destination.name, error=error
-				)
-			)
-			return destination
+	def current(self, name: str) -> Destination:
+		"""La destination telle qu'elle est enregistrée maintenant, avec ses secrets, qui ne se déchiffrent que là, pour
+		elle seule ; lève Withdrawn si elle a été supprimée (https://github.com/dascritch/machincast/issues/788)."""
+		with self.open_push() as repository:
+			found = repository.destination(name, self.key)
+		if found is None:
+			raise Withdrawn
+		return found
 
 	def deliver_queued(self, destination: Destination, publication: str, documents: tuple[Rendered, ...]) -> Outcome:
 		"""Un envoi de la file d'une destination : chaque tentative part vers la destination telle qu'elle est
-		enregistrée à ce moment ; supprimée, l'envoi est abandonné, sans incident
-		(https://github.com/dascritch/machincast/issues/788)."""
+		enregistrée à ce moment, ou telle qu'elle était à la tentative d'avant si la base ne répond plus ; supprimée,
+		l'envoi est abandonné, sans incident (https://github.com/dascritch/machincast/issues/788)."""
+		known: Destination | None = None
 
 		def trying(queued: Destination, sent: Sequence[Rendered]) -> Outcome:
-			found = self.current(queued)
-			if found is None:
-				raise Withdrawn
-			return self.attempt(found, sent)
+			nonlocal known
+			try:
+				known = self.current(queued.name)
+			except (Unreachable, WrongSecretKey) as error:
+				if known is None:
+					return Outcome(success=False, reason=str(error))
+				log.warning(
+					t("push: the destination “{name}” is not read again: {error}").format(name=queued.name, error=error)
+				)
+			return self.attempt(known, sent)
 
 		try:
 			return self.deliver(destination, publication, documents, trying)

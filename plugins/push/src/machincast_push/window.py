@@ -3,8 +3,13 @@ point « interface.plugin_window »).
 
 Deux onglets : les destinations (machincast_push.destinations_tab), où et comment envoyer, puis les publications
 (machincast_push.publications_tab), ce qu'on envoie, quand, et à quelles destinations ; une ligne de résultat, sous les onglets, dit ce que la dernière action
-a donné. Les envois d'essai partent dans des fils, sans figer la fenêtre : leur résultat revient par Answers.
+a donné. Elle n'envoie rien : Machin cast fait les essais et les renvois qu'elle ordonne (machincast_push.orders,
+https://github.com/dascritch/machincast/issues/1153). Chaque ordre attend sa réponse dans un fil, sans figer la fenêtre.
 """
+
+import threading
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QLabel, QMessageBox, QVBoxLayout, QWidget
@@ -13,6 +18,8 @@ from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration, InvalidConfiguration, load
 from machincast.interface.tab_widget import TabWidget
 from machincast.plugins.repository import Opener
+from machincast.shared.cast_orders import NotDone
+from machincast_push.orders import Ask
 from machincast_push.push_repository import PushRepository
 from machincast_push.texts import t
 from machincast_push.transports import Transports
@@ -21,11 +28,17 @@ NAME = "push"
 
 
 class Answers(QObject):
-	"""Le résultat d'un envoi, rendu à la fenêtre depuis le fil qui l'a fait."""
+	"""La réponse à un ordre, rendue à la fenêtre depuis le fil qui l'attendait."""
 
-	sent = Signal(str)
 	notified = Signal(str, bool)
 	"""Un résultat à ne pas manquer, et s'il est un échec."""
+
+
+def said(answer: Mapping[str, Any]) -> str:
+	"""Ce qu'a donné un envoi, d'après la réponse de Machin cast."""
+	if answer["success"]:
+		return t("Sent: {reason}").format(reason=answer["reason"])
+	return t("Not sent: {reason}").format(reason=answer["reason"])
 
 
 class Shared:
@@ -37,6 +50,7 @@ class Shared:
 		configuration: Configuration,
 		open_push: Opener[PushRepository],
 		transports: Transports,
+		ask: Ask,
 		clock: Clock,
 		result: QLabel,
 		*,
@@ -45,17 +59,37 @@ class Shared:
 		self.configuration = configuration
 		self.open_push = open_push
 		self.transports = transports
+		self.ask = ask
+		self.waiting: list[threading.Thread] = []
+		"""Les fils des ordres donnés à Machin cast."""
 		self.clock = clock
 		self.key = configuration.parameters.key
 		self.result = result
 		self.popups = popups
 		"""Les fenêtres qui disent un résultat important ; aucune dans les scénarios, qui lisent la ligne de résultat."""
 		self.answers = Answers(result)
-		self.answers.sent.connect(self.tell)
 		self.answers.notified.connect(self._notified)
 
 	def tell(self, text: str) -> None:
 		self.result.setText(text)
+
+	def order(self, order: Mapping[str, Any], told: Callable[[dict[str, Any]], object]) -> None:
+		"""Donne un ordre à Machin cast ; told reçoit sa réponse, dans un fil à part. Un ordre qui n'a pas été suivi, par
+		Machin cast ou par « push », se dit dans une fenêtre."""
+		self.tell(t("Sending…"))
+
+		def run() -> None:
+			try:
+				answer = self.ask(order)
+				if "error" in answer:
+					raise NotDone(answer["error"])
+				told(answer)
+			except NotDone as error:
+				self.answers.notified.emit(t("Not sent: {reason}").format(reason=error), True)
+
+		thread = threading.Thread(target=run, name="push order", daemon=True)
+		self.waiting.append(thread)
+		thread.start()
 
 	def _notified(self, text: str, failure: bool) -> None:  # noqa: FBT001  # signal de Qt, qui passe ses valeurs par position
 		self.notify(text, failure=failure)
@@ -88,6 +122,7 @@ class PushWindow(QWidget):
 		configuration: Configuration,
 		open_push: Opener[PushRepository],
 		transports: Transports,
+		ask: Ask,
 		parent: QWidget | None = None,
 		clock: Clock | None = None,
 		*,
@@ -112,7 +147,7 @@ class PushWindow(QWidget):
 		self.result.setObjectName("result")
 		self.result.setWordWrap(True)
 		self.shared = Shared(
-			configuration, open_push, transports, (clock) or (SystemClock()), self.result, popups=popups
+			configuration, open_push, transports, ask, (clock) or (SystemClock()), self.result, popups=popups
 		)
 		self.tabs = TabWidget(self)
 		self.destinations = DestinationsTab(self.shared, self.tabs)

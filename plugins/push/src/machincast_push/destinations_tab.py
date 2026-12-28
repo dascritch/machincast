@@ -8,8 +8,9 @@ Une destination dont le plugin du mode d'envoi n'est pas activé garde ses régl
 quand même, avec ce qui lui manque.
 """
 
-import threading
+from dataclasses import replace
 from typing import Any
+from urllib.parse import urlsplit
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -31,12 +32,12 @@ from machincast.interface import dialogs, intents, sections
 from machincast.interface.display import NUMBERS
 from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
-from machincast_push import model, sending
+from machincast_push import model, orders
 from machincast_push.model import Destination
 from machincast_push.panel import Panel
 from machincast_push.texts import t
 from machincast_push.transport import Transport
-from machincast_push.window import Shared
+from machincast_push.window import Shared, said
 
 
 class DestinationsTab(QWidget):
@@ -143,7 +144,6 @@ class DestinationsTab(QWidget):
 		self.delay.setObjectName("delay")
 		self.delay.setRange(0.0, model.LONGEST_DELAY)
 		self.delay.setSuffix(" s")
-		self.sending_threads: list[threading.Thread] = []
 		for label, field in (
 			("Name", self.label),
 			("Sending mode", self.transport),
@@ -181,7 +181,9 @@ class DestinationsTab(QWidget):
 		self.stored = {}
 		try:
 			with self.shared.open_push() as repository:
-				self.stored = repository.destinations(self.shared.current_key())
+				self.stored = repository.destinations()
+				for name, kept in repository.kept_secrets(self.shared.current_key()).items():
+					self.stored[name] = replace(self.stored[name], kept=kept)
 		except (Unreachable, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The destinations cannot be read: {error}").format(error=error))
 		self.destination_list.blockSignals(True)
@@ -279,7 +281,7 @@ class DestinationsTab(QWidget):
 		return changes
 
 	def shown_destination(self) -> Destination:
-		"""La destination telle que l'onglet la montre, avec ses secrets enregistrés, et ceux qu'on vient de taper."""
+		"""La destination telle que l'onglet la montre, sans ses secrets : _secret_changes donne ceux qu'on vient de taper."""
 		name = self.current_name()
 		stored = self.stored.get(name, Destination(name=name))
 		settings = dict(stored.settings)
@@ -293,7 +295,6 @@ class DestinationsTab(QWidget):
 			attempts=self.attempts.value(),
 			delay=round(self.delay.value(), 1),
 			settings=settings,
-			secrets={**stored.secrets, **self._secret_changes()},
 		)
 
 	def save(self) -> bool:
@@ -301,6 +302,12 @@ class DestinationsTab(QWidget):
 		elle est enregistrée."""
 		destination = self.shown_destination()
 		if destination.name == "":
+			return False
+		if urlsplit(destination.url).password is not None:
+			reason = t(
+				"The address contains a password, which would be stored in clear: remove it, and use the field for it."
+			)
+			self.shared.notify(reason, failure=True)
 			return False
 		try:
 			with self.shared.open_push() as repository:
@@ -347,24 +354,15 @@ class DestinationsTab(QWidget):
 		self.saved.emit()
 
 	def test_destination(self) -> None:
-		"""Envoie le document d'essai à la destination telle que l'onglet la montre, une seule tentative, dans un fil ;
-		une fenêtre dit si la communication passe."""
+		"""Fait envoyer par Machin cast le document d'essai à la destination telle que l'onglet la montre ; une fenêtre dit
+		si la communication passe."""
 		destination = self.shown_destination()
 		if destination.name == "":
 			return
-		self.shared.tell(t("Sending…"))
-		document = sending.trial_document(self.shared.clock.now().isoformat())
 		answers = self.shared.answers
-		transport = self.shared.transports.of(destination)
 
-		def run() -> None:
-			outcome = transport.attempt(destination, (document,))
-			text = t("Not sent: {reason}").format(reason=outcome.reason)
-			if outcome.success:
-				text = t("Sent: {reason}").format(reason=outcome.reason)
-			text = f"“{destination.display()}”: {text}{transport.advice(destination, outcome)}"
-			answers.notified.emit(text, not outcome.success)
+		def told(answer: dict[str, Any]) -> None:
+			text = f"“{destination.display()}”: {said(answer)}{answer['advice']}"
+			answers.notified.emit(text, not answer["success"])
 
-		thread = threading.Thread(target=run, name="push destination trial", daemon=True)
-		self.sending_threads.append(thread)
-		thread.start()
+		self.shared.order(orders.trial(destination, self._secret_changes()), told)

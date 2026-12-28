@@ -6,7 +6,7 @@ import json
 from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 
 import psycopg
@@ -20,9 +20,10 @@ from machincast.player.outputs import Line, first_public_name
 from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast.shared.grid import DAYS, Event, substitutions_of
-from machincast.shared.parameters import MissingSecretKey, Parameter, WrongSecretKey
+from machincast.shared.parameters import MissingSecretKey, Parameter, WrongSecretKey, merged
 
 MINUTE = timedelta(minutes=1)
+FIRST_SAVE = datetime(2026, 12, 1, tzinfo=UTC)
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,17 @@ class _Stored:
 	public: str
 	secret: Mapping[str, Any] = field(default_factory=dict)
 	key: str | None = None
+	saved: datetime | None = None
+
+
+def _kept(secrets: Mapping[str, Any]) -> dict[str, Any]:
+	"""Ces secrets, vrai à la place de chaque valeur."""
+	found: dict[str, Any] = {}
+	for name, value in secrets.items():
+		found[name] = True
+		if isinstance(value, dict):
+			found[name] = dict.fromkeys(value, True)
+	return found
 
 
 class InMemoryPush:
@@ -91,6 +103,9 @@ class InMemoryPush:
 		self._stored: dict[tuple[str, str], _Stored] = {}
 		self._incidents: list[tuple[str, str]] = []
 		self.reachable = True
+		self._saves = 0
+		self.decrypted: list[str] = []
+		"""Les destinations dont les secrets ont été demandés."""
 
 	@contextmanager
 	def opened(self) -> Iterator[PushRepository]:
@@ -125,7 +140,13 @@ class InMemoryPush:
 		self._events[event] = replace(found, skipped_list=found.skipped_list | {day})
 
 	def store(self, parameter: Parameter, key: str | None) -> None:
-		self._stored[(parameter.scope, parameter.name)] = _Stored(json.dumps(parameter.public), parameter.secret, key)
+		stored = _Stored(json.dumps(parameter.public), parameter.secret, key, self._next())
+		self._stored[(parameter.scope, parameter.name)] = stored
+
+	def _next(self) -> datetime:
+		"""L'heure d'un enregistrement, une seconde après le précédent."""
+		self._saves += 1
+		return FIRST_SAVE + timedelta(seconds=self._saves)
 
 	def parameters(self, scope: str, key: str | None) -> dict[str, Parameter]:
 		found = {}
@@ -136,7 +157,9 @@ class InMemoryPush:
 				secret = dict(stored.secret)
 				if key is None:
 					secret = {}
-				found[name] = Parameter(scope, name, json.loads(stored.public), secret, stored.secret != {})
+				found[name] = Parameter(
+					scope, name, json.loads(stored.public), secret, stored.secret != {}, stored.saved
+				)
 		return found
 
 	def incidents(self) -> list[tuple[str, str]]:
@@ -203,9 +226,25 @@ class InMemoryPush:
 				return (play.lender) or (play.references.event)
 		return None
 
-	def destinations(self, key: str | None) -> dict[str, Destination]:
-		found = self.parameters(model.DESTINATIONS, key)
+	def destinations(self) -> dict[str, Destination]:
+		found = self.parameters(model.DESTINATIONS, None)
 		return {name: model.destination_from(parameter) for name, parameter in found.items()}
+
+	def destination(self, name: str, key: str | None) -> Destination | None:
+		self.decrypted.append(name)
+		found = self.parameters(model.DESTINATIONS, key).get(name)
+		if found is None:
+			return None
+		return model.destination_from(found)
+
+	def kept_secrets(self, key: str | None) -> Mapping[str, Mapping[str, Any]]:
+		if key is None:
+			return {}
+		return {
+			name: _kept(parameter.secret)
+			for name, parameter in self.parameters(model.DESTINATIONS, key).items()
+			if parameter.has_secret
+		}
 
 	def publications(self) -> dict[str, Publication]:
 		found = self.parameters(model.PUBLICATIONS, None)
@@ -221,9 +260,9 @@ class InMemoryPush:
 		elif (kept.secret != {}) and (kept.key != key):
 			raise WrongSecretKey(model.DESTINATIONS)
 		else:
-			secret = {name: value for name, value in {**kept.secret, **secret_changes}.items() if value is not None}
-			kept = replace(kept, secret=secret)
-		self._stored[identity] = replace(kept, public=json.dumps(model.destination_public(destination)), key=key)
+			kept = replace(kept, secret=merged(kept.secret, secret_changes))
+		public = json.dumps(model.destination_public(destination))
+		self._stored[identity] = replace(kept, public=public, key=key, saved=self._next())
 
 	def delete_destination(self, name: str) -> None:
 		self._stored.pop((model.DESTINATIONS, name), None)

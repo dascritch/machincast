@@ -14,6 +14,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Push": "Push",
 		"HTTP": "HTTP",
 		"Local test": "Test local",
+		"The address contains a password, which would be stored in clear: remove it, and use the field for it.": (
+			"L'adresse contient un mot de passe, qui serait enregistré en clair : le retirer, et le donner dans son champ."
+		),
 		"{mode} (plugin not enabled)": "{mode} (plugin non activé)",
 		"the plugin of the sending mode “{mode}” is not enabled": "le plugin du mode d'envoi « {mode} » n'est pas activé",
 		"{destinations}: {reason}": "{destinations} : {reason}",

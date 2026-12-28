@@ -578,6 +578,19 @@ def interface_launched(context: Context, qtbot: QtBot) -> None:
 	context.points.collect("interface.launched", {"parent": context.parent})
 
 
+@given(parsers.parse("une autre clé que celle de « machincast.toml » chiffre le mot de passe de « {name} »"))
+def other_key(context: Context, name: str) -> None:
+	"""Lire ce mot de passe avec la clé du fichier lèverait WrongSecretKey."""
+	stored = _destination(context, name)
+	context.streams.remove(name)
+	context.streams.save(replace(stored, password="hackme"), "une-autre-cle-de-chiffrement-de-32-caracteres")
+
+
+@then("aucun point d'extension n'est en échec")
+def no_point_failed(caplog: pytest.LogCaptureFixture) -> None:
+	assert [record.getMessage() for record in caplog.records if record.levelname in ("WARNING", "ERROR")] == []
+
+
 def _visible_cards(context: Context) -> list[DestinationCard]:
 	"""Les fiches ouvertes par ce lancement, et non celles d'un scénario précédent."""
 	found = [card for card in QApplication.topLevelWidgets() if isinstance(card, DestinationCard)]

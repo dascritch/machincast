@@ -42,16 +42,30 @@ L'état a la sienne, [`tests/contrat/test_player_state.py`](../../../tests/contr
 - **Écrire l'état** : la diffusion le décrit par un dictionnaire, que `machincast.player.publication.state_message` traduit. Un nouveau champ s'ajoute au contrat et à cette fonction.
 - **Lire l'état** : l'interface, l'intranet et les plugins passent par `machincast.shared.protocol.reading`. `last_state(chemin, délai)` lit le dernier état ; `given(message, "artist")` rend la valeur d'un champ `optional`, ou `None` ; `word(contract.Status, state.status)` rend « dead_air » pour `STATUS_DEAD_AIR` ; `local` rend un instant à l'heure du poste.
 
+## Les ordres à Machin cast
+
+L'interface commande aussi `Machin cast`, sur une autre socket, `cast.sock` ([#1153](https://github.com/dascritch/machincast/issues/1153)).
+Son contrat est [`cast.proto`](../../../src/machincast/shared/protocol/cast.proto) : un `Order`, pour un plugin, et sa réponse, un `Answer`.
+Tous deux portent un objet JSON que seul le plugin connaît : un plugin ajoute ses ordres sans toucher au contrat.
+
+```python
+from machincast.shared import cast_orders
+
+answer = cast_orders.ask(state_socket, "push", {"order": "trial"})
+```
+
+Dans `Machin cast`, le plugin répond au point « cast.order » ([§ 14.25](../spec/14-plugins/14.25-points-extension-cast.md)).
+
 ## Le changer
 
-1. Modifier `player.proto`, avec un commentaire au-dessus de chaque champ et de chaque valeur.
+1. Modifier `player.proto`, ou `cast.proto`, avec un commentaire au-dessus de chaque champ et de chaque valeur.
 2. Régénérer le code Python :
 
    ```bash
    python -m harness.player_contract
    ```
 
-3. Mettre dans le même commit `player.proto`, `player_pb2.py` et `player_pb2.pyi`.
+3. Mettre dans le même commit le fichier `.proto`, son `_pb2.py` et son `_pb2.pyi`.
 
 La commande demande `grpcio-tools`, que `./install.sh --dev` installe. Installer MachinCast ne demande que `protobuf` : le code généré est dans le dépôt. La CI refuse une PR où il ne correspond plus au contrat.
 

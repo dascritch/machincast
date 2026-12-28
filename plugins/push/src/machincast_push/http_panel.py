@@ -101,7 +101,7 @@ class HttpPanel(Panel):
 		for field, secret in ((self.password, http.PASSWORD), (self.token, http.TOKEN)):
 			field.clear()
 			field.setPlaceholderText("")
-			if destination.secrets.get(secret):
+			if destination.kept.get(secret):
 				field.setPlaceholderText(t(KEPT))
 		self.headers.setPlainText("\n".join(f"{header}: " for header in found.headers))
 
@@ -115,7 +115,9 @@ class HttpPanel(Panel):
 
 	def secrets(self, stored: Destination) -> dict[str, Any]:
 		changes = typed({http.PASSWORD: self.password.text(), http.TOKEN: self.token.text()})
-		headers = typed(header_lines(self.headers.toPlainText()))
+		lines = header_lines(self.headers.toPlainText())
+		removed = dict.fromkeys({*stored.kept.get(http.SECRET_HEADERS, {})} - {*lines})
+		headers = {**removed, **typed(lines)}
 		if headers != {}:
-			changes[http.SECRET_HEADERS] = {**http.header_values(stored), **headers}
+			changes[http.SECRET_HEADERS] = headers
 		return changes

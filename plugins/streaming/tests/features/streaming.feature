@@ -47,6 +47,16 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Et l'interface est lancée
 		Alors aucune fiche de destination n'est ouverte
 
+	Scénario: Le lancement de l'interface ne déchiffre aucun mot de passe
+		https://github.com/dascritch/machincast/issues/1153
+
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers « https://relais.example:8443/radio.mp3 »
+		Et une autre clé que celle de « machincast.toml » chiffre le mot de passe de « principal »
+		Quand le plugin de diffusion en stream s'enregistre dans « Machin_interface »
+		Et l'interface est lancée
+		Alors aucune fiche de destination n'est ouverte
+		Et aucun point d'extension n'est en échec
+
 	Scénario: Chargé dans Machin cast, le plugin envoie l'antenne au relais, et écrit l'état du flux
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Quand le plugin de diffusion en stream s'enregistre dans « Machin_cast »

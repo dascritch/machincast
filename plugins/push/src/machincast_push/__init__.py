@@ -8,9 +8,11 @@ d'envoi de chaque destination : HTTP, un test local, ou celui d'un autre plugin
   destinations, dans son propre fil (machincast_push.pushing) ; après « cast.air_stop », plus de nouvelle tentative. Les
   publications de la grille se rendent au début de l'antenne (« cast.air_start »), au retour de Machin player
   (« cast.air_back »), à chaque relecture de la grille (« cast.grid_reread ») et chaque heure
-  (https://github.com/dascritch/machincast/issues/303).
+  (https://github.com/dascritch/machincast/issues/303). Les essais et les renvois que commande la fenêtre s'y font aussi
+  (« cast.order », machincast_push.orders, https://github.com/dascritch/machincast/issues/1153).
 - Dans Machin interface, la fenêtre du plugin, menu « Plugins » (machincast_push.window) : les publications et les
-  destinations, leurs réglages, les secrets des destinations, les templates des documents, et les essais. Le menu
+  destinations, leurs réglages, les secrets des destinations, les templates des documents, et l'aperçu ; elle n'envoie
+  rien. Le menu
   signale ce qu'un mode d'envoi demande de faire pour ses destinations, ou celles dont le plugin du mode n'est pas activé
   (« interface.plugin_notice », notice).
 
@@ -21,13 +23,16 @@ Destinations et publications sont des paramètres de la table parameters du cœu
 destinations chiffrés par la clé parameters.key de machincast.toml (machincast.shared.parameters).
 """
 
+import functools
 from datetime import datetime
 from typing import Any
 
 from machincast.clock import SystemClock
 from machincast.plugins import Plugin
 from machincast.plugins.repository import Opener, Unreachable
+from machincast.shared import cast_orders
 from machincast_push import antenna
+from machincast_push.orders import Orders
 from machincast_push.push_postgres import PostgresPush
 from machincast_push.push_repository import AirRepository, PushRepository
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
@@ -70,7 +75,7 @@ def notice(open_push: Opener[PushRepository], transports: Transports) -> str:
 	sont pas lus (https://github.com/dascritch/machincast/issues/781)."""
 	try:
 		with open_push() as repository:
-			destinations = repository.destinations(None)
+			destinations = repository.destinations()
 	except Unreachable:
 		return ""
 	return "; ".join(transports.notices(destinations.values()))
@@ -91,14 +96,16 @@ def register(plugin: Plugin) -> None:
 		plugin.on("cast.event_start", pusher.announce)
 		plugin.on("cast.sound_start", pusher.announce)
 		plugin.on("cast.grid_reread", pusher.announce_grid)
+		plugin.on("cast.order", Orders(pusher, transports).follow)
 		return
 	if plugin.context.executable == "Machin_interface":
 		from machincast_push import window
 
 		configuration = plugin.context.configuration
+		ask = functools.partial(cast_orders.ask, configuration.player.state_socket, plugin.manifest.name)
 
 		def open_window(data: Any) -> object:
-			return window.PushWindow(configuration, open_push, transports, data.get("parent"))
+			return window.PushWindow(configuration, open_push, transports, ask, data.get("parent"))
 
 		plugin.on("interface.plugin_window", open_window)
 		plugin.on("interface.plugin_notice", lambda data: notice(open_push, transports))

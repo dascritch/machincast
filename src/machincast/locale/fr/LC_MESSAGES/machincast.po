@@ -322,6 +322,31 @@ msgstr "Suit l'antenne, et la raconte aux plugins qui l'envoient ailleurs."
 msgid "the state of Machin player cannot be read: {error}"
 msgstr "l'état de Machin player ne se lit pas : {error}"
 
+#: machincast/cast/orders.py
+#, python-brace-format
+msgid ""
+"the plugin “{plugin}” is not loaded by Machin cast: enable it, then restart "
+"the broadcast"
+msgstr ""
+"le plugin « {plugin} » n'est pas chargé par Machin cast : l'activer, puis "
+"relancer la diffusion"
+
+#: machincast/cast/orders.py
+#, python-brace-format
+msgid "the plugin “{plugin}” failed, the journal of Machin cast says why"
+msgstr ""
+"le plugin « {plugin} » a échoué, le journal de Machin cast dit pourquoi"
+
+#: machincast/cast/orders.py
+#, python-brace-format
+msgid "the orders of the interface cannot be received: {error}"
+msgstr "les ordres de l'interface ne peuvent être reçus : {error}"
+
+#: machincast/cast/orders.py
+#, python-brace-format
+msgid "order that cannot be read: {error}"
+msgstr "ordre illisible : {error}"
+
 #: machincast/cast/silence.py
 msgid "silence on the antenna"
 msgstr "blanc entendu à l'antenne"
@@ -10246,6 +10271,19 @@ msgstr "{program} ne répond pas"
 #, python-brace-format
 msgid "{program} failed"
 msgstr "{program} a échoué"
+
+#: machincast/shared/cast_orders.py
+msgid "the connection was closed without a message"
+msgstr "la connexion s'est fermée sans un message"
+
+#: machincast/shared/cast_orders.py
+msgid "Machin cast is not running: start the broadcast"
+msgstr "Machin cast ne tourne pas : lancer la diffusion"
+
+#: machincast/shared/cast_orders.py
+#, python-brace-format
+msgid "Machin cast does not answer: {error}"
+msgstr "Machin cast ne répond pas : {error}"
 
 #: machincast/shared/fades.py
 msgid "starts"

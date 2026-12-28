@@ -12,7 +12,7 @@ from google.protobuf.timestamp_pb2 import Timestamp
 
 from machincast.i18n import _
 from machincast.shared.protocol import player_pb2 as contract
-from machincast.shared.protocol.framing import Frames, TooLong
+from machincast.shared.protocol.framing import TooLong, received
 
 if TYPE_CHECKING:
 	from google.protobuf.internal.enum_type_wrapper import EnumTypeWrapper
@@ -24,16 +24,14 @@ LONGEST_PUBLICATION = 1024 * 1024
 def last_state(path: Path, timeout: float) -> contract.State | None:
 	"""Le dernier état que publie Machin player sur cette socket ; None s'il ne diffuse pas, ou n'a rien dit de lisible à
 	temps."""
-	frames = Frames(LONGEST_PUBLICATION)
 	try:
 		with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
 			client.settimeout(timeout)
 			client.connect(str(path))
-			while (chunk := client.recv(65536)) != b"":
-				for frame in frames.feed(chunk):
-					publication = contract.Publication.FromString(frame)
-					if publication.HasField("state"):
-						return publication.state
+			for frame in received(client, LONGEST_PUBLICATION):
+				publication = contract.Publication.FromString(frame)
+				if publication.HasField("state"):
+					return publication.state
 	except (OSError, DecodeError, TooLong):
 		return None
 	return None

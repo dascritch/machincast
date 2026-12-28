@@ -10,12 +10,13 @@ fixe. La fenêtre du plugin s'ouvre seule.
 
 import base64
 import dataclasses
+import functools
 import json
 import re
 import socket
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -28,6 +29,7 @@ import pytest
 from machincast_push import antenna, charsets, http_transport, local_transport, model, rendering
 from machincast_push.antenna import Antenna, Item, Show
 from machincast_push.model import Destination, Document, Publication
+from machincast_push.orders import Orders
 from machincast_push.push_postgres import PostgresPush
 from machincast_push.push_repository import PushRepository, References
 from machincast_push.pushing import FAILED, Incidents, Pusher, incident_message
@@ -45,6 +47,7 @@ from PySide6.QtWidgets import (
 	QLabel,
 	QLineEdit,
 	QListWidget,
+	QPlainTextEdit,
 	QPushButton,
 	QSpinBox,
 	QWidget,
@@ -65,6 +68,7 @@ from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
 from machincast.plugins.repository import Opener
 from machincast.shared import parameters
+from machincast.shared.cast_orders import NotDone
 from machincast.shared.colours import EVENT_COLOUR
 from machincast.shared.grid import DAYS, NEVER, SUBSTITUTIONS, Event, Priority, Replay, Substitution
 from machincast.shared.metadata import EVENT_METADATA
@@ -113,6 +117,9 @@ class Context:
 	rendered_document: Document = field(default_factory=lambda: Document(filename=""))
 	finished: threading.Event = field(default_factory=threading.Event)
 	question: str = ""
+	cast_running: bool = True
+	orders: list[str] = field(default_factory=list)
+	"""Les ordres de la fenêtre à Machin cast, tels qu'ils voyagent."""
 
 	def __post_init__(self) -> None:
 		self.points.declare("push", POINT, "les modes d'envoi")
@@ -821,12 +828,29 @@ def window(context: Context) -> PushWindow:
 	return context.window
 
 
+def _ordered(context: Context, order: Mapping[str, Any]) -> dict[str, Any]:
+	"""Machin cast, dans le même processus : l'ordre et sa réponse passent en JSON, comme par sa socket."""
+	if not context.cast_running:
+		raise NotDone("Machin cast ne tourne pas")
+	given_order = json.dumps(order, ensure_ascii=False)
+	context.orders.append(given_order)
+	answer = Orders(pusher(context), context.transports).follow({"content": given_order})
+	found: dict[str, Any] = json.loads(json.dumps(answer))
+	return found
+
+
+@given("Machin cast ne tourne pas")
+def no_cast(context: Context) -> None:
+	context.cast_running = False
+
+
 @when("la fenêtre du plugin s'ouvre")
 def opens(context: Context, parent: QWidget, tmp_path: Path) -> None:
 	context.window = PushWindow(
 		_configuration(context, tmp_path),
 		_opener(context, "Machin_interface"),
 		context.transports,
+		functools.partial(_ordered, context),
 		parent,
 		FixedClock(NOW),
 		popups=False,
@@ -1662,3 +1686,58 @@ def carried(pigeon: Pigeon, ring: str, filename: str, content: str) -> None:
 @then(parsers.parse("le mode d'envoi montré est « {label} »"))
 def mode_shown(context: Context, label: str) -> None:
 	assert window(context).destinations.transport.currentText() == label
+
+
+# ─── Qui voit les secrets (https://github.com/dascritch/machincast/issues/1153) ───
+
+
+@then(parsers.parse("« {secret} » n'est nulle part dans la fenêtre"))
+def not_in_window(context: Context, secret: str) -> None:
+	"""Ni dans un champ, ni dans ce que l'onglet a lu."""
+	tab = window(context).destinations
+	shown = [line.text() + line.placeholderText() for line in tab.findChildren(QLineEdit)]
+	assert (tab.stored != {}) and (shown != [])
+	assert [text for text in [*shown, *[str(vars(stored)) for stored in tab.stored.values()]] if secret in text] == []
+
+
+@then(parsers.parse("« {secret} » n'est dans aucun ordre de la fenêtre"))
+def not_in_orders(context: Context, secret: str) -> None:
+	assert context.orders != []
+	assert [order for order in context.orders if secret in order] == []
+
+
+@then("aucun secret n'a été déchiffré")
+def nothing_decrypted(context: Context) -> None:
+	assert context.memory.decrypted == []
+
+
+@then(parsers.parse("seuls les secrets de « {name} » ont été déchiffrés"))
+def decrypted_only(context: Context, name: str) -> None:
+	assert set(context.memory.decrypted) == {name}
+
+
+@when(parsers.parse("le jeton de « {name} » devient « {token} »"))
+def token_changes(context: Context, name: str, token: str) -> None:
+	with _opener(context, "Machin_interface")() as repository:
+		stored = repository.destinations()[name]
+		repository.save_destination(stored, {http_transport.TOKEN: token}, context.key)
+
+
+@when(parsers.parse("je règle ses en-têtes « {first} » et « {second} »"))
+def sets_headers(context: Context, first: str, second: str) -> None:
+	field = window(context).destinations.findChild(QPlainTextEdit, "headers")
+	assert field is not None
+	field.setPlainText(f"{first}\n{second}")
+
+
+@then(parsers.parse("les en-têtes secrets de « {name} » sont {headers}"))
+def secret_headers(context: Context, name: str, headers: str) -> None:
+	found = stored_parameter(context, model.DESTINATIONS, name)
+	assert found.secret == {http_transport.SECRET_HEADERS: json.loads(headers)}
+
+
+@then(parsers.parse("« {secret} » n'est enregistré que dans les secrets de « {name} »"))
+def only_in_secrets(context: Context, secret: str, name: str) -> None:
+	"""Pour chaque mode d'envoi : ce qui n'est pas dans les secrets est en clair en base."""
+	found = stored_parameter(context, model.DESTINATIONS, name)
+	assert (secret in str(found.secret), secret in str(found.public)) == (True, False)

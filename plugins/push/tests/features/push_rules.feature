@@ -1002,9 +1002,35 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
 		Et le serveur a reçu « /site/onair.xml » : « La matinale »
 
+	Scénario: « Tester l'envoi » montre le document tel qu'il est parti, ou pourquoi rien n'est parti
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et je crée la publication « emission »
+		Et je coche la destination « site »
+		Et je règle le template du document : « {{ event(0).name }} »
+		Et je clique sur « Tester l'envoi »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et l'aperçu montre « La matinale »
+		Quand je règle le template du document : « {{ event(0).name »
+		Et je clique sur « Tester l'envoi »
+		Alors le résultat dit bientôt « Non envoyé : onair.xml: ligne 1 »
+		Et le serveur a reçu 1 demandes
+
+	Scénario: Sans Machin cast, un essai ne part pas de l'interface, et la fenêtre dit pourquoi
+		(https://github.com/dascritch/machincast/issues/1153)
+
+		Étant donné Machin cast ne tourne pas
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « Non envoyé : Machin cast ne tourne pas »
+		Et le serveur a reçu 0 demandes
+
 	Scénario: « Refaire l'envoi » envoie les documents de l'antenne du moment
-		Étant donné l'émission « Matinale », au nom public « La matinale », qui masque ses sonores, de 07:00 à 09:00
-		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Matinale »
+		Étant donné l'antenne :
+			| quoi  | rang | nom         | début | fin |
+			| event | 0    | La matinale |       |     |
+			| title | 0    | Café        |       |     |
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
 		Et je crée la publication « emission »
@@ -1012,7 +1038,7 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et je règle le template du document : « {{ event(0).name }} – {{ title(0).name }} »
 		Et je clique sur « Refaire l'envoi »
 		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
-		Et le serveur a reçu « /site/onair.xml » : « La matinale – La matinale »
+		Et le serveur a reçu « /site/onair.xml » : « La matinale – Café »
 
 	Scénario: Sans clé des secrets, la fenêtre refuse un mot de passe, et dit comment créer la clé
 		Étant donné aucune clé des secrets
@@ -1117,6 +1143,72 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et j'enregistre la destination
 		Alors les destinations enregistrées sont « rds »
 
+	Scénario: La fenêtre ne connaît aucun secret enregistré, même pour essayer la destination
+		(https://github.com/dascritch/machincast/issues/1153)
+
+		Étant donné la clé des secrets « une-cle-de-chiffrement-de-32-caracteres »
+		Et la destination « site », en HTTP, à l'adresse « /site », de jeton « jeton-enregistré »
+		Quand la fenêtre du plugin s'ouvre
+		Alors « jeton-enregistré » n'est nulle part dans la fenêtre
+		Et aucun secret n'a été déchiffré
+		Quand je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le serveur a reçu l'en-tête « Authorization » valant « Bearer jeton-enregistré »
+		Et « jeton-enregistré » n'est dans aucun ordre de la fenêtre
+
+	Scénario: Un secret tapé s'essaie avant d'être enregistré, avec ceux qui le sont déjà
+		Étant donné la clé des secrets « une-cle-de-chiffrement-de-32-caracteres »
+		Et la destination « site », en HTTP, à l'adresse « /site », de jeton « ancien »
+		Quand la fenêtre du plugin s'ouvre
+		Et je règle la destination :
+			| champ | valeur  |
+			| Jeton | nouveau |
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le serveur a reçu l'en-tête « Authorization » valant « Bearer nouveau »
+
+	Scénario: Un envoi ne déchiffre que les secrets de sa destination
+		Étant donné la clé des secrets « une-cle-de-chiffrement-de-32-caracteres »
+		Et la destination « site », en HTTP, à l'adresse « /site », de jeton « jeton »
+		Et la destination « autre », en HTTP, à l'adresse « /autre », de jeton « autre-jeton »
+		Et la publication « antenne », vers « site », avec le document « titre.txt » : « x »
+		Quand Machin cast annonce un nouveau titre
+		Alors le serveur a reçu « /site » : « x »
+		Et seuls les secrets de « site » ont été déchiffrés
+
+	Scénario: Changer seulement un secret fait renvoyer les documents
+		Étant donné la clé des secrets « une-cle-de-chiffrement-de-32-caracteres »
+		Et la destination « site », en HTTP, à l'adresse « /site », de jeton « ancien »
+		Et la publication « antenne », vers « site », avec le document « titre.txt » : « x »
+		Quand Machin cast annonce un nouveau titre
+		Alors le serveur a reçu 1 demandes
+		Quand le jeton de « site » devient « nouveau »
+		Et Machin cast annonce un nouveau titre
+		Alors le serveur a reçu 2 demandes
+
+	Scénario: Un en-tête libre retiré emporte sa valeur
+		Étant donné la clé des secrets « une-cle-de-chiffrement-de-32-caracteres »
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site »
+		Et je règle la destination :
+			| champ            | valeur          |
+			| Authentification | En-têtes libres |
+		Et je règle ses en-têtes « X-Cle: un » et « X-Autre: deux »
+		Et j'enregistre la destination
+		Et je règle ses en-têtes « X-Cle: » et « X-Nouveau: trois »
+		Et j'enregistre la destination
+		Alors les en-têtes secrets de « site » sont {"X-Cle": "un", "X-Nouveau": "trois"}
+
+	Scénario: Une adresse qui contient un mot de passe ne s'enregistre pas
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site »
+		Et je règle la destination :
+			| champ   | valeur                              |
+			| Adresse | https://radio:sésame@radio.example/ |
+		Et j'enregistre la destination
+		Alors le résultat dit « L'adresse contient un mot de passe, qui serait enregistré en clair »
+		Et la portée « push_destination » n'a aucun paramètre
+
 	Scénario: Une autre clé que celle des secrets ne les déchiffre pas, et la fenêtre le dit
 		Étant donné la destination « site », en HTTP, à l'adresse « /site », de jeton « secret »
 		Et la clé des secrets « une-autre-cle-de-chiffrement-de-32-car »
@@ -1128,8 +1220,8 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et la publication « antenne », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
 		Et la clé des secrets « une-autre-cle-de-chiffrement-de-32-car »
 		Quand Machin cast annonce un nouveau titre
-		Alors le serveur a reçu 0 demandes
-		Et le journal dit, en une ligne, « push : l'antenne n'a pu être lue : la clé parameters.key de machincast.toml »
+		Alors le log a un incident « push failed » de « site »
+		Et le serveur a reçu 0 demandes
 
 	Scénario: Un envoi qui attend part à sa destination connue, si la base ne répond plus
 		https://github.com/dascritch/machincast/issues/788 : l'envoi ne dépend pas d'une relecture de la base.

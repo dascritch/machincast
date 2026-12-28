@@ -422,7 +422,7 @@ class Parameters:
 	"""La section [parameters] (https://github.com/dascritch/machincast/issues/123) : la clé qui chiffre les secrets de
 	la table parameters, et les paramètres à y importer."""
 
-	key: str | None = None
+	key: str | None = field(default=None, repr=False)
 	imported: tuple[ImportedParameter, ...] = ()
 
 
