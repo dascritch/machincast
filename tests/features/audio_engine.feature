@@ -50,6 +50,41 @@ Fonctionnalité: Moteur audio GStreamer avec crossfade
 		Alors à 58 secondes, son volume est de 1
 		Et à 60 secondes, son volume est de 1
 
+	Plan du scénario: Un sonore bloqué au démarrage est relancé une fois, puis joue sa partie en entier
+		https://github.com/dascritch/machincast/issues/1202 : sous charge, playbin3 ne branche parfois jamais de décodeur,
+		sans erreur ni son. Le blocage est imité : la sortie ne reçoit du son qu'à partir du deuxième démarrage.
+
+		Étant donné un moteur audio sur la sortie de la configuration de test, en temps réel, à l'horloge du scénario
+		Quand il joue le fichier de test « silences.flac » <partie>, bloqué à son premier démarrage
+		Et 1,9 seconde passent à l'horloge du moteur
+		Et le moteur relève ses voies
+		Alors le journal du moteur ne note aucune relance
+		Quand 0,2 seconde passent à l'horloge du moteur
+		Et le moteur relève ses voies
+		Alors le journal du moteur note « silences.flac : aucun son 2 s après son démarrage, lecture relancée »
+		Quand j'attends la fin de ses voies
+		Alors la voie de « silences.flac » est finie
+		Et elle s'est arrêtée à <fin> du fichier, à 0,05 seconde près, après avoir joué <durée>
+
+		Exemples:
+			| partie                   | fin         | durée       |
+			| en entier                | 2 seconde   | 2 seconde   |
+			| de 0,5 à 1,5 seconde     | 1,5 seconde | 1 seconde   |
+
+	Scénario: Un sonore encore bloqué après sa relance n'est pas relancé à nouveau, et la garde de 10 secondes le déclare bloqué
+		https://github.com/dascritch/machincast/issues/1202. La garde se compte depuis le premier démarrage.
+
+		Étant donné un moteur audio sur la sortie de la configuration de test, en temps réel, à l'horloge du scénario
+		Quand il joue le fichier de test « sain.flac », dont la sortie ne reçoit jamais de son
+		Et 2 secondes passent à l'horloge du moteur
+		Et le moteur relève ses voies
+		Et 7,9 secondes passent à l'horloge du moteur
+		Et le moteur relève ses voies
+		Alors le journal du moteur note une seule relance
+		Et aucune voie n'est bloquée
+		Quand 0,2 seconde passent à l'horloge du moteur
+		Alors seule la voie de « sain.flac » est bloquée
+
 	# ─── Sonore rogné par la détection de silence (https://github.com/dascritch/machincast/issues/146) ───
 	# Les instants et la position d'une voie se comptent depuis son début détecté, pas depuis le début du fichier.
 

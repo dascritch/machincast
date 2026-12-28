@@ -82,6 +82,8 @@ Le binaire tourne comme service systemd.
 	Le sonore suivant démarre à `sequencing(duration, end_crossfade, following_start_crossfade)`, avec la montée `entry_fade(…)` ; sans superposition (l'un des deux crossfades à 0), la voie sortante perd son fondu (`delete_output_fade`) et joue jusqu'au bout.
 - Le moteur ne décide de rien : l'ordonnanceur lui dit quoi jouer et quand couper.
 - `machincast.player.files.check_before_playback` avant chaque fichier : écart consigné, fichier introuvable non joué.
+- Un fichier qui n'atteint pas l'état PLAYING dans `STARTUP_DELAY` (2 s, comme la pré-écoute) est relancé une fois par sa voie, à `handle_messages` ([#1202](https://github.com/dascritch/machincast/issues/1202), `Track._relaunch`) ; la garde se compte toujours depuis le premier démarrage.
+	Un démarrage attend la pré-lecture d'un sonore rogné dans le fil de la diffusion, qui ne fait rien d'autre pendant ce temps : jamais plus de `STARTUP_DELAY` à la fois.
 - Une voie qui n'atteint pas l'état PLAYING dans `GUARD_DELAY` est bloquée (`Track.blocked`, [#281](https://github.com/dascritch/machincast/issues/281)) : la diffusion la coupe, termine son passage en incident `lecture bloquée` et joue le suivant.
 	L'horloge des voies est `time.monotonic`, injectée (`AudioEngine(clock=…)`) : les scénarios la remplacent ; toute voie (`PlaybackTrack`) répond à `blocked`, la voie simulée jamais.
 - Un seul délai de garde, `GUARD_DELAY` (10 s, celui de la connexion d'un flux HTTP/1.1, `CONNECTION_DELAY_SECONDS`), dans tous les cas ([#278](https://github.com/dascritch/machincast/issues/278)) : lecture bloquée au démarrage, stream gelé (`Track.frozen`, position qui n'avance plus, demandée à chaque pas), sonde sans son.

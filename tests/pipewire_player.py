@@ -49,13 +49,17 @@ def output(kind: str) -> audio.Gst.Element:
 
 def departures(directory: Path) -> int:
 	"""Vingt sonores rognés de leurs silences, chacun parti avant le suivant
-	(https://github.com/dascritch/machincast/issues/1130)."""
+	(https://github.com/dascritch/machincast/issues/1130), ou relancé, comme à l'antenne, s'il se bloque au démarrage
+	(https://github.com/dascritch/machincast/issues/1202)."""
 	sound = generate_silences(directory / "son.flac", ((20.0, 0.5),), 8000)
 	engine = AudioEngine(Audio(output="pipewire", device="antenne", preview="preecoute"))
 	for _rank in range(20):
 		engine.play(sound, timedelta(seconds=10), TrackOptions(offset=timedelta(seconds=2)))
 		(track,) = engine.ongoing_tracks()
 		while track.position() < timedelta(milliseconds=200):
+			if track.blocked():
+				return 1
+			engine.handle_messages()
 			time.sleep(0.02)
 		engine.cut()
 		print("parti", flush=True)

@@ -3,7 +3,7 @@
 import dataclasses
 import os
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -14,6 +14,7 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.database import Role, open_connection
+from machincast.player import engine as engine_module
 from machincast.player.engine import AudioEngine, Track, TrackOptions, entry_fade, sequencing
 from machincast.player.files import check_before_playback
 from tests.database_fixtures import configuration_test, sample_database_parameters
@@ -204,19 +205,71 @@ def engine_to_scenario_clock(context: Context) -> None:
 	context.engine = AudioEngine(configuration_test().audio, clock=lambda: context.time)
 
 
+def _play_blocked(
+	context: Context, name: str, options: TrackOptions, duration: timedelta, blocked: Callable[[Track], bool]
+) -> None:
+	"""Un lecteur bloqué au démarrage : tant que blocked le dit, la sortie de la voie retient tout son entrant, comme quand
+	playbin3 ne branche pas de décodeur, et la voie n'atteint jamais l'état PLAYING."""
+	engine_ = engine(context)
+	track = Track(SOUND_FILES / name, engine_.audio, duration, options, clock=engine_.clock)
+	entry = track._player.get_property("audio-sink").get_static_pad("sink")
+	assert entry is not None
+
+	def hold(_pad: Gst.Pad, _info: Gst.PadProbeInfo) -> Gst.PadProbeReturn:
+		if blocked(track):
+			return Gst.PadProbeReturn.OK
+		return Gst.PadProbeReturn.PASS
+
+	entry.add_probe(Gst.PadProbeType.BLOCK_DOWNSTREAM, hold)
+	track.start()
+	engine_._tracks.append(track)
+	context.track = context.tracks[name] = track
+
+
 @when(parsers.parse("il joue le fichier de test « {name} », dont la sortie ne reçoit jamais de son"))
 def play_without_sound(context: Context, name: str) -> None:
-	"""Un lecteur bloqué au démarrage, comme playbin sur un AIFF, avant playbin3
-	(https://github.com/dascritch/machincast/issues/284) : la sortie de la voie bloque tout son entrant, et la voie
-	n'atteint jamais l'état PLAYING."""
-	engine_ = engine(context)
-	track = Track(SOUND_FILES / name, engine_.audio, timedelta(seconds=1), clock=engine_.clock)
-	output = track._player.get_property("audio-sink")
-	entry = output.get_static_pad("sink")
-	assert entry is not None
-	entry.add_probe(Gst.PadProbeType.BLOCK_DOWNSTREAM, lambda _pad, _info: Gst.PadProbeReturn.OK)
-	track.start()
-	context.tracks[name] = track
+	_play_blocked(context, name, TrackOptions(), timedelta(seconds=1), lambda _track: True)
+
+
+@when(
+	parsers.re(
+		r"il joue le fichier de test « (?P<name>[^»]+) » (?:en entier|de (?P<start>[\d,]+) à (?P<end>[\d,]+) seconde),"
+		r" bloqué à son premier démarrage"
+	)
+)
+def play_blocked_once(context: Context, name: str, start: str | None, end: str | None) -> None:
+	options, duration = TrackOptions(), timedelta(seconds=2)
+	if (start is not None) and (end is not None):
+		options, duration = TrackOptions(offset=seconds(start)), seconds(end) - seconds(start)
+	_play_blocked(context, name, options, duration, lambda track: track._relaunchable)
+
+
+@when("le moteur relève ses voies")
+def handles(context: Context) -> None:
+	engine(context).handle_messages()
+
+
+def _relaunches(caplog: pytest.LogCaptureFixture) -> list[str]:
+	found = []
+	for record in caplog.records:
+		if (record.name == engine_module.__name__) and (record.getMessage().endswith("lecture relancée")):
+			found.append(record.getMessage())
+	return found
+
+
+@then("le journal du moteur ne note aucune relance")
+def no_relaunch(caplog: pytest.LogCaptureFixture) -> None:
+	assert _relaunches(caplog) == []
+
+
+@then("le journal du moteur note une seule relance")
+def one_relaunch(caplog: pytest.LogCaptureFixture) -> None:
+	assert len(_relaunches(caplog)) == 1
+
+
+@then(parsers.parse("le journal du moteur note « {text} »"))
+def relaunched(caplog: pytest.LogCaptureFixture, text: str) -> None:
+	assert _relaunches(caplog) == [f"{SOUND_FILES}/{text}"]
 
 
 @when(parsers.parse("le son de « {name} » avance"))
