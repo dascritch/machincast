@@ -179,7 +179,7 @@ Le service de diffusion tourne sous son propre compte, `machincast`, avec son Pi
 3. **Redémarrer le poste**, sans ouvrir de session : le service démarre seul. Puis, une session ouverte :
 
 	```bash
-	systemctl status machincast-pipewire.service machincast-wireplumber.service machincast.service
+	systemctl status machincast-pipewire.service machincast-wireplumber.service machincast.service machincast-cast.service
 	ls -l /run/machincast            # pipewire-0 et lecture.sock, au groupe machincast
 	Machin logs                       # la diffusion, en direct
 	tail /var/log/machincast/Machin_player.log
@@ -192,7 +192,9 @@ Le service de diffusion tourne sous son propre compte, `machincast`, avec son Pi
 8. **Lecture des sonores** : `Machin grant-read` doit finir par le code 0 (`echo $?`). Ajouter à une banque un répertoire de `~` : l'interface le refuse. Un répertoire de `/home/machincast` : accepté sans question. `Machin grant-read ~/Musique` part en échec, sans rien changer.
 9. **Priorité** ([#514](https://github.com/dascritch/machincast/issues/514)) : `ps -o ni,cls,args -u machincast` donne `-10` à `Machin player` et à `pipewire` ; pendant une indexation, `ps -o ni,args -C Machin_indexer` donne `10`.
 10. **Plantage** : `sudo systemctl kill --signal=SIGSEGV machincast.service` ; le service redémarre 5 secondes plus tard, et un rapport s'ajoute dans `/var/log/machincast/crash-dump`, lisible depuis la session.
+	Avec le plugin de diffusion en stream ([#1123](https://github.com/dascritch/machincast/issues/1123)), les auditeurs entendent une coupure, mais restent connectés.
+	`sudo systemctl kill --signal=SIGKILL machincast-cast.service` coupe les streams, qui reprennent quelques secondes plus tard ; l'antenne ne bouge pas.
 11. **Diffusion figée** ([#1131](https://github.com/dascritch/machincast/issues/1131)) : `sudo systemctl kill --signal=SIGSTOP machincast.service` ; l'antenne se tait, et revient seule en une minute ; `journalctl --unit=machincast.service` dit `Watchdog timeout`. Ubuntu y ajoute en rouge la pile de chaque programme tué, `bash`, `pw-cli` et `python3` (`systemd-coredump`) : c'est attendu.
 12. **Retrait**, si besoin : `./install.sh --remove-service`, puis `wpctl status` montre de nouveau la carte de l'antenne dans la session ; `getent passwd machincast` ne répond plus rien ; le poste s'éteint de nouveau sans mot de passe ; les logs restent dans `/var/log/machincast`.
 
-Un échec à une étape : `journalctl --unit=machincast-pipewire.service --unit=machincast-wireplumber.service --unit=machincast.service --boot` dit pourquoi.
+Un échec à une étape : `journalctl --unit=machincast-pipewire.service --unit=machincast-wireplumber.service --unit=machincast.service --unit=machincast-cast.service --boot` dit pourquoi.

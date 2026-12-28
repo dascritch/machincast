@@ -220,7 +220,7 @@ def by_name(destination: Destination) -> str:
 
 
 def usable(destination: Destination) -> bool:
-	"""Une destination active, bien réglée : Machin player l'envoie."""
+	"""Une destination active, bien réglée : Machin cast l'envoie."""
 	return (destination.active) and (refusal(destination) is None)
 
 

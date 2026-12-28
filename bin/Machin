@@ -55,7 +55,7 @@ Binaries (Machin BINARY calls Machin_BINARY with the options that follow,
 taken from the .venv venv of the project, without it being activated, or else from the PATH):
   player       on-air broadcast, normally launched as a systemd service
   cast         follows the broadcast of Machin player, and tells it to the plugins that send
-               it elsewhere; no plugin uses it yet
+               it elsewhere, such as the stream
                (https://github.com/dascritch/machincast/issues/1120)
   indexer      check of the sound files and update of the database
   interface    graphical programming interface

@@ -1,13 +1,13 @@
-"""Les flux de Machin player vers les relais (https://github.com/dascritch/machincast/issues/386).
+"""Les flux de Machin cast vers les relais (https://github.com/dascritch/machincast/issues/386).
 
-Au démarrage de la diffusion (« player.service_start »), la station lit les destinations actives et bien réglées, et
+Au début de l'antenne (« cast.air_start »), la station lit les destinations actives et bien réglées, et
 lance pour chacune un fil (Streamer) : il encode le son de l'antenne (machincast_streaming.encoding), ouvre la source
 sur le relais (machincast_streaming.icecast), et lui envoie le flux. À chaque sonore qui commence
-(« player.sound_start »), son texte public, masquage appliqué, devient le titre du flux. À l'arrêt de la diffusion
-(« player.service_stop »), les fils s'arrêtent, et ferment leurs sources.
+(« cast.sound_start »), son texte public, masquage appliqué, devient le titre du flux. À la fin de l'antenne
+(« cast.air_stop »), les fils s'arrêtent, et ferment leurs sources.
 
 Un échec est un incident au log, « stream failed », noté une fois tant que la destination échoue, et le fil réessaie,
-sans relancer Machin player (https://github.com/dascritch/machincast/issues/822,
+sans relancer Machin cast (https://github.com/dascritch/machincast/issues/822,
 https://github.com/dascritch/machincast/issues/1115) :
 
 - un refus du relais, erreur 4xx, toutes les retry_delay secondes de la destination, 30 par défaut, au plus max_attempts
@@ -21,6 +21,10 @@ Chaque changement de l'état du flux s'écrit, pour l'interface
 (machincast_streaming.states) ; un refus 403 ou 409 vérifie si le point de diffusion est déjà occupé, sur l'URL de sortie. Un titre refusé par l'administration du relais est consigné au journal, sans incident : le son
 passe. La station relit les destinations toutes les RELOAD secondes : une destination changée dans la fenêtre du
 plugin repart avec ses nouveaux réglages, une destination retirée ou désactivée s'arrête, une nouvelle démarre.
+
+Machin player relancé avant la fin de l'antenne (« cast.air_back », https://github.com/dascritch/machincast/issues/1123) :
+un flux qui attend son prochain essai, ou qui y a renoncé, repart aussitôt ; un flux ouvert garde sa connexion, et capte de nouveau l'antenne si la sortie
+virtuelle a disparu avec Machin player. Sans Machin player, un flux qui échoue attend son retour, sans incident.
 """
 
 import logging
@@ -35,7 +39,7 @@ from machincast.configuration import Audio
 from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast_streaming import icecast, states
-from machincast_streaming.destinations import FORMATS, Destination
+from machincast_streaming.destinations import CBR, FORMATS, Destination
 from machincast_streaming.encoding import Encoding, EncodingFailed
 from machincast_streaming.texts import t
 
@@ -47,6 +51,14 @@ RELOAD = 30.0
 """Secondes entre deux lectures des destinations."""
 WITHOUT_SOUND = 10.0
 """Secondes sans rien de capté qui font un échec ; un silence à l'antenne donne des données à chaque demi-seconde."""
+LOST = 1.0
+"""Secondes sans rien de capté qui font une capture perdue, au retour de Machin player."""
+WINDOW = 10.0
+"""Secondes de capture sur lesquelles son débit se mesure."""
+ENOUGH = 0.8
+"""La part du débit attendu en deçà de laquelle une capture perd du son."""
+REOPENINGS = 3
+"""Réouvertures de suite d'une capture qui perd du son."""
 PULL = 0.2
 """Secondes d'attente d'un morceau encodé."""
 
@@ -63,10 +75,40 @@ class Shared:
 	retry: Callable[[Destination], float] = lambda destination: float(destination.retry_delay)
 	publish: Callable[[states.State], None] = lambda _state: None
 	outage: Callable[[Destination], float] = lambda destination: float(destination.outage_delay)
+	on_air: Callable[[], bool] = lambda: True
+	"""Machin player est-il à l'antenne ?"""
 
 
 def incident_message(name: str, reason: str) -> str:
 	return t("“{name}”: {reason}").format(name=name, reason=reason)
+
+
+class Flow:
+	"""Le débit de la capture (https://github.com/dascritch/machincast/issues/1123) : une capture qui perd du son donne
+	moins que le débit constant de sa destination, sans erreur. Un débit variable ne dit rien, et n'est pas mesuré."""
+
+	def __init__(self, destination: Destination) -> None:
+		self.expected = 0.0
+		"""Octets par seconde."""
+		if destination.mode == CBR:
+			self.expected = destination.bitrate * 1000 / 8
+		self.losses = 0
+		"""Les fenêtres de suite où la capture a perdu du son."""
+		self.start()
+
+	def start(self) -> None:
+		self.seconds, self.received = 0.0, 0
+
+	def lossy(self, received: int, seconds: float) -> bool:
+		"""Ce que la capture a donné, et le temps qu'elle a pris : vrai à la fin d'une fenêtre où elle a perdu du son."""
+		self.seconds += seconds
+		self.received += received
+		if self.seconds < WINDOW:
+			return False
+		lossy = self.received < ENOUGH * self.expected * self.seconds
+		self.losses = {True: self.losses + 1, False: 0}[lossy]
+		self.start()
+		return lossy
 
 
 class Streamer(threading.Thread):
@@ -77,6 +119,9 @@ class Streamer(threading.Thread):
 		self.destination = destination
 		self.shared = shared
 		self.stopping = threading.Event()
+		self.waking = threading.Event()
+		"""Écourte l'attente du prochain essai, ou relance la capture : l'arrêt, le retour de Machin player, ou une
+		capture qui perd du son."""
 		self.lock = threading.Lock()
 		self.title = title
 		self.new_title = False
@@ -84,6 +129,10 @@ class Streamer(threading.Thread):
 		"""L'incident de l'échec en cours est noté : le prochain attend un envoi réussi."""
 		self.sending = False
 		"""Le flux est ouvert, et des données partent."""
+		self.encoding: Encoding | None = None
+		self.flow = Flow(destination)
+		self.heard = 0.0
+		"""L'instant monotone où la capture a donné du son pour la dernière fois."""
 		self.opened = 0.0
 		"""L'instant monotone où le flux en cours s'est ouvert."""
 		self.attempt = 0
@@ -100,6 +149,20 @@ class Streamer(threading.Thread):
 
 	def halt(self) -> None:
 		self.stopping.set()
+		self.waking.set()
+
+	def resume(self) -> None:
+		"""Machin player est revenu : un flux qui n'est pas ouvert réessaie aussitôt, avec toutes ses tentatives ; un flux
+		ouvert qui ne capte plus rien, sa sortie virtuelle disparue, capte la nouvelle."""
+		if (not self.sending) or (time.monotonic() - self.heard > LOST):
+			self.attempt = 0
+			self.refusals = 0
+			self.waking.set()
+
+	def _pause(self, delay: float | None) -> None:
+		"""Attend delay secondes, ou sans limite, sauf si on l'écourte."""
+		self.waking.wait(delay)
+		self.waking.clear()
 
 	def _fail(self, reason: str) -> None:
 		message = incident_message(self.destination.name, reason)
@@ -154,48 +217,91 @@ class Streamer(threading.Thread):
 		return reason
 
 	def run(self) -> None:
-		encoding: Encoding | None = None
 		while not self.stopping.is_set():
 			self.attempt += 1
-			self.sending = False
 			self.publish(states.CONNECTING)
 			try:
-				if encoding is None:
-					encoding = Encoding(self.destination, self.shared.audio())
-				self._send(encoding)
+				self._send(self._capture())
 			except (EncodingFailed, icecast.Refused) as error:
-				reason = self._reason(error)
-				self._fail(reason)
-				if (isinstance(error, EncodingFailed)) and (encoding is not None):
-					encoding.stop()
-					encoding = None
-				self._wait(reason, refused=(isinstance(error, icecast.Refused)) and (error.definitive()))
-		if encoding is not None:
-			encoding.stop()
+				self._recover(error)
+		self._release()
 		self.publish(states.STOPPED)
 
-	def _wait(self, reason: str, *, refused: bool) -> None:
+	def _capture(self) -> Encoding:
+		"""L'encodage en cours, ou un nouveau, sur la carte de l'antenne telle qu'elle est."""
+		if self.encoding is None:
+			self.encoding = Encoding(self.destination, self.shared.audio())
+		return self.encoding
+
+	def _release(self) -> None:
+		if self.encoding is not None:
+			self.encoding.stop()
+			self.encoding = None
+
+	def _recapture(self) -> Encoding:
+		"""Capte de nouveau l'antenne, sans fermer la source : les auditeurs restent connectés."""
+		self.waking.clear()
+		self._release()
+		encoding = self._capture()
+		with self.lock:
+			title = self.title
+		encoding.rechain(title)
+		self.heard = time.monotonic()
+		self.flow.start()
+		return encoding
+
+	def _pull(self, encoding: Encoding) -> bytes:
+		"""Ce que l'encodage donne ; une capture qui perd du son est rouverte, REOPENINGS fois de suite au plus, puis un
+		incident le dit."""
+		asked = time.monotonic()
+		data = encoding.pull(PULL)
+		if self.flow.lossy(len(data), time.monotonic() - asked):
+			if self.flow.losses <= REOPENINGS:
+				log.warning(incident_message(self.destination.name, t("the capture loses sound, opened again")))
+				self.waking.set()
+			elif not self.failing:
+				self._fail(t("the capture of the antenna loses sound, even opened again"))
+		return data
+
+	def _recover(self, error: EncodingFailed | icecast.Refused) -> None:
+		"""Attend l'essai suivant, ou, sans Machin player, son retour : son arrêt n'est pas une panne du stream."""
+		sent = self.sending
+		# Avant de lire on_air : un retour de Machin player à cet instant réveille l'attente.
+		self.sending = False
+		if isinstance(error, EncodingFailed):
+			self._release()
+		reason = self._reason(error)
+		if not self.shared.on_air():
+			log.info(incident_message(self.destination.name, reason))
+			self.publish(states.STOPPED)
+			self._pause(None)
+			return
+		self._fail(reason)
+		self._wait(reason, sent=sent, refused=(isinstance(error, icecast.Refused)) and (error.definitive()))
+
+	def _wait(self, reason: str, *, sent: bool, refused: bool) -> None:
 		"""Attend l'essai suivant, que l'interface annonce ; trop de refus de suite, le fil renonce."""
 		self.refusals = {True: self.refusals + 1, False: 0}[refused]
 		delay = {True: self.shared.retry, False: self.shared.outage}[refused](self.destination)
-		if (self.sending) and (time.monotonic() - self.opened >= delay):
+		if (sent) and (time.monotonic() - self.opened >= delay):
 			# Coupé en pleine diffusion : aussitôt, sauf si le relais coupe à peine la source acceptée.
 			delay = 0.0
 		if self.refusals >= self.destination.max_attempts:
 			self._give_up(reason)
 			return
 		self.publish(states.RETRY, reason, self.shared.now() + timedelta(seconds=delay))
-		self.stopping.wait(delay)
+		self._pause(delay)
 
 	def _give_up(self, reason: str) -> None:
-		"""Un incident le dit, et le fil attend l'arrêt de la diffusion, ou un changement de sa destination."""
+		"""Un incident le dit, et le fil attend la fin de l'antenne, un changement de sa destination, ou le retour de Machin
+		player."""
 		message = t("Unable to connect to the streaming server for {name}: {reason}").format(
 			name=self.destination.name, reason=reason
 		)
 		log.warning(message)
 		self._note(message)
 		self.publish(states.FAILED, reason)
-		self.stopping.wait()
+		self._pause(None)
 
 	def _stream_name(self) -> str:
 		return (self.destination.stream_name) or (self.shared.public_text)
@@ -210,17 +316,19 @@ class Streamer(threading.Thread):
 				self.new_title = (title != "") and (not encoding.chained)
 			# Le relais attend les en-têtes d'un flux Ogg dès l'ouverture de la source.
 			encoding.rechain(title)
-			heard = time.monotonic()
+			self.heard = time.monotonic()
 			while not self.stopping.is_set():
+				if self.waking.is_set():
+					encoding = self._recapture()
 				self._follow_title(encoding)
-				if time.monotonic() - heard > WITHOUT_SOUND:
+				if time.monotonic() - self.heard > WITHOUT_SOUND:
 					raise EncodingFailed(t("no sound captured for {seconds:g} seconds").format(seconds=WITHOUT_SOUND))
 				failure = encoding.failure()
 				if failure is not None:
 					raise EncodingFailed(failure)
-				data = encoding.pull(PULL)
+				data = self._pull(encoding)
 				if data != b"":
-					heard = time.monotonic()
+					self.heard = time.monotonic()
 					try:
 						source.send(data)
 					except OSError as error:
@@ -252,7 +360,7 @@ class Streamer(threading.Thread):
 
 @dataclass
 class Station:
-	"""Les fils des destinations de Machin player."""
+	"""Les fils des destinations de Machin cast."""
 
 	read: Callable[[], list[Destination]]
 	"""Les destinations à envoyer : actives et bien réglées."""
@@ -277,7 +385,7 @@ class Station:
 			self.heartbeat()
 
 	def heartbeat(self) -> None:
-		"""Redonne l'état de chaque flux, pour que l'interface voie que Machin player tourne
+		"""Redonne l'état de chaque flux, pour que l'interface voie que Machin cast tourne
 		(machincast_streaming.states.STALE)."""
 		with self.lock:
 			streamers = list(self.streamers.values())
@@ -307,11 +415,15 @@ class Station:
 					self.streamers[name] = streamer
 					streamer.start()
 
+	def resume(self, _data: Any = None) -> None:
+		"""Machin player est revenu avant la fin de l'antenne."""
+		with self.lock:
+			for streamer in self.streamers.values():
+				streamer.resume()
+
 	def sound_start(self, data: Any) -> None:
 		"""Le texte public du sonore qui commence devient le titre de chaque flux."""
-		title = data.get("public_text")
-		if not isinstance(title, str):
-			return
+		title = data["sound"].public_text
 		with self.lock:
 			self.title = title
 			for streamer in self.streamers.values():

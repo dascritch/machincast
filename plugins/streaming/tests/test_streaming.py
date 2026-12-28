@@ -7,6 +7,7 @@ Icecast est imité sur 127.0.0.1 (tests/relay.py). La station joue sur la sortie
 le port de monitoring est un signal de test : aucun son ne part du poste.
 """
 
+import itertools
 import json
 import os
 import re
@@ -14,7 +15,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -43,14 +44,17 @@ from pytestqt.qtbot import QtBot
 from relay import Relay
 from streams_doubles import InMemoryStreams
 from tests.database_fixtures import configuration_test
+from tests.waiting import quiet
 
 from conftest import PLUGIN
 from machincast import plugins, service
 from machincast.configuration import Audio, Parameters
 from machincast.interface import dialogs
+from machincast.plugins.cast import Sound
 from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
 from machincast.plugins.repository import Opener
+from machincast.shared.protocol import player_pb2 as contract
 
 scenarios(
 	str(PLUGIN / "tests" / "features" / "streaming.feature"),
@@ -90,7 +94,7 @@ class Context:
 	answers: dict[str, bool] = field(default_factory=dict)
 	"""Les réponses du scénario aux questions : « test », « action », « deletion »."""
 	busy: threading.Event | None = None
-	"""Arrête les fils qui occupent Python, comme un Machin player chargé."""
+	"""Arrête les fils qui occupent Python, comme un autre envoi chargé."""
 	counted: int = 0
 	"""Ce que le relais avait reçu au début de la mesure du débit."""
 	encoding: Encoding | None = None
@@ -99,6 +103,9 @@ class Context:
 	copied: list[str] = field(default_factory=list)
 	opened: list[str] = field(default_factory=list)
 	state: states.State | None = None
+	live: plugins.Live = field(default_factory=plugins.Live)
+	present: bool = True
+	"""Machin player est à l'antenne."""
 
 	@property
 	def streams(self) -> StreamsRepository:
@@ -119,7 +126,7 @@ def _plugin(context: Context, executable: str) -> plugins.Plugin:
 	configuration = configuration_test()
 	database = replace(configuration.database, production=configuration.database.test)
 	configuration = replace(configuration, database=database, parameters=Parameters(key=KEY))
-	binary = plugins.Context("0.9", executable, configuration, {}, {}, plugins.Live())
+	binary = plugins.Context("0.9", executable, configuration, {}, {}, context.live)
 	return plugins.Plugin(read(PLUGIN), PLUGIN, binary, context.points)
 
 
@@ -133,7 +140,7 @@ def context(qtbot: QtBot) -> Iterator[Context]:
 		found.encoding.stop()
 	if found.station is not None:
 		found.station.stop()
-	found.points.notify("player.service_stop")
+	found.points.notify("cast.air_stop")
 	found.points.close()
 	if found.card is not None:
 		found.card.close()
@@ -275,6 +282,43 @@ def stuck_capture(monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(Encoding, "pull", pull_or_nothing)
 
 
+@given("le débit de la capture se mesure sur une seconde")
+def quick_window(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(streamer, "WINDOW", 1.0)
+
+
+@when(parsers.re("(?P<which>la capture en cours|chaque capture) perd la moitié du son"), target_fixture="captures")
+def lossy_capture(monkeypatch: pytest.MonkeyPatch, which: str) -> list[Encoding]:
+	"""Les captures ouvertes, dans l'ordre ; un morceau sur deux de celles qui perdent du son n'arrive jamais."""
+	pull = Encoding.pull
+	captures: list[Encoding] = []
+	pulls = itertools.count()
+
+	def pull_half(encoding: Encoding, timeout: float) -> bytes:
+		if encoding not in captures:
+			captures.append(encoding)
+		data = pull(encoding, timeout)
+		lossy = (which == "chaque capture") or (encoding is captures[0])
+		if (lossy) and (next(pulls) % 2 == 0):
+			return b""
+		return data
+
+	monkeypatch.setattr(Encoding, "pull", pull_half)
+	return captures
+
+
+@then("une autre capture prend bientôt sa place, et une seule")
+def replaced_once(captures: list[Encoding]) -> None:
+	assert _soon(lambda: len(captures) == 2), captures
+	quiet(None, 2500, reason="la capture est rouverte encore")
+	assert len(captures) == 2
+
+
+@then(parsers.parse("la capture a été rouverte {times:d} fois"))
+def reopened(captures: list[Encoding], times: int) -> None:
+	assert len(captures) == times + 1
+
+
 @given("une relecture des destinations toutes les 0,2 seconde")
 def quick_reload(context: Context) -> None:
 	context.reload = 0.2
@@ -287,7 +331,7 @@ def _burn(stopping: threading.Event) -> None:
 			total += number * number
 
 
-@given(parsers.parse("{count:d} fils Python qui occupent le processeur, comme un Machin player chargé"))
+@given(parsers.parse("{count:d} fils Python qui occupent le processeur, comme un autre envoi chargé"))
 def busy_python(context: Context, count: int) -> None:
 	"""Ils se disputent le verrou global de Python avec la diffusion en stream."""
 	context.busy = threading.Event()
@@ -308,21 +352,22 @@ def register(context: Context, executable: str) -> None:
 	machincast_streaming.register(_plugin(context, executable))
 
 
-@when("Machin player dit au plugin que la diffusion démarre")
+@when("Machin cast dit au plugin que l'antenne commence")
 def told_to_start(context: Context) -> None:
-	context.points.notify("player.service_start", {"instant": datetime.now().astimezone()})
+	context.live.set(contract.State(status=contract.STATUS_PLAYING))
+	context.points.notify("cast.air_start", {"instant": datetime.now().astimezone()})
 
 
-@when("Machin player dit au plugin que la diffusion s'arrête")
+@when("Machin cast dit au plugin que l'antenne est finie")
 def told_to_stop(context: Context) -> None:
-	context.points.notify("player.service_stop")
+	context.points.notify("cast.air_stop")
 
 
 def _build_station(context: Context) -> Station:
 	configuration = configuration_test()
 	audio = (context.audio) or (configuration.audio)
 
-	open_streams = context.opener("Machin_player")
+	open_streams = context.opener("Machin_cast")
 
 	def incident(message: str, instant: datetime) -> None:
 		with open_streams() as repository:
@@ -338,6 +383,7 @@ def _build_station(context: Context) -> Station:
 		incident,
 		lambda: datetime.now().astimezone(),
 		publish=publish,
+		on_air=lambda: context.present,
 	)
 	if context.retry is not None:
 		shared.retry = shared.outage = lambda _destination: context.retry
@@ -449,7 +495,41 @@ def encoding_chain(context: Context, names: str, last: str) -> None:
 @when(parsers.parse("un sonore commence, au texte public « {text} »"))
 def sound_starts(context: Context, text: str) -> None:
 	assert context.station is not None
-	context.station.sound_start({"public_text": text})
+	sound = Sound(12, text, "Ada", "Café à minuit", datetime.now(UTC), timedelta(seconds=200))
+	context.station.sound_start({"sound": sound})
+
+
+@when("Machin player s'absente")
+def player_gone(context: Context) -> None:
+	context.present = False
+
+
+@when("Machin player s'absente plus d'une seconde")
+def player_gone_longer(context: Context) -> None:
+	context.present = False
+	quiet(None, 1500, reason="un incident est noté, ou le flux se ferme")
+
+
+@then("le relais reçoit de nouveau du son, sur la même connexion")
+def sound_again(context: Context) -> None:
+	(source,) = _relay(context).sources
+	received = len(source.data)
+	assert _soon(lambda: len(source.data) > received)
+	assert [source.open for source in _relay(context).sources] == [True]
+
+
+@when("Machin player revient")
+def player_back(context: Context) -> None:
+	assert context.station is not None
+	context.present = True
+	context.station.resume({"instant": datetime.now().astimezone()})
+
+
+@then(parsers.parse("le flux « {name} » garde sa connexion au relais"))
+def kept(context: Context, name: str) -> None:
+	quiet(None, 500, reason="une autre source s'ouvre")
+	assert [source.open for source in _relay(context).sources] == [True]
+	assert context.streams.states()[name].state == states.LIVE
 
 
 @when("le relais accepte de nouveau les sources")
@@ -1096,7 +1176,7 @@ def state_written(
 	alert: str,
 	age: str | None,
 ) -> None:
-	"""L'état d'un flux, comme Machin player l'écrit."""
+	"""L'état d'un flux, comme Machin cast l'écrit."""
 	now = datetime.now().astimezone()
 	written = now
 	if age is not None:

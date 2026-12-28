@@ -29,7 +29,7 @@ from machincast.player import virtual_card
 from machincast.player.engine import AudioEngine, TrackOptions
 from tests.sounds import generate_silences
 
-NAMED = {"Machin_player": audio.ON_AIR, "Machin_interface": audio.PREVIEW}
+NAMED = {"Machin_player": audio.ON_AIR, "Machin_cast": audio.STREAMING, "Machin_interface": audio.PREVIEW}
 """Les binaires qui se nomment dès leur lancement (https://github.com/dascritch/machincast/issues/1113)."""
 DUMMY_ON_AIR = Audio(output="pipewire", device=DUMMY, preview="casque")
 

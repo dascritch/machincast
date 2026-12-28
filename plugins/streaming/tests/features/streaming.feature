@@ -7,7 +7,7 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 	https://github.com/dascritch/machincast/issues/386. Chaque destination a une adresse, http(s)://relais:port/point,
 	un compte et un mot de passe, un format, MP3, Ogg Vorbis ou AAC, un mode, débit constant (CBR) ou variable borné
 	(VBR, en Ogg Vorbis seulement : LAME et l'encodeur AAC de GStreamer ne bornent pas un débit variable), et un débit,
-	en kb/s. Ce sont des paramètres de la table parameters du cœur, le mot de passe chiffré. Machin player capte le
+	en kb/s. Ce sont des paramètres de la table parameters du cœur, le mot de passe chiffré. Machin cast capte le
 	port de monitoring de la carte de l'antenne, comme le VU-mètre, l'encode, et l'envoie au relais, comme un client
 	source Icecast (HTTP PUT). Le texte public de chaque sonore, masquage appliqué, devient le titre du flux : par
 	l'interface d'administration du relais en MP3 et en AAC, dans le flux lui-même en Ogg, qui commence alors un
@@ -27,7 +27,8 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 
 		Exemples:
 			| binaire          | points                                                                              |
-			| Machin_player    | « player.service_start », « player.service_stop », « player.sound_start »         |
+			| Machin_cast      | « cast.air_start », « cast.air_back », « cast.air_stop », « cast.sound_start »      |
+			| Machin_player    |                                                                                     |
 			| Machin_interface | « interface.launched », « interface.on_air_outputs », « interface.banners », « interface.plugin_window » |
 			| Machin_webserver |                                                                                     |
 
@@ -46,22 +47,22 @@ Fonctionnalité: La diffusion de l'antenne en stream, vers un relais Icecast
 		Et l'interface est lancée
 		Alors aucune fiche de destination n'est ouverte
 
-	Scénario: Chargé dans Machin player, le plugin envoie l'antenne au relais, et écrit l'état du flux
+	Scénario: Chargé dans Machin cast, le plugin envoie l'antenne au relais, et écrit l'état du flux
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
-		Quand le plugin de diffusion en stream s'enregistre dans « Machin_player »
-		Et Machin player dit au plugin que la diffusion démarre
+		Quand le plugin de diffusion en stream s'enregistre dans « Machin_cast »
+		Et Machin cast dit au plugin que l'antenne commence
 		Alors le relais reçoit sur « /radio.mp3 » un flux « audio/mpeg », au compte « source », mot de passe « hackme »
 		Et l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
-		Quand Machin player dit au plugin que la diffusion s'arrête
+		Quand Machin cast dit au plugin que l'antenne est finie
 		Alors le relais n'a plus de source
 		Et l'état du flux « principal » est bientôt « stopped », à la tentative 0 sur 3
 
-	Scénario: Chargé dans Machin player, le plugin note au log un relais qui refuse la source
+	Scénario: Chargé dans Machin cast, le plugin note au log un relais qui refuse la source
 		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
 		Et la destination « principal » se reconnecte jusqu'à 1 fois
 		Et le relais refuse les sources, « 401 Unauthorized »
-		Quand le plugin de diffusion en stream s'enregistre dans « Machin_player »
-		Et Machin player dit au plugin que la diffusion démarre
+		Quand le plugin de diffusion en stream s'enregistre dans « Machin_cast »
+		Et Machin cast dit au plugin que l'antenne commence
 		Alors l'état du flux « principal » est bientôt « failed », à la tentative 1 sur 1
 		Et le log a bientôt l'incident « stream failed » : « Impossible de se connecter au serveur de streaming pour principal : le relais refuse la source : 401 Unauthorized »
 

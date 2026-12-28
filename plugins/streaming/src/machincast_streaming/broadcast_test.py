@@ -4,7 +4,7 @@ Sur l'URL de sortie, un lecteur écoute le flux :
 
 - s'il est déjà ouvert, la diffusion est active : le test ne s'y mêle pas, et le bouton ouvre l'application de
   l'environnement qui l'écoute (machincast_streaming.card) ;
-- sinon, le test se connecte au relais comme Machin player, lui envoie un blanc et le titre TITLE, puis vérifie
+- sinon, le test se connecte au relais comme Machin cast, lui envoie un blanc et le titre TITLE, puis vérifie
   sur l'URL de sortie que le flux est ouvert, avec ce blanc et ce titre (en Ogg, le titre est dans le flux : seul le
   flux ouvert se vérifie), et se ferme.
 """

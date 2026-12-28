@@ -58,6 +58,7 @@ Fonctionnalité: Chaque programme de MachinCast se présente au serveur audio so
 		Exemples:
 			| binaire          | nom                  |
 			| Machin_player    | MachinCast lecteur   |
+			| Machin_cast      | MachinCast envois    |
 			| Machin_interface | MachinCast interface |
 
 	Scénario: Un processus qui se nomme deux fois garde son premier nom d'application, sans avertissement de GLib
@@ -68,8 +69,8 @@ Fonctionnalité: Chaque programme de MachinCast se présente au serveur audio so
 		Alors GLib le nomme « MachinCast lecteur », du programme « Machin_interface »
 		Et GLib n'a rien averti
 
-	Scénario: Machin_player et Machin_interface se nomment dès leur lancement
-		Alors la fonction run de Machin_player et de Machin_interface commence par se nommer
+	Scénario: Machin_player, Machin_cast et Machin_interface se nomment dès leur lancement
+		Alors la fonction run de Machin_player, de Machin_cast et de Machin_interface commence par se nommer
 
 	Plan du scénario: Le nœud PipeWire d'un flux porte le nom de son programme et de son flux, pas celui de l'interpréteur
 		https://github.com/dascritch/machincast/issues/855. PipeWire nomme le nœud d'un flux, et donc ses ports, d'après
@@ -87,7 +88,7 @@ Fonctionnalité: Chaque programme de MachinCast se présente au serveur audio so
 
 	Scénario: La capture de l'antenne par le streaming a son nœud PipeWire, et ne perd pas son écoute de la sortie
 		Quand je crée la capture du streaming « pipewire »
-		Alors le nœud PipeWire de la source se nomme « MachinCast_lecteur.Stream », décrit « MachinCast lecteur : Stream »
+		Alors le nœud PipeWire de la source se nomme « MachinCast_envois.Stream », décrit « MachinCast envois : Stream »
 		Et la source écoute la sortie de son périphérique (stream.capture.sink)
 
 	Scénario: PipeWire reçoit aussi le nom et l'icône pour le programme, pas seulement pour son flux
@@ -112,6 +113,7 @@ Fonctionnalité: Chaque programme de MachinCast se présente au serveur audio so
 		Exemples:
 			| binaire          | nom                  |
 			| Machin_player    | MachinCast lecteur   |
+			| Machin_cast      | MachinCast envois    |
 			| Machin_interface | MachinCast interface |
 
 	Plan du scénario: La configuration PipeWire de <binaire> garde tout ce que charge celle du système
@@ -121,4 +123,5 @@ Fonctionnalité: Chaque programme de MachinCast se présente au serveur audio so
 		Exemples:
 			| binaire          | nom                  |
 			| Machin_player    | MachinCast lecteur   |
+			| Machin_cast      | MachinCast envois    |
 			| Machin_interface | MachinCast interface |
