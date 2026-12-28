@@ -7,13 +7,15 @@ from pathlib import Path
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QMessageBox, QTreeWidgetItem, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-from tests.interface_steps import NAME, Connection, Context, window
+from tests.interface_steps import NAME, SECRETS_KEY, Connection, Context, window
 from tests.intranet_steps import ROLES, screen
 from tests.modals import when_modal
 
 from machincast.interface import api_tab
 from machincast.interface.api_tab import Account, ApiUserDialog
 from machincast.shared import passwords
+from machincast.shared.result import Ok
+from machincast.shared.sealed import seal, unseal
 from machincast.webserver import sessions
 
 PLUGIN = Path(__file__).resolve().parents[1]
@@ -232,7 +234,8 @@ def _secret(empty_database: Connection, name: str) -> object:
 @then(parsers.parse("la base garde la clé de l'application d'authentification de « {name} »"))
 def secret_kept(interface: Context, empty_database: Connection, name: str) -> None:
 	((secret, _uri),) = interface.authenticator  # type: ignore[attr-defined]
-	assert _secret(empty_database, name) == secret
+	kept = str(_secret(empty_database, name))
+	assert unseal(empty_database, kept, SECRETS_KEY, name) == Ok(secret)
 
 
 @then(parsers.parse("la base ne garde pas de clé de l'application d'authentification de « {name} »"))
@@ -242,9 +245,8 @@ def no_secret(empty_database: Connection, name: str) -> None:
 
 @given(parsers.parse("l'application d'authentification de « {name} » réglée"))
 def secret_set(empty_database: Connection, name: str) -> None:
-	empty_database.execute(
-		"UPDATE api_users SET totp_secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP' WHERE name = %s", (name,)
-	)
+	sealed = seal(empty_database, "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", SECRETS_KEY)
+	empty_database.execute("UPDATE api_users SET totp_secret = %s WHERE name = %s", (sealed, name))
 
 
 def _line(interface: Context, name: str) -> QTreeWidgetItem:
