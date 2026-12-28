@@ -193,7 +193,7 @@ class Loaded:
 	def offered(self) -> frozenset[str]:
 		"""Les fonctions du cœur que ces plugins activent, parmi machincast.plugins.manifest.FUNCTIONS. Le point d'entrée
 		du binaire les donne à ce qui en dépend (https://github.com/dascritch/machincast/issues/1169)."""
-		return frozenset(chain.from_iterable(plugin.manifest.offers for plugin in self.plugins))
+		return frozenset(chain.from_iterable(plugin.manifest.offers for plugin in self.plugins.values()))
 
 
 _active = Loaded()
