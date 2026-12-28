@@ -8859,6 +8859,11 @@ msgstr "le stream n'a pas démarré après sa mémoire tampon"
 
 #: machincast/player/engine.py
 #, python-brace-format
+msgid "{path}: no sound {delay:g} s after its start, playback relaunched"
+msgstr "{path} : aucun son {delay:g} s après son démarrage, lecture relancée"
+
+#: machincast/player/engine.py
+#, python-brace-format
 msgid "sound effects “{description}” refused: {error}"
 msgstr "effets du sonore « {description} » refusés : {error}"
 
