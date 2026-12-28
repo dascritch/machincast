@@ -166,7 +166,7 @@ Critère d'acceptation : le compteur A0 des charges du lecteur ne compte plus qu
 
 - `tests/plugins_support.py` : une fonction `plugin_paths(*noms)` qui ajoute le `src/` du plugin testé et de ceux qu'il demande. Les plugins demandés se lisent dans `requires.plugins` du manifest, ou dans une liste déclarée par le `conftest.py`.
 - Les 18 `conftest.py` de `plugins/*/tests` appellent cette fonction à la place de leurs `sys.path.insert`.
-- `rerun` (qui charge `alternation` et `push`) et `calendar` (qui charge `alternation` et `rerun`) déclarent leurs plugins de test. Les seuls sources de plugin qui en importent un autre sont `php_implant` et `push_filesystem`, qui demandent `push` et implémentent son port `machincast_push.transport` ([#1138](https://github.com/dascritch/machincast/issues/1138), [#1152](https://github.com/dascritch/machincast/issues/1152)).
+- `rerun` (qui charge `alternation` et `push`) et `calendar` (qui charge `alternation` et `rerun`) déclarent leurs plugins de test. Les seuls sources de plugin qui en importent un autre sont `php_implant` et les `push_*`, qui demandent `push` et implémentent son port `machincast_push.transport` ([#1138](https://github.com/dascritch/machincast/issues/1138), [#1152](https://github.com/dascritch/machincast/issues/1152)).
 - Ce lot touche tous les `conftest.py` des plugins. Il passe avant la phase B.
 
 #### A6 : job CI des tests sans base des plugins

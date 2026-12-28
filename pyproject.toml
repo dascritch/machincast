@@ -30,6 +30,8 @@ dependencies = [
 	# Les signatures Ed25519 des envois vers l'implant PHP du plugin « push »
 	# (https://github.com/dascritch/machincast/issues/665).
 	"cryptography>=42",
+	# L'envoi par SFTP du plugin « push_sftp » (https://github.com/dascritch/machincast/issues/679) : pur Python, sur cryptography.
+	"asyncssh>=2.21",
 	# Le contrat des échanges avec Machin player (https://github.com/dascritch/machincast/issues/1088) : la version du
 	# paquet n'est jamais plus ancienne que celle qui a généré le code.
 	"protobuf>=7.35.1",

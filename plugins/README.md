@@ -20,6 +20,7 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 - [public_title](public_title/README.md): the hiding of the artist and title and the public name, on the cards; virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [push](push/README.md): the on-air information, event and title, pushed to the partners of the station at each change, from a Jinja2 template, over HTTP ([#123](https://github.com/dascritch/machincast/issues/123)).
 - [push_filesystem](push_filesystem/README.en.md): one more sending mode for push, into a directory of the computer or of an NFS share mounted there ([#681](https://github.com/dascritch/machincast/issues/681)).
+- [push_sftp](push_sftp/README.en.md): one more sending mode for push, onto a server, over SFTP ([#679](https://github.com/dascritch/machincast/issues/679)).
 - [simulation](simulation/README.md): the « Simulation » tab, to simulate the antenna and the programming; virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [spectrum_wave](spectrum_wave/README.md): the waveform of the sounds coloured by their frequencies, bass in red, mids in green, treble in blue ([#807](https://github.com/dascritch/machincast/issues/807)).
 - [rerun](rerun/README.md): the reruns, which replay the previous session of a show or a special, its same sounds or its list ([#664](https://github.com/dascritch/machincast/issues/664)).

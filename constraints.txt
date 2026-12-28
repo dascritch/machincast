@@ -8,6 +8,7 @@
 # contrainte, la suite complète, puis
 #   pip freeze --exclude-editable | sort -f
 ast_serialize==0.13.1
+asyncssh==2.25.0
 certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3

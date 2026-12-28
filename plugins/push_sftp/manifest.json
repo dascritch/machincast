@@ -1,0 +1,28 @@
+{
+	"name": "push_sftp",
+	"version": "0.1.0",
+	"description": "Adds a sending mode to Push: onto a server, over SFTP, with a password or an SSH key",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_cast",
+		"Machin_interface"
+	],
+	"requires": {
+		"plugins": {
+			"push": ">=0.4,<1"
+		},
+		"python": [
+			"asyncssh",
+			"cryptography"
+		]
+	},
+	"l10n": {
+		"en": {
+			"name": "SFTP for Push"
+		},
+		"fr": {
+			"name": "SFTP pour Push",
+			"description": "Ajoute un mode d'envoi à Push : sur un serveur, par SFTP, avec un mot de passe ou une clé SSH"
+		}
+	}
+}

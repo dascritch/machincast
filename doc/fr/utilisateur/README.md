@@ -48,6 +48,7 @@ Chacun a son guide :
 | [Push](../../../plugins/push/doc/push.md) | Les informations de l'antenne, poussées vers les partenaires de la radio. |
 | [Implant PHP pour Push](../../../plugins/php_implant/doc/implant-php.md) | Un mode d'envoi de Push : un petit script PHP dépose les documents sur un site. |
 | [Répertoire pour Push](../../../plugins/push_filesystem/doc/repertoire.md) | Un mode d'envoi de Push : dans un répertoire du poste, ou d'un partage NFS. |
+| [SFTP pour Push](../../../plugins/push_sftp/doc/sftp.md) | Un mode d'envoi de Push : sur un serveur, par SFTP. |
 | [Cartouchier](../../../plugins/cartwall/doc/cartouchier.md) | Des boutons tactiles, dans l'intranet, qui agissent sur l'antenne. |
 | [Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md) | Le niveau des sonores ramené à une même sonie. |
 | [Station ID régulier](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |

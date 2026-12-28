@@ -81,6 +81,7 @@ CAPTURES = {
 	"public_title": ("screen-event",),
 	"push": ("screen-destination",),
 	"push_filesystem": ("screen-destination",),
+	"push_sftp": ("screen-destination",),
 	"rerun": ("screen-event",),
 	"rotation_audit": ("screen-intervals",),
 	"simulation": ("screen-plays",),
@@ -92,6 +93,7 @@ CAPTURES = {
 
 SENDING_MODES: dict[str, tuple[str, dict[str, str]]] = {
 	"push_filesystem": ("local", {"local_directory": "/srv/www/antenne"}),
+	"push_sftp": ("sftp", {"url": "sftp://sftp.exemple.test/antenne", "sftp_username": "radio"}),
 }
 """Les modes d'envoi que des plugins ajoutent à « push » : le nom du mode, et des champs à montrer, avec leur contenu
 (https://github.com/dascritch/machincast/issues/1152)."""
@@ -113,6 +115,7 @@ ENGLISH = {
 	"Site web": "Website",
 	"https://radio-exemple.test/antenne": "https://example-radio.test/live",
 	"/srv/www/antenne": "/srv/www/antenna",
+	"sftp://sftp.exemple.test/antenne": "sftp://sftp.example.test/antenna",
 }
 """Les textes ajoutés à la démonstration, en français, et leur traduction."""
 
@@ -120,7 +123,8 @@ ENGLISH = {
 def local(french: str) -> str:
 	if screenshots.LANGUAGE == "fr":
 		return french
-	return ENGLISH[french]
+	# Une région, un numéro ou un identifiant se dit pareil.
+	return ENGLISH.get(french, french)
 
 
 def path_of(root: Path, plugin: str, name: str, language: str = screenshots.LANGUAGE) -> Path:
