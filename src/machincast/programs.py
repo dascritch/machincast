@@ -48,6 +48,8 @@ EXECUTABLE = re.compile(r"Machin_(player|cast|indexer|interface)")
 MODULE = re.compile(r"machincast\.(player|cast|indexer|interface)")
 MODULE_PROGRAM = {"player": "player", "cast": "cast", "indexer": "indexer", "interface": "interface"}
 """Le programme que lance python -m sur chaque module."""
+COMMANDS = {TRIAL: "trial"}
+"""La commande du wrapper qui relance un programme, quand ce n'est pas son nom : la diffusion d'essai a aussi Machin cast."""
 TERMINALS = ("konsole", "x-terminal-emulator")
 GRAPHIC_SESSION = ("WAYLAND_DISPLAY", "DISPLAY")
 
@@ -144,7 +146,7 @@ def _read(process: Path, accounts: Callable[[int], str]) -> Program | None:
 		account=accounts(int(uid.group(1))),
 		name=name,
 		arguments=arguments,
-		service=(f"/{UNIT}" in cgroup) or (f"/{CAST_UNIT}" in cgroup),
+		service=not {UNIT, CAST_UNIT}.isdisjoint(cgroup.strip().split("/")),
 		directory=directory,
 	)
 
@@ -230,13 +232,10 @@ def _reopening(
 ) -> tuple[str, bool] | None:
 	"""Ce qu'il faut dire d'un programme interrompu, et si on l'a relancé ; None pour le service, que install.sh
 	relance."""
-	if program.service:
+	if (program.service) or (program.name == "cast"):
+		# Hors du service, Machin cast est relancé avec la diffusion d'essai.
 		return None
-	if program.name == "cast":
-		# Relancé avec la diffusion d'essai.
-		return None
-	if program.kind == TRIAL:
-		program = replace(program, name="trial")
+	program = replace(program, name=COMMANDS.get(program.kind, program.name))
 	command = [str(MACHIN), program.name, *program.arguments]
 	if program.account != current_account:
 		return (
