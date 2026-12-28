@@ -45,7 +45,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 ## Cœur audio et plugins
 
-17. **Aucun état modifiable n'est partagé entre le cœur audio et un plugin, ni entre fils** ([#1155](https://github.com/dascritch/machincast/issues/1155)). Entre `Machin player` et un plugin ne passent que des valeurs immuables : le cœur donne une photographie, le plugin rend une réponse, le cœur la valide. `Points` fige les données de chaque point (`machincast.plugins.frozen`) ; un type du contrat est une `dataclass(frozen=True)`. L'immutabilité protège des erreurs, pas d'un plugin malveillant, qui a les droits du processus.
+17. **Aucun état modifiable n'est partagé entre le cœur audio et un plugin, ni entre fils** ([#1155](https://github.com/dascritch/machincast/issues/1155)). Entre `Machin player`, ou `Machin cast`, et un plugin ne passent que des valeurs immuables, jamais un message protobuf : le cœur donne une photographie, le plugin rend une réponse, le cœur la valide. `Points` fige les données de chaque point (`machincast.plugins.frozen`) ; un type du contrat est une `dataclass(frozen=True)`. Un module de plugin que `Machin player` charge ne garde rien dans ses variables, ne lance ni fil ni processus, et n'importe pas `machincast.player`. L'immutabilité protège des erreurs, pas d'un plugin malveillant, qui a les droits du processus.
 
 ## Vérification
 
@@ -68,7 +68,7 @@ Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dan
 Des tests lisent le code, règle par règle, comme ceux d'ArchUnit ([#1160](https://github.com/dascritch/machincast/issues/1160), `harness/architecture.py`, [`architecture.feature`](../../../tests/features/architecture.feature)) :
 
 - une règle qui a encore des écarts **avertit** sans échouer : l'avertissement dit combien, et dans quels fichiers ;
-- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14), la connexion dans une charge utile (15), une question de Machin player aux plugins qui n'est pas d'un type figé (17).
+- une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14), la connexion dans une charge utile (15), une question de Machin player aux plugins qui n'est pas d'un type figé, un module de plugin de Machin player qui garde un état, importe `machincast.player` ou lance un fil ou un processus (17).
 
 ```bash
 python -m harness.architecture                    # chaque écart, avec son fichier et sa ligne
@@ -77,4 +77,5 @@ python -m harness.architecture --rule connexion   # une seule règle
 ```
 
 La CI les joue à chaque PR (job « Règles du code »), et donne le compte dans son résumé.
+Claude Code joue les règles qui échouent après chaque fichier de `player/` ou de plugin qu'il modifie ([agent de code](../developpement/agent.md#le-contrôle-après-chaque-modification)).
 Une règle qui n'a plus d'écart le dit : la passer à `blocking=True` dans `harness/architecture.py`, et la déplacer dans `architecture.feature`.

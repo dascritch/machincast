@@ -20,6 +20,9 @@ Fonctionnalité: Règles d'architecture
 			| shared              |
 			| charge              |
 			| contrat-fige        |
+			| etat-de-module      |
+			| interne-du-lecteur  |
+			| fil-de-plugin       |
 			| question-figee      |
 
 	Plan du scénario: Une règle qui a encore des écarts avertit, sans échouer
