@@ -53,7 +53,8 @@ Les uns déposent les documents, chacun sous son nom, à la place du précédent
 
 Les autres en font un [message](#envoyer-un-message) :
 
-- [E-mail pour Push](../../push_email/doc/e-mail.md) : par e-mail.
+- [E-mail pour Push](../../push_email/doc/e-mail.md) : par e-mail ;
+- [Bluesky pour Push](../../push_bluesky/doc/bluesky.md) : sur Bluesky.
 
 Si le plugin d'un mode n'est pas activé, ses destinations gardent leurs réglages et leurs secrets, mais n'envoient plus rien.
 L'incident `push failed` et le menu **Plugins** le disent : « le plugin du mode d'envoi « implant » n'est pas activé ».

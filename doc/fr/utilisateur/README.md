@@ -47,6 +47,7 @@ Chacun a son guide :
 | [Métadonnées](../../../plugins/metadata/doc/metadonnees.md) | Liens, textes, adresses e-mail et images des émissions et de la radio. |
 | [Push](../../../plugins/push/doc/push.md) | Les informations de l'antenne, poussées vers les partenaires de la radio. |
 | [Implant PHP pour Push](../../../plugins/php_implant/doc/implant-php.md) | Un mode d'envoi de Push : un petit script PHP dépose les documents sur un site. |
+| [Bluesky pour Push](../../../plugins/push_bluesky/doc/bluesky.md) | Un mode d'envoi de Push : un message public sur Bluesky. |
 | [E-mail pour Push](../../../plugins/push_email/doc/e-mail.md) | Un mode d'envoi de Push : par e-mail. |
 | [Répertoire pour Push](../../../plugins/push_filesystem/doc/repertoire.md) | Un mode d'envoi de Push : dans un répertoire du poste, ou d'un partage NFS. |
 | [Stockage S3 pour Push](../../../plugins/push_s3/doc/s3.md) | Un mode d'envoi de Push : dans un espace de stockage S3, d'AWS ou compatible. |

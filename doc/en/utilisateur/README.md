@@ -47,6 +47,7 @@ Each has its guide:
 | [Metadata](../../../plugins/metadata/doc/metadonnees.en.md) | Links, texts, e-mail addresses and images of the shows and of the radio. |
 | [Push](../../../plugins/push/doc/push.en.md) | The information of the air, pushed towards the partners of the radio. |
 | [PHP implant for Push](../../../plugins/php_implant/doc/implant-php.en.md) | A sending mode of Push: a small PHP script drops the documents onto a website. |
+| [Bluesky for Push](../../../plugins/push_bluesky/doc/bluesky.en.md) | A sending mode of Push: a public message on Bluesky. |
 | [E-mail for Push](../../../plugins/push_email/doc/e-mail.en.md) | A sending mode of Push: by e-mail. |
 | [Directory for Push](../../../plugins/push_filesystem/doc/repertoire.en.md) | A sending mode of Push: into a directory of the computer, or of an NFS share. |
 | [S3 storage for Push](../../../plugins/push_s3/doc/s3.en.md) | A sending mode of Push: into an S3 storage, of AWS or compatible. |
