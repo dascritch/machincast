@@ -48,6 +48,7 @@ Chacun a son guide :
 | [Push](../../../plugins/push/doc/push.md) | Les informations de l'antenne, poussées vers les partenaires de la radio. |
 | [Implant PHP pour Push](../../../plugins/php_implant/doc/implant-php.md) | Un mode d'envoi de Push : un petit script PHP dépose les documents sur un site. |
 | [Répertoire pour Push](../../../plugins/push_filesystem/doc/repertoire.md) | Un mode d'envoi de Push : dans un répertoire du poste, ou d'un partage NFS. |
+| [Stockage S3 pour Push](../../../plugins/push_s3/doc/s3.md) | Un mode d'envoi de Push : dans un espace de stockage S3, d'AWS ou compatible. |
 | [Partage Windows pour Push](../../../plugins/push_samba/doc/samba.md) | Un mode d'envoi de Push : sur un partage Windows ou Samba. |
 | [SFTP pour Push](../../../plugins/push_sftp/doc/sftp.md) | Un mode d'envoi de Push : sur un serveur, par SFTP. |
 | [Cartouchier](../../../plugins/cartwall/doc/cartouchier.md) | Des boutons tactiles, dans l'intranet, qui agissent sur l'antenne. |

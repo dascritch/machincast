@@ -48,6 +48,7 @@ Each has its guide:
 | [Push](../../../plugins/push/doc/push.en.md) | The information of the air, pushed towards the partners of the radio. |
 | [PHP implant for Push](../../../plugins/php_implant/doc/implant-php.en.md) | A sending mode of Push: a small PHP script drops the documents onto a website. |
 | [Directory for Push](../../../plugins/push_filesystem/doc/repertoire.en.md) | A sending mode of Push: into a directory of the computer, or of an NFS share. |
+| [S3 storage for Push](../../../plugins/push_s3/doc/s3.en.md) | A sending mode of Push: into an S3 storage, of AWS or compatible. |
 | [Windows share for Push](../../../plugins/push_samba/doc/samba.en.md) | A sending mode of Push: onto a Windows or Samba share. |
 | [SFTP for Push](../../../plugins/push_sftp/doc/sftp.en.md) | A sending mode of Push: onto a server, over SFTP. |
 | [Cartwall](../../../plugins/cartwall/doc/cartouchier.en.md) | Touch buttons, in the intranet, that act on the air. |

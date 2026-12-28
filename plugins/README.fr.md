@@ -20,6 +20,7 @@ Pour en écrire un : [doc/fr/developpement/plugins.md](../doc/fr/developpement/p
 - [public_title](public_title/README.md) : le masquage de l'artiste et du titre et le nom public, sur les fiches ; plugin virtuel ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [push](push/README.md) : les informations de l'antenne, événement et titre, poussées vers les partenaires de la station à chaque changement, d'après un template Jinja2, en HTTP ([#123](https://github.com/dascritch/machincast/issues/123)).
 - [push_filesystem](push_filesystem/README.md) : un mode d'envoi de plus pour push, dans un répertoire du poste ou d'un partage NFS qui y est monté ([#681](https://github.com/dascritch/machincast/issues/681)).
+- [push_s3](push_s3/README.md) : un mode d'envoi de plus pour push, dans un espace de stockage S3, celui d'AWS ou un compatible ([#682](https://github.com/dascritch/machincast/issues/682)).
 - [push_samba](push_samba/README.md) : un mode d'envoi de plus pour push, sur un partage Windows ou Samba, sans le monter ([#680](https://github.com/dascritch/machincast/issues/680)).
 - [push_sftp](push_sftp/README.md) : un mode d'envoi de plus pour push, sur un serveur, par SFTP ([#679](https://github.com/dascritch/machincast/issues/679)).
 - [simulation](simulation/README.md) : l'onglet « Simulation », pour simuler l'antenne et la programmation ; plugin virtuel ([#374](https://github.com/dascritch/machincast/issues/374)).

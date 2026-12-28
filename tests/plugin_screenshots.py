@@ -81,6 +81,7 @@ CAPTURES = {
 	"public_title": ("screen-event",),
 	"push": ("screen-destination",),
 	"push_filesystem": ("screen-destination",),
+	"push_s3": ("screen-destination",),
 	"push_samba": ("screen-destination",),
 	"push_sftp": ("screen-destination",),
 	"rerun": ("screen-event",),
@@ -94,6 +95,7 @@ CAPTURES = {
 
 SENDING_MODES: dict[str, tuple[str, dict[str, str]]] = {
 	"push_filesystem": ("local", {"local_directory": "/srv/www/antenne"}),
+	"push_s3": ("s3", {"url": "https://s3.exemple.test/radio/antenne", "s3_region": "fr-par"}),
 	"push_samba": ("samba", {"url": "smb://nas.exemple.test/partage/antenne", "samba_username": "radio"}),
 	"push_sftp": ("sftp", {"url": "sftp://sftp.exemple.test/antenne", "sftp_username": "radio"}),
 }
@@ -117,6 +119,7 @@ ENGLISH = {
 	"Site web": "Website",
 	"https://radio-exemple.test/antenne": "https://example-radio.test/live",
 	"/srv/www/antenne": "/srv/www/antenna",
+	"https://s3.exemple.test/radio/antenne": "https://s3.example.test/radio/antenna",
 	"smb://nas.exemple.test/partage/antenne": "smb://nas.example.test/share/antenna",
 	"sftp://sftp.exemple.test/antenne": "sftp://sftp.example.test/antenna",
 }

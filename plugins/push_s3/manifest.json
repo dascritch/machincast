@@ -1,0 +1,24 @@
+{
+	"name": "push_s3",
+	"version": "0.1.0",
+	"description": "Adds a sending mode to Push: into an S3 storage, that of AWS or a compatible one",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_cast",
+		"Machin_interface"
+	],
+	"requires": {
+		"plugins": {
+			"push": ">=0.4,<1"
+		}
+	},
+	"l10n": {
+		"en": {
+			"name": "S3 storage for Push"
+		},
+		"fr": {
+			"name": "Stockage S3 pour Push",
+			"description": "Ajoute un mode d'envoi à Push : dans un espace de stockage S3, celui d'AWS ou un compatible"
+		}
+	}
+}
