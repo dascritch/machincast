@@ -290,16 +290,22 @@ def _free_port() -> int:
 		return int(probe.getsockname()[1])
 
 
-@when(parsers.re(r"je lance Machin webserver avec l'intranet (?P<state>allumé|éteint)"))
-def launch(context: Context, state: str) -> None:
+@when(parsers.re(r"(?P<who>je|le service) lance Machin webserver avec l'intranet (?P<state>allumé|éteint)"))
+def launch(context: Context, who: str, state: str) -> None:
 	context.port = _free_port()
 	enabled = "true"
 	if state == "éteint":
 		enabled = "false"
-	path = _write(context, f'[intranet]\nenabled = {enabled}\naddress = "127.0.0.1"\nport = {context.port}\n')
+	# Sans le service, l'adresse d'écoute ne compte pas (https://github.com/dascritch/machincast/issues/1183).
+	address = "0.0.0.0"
+	options = []
+	if who == "le service":
+		address = "127.0.0.1"
+		options = ["--service"]
+	path = _write(context, f'[intranet]\nenabled = {enabled}\naddress = "{address}"\nport = {context.port}\n')
 	environment = dict(os.environ, STATE_DIRECTORY=str(context.directory / "etat"))
 	context.process = subprocess.Popen(
-		[str(EXECUTABLE), "--config", str(path)],
+		[str(EXECUTABLE), "--config", str(path), *options],
 		stdout=subprocess.PIPE,
 		stderr=subprocess.STDOUT,
 		text=True,
@@ -339,6 +345,63 @@ def https_request(context: Context, method: str, path: str, status: str, title: 
 	assert context.response.status == int(status), context.body
 	if title is not None:
 		assert title.encode() in context.body
+
+
+@then(
+	parsers.re(
+		r"une requête HTTP « (?P<method>[A-Z]+) (?P<path>[^»]+) »(?: pour l'hôte « (?P<host>[^»]+) »)?"
+		r" reçoit (?P<status>\d+)(?:, une page « (?P<title>[^»]+) »)?"
+	)
+)
+def http_request(context: Context, method: str, path: str, host: str | None, status: str, title: str | None) -> None:
+	"""https://github.com/dascritch/machincast/issues/1183"""
+	connection = http.client.HTTPConnection("127.0.0.1", context.port, timeout=10)
+	connection.request(method, path, headers={"Host": f"{(host) or ('127.0.0.1')}:{context.port}"})
+	context.response = connection.getresponse()
+	context.body = context.response.read()
+	connection.close()
+	assert context.response.status == int(status), context.body
+	assert ((title) or ("")).encode() in context.body
+
+
+@then(parsers.parse("la réponse n'a pas l'en-tête « {name} »"))
+def no_header(context: Context, name: str) -> None:
+	assert context.response is not None
+	assert context.response.getheader(name) is None
+
+
+@then("Machin webserver n'écoute aucune autre adresse")
+def only_loopback(context: Context) -> None:
+	"""127.0.0.2, une adresse que tout poste Linux a, et que 0.0.0.0 écouterait."""
+	with pytest.raises(ConnectionRefusedError):
+		socket.create_connection(("127.0.0.2", context.port), timeout=5)
+
+
+@then("aucun certificat n'a été généré")
+def no_generated_certificate(context: Context) -> None:
+	assert not certificate.default(context.directory / "etat").certificate.exists()
+
+
+@then(parsers.parse("son journal dit que l'intranet est sur « {address} », pour ce poste seulement"))
+def journal_local(context: Context, address: str) -> None:
+	_stop(context)
+	assert f"{address}:{context.port}/, pour ce poste seulement" in context.journal, context.journal
+
+
+@when(parsers.parse("une requête en clair vient pour l'hôte « {host} »"), target_fixture="plain_answer")
+def plain_request(host: str) -> Answer:
+	async def welcomes(_request: Request) -> Response:
+		return Response(200)
+
+	headers = {"host": host}
+	if host == "aucun":
+		headers = {"host": ""}
+	return call(App({("GET", "/"): welcomes}), "GET", "/", headers=headers, scheme="http")
+
+
+@then(parsers.parse("l'intranet répond {status:d}"))
+def plain_status(plain_answer: Answer, status: int) -> None:
+	assert plain_answer.status == status, plain_answer
 
 
 @then("la réponse a les en-têtes :")

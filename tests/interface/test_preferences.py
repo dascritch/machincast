@@ -1626,6 +1626,16 @@ def intranet_gives(opened: Opened, addresses: str) -> None:
 	assert re.findall(r"<li>.*?</li>", text) == expected, text
 
 
+@then(parsers.parse("la page « Intranet » donne, pour ce poste seulement, le lien « {address} »"))
+def intranet_gives_local(opened: Opened, address: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1183"""
+	text = the_window(opened).ui.intranet_addresses.text()
+	assert text == (
+		"<p>Adresse de l'intranet et de son API, pour ce poste seulement :</p>"
+		f'<ul><li><a href="{address}">{address}</a></li></ul>'
+	)
+
+
 @then(
 	parsers.parse(
 		"la fenêtre donne l'intranet allumé, sur le port {port:d}, avec {minutes:d} minutes pour valider une connexion"

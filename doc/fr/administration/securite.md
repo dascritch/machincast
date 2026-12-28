@@ -9,7 +9,7 @@
 - [Les rôles dans la base](#les-rôles-dans-la-base)
 - [Les sockets de Machin player](#les-sockets-de-machin-player)
 - [Réservé au réseau de la radio, jamais à Internet](#réservé-au-réseau-de-la-radio-jamais-à-internet)
-- [HTTPS seulement, même par une simple adresse IP](#https-seulement-même-par-une-simple-adresse-ip)
+- [HTTPS seulement sur le réseau, même par une simple adresse IP](#https-seulement-sur-le-réseau-même-par-une-simple-adresse-ip)
 - [Le serveur intranet, exposé au réseau](#le-serveur-intranet-exposé-au-réseau)
 - [Ce qui demande un administrateur](#ce-qui-demande-un-administrateur)
 - [Secrets des plugins](#secrets-des-plugins)
@@ -83,11 +83,12 @@ Machin player publie son état et reçoit des demandes (couper l'antenne, interr
 
 Il se gère donc comme les clés du studio : quelques comptes nominatifs, un par personne, jamais partagés, désactivés quand la personne quitte l'équipe. Pour un public, une page de la radio publie le titre en cours (la sortie HTML et `.pls` de Machin player) ; elle ne passe pas par l'intranet.
 
-## HTTPS seulement, même par une simple adresse IP
+## HTTPS seulement sur le réseau, même par une simple adresse IP
 
-**Toutes les communications avec Machin webserver sont chiffrées, en HTTPS, sans exception** ([#538](https://github.com/dascritch/machincast/issues/538)) : les pages, l'API, la connexion, ses cookies et ses jetons.
+**Tout ce que Machin webserver envoie ou reçoit sur le réseau est chiffré, en HTTPS, sans exception** ([#538](https://github.com/dascritch/machincast/issues/538)) : les pages, l'API, la connexion, ses cookies et ses jetons.
 
-- **Aucun port en clair.** Machin webserver n'écoute qu'en TLS ; une requête en HTTP clair sur son port ne reçoit aucune réponse HTTP. Il n'y a pas non plus de redirection du clair vers le chiffré, qui laisserait passer la première requête en clair.
+- **Aucun port en clair sur le réseau.** Lancé par son service, Machin webserver n'écoute qu'en TLS ; une requête en HTTP clair sur son port ne reçoit aucune réponse HTTP. Il n'y a pas non plus de redirection du clair vers le chiffré, qui laisserait passer la première requête en clair.
+- **En clair, pour le poste seulement.** Lancé sans son service, pour un essai, Machin webserver répond en HTTP ([#1183](https://github.com/dascritch/machincast/issues/1183)), mais seulement à `localhost`, `127.0.0.1` et `[::1]` : rien ne sort du poste, et aucun autre poste ne peut s'y connecter. Il refuse aussi, 403, une requête qui nomme un autre hôte : un site malveillant dont le nom mènerait à `127.0.0.1` ne lit pas l'intranet par le navigateur du poste.
 - **Même par une simple adresse IP.** Un réseau de radio n'a souvent ni nom de domaine interne ni autorité de certification. Sans certificat donné, Machin webserver en génère un, au nom du poste et de **chacune de ses adresses IP** : `https://10.0.0.12:8443/` est chiffré comme le serait un nom.
 - **Le premier contact se vérifie.** Ce certificat est auto-signé : le navigateur avertit à la première connexion. On compare alors l'empreinte qu'il affiche à celle que donne le journal de Machin webserver au démarrage (`intranet sur https://10.0.0.12:8443/, certificat 9B:21:…`), puis on l'accepte. Un certificat de l'autorité de certification de la radio, donné par `intranet.certificate` et `intranet.key`, évite cet avertissement.
 - **Le navigateur ne revient jamais en clair.** Chaque réponse le lui demande (`Strict-Transport-Security`), et le cookie de session ne part que sur une connexion chiffrée (`Secure`).
@@ -99,7 +100,7 @@ Pourquoi même sur le réseau de la radio : un Wi-Fi de locaux associatifs, un p
 
 Machin webserver est le seul programme de MachinCast qui écoute le réseau. Il est **éteint par défaut**, et s'allume dans **Fichier → Paramètres du service…**, page **Intranet** ([Serveur intranet](commandes.md#serveur-intranet--machin-webserver)).
 
-**Le transport** : HTTPS seulement ([ci-dessus](#https-seulement-même-par-une-simple-adresse-ip)). Chaque réponse interdit aussi au navigateur d'afficher la page dans un cadre, de charger une ressource d'ailleurs ou de garder la page en cache, et un formulaire envoyé d'un autre site est refusé : l'intranet se fie d'abord à ce que le navigateur dit de la provenance du formulaire, qu'une page ne peut pas falsifier ([#571](https://github.com/dascritch/machincast/issues/571)).
+**Le transport** : HTTPS seulement ([ci-dessus](#https-seulement-sur-le-réseau-même-par-une-simple-adresse-ip)). Chaque réponse interdit aussi au navigateur d'afficher la page dans un cadre, de charger une ressource d'ailleurs ou de garder la page en cache, et un formulaire envoyé d'un autre site est refusé : l'intranet se fie d'abord à ce que le navigateur dit de la provenance du formulaire, qu'une page ne peut pas falsifier ([#571](https://github.com/dascritch/machincast/issues/571)).
 
 **Les connexions**
 
@@ -205,11 +206,12 @@ Sans `./install.sh --service`, sur un poste d'essai, tous les programmes tournen
 | --- | --- | --- |
 | Machin player | Sous `machincast`, avec son PipeWire | Sous ton compte, dans un terminal |
 | Machin webserver | Sous `machincast-webserver`, unité cloisonnée | Sous ton compte, dans un terminal, sans cloisonnement |
+| L'intranet répond | Au réseau de la radio, en HTTPS seulement | À ce poste seulement, en HTTP |
 | Rôles dans la base | Un par compte | Ton compte endosse chacun d'eux, mais il est aussi propriétaire des bases |
 | Sockets de Machin player | Dans `/run/machincast` et `/run/machincast-webserver`, à leurs groupes | Dans `$XDG_RUNTIME_DIR/machincast`, privées à ton compte |
 | Messages | Journal du système, et `/var/log/machincast` pour Machin player et Machin webserver | Le terminal, et `/var/log/machincast` si ton compte peut y écrire |
 
-Le protocole des sockets est le même : le compte de l'API reste obligatoire sur la socket de l'intranet, et le log dit d'où vient chaque action. Le mode test sert à essayer MachinCast et l'intranet, **pas à ouvrir le poste au réseau de la radio**.
+Le protocole des sockets est le même : le compte de l'API reste obligatoire sur la socket de l'intranet, et le log dit d'où vient chaque action. Le mode test sert à essayer MachinCast et l'intranet : **il n'ouvre pas le poste au réseau de la radio**.
 
 ## Limites connues
 

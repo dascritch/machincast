@@ -110,7 +110,6 @@ from machincast.protection import check_writing
 from machincast.service import ABSENT, ServiceState
 from machincast.shared import week
 from machincast.shared.fades import LABELS, POSITIONS, Position
-from machincast.webserver import network
 
 GRANULARITIES: tuple[tuple[Granularity, str], ...] = (
 	("tenth", _("To the tenth of a second")),
@@ -429,17 +428,19 @@ def _write_daily(document: tomlkit.TOMLDocument, daily: time) -> None:
 	section["daily"] = daily.isoformat(timespec="minutes")
 
 
-def address_list(addresses: Sequence[str]) -> str:
-	"""Les adresses de l'intranet et de son API à donner aux autres postes, en liste à puces, chacune en lien
+TO_GIVE = _("Addresses to give to the other computers, for the intranet and its API:")
+FOR_THIS_COMPUTER = _("Address of the intranet and its API, for this computer only:")
+"""Sans le service (https://github.com/dascritch/machincast/issues/1183)."""
+
+
+def address_list(introduction: str, addresses: Sequence[str]) -> str:
+	"""Les adresses de l'intranet et de son API, en liste à puces, chacune en lien
 	(https://github.com/dascritch/machincast/issues/604)."""
 	items = []
 	for address in addresses:
 		written = html.escape(address)
 		items.append(f'<li><a href="{written}">{written}</a></li>')
-	introduction = html.escape(
-		_("Addresses to give to the other computers, for the intranet and its API:"), quote=False
-	)
-	return f"<p>{introduction}</p><ul>{''.join(items)}</ul>"
+	return f"<p>{html.escape(introduction, quote=False)}</p><ul>{''.join(items)}</ul>"
 
 
 FIRST_LOGINS: dict[FirstLogin, str] = {
@@ -899,10 +900,11 @@ class PreferencesWindow(QDialog):
 		if intranet_switch.running():
 			said = intranet_switch.RUNNING
 		ui.intranet_running.setText(said)
-		if enabled:
-			ui.intranet_addresses.setText(
-				address_list(network.to_give(self.intranet.address, ui.intranet_port.value()))
-			)
+		introduction = FOR_THIS_COMPUTER
+		if intranet_switch.service_installed():
+			introduction = TO_GIVE
+		addresses = intranet_switch.reachable_at(self.intranet.address, ui.intranet_port.value())
+		ui.intranet_addresses.setText(address_list(introduction, addresses))
 
 	def _offer_power_save(self) -> None:
 		"""« Cartes son toujours éveillées », page « Audio », sous les cartes son : elle agit aussitôt, sans attendre

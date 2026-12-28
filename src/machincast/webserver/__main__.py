@@ -1,9 +1,13 @@
-"""Machin_webserver : le serveur intranet et son API, en HTTPS seulement (https://github.com/dascritch/machincast/issues/538).
+"""Machin_webserver : le serveur intranet et son API (https://github.com/dascritch/machincast/issues/538).
 
 Éteint par défaut : il refuse de démarrer tant que intranet.enabled n'est pas vrai, ce que règle la page « Intranet »
-des paramètres du service. Il écoute sur intranet.address et intranet.port, en TLS ; une connexion en clair n'obtient
-aucune réponse HTTP. Sans certificat donné, il utilise celui qu'il génère dans son répertoire d'état
-(machincast.webserver.certificate) : STATE_DIRECTORY sous systemd, ~/.local/state/machincast/webserver sinon.
+des paramètres du service.
+
+Avec --service, l'option de son unité systemd, il écoute le réseau sur intranet.address et intranet.port, en TLS ; une
+connexion en clair n'obtient aucune réponse HTTP. Sans certificat donné, il utilise celui qu'il génère dans son
+répertoire d'état (machincast.webserver.certificate) : STATE_DIRECTORY sous systemd, ~/.local/state/machincast/webserver
+sinon. Lancé autrement, à la main, par l'interface ou Machin demo, il ne répond qu'au poste lui-même, en HTTP, sans
+certificat (https://github.com/dascritch/machincast/issues/1183).
 
 Il s'arrête proprement sur SIGTERM ou SIGINT. Tant qu'il sert, son PID est noté dans son répertoire d'état
 (machincast.webserver.process), où l'interface le retrouve pour l'arrêter. Avec --keep-open, pour le terminal que
@@ -45,7 +49,7 @@ from machincast.webserver.portal import Portal
 log = logging.getLogger(__name__)
 
 EXECUTABLE = "Machin_webserver"
-DESCRIPTION = _("Serves the intranet and its API of MachinCast, in HTTPS only, when it is switched on.")
+DESCRIPTION = _("Serves the intranet and its API of MachinCast, when it is switched on.")
 DISABLED_CODE = 4
 """Éteint dans la configuration : un autre code que celui d'une configuration invalide, 2, que systemd ne doit pas
 prendre pour un arrêt voulu."""
@@ -62,25 +66,44 @@ def pair(settings: Intranet) -> certificate.Pair:
 	return generated
 
 
-def bind(settings: Intranet) -> str:
+def bind(address: str, port: int) -> str:
 	"""« adresse:port », une adresse IPv6 entre crochets."""
-	if ipaddress.ip_address(settings.address).version == 6:
-		return f"[{settings.address}]:{settings.port}"
-	return f"{settings.address}:{settings.port}"
+	if ipaddress.ip_address(address).version == 6:
+		return f"[{address}]:{port}"
+	return f"{address}:{port}"
 
 
-def server_configuration(settings: Intranet, chosen: certificate.Pair) -> Config:
-	"""Hypercorn en TLS seulement : aucune adresse en clair."""
+def listening(addresses: Sequence[str], port: int) -> Config:
+	"""Hypercorn sur ces adresses, en clair tant qu'aucun certificat ne lui est donné."""
 	config = Config()
-	config.bind = [bind(settings)]
+	config.bind = [bind(address, port) for address in addresses]
 	config.insecure_bind = []
-	config.certfile = str(chosen.certificate)
-	config.keyfile = str(chosen.key)
 	config.accesslog = None
 	config.errorlog = logging.getLogger("machincast.webserver.server")
 	config.server_names = []
 	config.include_server_header = False
 	return config
+
+
+def on_the_network(settings: Intranet) -> Config:
+	"""En TLS seulement, sur l'adresse réglée ; le journal dit l'adresse à donner et l'empreinte du certificat."""
+	chosen = pair(settings)
+	config = listening([settings.address], settings.port)
+	config.certfile = str(chosen.certificate)
+	config.keyfile = str(chosen.key)
+	log.info(
+		_("intranet on {addresses}, certificate {fingerprint}").format(
+			addresses=", ".join(network.to_give(settings.address, settings.port)),
+			fingerprint=certificate.fingerprint(chosen.certificate),
+		)
+	)
+	return config
+
+
+def on_this_computer(settings: Intranet) -> Config:
+	"""En HTTP, sur les seules adresses du poste pour lui-même (https://github.com/dascritch/machincast/issues/1183)."""
+	log.info(_("intranet on {address}, for this computer only").format(address=network.local(settings.port)))
+	return listening(network.loopbacks(), settings.port)
 
 
 def guarded(settings: Intranet, *, production: bool) -> Intranet:
@@ -155,6 +178,11 @@ def application(configuration: Configuration) -> Application:
 
 def own_options(analyser: argparse.ArgumentParser) -> None:
 	analyser.add_argument(
+		"--service",
+		action="store_true",
+		help=_("listens to the network, in HTTPS only, as its service runs it; without it, answers this computer only"),
+	)
+	analyser.add_argument(
 		"--keep-open",
 		action="store_true",
 		help=_("keeps the terminal open after an error, until it is closed: for the window that the interface opens"),
@@ -163,32 +191,29 @@ def own_options(analyser: argparse.ArgumentParser) -> None:
 
 def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	"""serve, et, avec --keep-open, le terminal gardé ouvert sur l'erreur qui l'arrête."""
-	code = serve_intranet(configuration)
+	code = serve_intranet(configuration, service=options.service)
 	if (code != 0) and (options.keep_open):
 		stay_open(STOPPED_ON_ERROR)
 	return code
 
 
-def serve_intranet(configuration: Configuration) -> int:
-	"""Éteint, s'arrête aussitôt ; allumé, prend son certificat, dit l'adresse à donner et l'empreinte du certificat,
-	puis sert jusqu'à SIGTERM ou SIGINT, son PID noté. Le code de sortie."""
+def serve_intranet(configuration: Configuration, *, service: bool) -> int:
+	"""Éteint, s'arrête aussitôt ; allumé, dit son adresse, puis sert jusqu'à SIGTERM ou SIGINT, son PID noté : le
+	réseau, lancé par son service, ou le poste seulement. Le code de sortie."""
 	settings = configuration.intranet
 	if not settings.enabled:
 		log.error(_("the intranet is switched off: intranet.enabled, or the « Intranet » page of the service settings"))
 		return DISABLED_CODE
+	opened = on_this_computer
+	if service:
+		opened = on_the_network
 	try:
-		chosen = pair(settings)
+		config = opened(settings)
 	except (OSError, ValueError) as error:
 		log.error(_("no TLS certificate for the intranet: {error}").format(error=error))
 		return FAILURE_CODE
-	log.info(
-		_("intranet on {addresses}, certificate {fingerprint}").format(
-			addresses=", ".join(network.to_give(settings.address, settings.port)),
-			fingerprint=certificate.fingerprint(chosen.certificate),
-		)
-	)
 	with process.recorded():
-		asyncio.run(_serve(application(configuration), server_configuration(settings, chosen)))
+		asyncio.run(_serve(application(configuration), config))
 	return 0
 
 

@@ -1,11 +1,13 @@
 """L'application web de l'intranet, en ASGI, servie par Hypercorn (https://github.com/dascritch/machincast/issues/538).
 
 Sans framework : des routes par méthode et par chemin, des réponses entières, et les en-têtes de sécurité sur chacune.
-Le serveur n'écoute qu'en HTTPS (machincast.webserver.__main__) : Strict-Transport-Security demande au navigateur de ne
-jamais revenir en clair. Un formulaire envoyé d'une autre origine est refusé, comme un corps trop gros.
+En HTTPS, sur le réseau, Strict-Transport-Security demande au navigateur de ne jamais revenir en clair. En clair, seul le
+poste lui-même est servi (https://github.com/dascritch/machincast/issues/1183). Un formulaire envoyé d'une autre origine
+est refusé, comme un corps trop gros.
 """
 
 import logging
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from http.cookies import CookieError, SimpleCookie
@@ -23,7 +25,6 @@ Receive = Callable[[], Awaitable[Message]]
 Send = Callable[[Message], Awaitable[None]]
 
 SECURITY_HEADERS = (
-	("strict-transport-security", "max-age=31536000"),
 	("x-content-type-options", "nosniff"),
 	("x-frame-options", "DENY"),
 	# Pas no-referrer : le navigateur enverrait « Origin: null » même vers l'intranet lui-même, et ses formulaires
@@ -32,7 +33,12 @@ SECURITY_HEADERS = (
 	("content-security-policy", "default-src 'self'; frame-ancestors 'none'; form-action 'self'"),
 	("cache-control", "no-store"),
 )
-"""Sur chaque réponse : HTTPS seulement, pas de cadre, rien en cache, aucune ressource d'ailleurs."""
+"""Sur chaque réponse : pas de cadre, rien en cache, aucune ressource d'ailleurs."""
+STAY_ENCRYPTED = ("strict-transport-security", "max-age=31536000")
+"""Sur chaque réponse en HTTPS : le navigateur ne revient plus en clair."""
+THIS_COMPUTER = re.compile(r"(localhost|127\.0\.0\.1|\[::1\])(:\d+)?", re.IGNORECASE)
+"""L'hôte d'une requête que le poste s'envoie à lui-même. Un autre site, dont le nom mènerait à 127.0.0.1, lirait sinon
+l'intranet par le navigateur du poste (https://github.com/dascritch/machincast/issues/1183)."""
 HTML = "text/html; charset=utf-8"
 TEXT = "text/plain; charset=utf-8"
 JSON = "application/json"
@@ -52,6 +58,15 @@ class Request:
 	client: str = ""
 	body: bytes = b""
 	too_large: bool = False
+	encrypted: bool = False
+	"""Venue en HTTPS."""
+
+	def host(self) -> str:
+		return self.headers.get("host", self.headers.get(":authority", ""))
+
+	def allowed(self) -> bool:
+		"""En HTTPS, ou du poste à lui-même."""
+		return (self.encrypted) or (THIS_COMPUTER.fullmatch(self.host()) is not None)
 
 	def cookie(self, name: str) -> str | None:
 		"""La valeur d'un cookie ; None sans lui, ou d'un en-tête illisible."""
@@ -81,7 +96,7 @@ class Request:
 		origin = self.headers.get("origin")
 		if origin is None:
 			return True
-		return urlsplit(origin).netloc == self.headers.get("host", self.headers.get(":authority", ""))
+		return urlsplit(origin).netloc == self.host()
 
 
 @dataclass
@@ -129,8 +144,10 @@ class Intranet:
 		if scope["type"] != "http":
 			return
 		request = await self._request(scope, receive)
-		response = await self.respond(request)
-		await self._send(send, response, head=request.method == "HEAD")
+		response = text(403, _("Without HTTPS, the intranet only answers its own computer, on localhost."))
+		if request.allowed():
+			response = await self.respond(request)
+		await self._send(send, request, response)
 
 	def _key(self, route_path: str, path: str) -> bool:
 		"""Le chemin d'une route : exact, ou, terminé par « * », tout ce qui commence comme lui."""
@@ -219,17 +236,21 @@ class Intranet:
 			client=str(client[0]),
 			body=body,
 			too_large=too_large,
+			encrypted=scope.get("scheme") == "https",
 		)
 
-	async def _send(self, send: Send, response: Response, *, head: bool) -> None:
+	async def _send(self, send: Send, request: Request, response: Response) -> None:
 		headers = [
 			(b"content-type", response.content_type.encode()),
 			(b"content-length", str(len(response.body)).encode()),
 		]
-		for name, value in (*SECURITY_HEADERS, *response.headers):
+		added = [*SECURITY_HEADERS, *response.headers]
+		if request.encrypted:
+			added.append(STAY_ENCRYPTED)
+		for name, value in added:
 			headers.append((name.encode("latin-1"), value.encode("latin-1")))
 		await send({"type": "http.response.start", "status": response.status, "headers": headers})
 		body = response.body
-		if head:
+		if request.method == "HEAD":
 			body = b""
 		await send({"type": "http.response.body", "body": body})

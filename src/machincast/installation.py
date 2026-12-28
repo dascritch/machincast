@@ -896,7 +896,7 @@ StateDirectoryMode=0700
 # Son journal, que prépare tmpfiles ; sans lui, l'unité démarre quand même
 # (https://github.com/dascritch/machincast/issues/578).
 ReadWritePaths=-{INTRANET_LOG}
-ExecStart={directory}/bin/Machin webserver
+ExecStart={directory}/bin/Machin webserver --service
 SuccessExitStatus={INTRANET_DISABLED}
 RestartPreventExitStatus={INTRANET_DISABLED}
 Restart=on-failure

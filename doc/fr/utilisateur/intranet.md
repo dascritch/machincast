@@ -12,7 +12,7 @@ L'**intranet** montre l'antenne et le calendrier dans un navigateur, sur un ordi
 
 ## Avant de commencer
 
-L'intranet est **éteint par défaut**. L'administrateur du poste :
+L'intranet est **éteint par défaut**. Les autres postes n'y accèdent que si le service de diffusion est installé sur le poste d'antenne. L'administrateur du poste :
 
 1. active les plugins **API** et **Espace web**, dans **Fichier → Paramètres du service…**, page **Plugins** ;
 2. l'allume, page **Intranet**, qui donne aussi l'adresse à ouvrir sur les autres postes ([Serveur intranet](../administration/commandes.md#serveur-intranet--machin-webserver)) ;

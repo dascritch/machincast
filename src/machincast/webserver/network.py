@@ -16,6 +16,7 @@ from machincast.i18n import _
 log = logging.getLogger(__name__)
 
 LOOPBACK = "127.0.0.1"
+LOOPBACK_IPV6 = "::1"
 COMMAND = ["ip", "-json", "address", "show"]
 """Les adresses de chaque interface, par iproute2, en JSON."""
 
@@ -89,6 +90,23 @@ def domain_name(found: list[str]) -> str | None:
 		if ("." in name) and (not name.endswith(".localdomain")) and (not name.startswith("localhost")):
 			return name
 	return None
+
+
+def loopbacks() -> list[str]:
+	"""Les adresses du poste pour lui-même : ::1 seulement s'il a l'IPv6."""
+	found = [LOOPBACK]
+	try:
+		with socket.create_server((LOOPBACK_IPV6, 0), family=socket.AF_INET6):
+			found.append(LOOPBACK_IPV6)
+	except OSError:
+		pass
+	return found
+
+
+def local(port: int) -> str:
+	"""L'adresse de l'intranet sans le service, pour le poste seulement
+	(https://github.com/dascritch/machincast/issues/1183)."""
+	return f"http://localhost:{port}/"
 
 
 def to_give(address: str, port: int) -> list[str]:

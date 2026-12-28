@@ -10,7 +10,7 @@
 | Maintenance de la base | `Machin_maintenance-db` | Sauvegarde, vérifie le schéma et les rôles, et optimise la base de production ([#127](https://github.com/dascritch/machincast/issues/127)). |
 | Export et réimportation de la base | `Machin_backup-db`, `Machin_restore-db` | Sauvegarde la base de production ; réimporte une sauvegarde dans une base neuve, vide ([#347](https://github.com/dascritch/machincast/issues/347)). |
 | Purge de la base | `Machin_purge` | Efface de la base de production ce qui dépasse la durée de péremption ([#268](https://github.com/dascritch/machincast/issues/268)) ; chaque jour à l'heure de `schedule.daily` avec le service ([#455](https://github.com/dascritch/machincast/issues/455)). |
-| Serveur intranet | `Machin_webserver` | Sert l'intranet et son API, en HTTPS seulement, une fois allumé ([#524](https://github.com/dascritch/machincast/issues/524), [§ 13](13-intranet-et-api.md)). |
+| Serveur intranet | `Machin_webserver` | Sert l'intranet et son API, une fois allumé : au réseau, en HTTPS seulement, lancé par son service ; sinon au poste lui-même, en HTTP ([#524](https://github.com/dascritch/machincast/issues/524), [§ 13](13-intranet-et-api.md)). |
 | État de la station | `Machin_status` | Dit en une ligne, pour un script, l'état du serveur, le nom de la radio, l'événement actuel et le suivant ([#518](https://github.com/dascritch/machincast/issues/518)). |
 
 Tous les exécutables commencent par `Machin_`.
