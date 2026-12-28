@@ -24,6 +24,10 @@ Une destination modifiée dans l'interface vaut sans rien redémarrer
   attendent encore ; une destination qui échoue n'accumule pas des envois vers une adresse périmée ;
 - une destination modifiée reçoit de nouveau tous les documents de ses publications au prochain envoi, même ceux qui
   n'ont pas changé : l'adresse nouvelle n'attend pas un changement de contenu.
+
+Tout cela vaut pour un dépôt de fichiers. Un message, e-mail ou publication sur un réseau social, se lirait deux fois
+(https://github.com/dascritch/machincast/issues/1152) : il ne part que quand son contenu change, avec tous les documents de
+sa publication, jamais au démarrage de Machin cast, ni parce que sa destination a changé, ni après l'heure s'il a échoué.
 """
 
 import logging
@@ -178,6 +182,10 @@ class Pusher:
 	"""Le dernier contenu envoyé, ou en cours d'envoi, par publication, destination et nom de fichier, avec la
 	destination telle qu'elle était, et sa révision : modifiée, elle reçoit de nouveau le document
 	(https://github.com/dascritch/machincast/issues/788)."""
+	is_message: Callable[[Destination], bool] = lambda _destination: False
+	"""Vrai si les envois à cette destination sont des messages (https://github.com/dascritch/machincast/issues/1152)."""
+	announced: dict[tuple[str, str], list[Rendered]] = field(default_factory=dict)
+	"""Le dernier message vu, par publication et destination."""
 	workers: dict[str, Worker] = field(default_factory=dict)
 	stop: threading.Event = field(default_factory=threading.Event)
 	lock: threading.Lock = field(default_factory=threading.Lock)
@@ -261,17 +269,36 @@ class Pusher:
 		for name in publication.destinations:
 			destination = destinations.get(name)
 			if destination is not None:
-				changed = []
-				for document in rendered:
-					key = (publication.name, name, document.filename)
-					sent = (document.content, destination, destination.revision)
-					if self.sent.get(key) != sent:
-						self.sent[key] = sent
-						changed.append(document)
+				changed = self._to_send(publication, destination, rendered)
 				if changed != []:
 					if name not in self.workers:
 						self.workers[name] = Worker(self.deliver_queued, name)
 					self.workers[name].put(destination, publication.name, tuple(changed))
+
+	def _to_send(self, publication: Publication, destination: Destination, rendered: list[Rendered]) -> list[Rendered]:
+		"""Ce qui part vers cette destination : d'un dépôt, les fichiers qui ont changé ; d'un message, tout, ou rien."""
+		if self.is_message(destination):
+			return self._message(publication, destination, rendered)
+		changed = []
+		for document in rendered:
+			key = (publication.name, destination.name, document.filename)
+			sent = (document.content, destination, destination.revision)
+			if self.sent.get(key) != sent:
+				self.sent[key] = sent
+				changed.append(document)
+		return changed
+
+	def _message(self, publication: Publication, destination: Destination, rendered: list[Rendered]) -> list[Rendered]:
+		"""Un message entier, si son contenu a changé depuis le dernier vu, parti ou non : trop tard, il serait faux. Le
+		premier vu ne part pas : Machin cast qui démarre ne sait pas s'il a déjà été lu. Incomplet, il ne part pas."""
+		if len(rendered) < len(publication.documents):
+			return []
+		key = (publication.name, destination.name)
+		known = self.announced.get(key)
+		self.announced[key] = rendered
+		if (known is None) or (known == rendered):
+			return []
+		return rendered
 
 	def current(self, name: str) -> Destination:
 		"""La destination telle qu'elle est enregistrée maintenant, avec ses secrets, qui ne se déchiffrent que là, pour

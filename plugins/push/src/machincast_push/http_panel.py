@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QComboBox, QLineEdit, QPlainTextEdit, QWidget
 
 from machincast_push import http_transport as http
 from machincast_push.model import Destination
-from machincast_push.panel import Editor, Panel
+from machincast_push.panel import KEPT, Editor, Panel
 from machincast_push.texts import t
 
 AUTHENTICATION_LABELS = (
@@ -17,8 +17,6 @@ AUTHENTICATION_LABELS = (
 	(http.BEARER, "Token"),
 	(http.HEADERS, "Free headers"),
 )
-KEPT = "saved, leave empty to keep it"
-"""Le texte d'un champ secret déjà enregistré."""
 
 
 def header_lines(text: str) -> dict[str, str]:

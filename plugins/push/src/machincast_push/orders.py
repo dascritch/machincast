@@ -77,7 +77,7 @@ class Orders:
 		)
 		transport = self.transports.of(destination)
 		document = sending.trial_document(self.pusher.clock.now().isoformat())
-		outcome = transport.attempt(destination, (document,))
+		outcome = transport.trial(destination, (document,))
 		return {
 			"success": outcome.success,
 			"reason": outcome.reason,
@@ -87,8 +87,9 @@ class Orders:
 	def _send(self, order: Mapping[str, Any]) -> dict[str, Any]:
 		"""Ce qu'a répondu chaque destination, et le texte de chaque document."""
 		publication = model.publication_from(Parameter(model.PUBLICATIONS, order["name"], order["public"], {}))
-		found = antenna.sample(self.pusher.clock.now())
+		found, attempt = antenna.sample(self.pusher.clock.now()), self.transports.trial
 		if not order["sample"]:
+			attempt = self.transports.attempt
 			with self.pusher.open_push() as repository:
 				found = self.pusher.read(repository, publication.trigger, publication.days)
 		rendered = rendering.render_all(publication, narrowed(publication, found))
@@ -96,15 +97,17 @@ class Orders:
 			document.filename: rendering.shown(document, one.content)
 			for document, one in zip(publication.documents, rendered, strict=True)
 		}
-		return {"preview": preview, "results": self._results(publication, rendered)}
+		return {"preview": preview, "results": self._results(publication, rendered, attempt)}
 
-	def _results(self, publication: Publication, rendered: list[Rendered]) -> list[dict[str, Any]]:
+	def _results(
+		self, publication: Publication, rendered: list[Rendered], attempt: sending.Attempt
+	) -> list[dict[str, Any]]:
 		"""Une tentative vers chaque destination enregistrée de la publication, l'une après l'autre."""
 		found = []
 		for name in publication.destinations:
 			destination = self._stored(name)
 			if destination is not None:
-				outcome = self.transports.attempt(destination, rendered)
+				outcome = attempt(destination, rendered)
 				found.append(
 					{"destination": destination.display(), "success": outcome.success, "reason": outcome.reason}
 				)

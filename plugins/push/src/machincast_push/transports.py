@@ -1,12 +1,11 @@
-"""Les modes d'envoi disponibles (https://github.com/dascritch/machincast/issues/1138) : ceux du plugin, et ceux que
-d'autres plugins donnent au point « push.transports »."""
+"""Les modes d'envoi disponibles (https://github.com/dascritch/machincast/issues/1138) : celui du plugin, HTTP,
+et ceux que d'autres plugins donnent au point « push.transports »."""
 
 from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING
 
 from machincast.plugins.points import Points
 from machincast_push.http_transport import Http
-from machincast_push.local_transport import Local
 from machincast_push.model import Destination
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
@@ -48,16 +47,22 @@ class Transports:
 		self.points = points
 
 	def offered(self) -> dict[str, Transport]:
-		"""Chaque mode par son nom, HTTP d'abord et le test local en dernier."""
+		"""Chaque mode par son nom, HTTP d'abord."""
 		answers = self.points.collect(POINT)
 		others = {answer.name: answer for _plugin, answer in answers if isinstance(answer, Transport)}
-		return {Http.name: Http(), **others, Local.name: Local()}
+		return {Http.name: Http(), **others}
 
 	def of(self, destination: Destination) -> Transport:
 		return self.offered().get(destination.transport, Missing(destination.transport))
 
 	def attempt(self, destination: Destination, documents: Sequence[Rendered]) -> Outcome:
 		return self.of(destination).attempt(destination, documents)
+
+	def trial(self, destination: Destination, documents: Sequence[Rendered]) -> Outcome:
+		return self.of(destination).trial(destination, documents)
+
+	def is_message(self, destination: Destination) -> bool:
+		return self.of(destination).message
 
 	def notices(self, destinations: Iterable[Destination]) -> list[str]:
 		"""Ce que chaque mode signale de ses destinations, prises par leur nom."""

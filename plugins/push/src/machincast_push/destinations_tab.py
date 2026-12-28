@@ -135,7 +135,6 @@ class DestinationsTab(QWidget):
 		self.transport = QComboBox(self)
 		self.transport.setObjectName("transport")
 		self.url = self._line("url")
-		self.url.setPlaceholderText("https://…")
 		self.attempts = QSpinBox(self)
 		self.attempts.setObjectName("attempts")
 		self.attempts.setRange(1, model.MOST_ATTEMPTS)
@@ -262,31 +261,30 @@ class DestinationsTab(QWidget):
 		self.save_button.setEnabled(False)
 		self._allow()
 
+	def _chosen_panel(self) -> Panel:
+		return self.panels[self.transport.currentData()]
+
 	def _allow(self) -> None:
 		"""Ne montre que les champs du mode d'envoi choisi, et parmi eux ceux qu'il demande."""
 		chosen = self.transport.currentData()
 		for name, panel in self.panels.items():
 			for _label, field in panel.rows:
 				self.form.setRowVisible(field, (name == chosen) and (panel.shows(field)))
-		self.form.setRowVisible(self.url, self.panels[chosen].addressed)
+		panel = self._chosen_panel()
+		self.form.setRowVisible(self.url, panel.addressed)
+		self.url.setPlaceholderText(panel.address_hint)
 
 	# ─── Enregistrement ─────────────────────────────────────
 
 	def _secret_changes(self) -> dict[str, Any]:
-		"""Les secrets à changer, de chaque mode d'envoi ; un champ vide garde le secret enregistré."""
+		"""Les secrets à changer, ceux du mode choisi ; un champ vide garde le secret enregistré."""
 		stored = self.stored.get(self.current_name(), Destination(name=""))
-		changes: dict[str, Any] = {}
-		for panel in self.panels.values():
-			changes.update(panel.secrets(stored))
-		return changes
+		return self._chosen_panel().secrets(stored)
 
 	def shown_destination(self) -> Destination:
 		"""La destination telle que l'onglet la montre, sans ses secrets : _secret_changes donne ceux qu'on vient de taper."""
 		name = self.current_name()
 		stored = self.stored.get(name, Destination(name=name))
-		settings = dict(stored.settings)
-		for panel in self.panels.values():
-			settings.update(panel.settings())
 		return Destination(
 			name=name,
 			label=self.label.text().strip(),
@@ -294,7 +292,7 @@ class DestinationsTab(QWidget):
 			url=self.url.text().strip(),
 			attempts=self.attempts.value(),
 			delay=round(self.delay.value(), 1),
-			settings=settings,
+			settings={**stored.settings, **self._chosen_panel().settings()},
 		)
 
 	def save(self) -> bool:

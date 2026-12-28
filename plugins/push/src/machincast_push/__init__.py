@@ -1,6 +1,6 @@
 """Le plugin « push » : les informations de l'antenne, poussées vers les partenaires de la station, à chaque changement
 d'événement ou de titre (https://github.com/dascritch/machincast/issues/123), par le mode
-d'envoi de chaque destination : HTTP, un test local, ou celui d'un autre plugin
+d'envoi de chaque destination : HTTP, ou celui d'un autre plugin
 (https://github.com/dascritch/machincast/issues/1138).
 
 - Dans Machin cast (https://github.com/dascritch/machincast/issues/1124), les points « cast.event_start » et
@@ -65,6 +65,7 @@ def cast_pusher(plugin: Plugin, open_push: Opener[PushRepository], transports: T
 		clock=clock,
 		incidents=Incidents(write_incident),
 		attempt=transports.attempt,
+		is_message=transports.is_message,
 		grid=read_grid,
 		weeks=read_weeks,
 	)

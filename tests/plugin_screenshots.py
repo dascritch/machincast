@@ -80,6 +80,7 @@ CAPTURES = {
 	"php_implant": ("screen-implant",),
 	"public_title": ("screen-event",),
 	"push": ("screen-destination",),
+	"push_filesystem": ("screen-destination",),
 	"rerun": ("screen-event",),
 	"rotation_audit": ("screen-intervals",),
 	"simulation": ("screen-plays",),
@@ -88,6 +89,12 @@ CAPTURES = {
 	"timely_station_id": ("screen-event", "screen-settings"),
 }
 """Les captures de chaque plugin qui change l'interface graphique, dans l'ordre de la galerie, celui de leurs noms."""
+
+SENDING_MODES: dict[str, tuple[str, dict[str, str]]] = {
+	"push_filesystem": ("local", {"local_directory": "/srv/www/antenne"}),
+}
+"""Les modes d'envoi que des plugins ajoutent à « push » : le nom du mode, et des champs à montrer, avec leur contenu
+(https://github.com/dascritch/machincast/issues/1152)."""
 
 
 ENGLISH = {
@@ -105,6 +112,7 @@ ENGLISH = {
 	"Secours": "Fallback",
 	"Site web": "Website",
 	"https://radio-exemple.test/antenne": "https://example-radio.test/live",
+	"/srv/www/antenne": "/srv/www/antenna",
 }
 """Les textes ajoutés à la démonstration, en français, et leur traduction."""
 
@@ -428,6 +436,24 @@ class Studio:
 			zone = around(window, *self.labelled(tab, [mode, url]), button)
 			self.take("php_implant", "screen-implant", window, zone)
 
+	def sending_mode(self, plugin: str) -> None:
+		"""Une destination de « push » au mode d'envoi de ce plugin, et quelques-uns de ses champs."""
+		mode, values = SENDING_MODES[plugin]
+		with self.settings("push") as window:
+			tab = self.child(window, QWidget, "destinations")
+			tab.create_destination(local("Site web"))
+			box = self.child(tab, QComboBox, "transport")
+			box.setCurrentIndex(box.findData(mode))
+			shown: list[QWidget] = [box]
+			for name, value in values.items():
+				line = self.child(tab, QLineEdit, name)
+				line.setText(local(value))
+				line.setCursorPosition(0)
+				shown.append(line)
+			screenshots.pause(0.2)
+			zone = around(window, *self.labelled(tab, shown))
+			self.take(plugin, "screen-destination", window, zone)
+
 	def public_title(self) -> None:
 		with self.card("event", self.demonstration.events["matinale"]) as card:
 			shown = [card.ui.public_name, card.ui.hiding]
@@ -516,7 +542,10 @@ class Studio:
 	def everything(self) -> None:
 		self.show()
 		for plugin in CAPTURES:
-			getattr(self, plugin)()
+			if plugin in SENDING_MODES:
+				self.sending_mode(plugin)
+			else:
+				getattr(self, plugin)()
 
 
 @contextmanager

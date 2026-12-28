@@ -26,6 +26,9 @@ def _model(name: str) -> str:
 
 
 ON_AIR_XML = _model("onair.xml.jinja")
+MESSAGE = _model("message.txt.jinja")
+"""L'émission à l'antenne et ses heures, pour un e-mail ou un réseau social ; vide, donc jamais publié, sans événement
+(https://github.com/dascritch/machincast/issues/1152)."""
 GRID_ICS = _model("grille.ics.jinja")
 GRID_HTML = _model("grille.html.jinja")
 GRID_HOURS = _model("grille_horaire.html.jinja")
@@ -44,6 +47,10 @@ class Example:
 
 EXAMPLES = (
 	Example("On air, in XML", Document(filename="onair.xml", template=ON_AIR_XML)),
+	Example(
+		"Show on air, in a message",
+		Document(filename="message.txt", template=MESSAGE, content_type="text/plain; charset=utf-8"),
+	),
 	Example("Grid, in iCalendar", Document(filename="grille.ics", template=GRID_ICS, content_type="text/calendar")),
 	Example(
 		"Grid, in HTML",

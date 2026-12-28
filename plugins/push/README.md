@@ -23,7 +23,7 @@ enabled = ["push"]
 # Une destination : où et comment envoyer.
 [parameters.push_destination.rds]
 label = "RDS FM"                   # le nom que montre la fenêtre du plugin
-transport = "http"                 # http, local (essais dans /tmp), ou le mode d'un autre plugin (implant)
+transport = "http"                 # http, ou le mode d'un autre plugin (implant, local)
 url = "https://rds.example/push/{filename}"
 method = "POST"
 authentication = "bearer"          # none, basic (username et password), bearer (token), headers
@@ -83,16 +83,20 @@ Avec `authentication = "headers"`, `headers = ["X-Api-Key"]` nomme les en-têtes
 ## Un mode d'envoi de plus
 
 Le plugin déclare le point `push.transports` ([#1138](https://github.com/dascritch/machincast/issues/1138)) : un autre plugin y répond un `Transport`, un mode d'envoi, avec ses champs dans l'onglet « Destinations ».
-Il garde ses réglages et ses secrets dans ceux de la destination, sous ses propres clés.
 
 Il n'importe que le contrat de `push` :
 
 | Module | Ce qu'il donne |
 | --- | --- |
-| `machincast_push.api`, sans Qt | `Transport`, le mode à écrire ; `Outcome`, le résultat d'une tentative ; `Destination` et `Rendered`, à qui et quoi envoyer ; `post`, une demande HTTP ; `POINT`, le nom du point |
-| `machincast_push.api_panel` | `Panel`, les champs à écrire ; `Editor`, ce que la fenêtre leur prête |
+| `machincast_push.api`, sans Qt | `Transport`, le mode à écrire ; `Outcome`, le résultat d'une tentative ; `Destination` et `Rendered`, à qui et quoi envoyer ; `Message`, `compose` et `Social`, un message à publier ; `Web`, `post` et `ask`, les demandes HTTP ; `POINT`, le nom du point |
+| `machincast_push.api_panel` | `Field` et `FormPanel`, des champs à déclarer ; `Panel`, des champs à écrire ; `Editor`, ce que la fenêtre leur prête |
 
 Le reste du plugin, ses écrans, ses dépôts et ses adaptateurs, change sans prévenir.
 La forme exacte du contrat est dans [contract.feature](tests/features/contract.feature).
-Une addition demande une version mineure de `push`, une rupture une version majeure : l'autre plugin demande `"push": ">=0.3,<1"`.
-[php_implant](../php_implant/README.md) en est l'exemple.
+Une addition demande une version mineure de `push`, une rupture une version majeure : l'autre plugin demande `"push": ">=0.4,<1"`.
+
+- **Ses champs** ([#1152](https://github.com/dascritch/machincast/issues/1152)) : il les déclare (`FormPanel`), et ses réglages et ses secrets sont rangés sous son nom, dans ceux de la destination ; `destination.option("region", "")` et `destination.hidden("password")` les lisent.
+	Un mode qui veut des boutons ou des notes à lui écrit son `Panel`, comme [php_implant](../php_implant/README.md).
+- **Un message ou un fichier** : un mode dont les envois se lisent une fois, e-mail ou réseau social, met `message = True` ; ils ne partent alors que quand leur contenu change.
+	`compose` en fait un texte, des images et des pièces jointes.
+- **Le réseau derrière un port** : ce qui se connecte reçoit un port, et ses scénarios jouent sur une doublure en mémoire.
