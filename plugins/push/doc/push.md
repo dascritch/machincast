@@ -43,7 +43,7 @@ Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui
 ## Ajouter un mode d'envoi
 
 Un autre plugin peut ajouter un mode d'envoi au choix **Mode d'envoi**, avec ses propres champs.
-Tous déposent les documents, chacun sous son nom, à la place du précédent :
+Les uns déposent les documents, chacun sous son nom, à la place du précédent :
 
 - [Implant PHP pour Push](../../php_implant/doc/implant-php.md) : sur un site, par un petit script PHP ;
 - [Répertoire pour Push](../../push_filesystem/doc/repertoire.md) : dans un répertoire du poste, ou d'un partage NFS qui y est monté ; sans répertoire, un essai, dans `/tmp` ;
@@ -51,9 +51,36 @@ Tous déposent les documents, chacun sous son nom, à la place du précédent :
 - [Partage Windows pour Push](../../push_samba/doc/samba.md) : sur un partage Windows ou Samba, comme celui d'un NAS ;
 - [Stockage S3 pour Push](../../push_s3/doc/s3.md) : dans un espace de stockage S3, celui d'Amazon ou d'un autre hébergeur.
 
+Les autres en font un [message](#envoyer-un-message) :
+
+- [E-mail pour Push](../../push_email/doc/e-mail.md) : par e-mail.
+
 Si le plugin d'un mode n'est pas activé, ses destinations gardent leurs réglages et leurs secrets, mais n'envoient plus rien.
 L'incident `push failed` et le menu **Plugins** le disent : « le plugin du mode d'envoi « implant » n'est pas activé ».
 L'activer dans les **Paramètres du service…**, onglet « Plugins », suffit pour qu'elles repartent au redémarrage de la diffusion.
+
+## Envoyer un message
+
+Un e-mail ou une publication sur un réseau social se lit une fois : l'envoyer deux fois se verrait.
+Une destination de cette sorte ne reçoit donc que ce qui change :
+
+- un message part quand le contenu de sa publication change, avec tous ses documents, même si un seul a changé ;
+- **rien ne part au démarrage de la diffusion**, ni pour une publication ou une destination toute neuve : le premier message est celui du changement suivant ;
+- une destination modifiée ne fait rien renvoyer ;
+- un message qui n'a pas pu partir, après ses tentatives, est abandonné : plus tard, il serait faux.
+
+Ses documents le composent :
+
+| Document | Dans le message |
+| --- | --- |
+| `.txt` | Le texte. Plusieurs se suivent, séparés d'une ligne vide. |
+| `.jpg`, `.jpeg`, `.png`, `.webp` | Une image. |
+| `.txt` du même nom qu'une image, `affiche.txt` pour `affiche.jpg` | La description de l'image, pour qui ne la voit pas ; elle n'est pas dans le texte. |
+
+Le modèle **Émission à l'antenne, en message** donne un premier texte, « 📻 La matinale, 07:00 → 09:00 ».
+Un template qui ne rend rien ne publie rien : `{% if event(0).name != "Nuit" %}…{% endif %}` n'annonce pas « Nuit ».
+
+⚠ `title(0)` change à chaque morceau : sur un réseau social, préférer `event(0)`, l'émission.
 
 ## Créer une publication
 

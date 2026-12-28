@@ -19,6 +19,7 @@ Pour en écrire un : [doc/fr/developpement/plugins.md](../doc/fr/developpement/p
 - [php_implant](php_implant/README.md) : un mode d'envoi de plus pour push, un petit script PHP posé sur un site, qui y dépose les documents ([#665](https://github.com/dascritch/machincast/issues/665), [#1138](https://github.com/dascritch/machincast/issues/1138)).
 - [public_title](public_title/README.md) : le masquage de l'artiste et du titre et le nom public, sur les fiches ; plugin virtuel ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [push](push/README.md) : les informations de l'antenne, événement et titre, poussées vers les partenaires de la station à chaque changement, d'après un template Jinja2, en HTTP ([#123](https://github.com/dascritch/machincast/issues/123)).
+- [push_email](push_email/README.md) : un mode d'envoi de plus pour push, par e-mail, les documents dans le texte ou en pièces jointes ([#683](https://github.com/dascritch/machincast/issues/683)).
 - [push_filesystem](push_filesystem/README.md) : un mode d'envoi de plus pour push, dans un répertoire du poste ou d'un partage NFS qui y est monté ([#681](https://github.com/dascritch/machincast/issues/681)).
 - [push_s3](push_s3/README.md) : un mode d'envoi de plus pour push, dans un espace de stockage S3, celui d'AWS ou un compatible ([#682](https://github.com/dascritch/machincast/issues/682)).
 - [push_samba](push_samba/README.md) : un mode d'envoi de plus pour push, sur un partage Windows ou Samba, sans le monter ([#680](https://github.com/dascritch/machincast/issues/680)).

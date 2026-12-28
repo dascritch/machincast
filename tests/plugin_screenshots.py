@@ -80,6 +80,7 @@ CAPTURES = {
 	"php_implant": ("screen-implant",),
 	"public_title": ("screen-event",),
 	"push": ("screen-destination",),
+	"push_email": ("screen-destination",),
 	"push_filesystem": ("screen-destination",),
 	"push_s3": ("screen-destination",),
 	"push_samba": ("screen-destination",),
@@ -94,6 +95,7 @@ CAPTURES = {
 """Les captures de chaque plugin qui change l'interface graphique, dans l'ordre de la galerie, celui de leurs noms."""
 
 SENDING_MODES: dict[str, tuple[str, dict[str, str]]] = {
+	"push_email": ("email", {"email_host": "smtp.radio-exemple.test"}),
 	"push_filesystem": ("local", {"local_directory": "/srv/www/antenne"}),
 	"push_s3": ("s3", {"url": "https://s3.exemple.test/radio/antenne", "s3_region": "fr-par"}),
 	"push_samba": ("samba", {"url": "smb://nas.exemple.test/partage/antenne", "samba_username": "radio"}),
@@ -118,6 +120,7 @@ ENGLISH = {
 	"Secours": "Fallback",
 	"Site web": "Website",
 	"https://radio-exemple.test/antenne": "https://example-radio.test/live",
+	"smtp.radio-exemple.test": "smtp.example-radio.test",
 	"/srv/www/antenne": "/srv/www/antenna",
 	"https://s3.exemple.test/radio/antenne": "https://s3.example.test/radio/antenna",
 	"smb://nas.exemple.test/partage/antenne": "smb://nas.example.test/share/antenna",

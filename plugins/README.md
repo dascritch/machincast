@@ -19,6 +19,7 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 - [php_implant](php_implant/README.en.md): one more sending mode for push, a small PHP script placed on a website, which drops the documents there ([#665](https://github.com/dascritch/machincast/issues/665), [#1138](https://github.com/dascritch/machincast/issues/1138)).
 - [public_title](public_title/README.md): the hiding of the artist and title and the public name, on the cards; virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [push](push/README.md): the on-air information, event and title, pushed to the partners of the station at each change, from a Jinja2 template, over HTTP ([#123](https://github.com/dascritch/machincast/issues/123)).
+- [push_email](push_email/README.en.md): one more sending mode for push, by e-mail, the documents in the text or as attachments ([#683](https://github.com/dascritch/machincast/issues/683)).
 - [push_filesystem](push_filesystem/README.en.md): one more sending mode for push, into a directory of the computer or of an NFS share mounted there ([#681](https://github.com/dascritch/machincast/issues/681)).
 - [push_s3](push_s3/README.en.md): one more sending mode for push, into an S3 storage, that of AWS or a compatible one ([#682](https://github.com/dascritch/machincast/issues/682)).
 - [push_samba](push_samba/README.en.md): one more sending mode for push, onto a Windows or Samba share, without mounting it ([#680](https://github.com/dascritch/machincast/issues/680)).
