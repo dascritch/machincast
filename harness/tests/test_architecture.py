@@ -62,6 +62,13 @@ def gaps(key: str, path: str, text: str) -> list[int]:
 		("shared", "src/machincast/shared/grille.py", "from machincast.shared import grid\n", []),
 		("charge", SCREEN, "points.collect('p', {'connection': connection})\n", [1]),
 		("charge", SCREEN, "points.collect('p', {'parent': parent})\n", []),
+		("contrat-fige", "src/machincast/plugins/cast.py", "@dataclass\nclass Sound:\n\tidentifier: int\n", [2]),
+		(
+			"contrat-fige",
+			"src/machincast/plugins/cast.py",
+			"@dataclass(frozen=True)\nclass Sound:\n\tplaying: contract.PlayingSound\n",
+			[3],
+		),
 		("contrat-fige", CONTRACT, "@dataclass(frozen=True)\nclass A:\n\tsound: int\n\tbanks: Mapping[str, int]\n", []),
 		("contrat-fige", CONTRACT, "@dataclass\nclass A:\n\tsound: int\n", [2]),
 		("contrat-fige", CONTRACT, "@dataclass(frozen=True)\nclass A:\n\tbanks: dict[str, int]\n", [3]),

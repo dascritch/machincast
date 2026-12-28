@@ -123,10 +123,11 @@ def connection_payloads(source: Source) -> Iterator[Gap]:
 					yield Gap(source.path, key.lineno, "donne la connexion à un plugin")
 
 
-CONTRACT = "src/machincast/plugins/on_air.py"
-"""Les types que Machin player donne aux plugins."""
-MUTABLE = ("dict", "list", "set", "Callable", "Connection", "Repository")
-"""Ce qu'aucun champ du contrat n'est : une collection modifiable, une fonction, un accès à la base."""
+CONTRACTS = ("src/machincast/plugins/on_air.py", "src/machincast/plugins/cast.py")
+"""Les types que Machin player, puis Machin cast, donnent aux plugins."""
+MUTABLE = ("dict", "list", "set", "Callable", "Connection", "Repository", "contract")
+"""Ce qu'aucun champ du contrat n'est : une collection modifiable, une fonction, un accès à la base, un message protobuf
+(contract.State)."""
 
 
 def _is_frozen(node: ast.ClassDef) -> bool:
@@ -134,7 +135,7 @@ def _is_frozen(node: ast.ClassDef) -> bool:
 
 
 def mutable_contract(source: Source) -> Iterator[Gap]:
-	if source.path != CONTRACT:
+	if source.path not in CONTRACTS:
 		return
 	for node in ast.walk(source.tree):
 		if (isinstance(node, ast.ClassDef)) and (not _is_frozen(node)):
@@ -246,7 +247,13 @@ RULES = (
 	Rule("binaires", 13, "les binaires ne s'importent pas entre eux", between_binaries),
 	Rule("shared", 14, "shared/ ne dépend d'aucun binaire", shared_on_binaries, blocking=True),
 	Rule("charge", 15, "un point d'extension ne donne pas la connexion", connection_payloads, blocking=True),
-	Rule("contrat-fige", 17, "Machin player donne aux plugins des types figés", mutable_contract, blocking=True),
+	Rule(
+		"contrat-fige",
+		17,
+		"Machin player et Machin cast donnent aux plugins des types figés",
+		mutable_contract,
+		blocking=True,
+	),
 	Rule(
 		"etat-de-module",
 		17,

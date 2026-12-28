@@ -45,7 +45,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 ## Cœur audio et plugins
 
-17. **Aucun état modifiable n'est partagé entre le cœur audio et un plugin, ni entre fils** ([#1155](https://github.com/dascritch/machincast/issues/1155)). Entre `Machin player` et un plugin ne passent que des valeurs immuables : le cœur donne une photographie, le plugin rend une réponse, le cœur la valide. `Points` fige les données de chaque point (`machincast.plugins.frozen`) ; un type du contrat est une `dataclass(frozen=True)`. Un module de plugin que `Machin player` charge ne garde rien dans ses variables, ne lance ni fil ni processus, et n'importe pas `machincast.player`. L'immutabilité protège des erreurs, pas d'un plugin malveillant, qui a les droits du processus.
+17. **Aucun état modifiable n'est partagé entre le cœur audio et un plugin, ni entre fils** ([#1155](https://github.com/dascritch/machincast/issues/1155)). Entre `Machin player`, ou `Machin cast`, et un plugin ne passent que des valeurs immuables, jamais un message protobuf : le cœur donne une photographie, le plugin rend une réponse, le cœur la valide. `Points` fige les données de chaque point (`machincast.plugins.frozen`) ; un type du contrat est une `dataclass(frozen=True)`. Un module de plugin que `Machin player` charge ne garde rien dans ses variables, ne lance ni fil ni processus, et n'importe pas `machincast.player`. L'immutabilité protège des erreurs, pas d'un plugin malveillant, qui a les droits du processus.
 
 ## Vérification
 
