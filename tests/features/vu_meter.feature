@@ -145,6 +145,14 @@ Fonctionnalité: VU-mètre et bargraph de la sortie d'antenne
 		Et je double-clique sur le VU-mètre de l'antenne
 		Alors l'échelle du VU-mètre de la pré-écoute va de -60 dB à gauche à 0 dB à droite, sous ses canaux, sans nombres qui se chevauchent
 
+	Scénario: La pré-écoute de l'antenne se montre déjà à la hauteur de son contenu
+		https://github.com/dascritch/machincast/issues/1150 : montrée vide, puis agrandie, elle pouvait rester trop basse
+		sous KDE, sa forme d'onde coupée.
+		Étant donné le signal de test « sinusoïde à -10 dB » sur l'antenne factice
+		Quand la fenêtre de l'interface s'ouvre
+		Et je double-clique sur le VU-mètre de l'antenne, en notant les tailles de la pré-écoute
+		Alors la pré-écoute n'a pas changé de taille depuis qu'elle s'est montrée
+
 	# ─── Disponibilité ─────────────────────────────────────────
 
 	Scénario: Avec la sortie ALSA, le VU-mètre est indisponible, sans erreur

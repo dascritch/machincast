@@ -106,6 +106,21 @@ Fonctionnalité: Textes et contrôles lisibles (https://github.com/dascritch/mac
 		Quand le plugin montre son formulaire
 		Alors sa fenêtre le montre entier, sans défiler
 
+	Scénario: Une fenêtre grandit même si le bureau lui rend sa taille d'avant
+		https://github.com/dascritch/machincast/issues/1150 : KWin, qui active la fenêtre à ce moment-là, lui redonne la
+		taille qu'il connaissait encore.
+		Étant donné la fenêtre d'un plugin, qui cache un formulaire de 700 × 400 pixels
+		Quand le plugin montre son formulaire
+		Et le bureau rend aussitôt à la fenêtre sa taille d'avant
+		Alors sa fenêtre le montre entier, sans défiler
+
+	Scénario: Une fenêtre qui a grandi, puis réduite à la main, le reste
+		Étant donné la fenêtre d'un plugin, qui cache un formulaire de 700 × 400 pixels
+		Quand le plugin montre son formulaire
+		Alors sa fenêtre le montre entier, sans défiler
+		Quand je réduis la fenêtre du plugin à 200 pixels de haut
+		Alors la fenêtre du plugin garde 200 pixels de haut
+
 	# ─── Calendrier ───────────────────────────────────────────
 
 	Plan du scénario: Le nom « <nom> » d'un bloc de <largeur> × <hauteur> pixels s'écrit « <montré> »

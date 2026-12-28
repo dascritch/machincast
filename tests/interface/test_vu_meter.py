@@ -16,10 +16,10 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QEvent, QObject, QRectF, Qt
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
 from PySide6.QtGui import QKeySequence
-from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QApplication, QLabel
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
@@ -30,6 +30,7 @@ from machincast.interface import binding, card_level, default_screen, icons, mon
 from machincast.interface.monitor import Monitor
 from machincast.interface.playback_gstreamer import GStreamerPlayback, GStreamerPlaybacks
 from machincast.interface.playback_port import Destination
+from machincast.interface.preview import PreviewWindow
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.vu_meter import VuMeter
 from machincast.listening import level_gstreamer, states
@@ -39,7 +40,7 @@ from tests.doubles.levels import InMemoryLevels
 from tests.doubles.sound_ports import in_memory_sound_ports
 from tests.interface_steps import Context, actions, window
 from tests.menu_steps import same_icon
-from tests.preview_steps import SIGNALS, home
+from tests.preview_steps import SIGNALS, home, preview_window
 from tests.waiting import quiet
 
 scenarios("vu_meter.feature")
@@ -157,6 +158,40 @@ def click(interface: Context, qtbot: QtBot) -> None:
 @when("je double-clique sur le VU-mètre de l'antenne")
 def double_click(interface: Context, qtbot: QtBot) -> None:
 	qtbot.mouseDClick(home(interface).vu_meter, Qt.MouseButton.LeftButton)
+
+
+class Sizes(QObject):
+	"""Les hauteurs de la fenêtre de pré-écoute, depuis qu'elle s'est montrée."""
+
+	def __init__(self) -> None:
+		super().__init__()
+		self.heights: list[int] = []
+
+	def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+		if (isinstance(watched, PreviewWindow)) and (event.type() in (QEvent.Type.Show, QEvent.Type.Resize)):
+			if event.type() == QEvent.Type.Show:
+				self.heights.clear()
+			self.heights.append(watched.height())
+		return False
+
+
+@when("je double-clique sur le VU-mètre de l'antenne, en notant les tailles de la pré-écoute", target_fixture="sizes")
+def noted(interface: Context, qtbot: QtBot) -> Iterator[Sizes]:
+	application = QApplication.instance()
+	assert application is not None
+	sizes = Sizes()
+	application.installEventFilter(sizes)
+	double_click(interface, qtbot)
+	yield sizes
+	application.removeEventFilter(sizes)
+
+
+@then("la pré-écoute n'a pas changé de taille depuis qu'elle s'est montrée")
+def same_size(interface: Context, qtbot: QtBot, sizes: Sizes) -> None:
+	quiet(qtbot, 200, reason="la disposition est faite")
+	opened = preview_window(interface)
+	assert opened.live_wave.isVisible()
+	assert sizes.heights == [opened.height()]
 
 
 @when("l'invitation d'une station sans événement s'affiche, puis s'efface")

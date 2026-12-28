@@ -40,6 +40,7 @@ from machincast.interface.plugins_page import Offered, PluginWindow
 from machincast.shared.colours import contrast, mixed
 from tests import legibility, screenshots
 from tests.interface_steps import NAME
+from tests.waiting import quiet
 
 scenarios("legibility.feature")
 
@@ -396,6 +397,25 @@ def form_shown(plugin_window: PluginWindow) -> None:
 	form = plugin_window.findChild(QWidget, "formulaire")
 	assert isinstance(form, QWidget)
 	form.show()
+
+
+@when("le bureau rend aussitôt à la fenêtre sa taille d'avant")
+def given_back(qtbot: QtBot, plugin_window: PluginWindow) -> None:
+	before = plugin_window.size()
+	qtbot.waitUntil(lambda: plugin_window.height() > 400)
+	plugin_window.resize(before)
+
+
+@when(parsers.parse("je réduis la fenêtre du plugin à {height:d} pixels de haut"))
+def reduced(qtbot: QtBot, plugin_window: PluginWindow, height: int) -> None:
+	quiet(qtbot, 2 * scrolling.SETTLING, reason="le bureau a fini de placer la fenêtre")
+	plugin_window.resize(plugin_window.width(), height)
+
+
+@then(parsers.parse("la fenêtre du plugin garde {height:d} pixels de haut"))
+def kept(qtbot: QtBot, plugin_window: PluginWindow, height: int) -> None:
+	quiet(qtbot, 2 * scrolling.SETTLING, reason="la fenêtre ne grandit plus")
+	assert plugin_window.height() == height
 
 
 @then("sa fenêtre le montre entier, sans défiler")
