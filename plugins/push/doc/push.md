@@ -2,7 +2,7 @@
 
 Nos partenaires affichent ce que diffuse la radio : le prestataire du RDS sur les postes FM et DAB+, un site, une application.
 Le plugin « Push » leur envoie, à chaque changement d'événement ou de titre, les documents que l'on écrit soi-même, XML, JSON, HTML ou texte, et des fichiers du poste, comme l'image de l'émission en cours.
-Il publie aussi la grille des émissions, en calendrier ou en tableau HTML, à chaque changement de la grille, et prévient par e-mail ou par Signal d'un [incident à l'antenne](#être-prévenu-dun-incident).
+Il publie aussi la grille des émissions, en calendrier ou en tableau HTML, à chaque changement de la grille, et prévient par e-mail ou par Signal d'un [incident à l'antenne](#être-prévenu-dun-incident), ou en envoie le [bilan chaque jour](#recevoir-le-bilan-du-jour).
 
 Menu **Plugins**, **Push**. Deux onglets, deux notions, à régler dans cet ordre ; dans chacun, le formulaire n'apparaît qu'une fois une destination ou une publication créée, ou choisie dans la liste :
 
@@ -114,13 +114,28 @@ MachinCast peut écrire à la direction d'antenne dès qu'un incident est noté 
 | `incidents()` | Les incidents à dire, à parcourir : `{% for incident in incidents() %}…{% endfor %}` ; `{{ incidents() \| length }}`, leur nombre. |
 | `incident.at` | Quand il a été noté, à écrire avec un filtre : `hour`, `short_date`… |
 | `incident.kind`, `incident.message` | Sa nature et son texte, comme dans l'onglet des incidents. |
+| `incident.level` | « incident » ou « alerte ». |
+
+## Recevoir le bilan du jour
+
+Chaque jour, MachinCast peut envoyer la liste des incidents et des alertes des dernières 24 heures.
+
+1. **➕ Nouvelle publication…**, `bilan`, au déclencheur **Chaque jour, le bilan des incidents**, cochée vers une destination qui envoie des messages.
+2. **➕ Ajouter un document…**, **Bilan des incidents, l'objet de l'e-mail**, puis **Bilan des incidents, le texte du message** ; retirer `onair.xml`, le document d'exemple.
+3. **Envoyer aussi un jour sans incident ni alerte**, décochée par défaut : cochée, le message dit « rien à signaler », et son absence dit que quelque chose ne va pas.
+4. **Tester l'envoi**, puis **Enregistrer**.
+
+Le bilan part à l'heure de la tâche quotidienne, 10:00 par défaut, réglée dans **Fichier → Paramètres du service…** ; elle vaut au redémarrage de la diffusion.
+Le poste éteint à cette heure, il part à son retour ; refusé par la destination, il repart 5 minutes plus tard.
+Le premier bilan d'une publication toute neuve part à la prochaine heure, pas tout de suite.
+Il a les mêmes balises qu'un [incident](#être-prévenu-dun-incident).
 
 ## Créer une publication
 
 Onglet **Publications**.
 
 1. **➕ Nouvelle publication…**, puis son nom, par exemple `emission`. Elle commence avec un document d'exemple, `onair.xml`.
-2. **Déclencheur** : **À chaque changement d'événement ou de titre**, pour l'antenne, **À chaque changement de la grille, et chaque heure**, pour la [grille](#publier-la-grille-dans-un-agenda), ou **À chaque incident** ([être prévenu d'un incident](#être-prévenu-dun-incident)).
+2. **Déclencheur** : **À chaque changement d'événement ou de titre**, pour l'antenne, **À chaque changement de la grille, et chaque heure**, pour la [grille](#publier-la-grille-dans-un-agenda), **À chaque incident** ([être prévenu d'un incident](#être-prévenu-dun-incident)), ou **Chaque jour, le bilan des incidents** ([recevoir le bilan du jour](#recevoir-le-bilan-du-jour)).
 3. **Destinations** : cocher celles qui la reçoivent.
 4. **Documents** : **➕ Ajouter un document…**, un **Document vide** ou un modèle à adapter (**Antenne, en XML**, **Grille, en iCalendar**, **Grille, en HTML**), son nom de fichier, puis, le document choisi dans la liste :
 	- **Le template donne** : **Le document**, rendu tel quel, ou **Le chemin d'un fichier du poste, envoyé tel quel**, par exemple l'image de l'émission en cours, `/srv/images/{{ event(0).internal_name }}.jpg` ;
@@ -223,7 +238,7 @@ Un document de type `text/calendar` a ses lignes finies et pliées comme l'atten
 
 - **Tester les documents** rend les documents sur une antenne d'exemple, et montre dans l'aperçu celui qui est choisi ; une faute dans un template y est dite, avec le document et sa ligne.
 - **Tester l'envoi** envoie ces documents d'exemple à chaque destination cochée, et dit chaque réponse, « “rds” : Envoyé : HTTP 200 ».
-- **Refaire l'envoi** envoie les documents de l'antenne du moment, ou de la grille du moment pour une publication de la grille, ou les incidents du dernier jour pour une publication d'incidents.
+- **Refaire l'envoi** envoie les documents de l'antenne du moment, ou de la grille du moment pour une publication de la grille, ou les incidents du dernier jour pour une publication d'incidents ou un bilan.
 
 Ces envois partent du service de diffusion, comme les vrais, avec son compte et ses droits.
 S'il est arrêté, rien ne part, et la fenêtre le dit : « Machin cast ne tourne pas : lancer la diffusion ».

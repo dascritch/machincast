@@ -251,9 +251,10 @@ class Pusher:
 
 	def read(self, repository: AirRepository, trigger: str, days: int) -> Antenna:
 		"""L'antenne du moment, avec les incidents du dernier jour s'ils déclenchent, ou la grille de tant de jours."""
-		if trigger == model.INCIDENT:
+		if trigger in model.LOG_LEVELS:
 			now = self.clock.now()
-			return replace(self.antenna(repository), log=tuple(repository.incidents(0, now - LOOKBACK, now)))
+			found = repository.incidents(model.LOG_LEVELS[trigger], 0, now - LOOKBACK, now)
+			return replace(self.antenna(repository), log=tuple(found))
 		if trigger != model.GRID:
 			return self.antenna(repository)
 		return Antenna(now=self.clock.now(), shows=self.grid(repository, days), week_shows=self.weeks(repository, days))

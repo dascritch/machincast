@@ -61,6 +61,7 @@ TRIGGER_LABELS = (
 	(model.ON_AIR, "At each change of event or title"),
 	(model.GRID, "At each change of the grid, and every hour"),
 	(model.INCIDENT, "At each incident"),
+	(model.DAILY, "Every day, the report of the incidents"),
 )
 EMPTY = "Empty document"
 """Le choix d'un document vide, avant les modèles (machincast_push.examples)."""
@@ -161,6 +162,7 @@ class PublicationsTab(QWidget):
 			self.days.valueChanged,
 			self.reruns.toggled,
 			self.gap.valueChanged,
+			self.empty.toggled,
 			self.destination_checks.itemChanged,
 			self.filename.textChanged,
 			self.source.currentIndexChanged,
@@ -203,6 +205,8 @@ class PublicationsTab(QWidget):
 		self.gap.setValue(model.GAP)
 		self.gap.setSuffix(t(" minutes"))
 		self.gap.setToolTip(t("The incidents of the meantime leave together, in the next sending"))
+		self.empty = QCheckBox(t("Send also a day without incident nor warning"), self)
+		self.empty.setObjectName("empty")
 		self.destination_checks = QListWidget(self)
 		self.destination_checks.setObjectName("publication_destinations")
 		self.destination_checks.setMaximumHeight(80)
@@ -255,6 +259,7 @@ class PublicationsTab(QWidget):
 		self.form.addRow(t("Grid published"), self.days)
 		self.form.addRow(self.reruns)
 		self.form.addRow(t("At most one sending every"), self.gap)
+		self.form.addRow(self.empty)
 		self.form.addRow(t("Destinations"), self.destination_checks)
 		self.form.addRow(t("Documents"), self.document_list)
 		self.form.addRow(document_buttons)
@@ -378,6 +383,7 @@ class PublicationsTab(QWidget):
 		self.days.setValue(publication.days)
 		self.reruns.setChecked(publication.reruns)
 		self.gap.setValue(publication.gap)
+		self.empty.setChecked(publication.empty)
 		self._show_trigger_fields()
 		self._fill_destinations(publication.destinations)
 		self.drafts = list(publication.documents)
@@ -393,6 +399,7 @@ class PublicationsTab(QWidget):
 		self.form.setRowVisible(self.days, trigger == model.GRID)
 		self.form.setRowVisible(self.reruns, trigger == model.GRID)
 		self.form.setRowVisible(self.gap, trigger == model.INCIDENT)
+		self.form.setRowVisible(self.empty, trigger == model.DAILY)
 
 	# ─── Documents ──────────────────────────────────────────
 
@@ -514,6 +521,7 @@ class PublicationsTab(QWidget):
 			days=self.days.value(),
 			reruns=self.reruns.isChecked(),
 			gap=self.gap.value(),
+			empty=self.empty.isChecked(),
 			destinations=self.ticked_destinations(),
 			documents=tuple(self.drafts),
 		)

@@ -32,6 +32,9 @@ MESSAGE = _model("message.txt.jinja")
 INCIDENTS_SUBJECT = _model("incidents_objet.txt.jinja")
 INCIDENTS = _model("incidents.txt.jinja")
 """L'objet et le texte d'un message d'incidents (https://github.com/dascritch/machincast/issues/687)."""
+REPORT_SUBJECT = _model("bilan_objet.txt.jinja")
+REPORT = _model("bilan.txt.jinja")
+"""L'objet et le texte du bilan quotidien des incidents (https://github.com/dascritch/machincast/issues/688)."""
 GRID_ICS = _model("grille.ics.jinja")
 GRID_HTML = _model("grille.html.jinja")
 GRID_HOURS = _model("grille_horaire.html.jinja")
@@ -61,6 +64,14 @@ EXAMPLES = (
 	Example(
 		"Incidents, the text of the message",
 		Document(filename="incidents.txt", template=INCIDENTS, content_type="text/plain; charset=utf-8"),
+	),
+	Example(
+		"Report of the incidents, the subject of the e-mail",
+		Document(filename="subject.txt", template=REPORT_SUBJECT, content_type="text/plain; charset=utf-8"),
+	),
+	Example(
+		"Report of the incidents, the text of the message",
+		Document(filename="bilan.txt", template=REPORT, content_type="text/plain; charset=utf-8"),
 	),
 	Example("Grid, in iCalendar", Document(filename="grille.ics", template=GRID_ICS, content_type="text/calendar")),
 	Example(

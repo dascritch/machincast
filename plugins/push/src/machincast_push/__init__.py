@@ -10,8 +10,8 @@ d'envoi de chaque destination : HTTP, ou celui d'un autre plugin
   (« cast.air_back »), à chaque relecture de la grille (« cast.grid_reread ») et chaque heure
   (https://github.com/dascritch/machincast/issues/303). Les essais et les renvois que commande la fenêtre s'y font aussi
   (« cast.order », machincast_push.orders, https://github.com/dascritch/machincast/issues/1153). Les publications
-  d'incidents suivent le log, que l'antenne tourne ou non, de « cast.start » à « cast.stop »
-  (machincast_push.log_watch, https://github.com/dascritch/machincast/issues/687).
+  d'incidents, et leur bilan quotidien, suivent le log, que l'antenne tourne ou non, de « cast.start » à « cast.stop »
+  (machincast_push.log_watch, https://github.com/dascritch/machincast/issues/687, https://github.com/dascritch/machincast/issues/688).
 - Dans Machin interface, la fenêtre du plugin, menu « Plugins » (machincast_push.window) : les publications et les
   destinations, leurs réglages, les secrets des destinations, les templates des documents, et l'aperçu ; elle n'envoie
   rien. Le menu
@@ -94,7 +94,7 @@ def register(plugin: Plugin) -> None:
 	transports = Transports(plugin.points)
 	if plugin.context.executable == "Machin_cast":
 		pusher = cast_pusher(plugin, open_push, transports)
-		watch = LogWatch(pusher)
+		watch = LogWatch(pusher, plugin.context.configuration.schedule.daily)
 		plugin.on("cast.start", watch.start)
 		plugin.on("cast.stop", watch.stop)
 		plugin.on("cast.air_start", pusher.start)

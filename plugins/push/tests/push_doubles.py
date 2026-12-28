@@ -105,8 +105,7 @@ class InMemoryPush:
 		self._named: dict[str, dict[int, _Named]] = {"events": {}, "sequences": {}, "banks": {}, "sounds": {}}
 		self._plays: list[Play] = []
 		self._stored: dict[tuple[str, str], _Stored] = {}
-		self._log: list[tuple[str, LogEntry]] = []
-		"""Le niveau de chaque ligne, et la ligne."""
+		self._log: list[LogEntry] = []
 		self._told: dict[tuple[str, str], int] = {}
 		self.reachable = True
 		self._saves = 0
@@ -169,11 +168,11 @@ class InMemoryPush:
 		return found
 
 	def add_log(self, level: str, kind: str, message: str, at: datetime) -> int:
-		self._log.append((level, LogEntry(len(self._log) + 1, at, kind, message)))
+		self._log.append(LogEntry(len(self._log) + 1, at, level, kind, message))
 		return len(self._log)
 
 	def noted(self) -> list[tuple[str, str]]:
-		return [(entry.kind, entry.message) for level, entry in self._log if level == "incident"]
+		return [(entry.kind, entry.message) for entry in self._log if entry.level == "incident"]
 
 	# ─── Le port ───────────────────────────────────────────
 
@@ -236,10 +235,10 @@ class InMemoryPush:
 				return (play.lender) or (play.references.event)
 		return None
 
-	def incidents(self, after: int, since: datetime, until: datetime) -> list[LogEntry]:
+	def incidents(self, levels: Collection[str], after: int, since: datetime, until: datetime) -> list[LogEntry]:
 		found = []
-		for level, entry in self._log:
-			if (level == "incident") and (entry.identifier > after) and (since <= entry.at <= until):
+		for entry in self._log:
+			if (entry.level in levels) and (entry.identifier > after) and (since <= entry.at <= until):
 				found.append(entry)
 		return found[:MOST_INCIDENTS]
 

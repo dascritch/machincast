@@ -12,6 +12,10 @@ ou un autre programme. Toutes les PERIOD secondes, LogWatch lit les incidents qu
 
 La surveillance ne dépend pas de l'antenne : Machin player arrêté, ses incidents partent encore. L'envoi échoué d'un incident
 est un incident du log comme un autre : il part à son tour, avec eux.
+
+Le bilan quotidien (model.DAILY, https://github.com/dascritch/machincast/issues/688) dit les incidents et les alertes du
+dernier jour, une fois par jour, à partir de l'heure de la tâche quotidienne (schedule.daily) ; le poste éteint à cette heure,
+il part à son retour. Un jour sans rien à dire, il ne part que si la publication le demande (Publication.empty).
 """
 
 import contextlib
@@ -19,13 +23,14 @@ import logging
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
 
+from machincast import schedule
 from machincast.plugins.repository import Unreachable
 from machincast_push import model
 from machincast_push.model import Destination, Publication
-from machincast_push.push_repository import PushRepository
+from machincast_push.push_repository import LogEntry, PushRepository
 from machincast_push.pushing import LOOKBACK, Pusher
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
@@ -43,8 +48,8 @@ SETTLED = timedelta(seconds=1)
 NEVER = datetime.max.replace(tzinfo=UTC)
 
 
-def told_of_incidents(publication: Publication) -> bool:
-	return (publication.enabled) and (publication.trigger == model.INCIDENT)
+def follows_log(publication: Publication) -> bool:
+	return (publication.enabled) and (publication.trigger in model.LOG_LEVELS)
 
 
 def in_thread(job: Callable[[], None]) -> None:
@@ -57,6 +62,8 @@ class LogWatch:
 	"""La surveillance du log, de « cast.start » à « cast.stop »."""
 
 	pusher: Pusher
+	daily: time
+	"""L'heure du bilan quotidien."""
 	run: Callable[[Callable[[], None]], None] = in_thread
 	due: dict[tuple[str, str], datetime] = field(default_factory=dict)
 	"""Quand chaque destination peut recevoir le prochain envoi de chaque publication ; NEVER pendant un envoi."""
@@ -80,36 +87,69 @@ class LogWatch:
 		prochaine lecture la retrouvera."""
 		with contextlib.suppress(Unreachable), self.pusher.open_push() as repository:
 			destinations = repository.destinations()
-			for publication in filter(told_of_incidents, repository.publications().values()):
+			for publication in filter(follows_log, repository.publications().values()):
 				for name in destinations.keys() & publication.destinations:
 					self._follow(repository, publication, destinations[name])
 
 	def _follow(self, repository: PushRepository, publication: Publication, destination: Destination) -> None:
 		key = (publication.name, destination.name)
+		now = self.pusher.clock.now()
 		told = repository.told(*key)
 		if told is None:
-			repository.tell(*key, repository.last_logged())
-			return
+			start = {model.INCIDENT: repository.last_logged(), model.DAILY: int(now.timestamp())}
+			repository.tell(*key, start[publication.trigger])
+		elif now >= self.due.get(key, now):
+			follow = {model.INCIDENT: self._incidents, model.DAILY: self._report}
+			follow[publication.trigger](repository, publication, destination, told)
+
+	def _incidents(
+		self, repository: PushRepository, publication: Publication, destination: Destination, told: int
+	) -> None:
+		"""Les incidents que cette destination n'a pas reçus, une fois passés ceux qui se suivent aussitôt."""
 		now = self.pusher.clock.now()
-		incidents = repository.incidents(told, now - LOOKBACK, now - SETTLED)
-		if (incidents == []) or (now - incidents[0].at < QUIET) or (now < self.due.get(key, now)):
+		found = repository.incidents(model.LOG_LEVELS[model.INCIDENT], told, now - LOOKBACK, now - SETTLED)
+		if (found != []) and (now - found[0].at >= QUIET):
+			self._leave(repository, publication, destination, found, found[-1].identifier)
+
+	def _report(
+		self, repository: PushRepository, publication: Publication, destination: Destination, told: int
+	) -> None:
+		"""Le bilan du dernier jour, une fois son heure passée depuis le précédent."""
+		now = self.pusher.clock.now()
+		if not schedule.due(now, self.daily, datetime.fromtimestamp(told).astimezone()):
 			return
-		documents = self.pusher.render(publication, replace(self.pusher.antenna(repository), log=tuple(incidents)))
+		found = repository.incidents(model.LOG_LEVELS[model.DAILY], 0, now - LOOKBACK, now)
+		if (found != []) or (publication.empty):
+			self._leave(repository, publication, destination, found, int(now.timestamp()))
+		else:
+			repository.tell(publication.name, destination.name, int(now.timestamp()))
+
+	def _leave(
+		self,
+		repository: PushRepository,
+		publication: Publication,
+		destination: Destination,
+		found: list[LogEntry],
+		mark: int,
+	) -> None:
+		"""Rend et envoie ces lignes du log ; mark est ce que la destination aura alors reçu."""
+		key = (publication.name, destination.name)
+		documents = self.pusher.render(publication, replace(self.pusher.antenna(repository), log=tuple(found)))
 		if len(documents) < len(publication.documents):
-			self.due[key] = now + timedelta(minutes=publication.gap)
+			self.due[key] = self.pusher.clock.now() + timedelta(minutes=publication.gap)
 			return
 		self.due[key] = NEVER
-		self.run(lambda: self._send(publication, destination, tuple(documents), incidents[-1].identifier))
+		self.run(lambda: self._send(publication, destination, tuple(documents), mark))
 
 	def _send(
-		self, publication: Publication, destination: Destination, documents: tuple[Rendered, ...], last: int
+		self, publication: Publication, destination: Destination, documents: tuple[Rendered, ...], mark: int
 	) -> None:
 		"""Les tentatives de la destination ; réussi, l'envoi se retient."""
 		key = (publication.name, destination.name)
 		try:
 			if self.pusher.deliver_queued(destination, publication.name, documents).success:
 				with self.pusher.open_push() as repository:
-					repository.tell(*key, last)
+					repository.tell(*key, mark)
 		except Unreachable as error:
 			log.error(t("push: what was sent could not be noted: {error}").format(error=error))
 		finally:

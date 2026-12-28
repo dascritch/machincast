@@ -115,6 +115,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"At each change of event or title": "À chaque changement d'événement ou de titre",
 		"At each change of the grid, and every hour": "À chaque changement de la grille, et chaque heure",
 		"At each incident": "À chaque incident",
+		"Every day, the report of the incidents": "Chaque jour, le bilan des incidents",
+		"Send also a day without incident nor warning": "Envoyer aussi un jour sans incident ni alerte",
 		"At most one sending every": "Au plus un envoi toutes les",
 		" minutes": " minutes",
 		"The incidents of the meantime leave together, in the next sending": (
@@ -138,6 +140,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Show on air, in a message": "Émission à l'antenne, en message",
 		"Incidents, the subject of the e-mail": "Incidents, l'objet de l'e-mail",
 		"Incidents, the text of the message": "Incidents, le texte du message",
+		"Report of the incidents, the subject of the e-mail": "Bilan des incidents, l'objet de l'e-mail",
+		"Report of the incidents, the text of the message": "Bilan des incidents, le texte du message",
 		"Grid, in iCalendar": "Grille, en iCalendar",
 		"Grid, in HTML": "Grille, en HTML",
 		"Documents": "Documents",

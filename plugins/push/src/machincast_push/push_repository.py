@@ -41,10 +41,11 @@ class Masks:
 
 @dataclass(frozen=True)
 class LogEntry:
-	"""Une ligne du log (https://github.com/dascritch/machincast/issues/687) ; kind et message sont en anglais."""
+	"""Une ligne du log (https://github.com/dascritch/machincast/issues/687) ; level, kind et message sont en anglais."""
 
 	identifier: int
 	at: datetime
+	level: str
 	kind: str
 	message: str
 
@@ -75,9 +76,9 @@ class AirRepository(Protocol):
 		"""L'événement du passage en cours, sans fin ; None sans passage en cours."""
 		...
 
-	def incidents(self, after: int, since: datetime, until: datetime) -> list[LogEntry]:
-		"""Les incidents du log après cette ligne, notés entre ces deux instants, dans leur ordre ; MOST_INCIDENTS au
-		plus, les plus anciens d'abord."""
+	def incidents(self, levels: Collection[str], after: int, since: datetime, until: datetime) -> list[LogEntry]:
+		"""Les lignes du log de ces niveaux, après celle-ci, notées entre ces deux instants, dans leur ordre ;
+		MOST_INCIDENTS au plus, les plus anciennes d'abord."""
 		...
 
 
@@ -123,9 +124,11 @@ class PushRepository(AirRepository, Protocol):
 		...
 
 	def told(self, publication: str, destination: str) -> int | None:
-		"""Le dernier incident que cette destination a reçu de cette publication ; None si elle n'en suit pas encore."""
+		"""Le dernier incident que cette destination a reçu de cette publication, ou l'heure de son dernier bilan ; None si
+		elle n'en suit pas encore."""
 		...
 
 	def tell(self, publication: str, destination: str, last: int) -> None:
-		"""Retient le dernier incident que cette destination a reçu ; il s'oublie avec la publication."""
+		"""Retient le dernier incident que cette destination a reçu, ou l'heure de son bilan ; il s'oublie avec la
+		publication."""
 		...
