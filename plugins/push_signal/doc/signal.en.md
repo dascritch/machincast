@@ -29,7 +29,17 @@ For one more device: open `http://127.0.0.1:8080/v1/qrcodelink?device_name=machi
 2. **Address**: that of the gateway, `http://127.0.0.1:8080` if the field is empty.
 3. **Number that sends**: that of the gateway, with its country, `+33639981234`.
 4. **Recipients**: numbers, or groups, separated by commas. A group is written `group.…`, as given by `http://127.0.0.1:8080/v1/groups/+33639981234`.
-5. **Test the destination**: the test really leaves, to all the recipients. Then **Save**.
+5. **Contact to unsubscribe**: a person of the station, with their address or their number. Nothing leaves without it ([Unsubscribing a person](#unsubscribing-a-person)).
+6. **Test the destination**: the test really leaves, to all the recipients. Then **Save**.
+
+## Unsubscribing a person
+
+The GDPR lets a person object to these messages.
+Each message therefore ends with a sentence that tells them whom to ask: “To stop receiving these messages, ask Claire Martin, claire@radio.example.”
+All the recipients see this contact: choose an address, or a number, that someone follows.
+
+To unsubscribe a person, remove their number from the **Recipients** field, then **Save**: they do not receive the next message.
+In a group, the person who manages it removes them from it, in Signal.
 
 ## What leaves
 

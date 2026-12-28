@@ -27,6 +27,7 @@ security = "starttls"             # starttls, tls, ou none
 username = "antenne"
 sender = "Radio <antenne@radio.example>"
 recipients = "a@presse.example, b@presse.example"
+contact = "Claire Martin, claire@radio.example"   # la personne qui désinscrit un destinataire ; obligatoire
 subject = "À l'antenne"           # ou un document subject.txt
 
 [parameters.push_destination.presse.secret.email]

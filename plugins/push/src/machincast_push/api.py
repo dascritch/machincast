@@ -9,7 +9,8 @@ dans la fenêtre. Le reste de « push », ses écrans, ses dépôts et ses adapt
 - Destination : où et comment envoyer, ses réglages (setting) et ses secrets (secret) ; Rendered : un document à envoyer ;
 - Deposit : la base d'un mode qui dépose des fichiers ; address_of : le serveur et le chemin (Address) d'une destination ;
 - Messenger : la base d'un mode qui envoie des messages, et Social, celle d'un réseau social ; Message : son texte, son objet,
-  ses images et ses pièces jointes (File) ; recipients_of et delivered, à qui il part, et qui l'a eu ; shortened, un texte
+  ses images et ses pièces jointes (File) ; recipients_of et delivered, à qui il part, et qui l'a eu ;
+  farewell, sa dernière phrase, à qui demander de ne plus le recevoir ; shortened, un texte
   coupé à une longueur ; suffix, l'extension d'un nom de fichier ;
 - post : une demande HTTP, sans suivre de redirection, avec le délai de « push » ; Web, ce port, qu'une doublure remplace
   dans les tests ; ask et accepted, une demande à un service qui répond en JSON, et sa réponse.
@@ -20,7 +21,17 @@ Le tableau de tests/features/contract.feature en donne la forme exacte. Une addi
 
 from machincast_push.deposits import Address, Deposit, address_of
 from machincast_push.http_transport import post
-from machincast_push.messages import File, Message, Messenger, Social, delivered, recipients_of, shortened, suffix
+from machincast_push.messages import (
+	File,
+	Message,
+	Messenger,
+	Social,
+	delivered,
+	farewell,
+	recipients_of,
+	shortened,
+	suffix,
+)
 from machincast_push.model import Destination
 from machincast_push.rendering import Rendered
 from machincast_push.transport import POINT, Outcome, Refused, Transport
@@ -44,6 +55,7 @@ __all__ = [
 	"address_of",
 	"ask",
 	"delivered",
+	"farewell",
 	"post",
 	"recipients_of",
 	"shortened",

@@ -82,6 +82,7 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 			| address_of             | (url: str, example: str, port: int) -> Address                                                                  |
 			| ask                    | (web: Web, url: str, headers: Mapping[str, str], value: Any=None) -> dict[str, Any]                             |
 			| delivered              | (recipients: Sequence[str], refused: Mapping[str, str]) -> str                                                  |
+			| farewell               | (destination: Destination) -> str                                                                               |
 			| post                   | (url: str, body: bytes \| None, headers: dict[str, str], method: str='POST', timeout: float=TIMEOUT) -> Outcome |
 			| recipients_of          | (text: str) -> list[str]                                                                                        |
 			| shortened              | (text: str, longest: int) -> str                                                                                |
@@ -125,6 +126,7 @@ Fonctionnalité: Le contrat de « push » avec les plugins qui ajoutent un mode 
 			| Panel.fill           | (self, destination: Destination) -> None                                                                  |
 			| Panel.settings       | (self) -> dict[str, Any]                                                                                  |
 			| Panel.secrets        | (self, stored: Destination) -> dict[str, Any]                                                             |
+			| contact_field        | () -> Field                                                                                               |
 			| gap_field            | (minutes: int) -> Field                                                                                   |
 
 	Scénario: Machin cast charge un mode d'envoi sans charger Qt

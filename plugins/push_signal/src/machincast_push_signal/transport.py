@@ -8,7 +8,18 @@ import base64
 import re
 from typing import TYPE_CHECKING
 
-from machincast_push.api import Destination, File, Message, Messenger, Refused, Web, ask, delivered, recipients_of
+from machincast_push.api import (
+	Destination,
+	File,
+	Message,
+	Messenger,
+	Refused,
+	Web,
+	ask,
+	delivered,
+	farewell,
+	recipients_of,
+)
 
 from machincast_push_signal.texts import t
 
@@ -35,7 +46,7 @@ class Signal(Messenger):
 		recipients = recipients_of(re.sub(r"(?<=[+\d]) +(?=\d)", "", destination.option(RECIPIENTS, "")))
 		url = f"{(destination.url.strip().rstrip('/')) or (GATEWAY)}/v2/send"
 		value = {
-			"message": message.text,
+			"message": f"{message.text}\n\n{farewell(destination)}".strip(),
 			"number": destination.option(NUMBER, "").replace(" ", ""),
 			"base64_attachments": [_attachment(file) for file in (*message.images, *message.attachments)],
 		}
@@ -49,11 +60,12 @@ class Signal(Messenger):
 		return delivered(recipients, refused)
 
 	def panel(self, editor: "Editor") -> "Panel":
-		from machincast_push.api_panel import Field, FormPanel
+		from machincast_push.api_panel import Field, FormPanel, contact_field
 
 		fields = (
 			Field(NUMBER, t("Number that sends"), hint="+33639981234"),
 			Field(RECIPIENTS, t("Recipients"), hint=t("numbers or groups, separated by commas")),
+			contact_field(),
 		)
 		note = t(
 			"The messages go through a gateway, signal-cli-rest-api, that the administrator installs; the address is its"

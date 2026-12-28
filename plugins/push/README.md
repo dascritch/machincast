@@ -88,8 +88,8 @@ Il n'importe que le contrat de `push` :
 
 | Module | Ce qu'il donne |
 | --- | --- |
-| `machincast_push.api`, sans Qt | `Transport`, le mode à écrire ; `Outcome`, le résultat d'une tentative ; `Destination` et `Rendered`, à qui et quoi envoyer ; `Deposit`, la base d'un mode qui dépose des fichiers, `Messenger`, celle d'un mode qui envoie des messages, et `Social`, celle d'un réseau social ; `Refused`, ce que lève un envoi qui n'a pas eu lieu ; `Web`, `post` et `ask`, les demandes HTTP ; `POINT`, le nom du point |
-| `machincast_push.api_panel` | `Field` et `FormPanel`, des champs à déclarer ; `Panel`, des champs à écrire ; `Editor`, ce que la fenêtre leur prête |
+| `machincast_push.api`, sans Qt | `Transport`, le mode à écrire ; `Outcome`, le résultat d'une tentative ; `Destination` et `Rendered`, à qui et quoi envoyer ; `Deposit`, la base d'un mode qui dépose des fichiers, `Messenger`, celle d'un mode qui envoie des messages, avec `farewell`, sa dernière phrase quand il écrit à des personnes, et `Social`, celle d'un réseau social ; `Refused`, ce que lève un envoi qui n'a pas eu lieu ; `Web`, `post` et `ask`, les demandes HTTP ; `POINT`, le nom du point |
+| `machincast_push.api_panel` | `Field` et `FormPanel`, des champs à déclarer, avec `contact_field`, la personne qui désinscrit un destinataire ; `Panel`, des champs à écrire ; `Editor`, ce que la fenêtre leur prête |
 
 Le reste du plugin, ses écrans, ses dépôts et ses adaptateurs, change sans prévenir.
 La forme exacte du contrat est dans [contract.feature](tests/features/contract.feature).

@@ -2,6 +2,7 @@
 envois sont ceux de « push », dont les étapes servent ici (push_steps) ; la passerelle est en mémoire."""
 
 import base64
+import dataclasses
 import json
 import re
 from dataclasses import dataclass, field
@@ -19,6 +20,10 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from conftest import PLUGIN
 
 scenarios(str(PLUGIN / "tests" / "features" / "push_signal.feature"))
+
+CONTACT = "Claire Martin, claire@radio.example"
+FAREWELL = f"Pour ne plus recevoir ces messages, s'adresser à {CONTACT}."
+"""La fin de chaque message (https://github.com/dascritch/machincast/issues/1192)."""
 
 
 @dataclass
@@ -61,9 +66,15 @@ def gateway(context: Context, number: str) -> Bench:
 
 @given(parsers.parse("la destination « {name} », de « {number} » à « {recipients} »"))
 def signal_destination(context: Context, bench: Bench, name: str, number: str, recipients: str) -> None:
-	own = {"number": number, "recipients": recipients}
+	own = {"number": number, "recipients": recipients, "contact": CONTACT}
 	bench.destination = Destination(name, transport="signal", attempts=1, delay=0.0, settings={"signal": own})
 	save_parameter(context, model.DESTINATIONS, name, model.destination_public(bench.destination), {})
+
+
+@given(parsers.re("son contact pour se désinscrire est « (?P<contact>.*) »$"))
+def contact(bench: Bench, contact: str) -> None:
+	own = {**bench.destination.settings["signal"], "contact": contact}
+	bench.destination = dataclasses.replace(bench.destination, settings={"signal": own})
 
 
 @given(parsers.parse("le numéro « {number} » n'est pas sur Signal"))
@@ -94,7 +105,17 @@ def nothing_sent(bench: Bench) -> None:
 def delivered(bench: Bench, text: str, recipient: str) -> None:
 	eventually(lambda: bench.web.delivered != [], "aucun message")
 	(message,) = bench.web.delivered
-	assert (message["message"], message["recipients"], message["base64_attachments"]) == (text, [recipient], [])
+	assert (message["message"], message["recipients"], message["base64_attachments"]) == (
+		f"{text}\n\n{FAREWELL}",
+		[recipient],
+		[],
+	)
+
+
+@then(parsers.parse("le message finit par « {text} »"))
+def ends(bench: Bench, text: str) -> None:
+	(message,) = bench.web.delivered
+	assert message["message"].endswith(f"\n\n{text}")
 
 
 @then(parsers.re(r"les destinataires servis sont (?P<names>.+)$"))

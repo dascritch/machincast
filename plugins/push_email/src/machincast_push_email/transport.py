@@ -4,12 +4,23 @@ Les documents d'une publication font un seul e-mail (machincast_push.api.compose
 autres textes le corps, le premier « .html » sa version en HTML, et le reste, images comprises, les pièces jointes.
 """
 
+import html
 from collections.abc import Sequence
 from email.message import EmailMessage
 from email.utils import format_datetime, make_msgid, parseaddr
 from typing import TYPE_CHECKING
 
-from machincast_push.api import Destination, File, Message, Messenger, Refused, delivered, recipients_of, suffix
+from machincast_push.api import (
+	Destination,
+	File,
+	Message,
+	Messenger,
+	Refused,
+	delivered,
+	farewell,
+	recipients_of,
+	suffix,
+)
 
 from machincast.clock import Clock
 from machincast_push_email.mailer import CLEAR, STARTTLS, TLS, Account, Mailer
@@ -65,11 +76,11 @@ class Email(Messenger):
 		email["Date"] = format_datetime(self.clock.now())
 		email["Message-ID"] = make_msgid(domain="machincast")
 		email["Auto-Submitted"] = "auto-generated"
-		_fill(email, message)
+		_fill(email, message, farewell(destination))
 		return email
 
 	def panel(self, editor: "Editor") -> "Panel":
-		from machincast_push.api_panel import Field, FormPanel
+		from machincast_push.api_panel import Field, FormPanel, contact_field
 
 		securities = ((STARTTLS, "STARTTLS"), (TLS, "TLS"), (CLEAR, t("None: the password travels in clear")))
 		fields = (
@@ -80,6 +91,7 @@ class Email(Messenger):
 			Field(PASSWORD, t("Password"), secret=True),
 			Field(SENDER, t("Sender"), hint="Radio <antenne@radio.example>"),
 			Field(RECIPIENTS, t("Recipients"), hint=t("separated by commas; they do not see each other")),
+			contact_field(),
 			Field(SUBJECT, t("Subject"), hint=t("or the document {name}").format(name=SUBJECT_FILE)),
 		)
 		return FormPanel(editor, self.name, fields)
@@ -89,14 +101,17 @@ def _one_line(text: str) -> str:
 	return " ".join(text.split())
 
 
-def _fill(email: EmailMessage, message: Message) -> None:
-	"""Le texte, la première page en HTML, qui le remplace dans les logiciels qui l'affichent, et les pièces jointes."""
-	email.set_content((message.text) or (t("See the attached files, or the version in HTML.")))
+def _fill(email: EmailMessage, message: Message, last: str) -> None:
+	"""Le texte, la première page en HTML, qui le remplace dans les logiciels qui l'affichent, et les pièces jointes ;
+	last finit les deux versions."""
+	text = (message.text) or (t("See the attached files, or the version in HTML."))
+	email.set_content(f"{text}\n\n{last}")
 	files = [*message.images, *message.attachments]
 	page = next((file for file in files if suffix(file.filename) == HTML), None)
 	if page is not None:
 		files.remove(page)
-		email.add_alternative(page.content.decode("utf-8", errors="replace"), subtype="html")
+		shown = page.content.decode("utf-8", errors="replace")
+		email.add_alternative(f"{shown}\n<p>{html.escape(last)}</p>", subtype="html")
 	for file in files:
 		_attach(email, file)
 

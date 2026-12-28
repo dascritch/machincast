@@ -33,7 +33,7 @@ Fonctionnalité: Envoyer les documents de Push par e-mail (https://github.com/da
 			| affiche.jpg  | image/jpeg               | image            |
 		Alors l'envoi réussit, en disant « parti à 1 destinataire(s) »
 		Et son texte est « La grille »
-		Et sa version en HTML est « <b>La grille</b> »
+		Et sa version en HTML commence par « <b>La grille</b> »
 		Et ses pièces jointes sont :
 			| fichier     | type          | contenu         |
 			| affiche.jpg | image/jpeg    | image           |
@@ -84,6 +84,34 @@ Fonctionnalité: Envoyer les documents de Push par e-mail (https://github.com/da
 			| Radio                 | a@presse.example | donner l'adresse de l'expéditeur |
 			| antenne@radio.example | ,                | aucun destinataire               |
 
+	Scénario: Un e-mail finit par la personne à qui demander de ne plus le recevoir, dans ses deux versions
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « presse », de « antenne@radio.example » à « a@presse.example »
+		Et son contact pour se désinscrire est « Claire <Martin>, claire@radio.example »
+		Quand la destination reçoit les documents :
+			| fichier     | type       | contenu       |
+			| corps.txt   | text/plain | La grille     |
+			| grille.html | text/html  | <p>Grille</p> |
+		Alors son texte finit par « Pour ne plus recevoir ces messages, s'adresser à Claire <Martin>, claire@radio.example. »
+		Et sa version en HTML finit par « <p>Pour ne plus recevoir ces messages, s&#x27;adresser à Claire &lt;Martin&gt;, claire@radio.example.</p> »
+
+	Plan du scénario: Sans personne à joindre pour se désinscrire, aucun e-mail ne part
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « presse », de « antenne@radio.example » à « a@presse.example »
+		Et son contact pour se désinscrire est « <contact> »
+		Quand la destination reçoit les documents :
+			| fichier   | type       | contenu |
+			| corps.txt | text/plain | Bonjour |
+		Alors l'envoi échoue, en disant « donner le contact qui désinscrit une personne, avec une adresse ou un numéro »
+		Et aucun e-mail n'est parti
+
+		Exemples:
+			| contact       |
+			|               |
+			| Claire Martin |
+
 	Scénario: Un objet sur plusieurs lignes ne change pas les en-têtes de l'e-mail
 		Étant donné la destination « presse », de « antenne@radio.example » à « a@presse.example »
 		Quand la destination reçoit un objet qui essaie d'ajouter un destinataire
@@ -94,16 +122,17 @@ Fonctionnalité: Envoyer les documents de Push par e-mail (https://github.com/da
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la destination « presse »
 		Et je règle la destination :
-			| champ                  | valeur                |
-			| Mode d'envoi           | E-mail                |
-			| Serveur d'envoi (SMTP) | smtp.radio.example    |
-			| Port                   | 465                   |
-			| Chiffrement            | TLS                   |
-			| Identifiant            | antenne               |
-			| Mot de passe           | secret                |
-			| Expéditeur             | antenne@radio.example |
-			| Destinataires          | a@presse.example      |
-		Alors la destination montre les champs « Mode d'envoi, Serveur d'envoi (SMTP), Port, Chiffrement, Identifiant, Mot de passe, Expéditeur, Destinataires, Objet, Tentatives, Attente entre les tentatives »
+			| champ                       | valeur                |
+			| Mode d'envoi                | E-mail                |
+			| Serveur d'envoi (SMTP)      | smtp.radio.example    |
+			| Port                        | 465                   |
+			| Chiffrement                 | TLS                   |
+			| Identifiant                 | antenne               |
+			| Mot de passe                | secret                |
+			| Expéditeur                  | antenne@radio.example |
+			| Destinataires               | a@presse.example      |
+			| Contact pour se désinscrire | Claire, 06 39 98 00 22 |
+		Alors la destination montre les champs « Mode d'envoi, Serveur d'envoi (SMTP), Port, Chiffrement, Identifiant, Mot de passe, Expéditeur, Destinataires, Contact pour se désinscrire, Objet, Tentatives, Attente entre les tentatives »
 		Quand je clique sur « Tester la destination »
 		Alors le résultat dit bientôt « “presse”: Envoyé : parti à 1 destinataire(s) »
 		Et il est passé par « smtp.radio.example », port 465, en « tls », au compte « antenne » de mot de passe « secret »

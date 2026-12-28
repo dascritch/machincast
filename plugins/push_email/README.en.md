@@ -27,6 +27,7 @@ security = "starttls"             # starttls, tls, or none
 username = "antenna"
 sender = "Radio <antenna@radio.example>"
 recipients = "a@press.example, b@press.example"
+contact = "Claire Martin, claire@radio.example"   # the person who unsubscribes a recipient; required
 subject = "On air"                # or a document subject.txt
 
 [parameters.push_destination.press.secret.email]

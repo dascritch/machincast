@@ -13,8 +13,9 @@ The administrator of the computer enables it in the **Broadcast service settings
 3. **Username** and **Password** of the account that sends. Some hosts ask for an “app password”, to create on their site.
 4. **Sender**: the address of the station, `Radio <antenna@radio.example>`.
 5. **Recipients**: one address, or several, separated by commas. They do not see each other.
-6. **Subject**, if the publication does not give one.
-7. **Test the destination**: the test really leaves, to all the recipients. Then **Save**.
+6. **Contact to unsubscribe**: a person of the station, with their address or their number. Nothing leaves without it ([Unsubscribing a person](#unsubscribing-a-person)).
+7. **Subject**, if the publication does not give one.
+8. **Test the destination**: the test really leaves, to all the recipients. Then **Save**.
 
 ## Writing the e-mail
 
@@ -25,7 +26,15 @@ The administrator of the computer enables it in the **Broadcast service settings
 | The first `.html` | The formatted version, which most mail programs show. |
 | An image, an `.ics` calendar, any other file | An attachment. |
 
-Without any text, the e-mail says what is attached.
+Without any text, the e-mail points to its attached files.
+
+## Unsubscribing a person
+
+The GDPR lets a person object to these messages.
+Each e-mail therefore ends with a sentence that tells them whom to ask: “To stop receiving these messages, ask Claire Martin, claire@radio.example.”
+All the recipients see this contact: choose an address that someone reads.
+
+To unsubscribe a person, remove their address from the **Recipients** field, then **Save**: they do not receive the next e-mail.
 
 ## When it leaves
 

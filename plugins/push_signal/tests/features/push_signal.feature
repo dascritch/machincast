@@ -46,14 +46,37 @@ Fonctionnalité: Envoyer les documents de Push par Signal (https://github.com/da
 		Quand la destination envoie « Bonjour »
 		Alors l'envoi échoue, en disant « aucun destinataire »
 
+	Scénario: Un message finit par la personne à qui demander de ne plus le recevoir
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011 »
+		Et son contact pour se désinscrire est « Claire, 06 39 98 00 22 »
+		Quand la destination envoie « Bonjour »
+		Alors le message finit par « Pour ne plus recevoir ces messages, s'adresser à Claire, 06 39 98 00 22. »
+
+	Plan du scénario: Sans personne à joindre pour se désinscrire, aucun message ne part
+		https://github.com/dascritch/machincast/issues/1192
+
+		Étant donné la destination « équipe », de « +33639980000 » à « +33639980011 »
+		Et son contact pour se désinscrire est « <contact> »
+		Quand la destination envoie « Bonjour »
+		Alors l'envoi échoue, en disant « donner le contact qui désinscrit une personne, avec une adresse ou un numéro »
+		Et aucun message n'est parti
+
+		Exemples:
+			| contact       |
+			|               |
+			| Claire Martin |
+
 	Scénario: La fenêtre règle la passerelle, et l'essai part vraiment, par Machin cast
 		Quand la fenêtre du plugin s'ouvre
 		Et je crée la destination « équipe »
 		Et je règle la destination :
-			| champ             | valeur       |
-			| Mode d'envoi      | Signal       |
-			| Numéro qui envoie | +33639980000 |
-			| Destinataires     | +33639980011 |
-		Alors la destination montre les champs « Mode d'envoi, Adresse, Numéro qui envoie, Destinataires, Tentatives, Attente entre les tentatives »
+			| champ                       | valeur                 |
+			| Mode d'envoi                | Signal                 |
+			| Numéro qui envoie           | +33639980000           |
+			| Destinataires               | +33639980011           |
+			| Contact pour se désinscrire | Claire, 06 39 98 00 22 |
+		Alors la destination montre les champs « Mode d'envoi, Adresse, Numéro qui envoie, Destinataires, Contact pour se désinscrire, Tentatives, Attente entre les tentatives »
 		Quand je clique sur « Tester la destination »
 		Alors le résultat dit bientôt « “équipe”: Envoyé : parti à 1 destinataire(s) »

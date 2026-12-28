@@ -27,6 +27,8 @@ IMAGES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".we
 """Les images qu'un message montre, et leur type."""
 GAP = "gap"
 """Le réglage de l'intervalle, en minutes, sous le nom du mode ; 0, sans limite."""
+CONTACT = "contact"
+"""Le réglage de la personne qui désinscrit un destinataire, sous le nom du mode."""
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,15 @@ def recipients_of(text: str) -> list[str]:
 	if found == []:
 		raise Refused(t("no recipient"))
 	return found
+
+
+def farewell(destination: Destination) -> str:
+	"""La phrase qui finit un message à des personnes : à qui demander de ne plus le recevoir, droit que leur donne le RGPD
+	(https://github.com/dascritch/machincast/issues/1192). Lève Refused sans ce contact, ou s'il ne dit pas comment le joindre."""
+	contact = " ".join(destination.option(CONTACT, "").split())
+	if re.search(r"@|\d\d", contact) is None:
+		raise Refused(t("give the contact who removes a person, with an address or a number"))
+	return t("To stop receiving these messages, ask {contact}.").format(contact=contact)
 
 
 def delivered(recipients: Sequence[str], refused: Mapping[str, str]) -> str:
