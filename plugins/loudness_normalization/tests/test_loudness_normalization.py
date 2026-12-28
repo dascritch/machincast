@@ -55,6 +55,7 @@ from machincast.interface import expandable
 from machincast.interface.bank_card import BankCard
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.sound_ports import SoundPorts
+from machincast.plugins.on_air import SoundToPlay
 from machincast.plugins.points import Points
 from machincast.plugins.repository import Opener
 
@@ -590,7 +591,9 @@ def journal(caplog: pytest.LogCaptureFixture, text: str) -> None:
 
 @then("le gain répondu pour un sonore de sonie -17 est nul")
 def no_gain() -> None:
-	assert sound_gain(Current())({"properties": {"loudness": {"integrated": -17.0, "peak": -3.0}}}) is None
+	measured = {"loudness": {"integrated": -17.0, "peak": -3.0}}
+	sound = SoundToPlay(sound=1, bank=None, event=1, stream=False, properties=measured, bank_properties={})
+	assert sound_gain(Current())(sound) is None
 
 
 @then(parsers.parse("les propriétés du sonore « {location} » sont {expected}"))

@@ -5,13 +5,12 @@ scénarios s'abonne aux points de la diffusion (Bench.points).
 """
 
 import math
-from collections.abc import Mapping
-from typing import Any
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then
 
 from machincast.player.plugin_points import SOUND_GAIN
+from machincast.plugins.on_air import SoundToPlay
 from machincast.plugins.points import Points
 from tests.broadcast_steps import Bench, Connection, sound
 
@@ -19,7 +18,7 @@ scenarios("sound_gain.feature")
 
 
 @pytest.fixture
-def received() -> list[Mapping[str, Any]]:
+def received() -> list[SoundToPlay]:
 	return []
 
 
@@ -37,11 +36,11 @@ def properties(empty_database: Connection, name: str, properties: str) -> None:
 
 
 @given(parsers.parse("un plugin qui répond un gain de « {answer} »"))
-def plugin(bench: Bench, received: list[Mapping[str, Any]], answer: str) -> None:
-	def gain(data: Mapping[str, Any]) -> object:
+def plugin(bench: Bench, received: list[SoundToPlay], answer: str) -> None:
+	def gain(data: SoundToPlay) -> object:
 		received.append(data)
 		if answer == "-23 moins la sonie intégrée":
-			measured = data["properties"].get("loudness")
+			measured = data.properties.get("loudness")
 			if measured is None:
 				return None
 			return -23 - measured["integrated"]
@@ -64,12 +63,12 @@ def track_gain(bench: Bench, name: str, gain: str) -> None:
 
 
 @then(parsers.parse("le plugin a reçu les propriétés du sonore « {name} », avec sa sonie"))
-def received_properties(empty_database: Connection, received: list[Mapping[str, Any]], name: str) -> None:
+def received_properties(empty_database: Connection, received: list[SoundToPlay], name: str) -> None:
 	identifier = sound(empty_database, name)
 	found = []
 	for data in received:
-		if data["sound"] == identifier:
+		if data.sound == identifier:
 			found.append(data)
 	assert found != [], received
-	assert found[0]["properties"]["loudness"] == {"integrated": -17.0, "peak": -1.0}
-	assert found[0]["event"] is not None
+	assert found[0].properties["loudness"] == {"integrated": -17.0, "peak": -1.0}
+	assert found[0].event is not None

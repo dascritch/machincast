@@ -93,10 +93,9 @@ from datetime import datetime, timedelta
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast import plugins
 from machincast.conversion import integer_or_none
 from machincast.i18n import N_, _
-from machincast.player import queries
+from machincast.player import plugin_answers, queries
 from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.banks import choose_sound, playable_sound
 from machincast.player.history import IN_DATABASE, AirplayHistory, History, HistoryInPlayback, LastPlay, PlannedHistory
@@ -104,6 +103,8 @@ from machincast.player.saving import Play
 from machincast.player.schedule_repository import ScheduleRepository
 from machincast.player.sequences import SequenceItem, items_after, read_sequence, sequence_of_item
 from machincast.player.sound_repository import SoundRepository
+from machincast.plugins.on_air import Candidate, WatchedBank
+from machincast.plugins.points import Points
 from machincast.randomness import Randomness
 from machincast.shared.grid import (
 	Event,
@@ -541,6 +542,7 @@ class Scheduler:
 		repository: ScheduleRepository,
 		sound_repository: SoundRepository | None = None,
 		airplay_repository: AirplayRepository | None = None,
+		points: Points | None = None,
 	) -> None:
 		self.connection = connection
 		self.randomness = randomness
@@ -553,6 +555,9 @@ class Scheduler:
 		self.sound_repository = sound_repository
 		self.airplay_repository = airplay_repository
 		"""Données de l'ordonnanceur par son port (https://github.com/dascritch/machincast/issues/773) : la base par défaut."""
+		self.points = (points) or (Points())
+		"""Les points d'extension où les plugins répondent, BEFORE_CHOICE
+		(https://github.com/dascritch/machincast/issues/1155) ; sans plugin par défaut."""
 		self.finished_list: set[tuple[int, datetime | None]] = set()
 		"""Occurrences terminées plus tôt : liste épuisée, ou plus rien de jouable."""
 		self.in_dead_air = False
@@ -1160,42 +1165,47 @@ class Scheduler:
 	def _before_choice(self, instant: datetime, choice: Choice, excluded_list: frozenset[int]) -> Choice:
 		"""Le sonore d'une banque qu'un plugin fait passer avant le candidat, sinon le candidat
 		(https://github.com/dascritch/machincast/issues/640)."""
-		points = plugins.active().points
+		points = self.points
 		# Une session rejouée a déjà ses sonores insérés (https://github.com/dascritch/machincast/issues/692).
 		if (points.subscribers(BEFORE_CHOICE) == []) or (choice.item.id == REPLAYED):
 			return choice
-		occurrence = choice.occurrence
-		bank = choice.bank
-		sequence = choice.item.sequence
-		duration = None
-		assert self.connection is not None
-		line = queries.playing_parameters(self.connection, bank, choice.sound)
-		if (line is not None) and (isinstance(line[0], timedelta)):
-			duration = line[0]
-		history = self.history
-		connection = self.connection
-
-		def last_play(banks: Collection[int]) -> datetime | None:
-			return history.last_play_of_banks(connection, banks)
-
-		data = {
-			"instant": instant,
-			"connection": connection,
-			"event": occurrence.event.id,
-			"priority": str(occurrence.event.priority),
-			"sound": choice.sound,
-			"bank": bank,
-			"sequence": sequence,
-			"duration": duration,
-			"last_play": last_play,
-			"forecast": isinstance(history, PlannedHistory),
-		}
-		for _plugin, answer in points.collect(BEFORE_CHOICE, data):
-			if (isinstance(answer, int)) and (not isinstance(answer, bool)):
-				sound = _provide(connection, None, answer, instant, self.randomness, excluded_list, history)
-				if sound is not None:
-					return Choice(sound, Item(INSERTED, 0, None, answer), answer, occurrence)
+		answers = points.collect(BEFORE_CHOICE, self._candidate(instant, choice))
+		for bank in plugin_answers.accepted(answers, BEFORE_CHOICE, plugin_answers.bank):
+			sound = _provide(
+				self.connection,
+				None,
+				bank,
+				instant,
+				self.randomness,
+				excluded_list,
+				self.history,
+				self.sound_repository,
+				self.airplay_repository,
+			)
+			if sound is not None:
+				return Choice(sound, Item(INSERTED, 0, None, bank), bank, choice.occurrence)
 		return choice
+
+	def _candidate(self, instant: datetime, choice: Choice) -> Candidate:
+		"""Ce que les plugins savent du candidat : des valeurs lues avant de les appeler
+		(https://github.com/dascritch/machincast/issues/1155)."""
+		banks = {}
+		for name, identifier in self.repository.banks_named(self.points.watched_banks).items():
+			last_play = self.history.last_play_of_banks(self.connection, [identifier])
+			banks[name] = WatchedBank(identifier, last_play)
+		event = choice.occurrence.event
+		return Candidate(
+			instant=instant,
+			event=event.id,
+			priority=str(event.priority),
+			sound=choice.sound,
+			bank=choice.bank,
+			sequence=choice.item.sequence,
+			duration=self.repository.sound_duration(choice.sound),
+			event_properties=self.repository.event_properties(event.id),
+			banks=banks,
+			forecast=isinstance(self.history, PlannedHistory),
+		)
 
 	def _remainder(
 		self,

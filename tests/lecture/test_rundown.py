@@ -9,7 +9,6 @@ import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from typing import Any
 
 import psycopg
 import pytest
@@ -20,6 +19,7 @@ from machincast.database import Role, open_connection
 from machincast.player.rundown import BEFORE_CHOICE, INSERTED, OUTSIDE_LIST, REPLAYED, Ongoing, Scheduler
 from machincast.player.saving import LEVELS
 from machincast.player.schedule_postgres import PostgresRepository
+from machincast.plugins.on_air import Candidate
 from machincast.randomness import create_randomness
 from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
 from machincast.shared.no_repeat import ignored_calls
@@ -208,18 +208,20 @@ def events(empty_database: Connection, datatable: list[list[str]]) -> None:
 )
 def before_choice(context: Context, empty_database: Connection, name: str, minutes: int) -> None:
 	"""https://github.com/dascritch/machincast/issues/640"""
-	passing = bank(empty_database, name)
 
-	def answer(data: Any) -> int | None:
-		last = data["last_play"]([passing])
+	def answer(candidate: Candidate) -> int | None:
+		passing = candidate.banks.get(name)
+		if passing is None:
+			return None
 		chosen = None
-		if (last is None) or (data["instant"] - last >= timedelta(minutes=minutes)):
-			chosen = passing
-		candidate = name_of(data["connection"], "sounds", "location", data["sound"])
-		event = name_of(data["connection"], "events", "internal_name", data["event"])
-		context.candidates.append((candidate, event, chosen))
+		if (passing.last_play is None) or (candidate.instant - passing.last_play >= timedelta(minutes=minutes)):
+			chosen = passing.identifier
+		seen = name_of(empty_database, "sounds", "location", candidate.sound)
+		event = name_of(empty_database, "events", "internal_name", candidate.event)
+		context.candidates.append((seen, event, chosen))
 		return chosen
 
+	plugins.active().points.watch_banks([name])
 	plugins.active().points.subscribe("scenario", BEFORE_CHOICE, answer)
 
 
@@ -241,6 +243,18 @@ def replaying(empty_database: Connection, rerun: str, source: str, mode: str) ->
 
 	found = Substitution(lambda _event: frozenset(), lambda _event, _day: None, replaying=replays)
 	plugins.active().points.subscribe("rediffusion", SUBSTITUTIONS, lambda _data: found)
+
+
+@given(parsers.parse("un plugin qui répond toujours la banque {identifier:d}"))
+def always(identifier: int) -> None:
+	"""https://github.com/dascritch/machincast/issues/1155"""
+	plugins.active().points.subscribe("scenario", BEFORE_CHOICE, lambda _candidate: identifier)
+
+
+@when(parsers.parse("la banque « {name} » s'appelle désormais « {other} »"))
+def renamed(empty_database: Connection, name: str, other: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1155"""
+	empty_database.execute("UPDATE banks SET internal_name = %s WHERE internal_name = %s", (other, name))
 
 
 def _event(database: Connection, name: str) -> int:
@@ -273,6 +287,7 @@ def unroll(context: Context, database: Connection, playback: Connection, start: 
 			playback,
 			create_randomness(0),
 			repository=PostgresRepository(playback, plugins.active().points),
+			points=plugins.active().points,
 		)
 	ongoing: Ongoing | None = None
 	in_dead_air = False

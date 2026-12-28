@@ -25,7 +25,7 @@ import logging
 import shutil
 import sys
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -142,6 +142,11 @@ class Plugin:
 		l'ouvrir ailleurs, sur sa propre connexion, au rôle du binaire."""
 		self.points.repository(self.name, build)
 		return opener(self.context, build)
+
+	def watch_banks(self, names: Iterable[str]) -> None:
+		"""Suit ces banques, par leur nom interne : « player.before_choice » donne le dernier passage de chacune
+		(https://github.com/dascritch/machincast/issues/1155)."""
+		self.points.watch_banks(names)
 
 	def declare(self, point: str, description: str) -> None:
 		"""Déclare un point d'extension du plugin, « <nom>.… », pour les plugins qui le demandent."""

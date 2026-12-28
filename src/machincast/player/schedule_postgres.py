@@ -6,9 +6,10 @@ sans changer le SQL. Le défaut de l'ordonnanceur, qui reçoit la connexion de l
 
 from __future__ import annotations
 
-from collections.abc import Generator
+from collections.abc import Collection, Generator
 from contextlib import contextmanager
-from typing import TYPE_CHECKING
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any
 
 import psycopg
 from psycopg.rows import TupleRow
@@ -87,6 +88,22 @@ class PostgresRepository(PostgresGrid):
 	def sequence_and_bank_names(self, sequence_id: int, bank_id: int | None) -> tuple[str, str | None] | None:
 		with self.connection.transaction():
 			return queries.sequence_and_bank_names(self.connection, sequence_id, bank_id)
+
+	def event_properties(self, event_id: int) -> dict[str, Any]:
+		with self.connection.transaction():
+			return queries.event_properties(self.connection, event_id)
+
+	def bank_properties(self, bank_id: int) -> dict[str, Any]:
+		with self.connection.transaction():
+			return queries.bank_properties(self.connection, bank_id)
+
+	def banks_named(self, names: Collection[str]) -> dict[str, int]:
+		with self.connection.transaction():
+			return queries.banks_named(self.connection, list(names))
+
+	def sound_duration(self, sound: int) -> timedelta | None:
+		with self.connection.transaction():
+			return queries.sound_duration(self.connection, sound)
 
 	def event_public_name(self, event_id: int) -> str | None:
 		with self.connection.transaction():

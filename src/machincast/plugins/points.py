@@ -14,15 +14,16 @@ change ni ce que reçoit le suivant, ni ce que garde le cœur (https://github.co
 
 Un plugin n'a pas la connexion à la base : il dit une fois comment construire son dépôt (repository), et le cœur le lui
 donne, sous la clé « repository », construit sur la connexion du moment. Un plugin qui n'en déclare pas n'a rien de la
-base (https://github.com/dascritch/machincast/issues/925). Seuls les points de Machin player donnent encore une
-connexion, dans leurs propres données, jusqu'à https://github.com/dascritch/machincast/issues/848.
+base (https://github.com/dascritch/machincast/issues/925). Les points auxquels la diffusion attend une réponse donnent un
+type figé (machincast.plugins.on_air, https://github.com/dascritch/machincast/issues/1155), que le cœur remplit.
 
 L'exception d'un abonné est consignée, avec le plugin et le point ; elle n'arrête ni l'appelant ni les autres abonnés.
 """
 
 import logging
 import threading
-from collections.abc import Callable, Mapping
+import time
+from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -30,10 +31,13 @@ from typing import Any
 
 from machincast.i18n import N_, _
 from machincast.plugins.frozen import frozen
+from machincast.plugins.on_air import Candidate, SoundToPlay
 
 log = logging.getLogger(__name__)
 
-Subscriber = Callable[[Mapping[str, Any]], object]
+Subscriber = Callable[[Any], object]
+"""Reçoit les données d'un point : un dictionnaire en lecture seule, ou un type du contrat (machincast.plugins.on_air)."""
+Data = Mapping[str, Any] | Candidate | SoundToPlay
 RepositoryFactory = Callable[[Any], object]
 """Construit le dépôt d'un plugin, son adaptateur PostgreSQL, sur la connexion que le cœur lui donne."""
 
@@ -108,20 +112,20 @@ CORE: dict[str, str] = {
 	),
 	"player.before_choice": (
 		"asked by Machin player before each sound chosen in the list of the active event, forecast of the coming "
-		"sounds included, with “instant”, “connection”, “event”, “priority”, the candidate “sound”, its “bank”, "
-		"“sequence” and “duration”, “last_play”, a function giving the start of the last play of a collection of "
-		"banks, planned plays included, and “forecast”: the plugin answers the identifier of a bank, one of whose "
-		"playable sounds plays before the candidate, or None (https://github.com/dascritch/machincast/issues/640)"
+		"sounds included, with a machincast.plugins.on_air.Candidate, which gives the last play of the banks that the "
+		"plugins watch (Plugin.watch_banks), planned plays included: the plugin answers the identifier of a bank, one "
+		"of whose playable sounds plays before the candidate, or None "
+		"(https://github.com/dascritch/machincast/issues/640, https://github.com/dascritch/machincast/issues/1155)"
 	),
 	"player.sound_gain": (
-		"asked by Machin player before it plays a file, with “connection”, “sound”, “bank”, “event” and "
-		"“properties”, those of the sound, its measured “loudness” included: the plugin answers a gain in dB, at most "
-		"+20, applied before the volume envelope of the sound; without answer, the sound plays as it is "
-		"(https://github.com/dascritch/machincast/issues/643)"
+		"asked by Machin player before it plays a file, with a machincast.plugins.on_air.SoundToPlay: the sound, its "
+		"bank, its event and their properties, its measured “loudness” included: the plugin answers a gain in dB, at "
+		"most +20, applied before the volume envelope of the sound; without answer, the sound plays as it is "
+		"(https://github.com/dascritch/machincast/issues/643, https://github.com/dascritch/machincast/issues/1155)"
 	),
 	"player.sound_effects": (
-		"asked by Machin player before it plays a sound, file or stream, with the data of “player.sound_gain” and "
-		"“stream”: the plugin answers a description of GStreamer elements, such as an LV2 compressor, inserted in the "
+		"asked by Machin player before it plays a sound, file or stream, with the data of “player.sound_gain”: "
+		"the plugin answers a description of GStreamer elements, such as an LV2 compressor, inserted in the "
 		"track of the sound between its gain and its volume envelope; the answers of several plugins are chained, an "
 		"invalid description is logged and left out (https://github.com/dascritch/machincast/issues/644)"
 	),
@@ -276,6 +280,15 @@ for _category, _shown in {"event": "an event", **CARD_CATEGORIES}.items():
 		"(https://github.com/dascritch/machincast/issues/591)"
 	)
 
+SUBSTITUTIONS = "grid.substitutions"
+"""Le point des substitutions de la grille, que la diffusion lit aussi : le plugin y répond par des fonctions, qu'elle rappelle."""
+AWAITED = ("player.", SUBSTITUTIONS)
+"""Le début des points dont la diffusion attend la réponse."""
+BUDGET = 0.05
+"""Secondes laissées à la réponse d'un plugin que Machin player attend : un pas de la diffusion (https://github.com/dascritch/machincast/issues/1155).
+Python ne sait pas interrompre un appel : un plugin plus lent est nommé au journal, pas coupé."""
+FAILURES = (Exception, SystemExit)
+"""Ce qu'un plugin peut lever sans arrêter le binaire : sys.exit() compris."""
 CLOSING = 5.0
 """Secondes laissées aux notifications en cours, à la fermeture d'un binaire."""
 FAILED = N_("plugin “{plugin}” failed at the extension point “{point}”: {error}")
@@ -305,10 +318,17 @@ class _Subscription:
 class Points:
 	"""Le registre des points d'extension d'un binaire."""
 
-	def __init__(self) -> None:
+	def __init__(self, chronometer: Callable[[], float] = time.perf_counter) -> None:
+		"""chronometer : des secondes, dont seul l'écart compte ; il mesure la réponse d'un plugin."""
+		self._chronometer = chronometer
+		self._slow: set[tuple[str, str]] = set()
+		"""Les plugins qui ont fait attendre la diffusion à leur dernière réponse, et à quel point."""
+		self._told: set[tuple[str, str, type[BaseException]]] = set()
+		"""Les erreurs déjà consignées des fonctions qu'un plugin a répondues."""
 		self._declared: dict[str, str] = dict(CORE)
 		self._subscriptions: dict[str, list[_Subscription]] = {}
 		self._repositories: dict[str, RepositoryFactory] = {}
+		self.watched_banks: frozenset[str] = frozenset()
 		self._executor: ThreadPoolExecutor | None = None
 		self._lock = threading.Lock()
 
@@ -334,15 +354,20 @@ class Points:
 		"""Dit comment construire le dépôt de ce plugin (https://github.com/dascritch/machincast/issues/925)."""
 		self._repositories[plugin] = factory
 
+	def watch_banks(self, names: Iterable[str]) -> None:
+		"""Les banques dont un plugin veut le dernier passage à « player.before_choice », par leur nom interne : le cœur ne
+		lit que celles-là (https://github.com/dascritch/machincast/issues/1155)."""
+		self.watched_banks |= frozenset(names)
+
 	def access(self, plugin: str, connection: object) -> object | None:
 		"""Le dépôt de ce plugin, sur cette connexion ; None s'il n'en déclare pas."""
 		if plugin not in self._repositories:
 			return None
 		return self._repositories[plugin](connection)
 
-	def _given(self, plugin: str, data: Mapping[str, Any], connection: object | None) -> Mapping[str, Any]:
+	def _given(self, plugin: str, data: Data, connection: object | None) -> Data:
 		"""Les données du point, avec le dépôt de ce plugin, s'il en déclare un et si l'appel a une connexion."""
-		if (connection is None) or (plugin not in self._repositories):
+		if (connection is None) or (plugin not in self._repositories) or (not isinstance(data, Mapping)):
 			return data
 		return MappingProxyType({**data, "repository": self.access(plugin, connection)})
 
@@ -360,19 +385,51 @@ class Points:
 		return names
 
 	def collect(
-		self, point: str, data: Mapping[str, Any] | None = None, connection: object | None = None
+		self, point: str, data: Data | None = None, connection: object | None = None
 	) -> list[tuple[str, object]]:
 		"""La réponse de chaque abonné, avec son plugin ; celui qui échoue n'en donne pas. connection : celle sur laquelle
 		construire le dépôt de chacun, pour un point qui en donne un."""
-		given: Mapping[str, Any] = frozen((data) or ({}))
+		given: Data = frozen((data) or ({}))
 		answers = []
 		for subscription in self._subscriptions.get(point, []):
+			start = self._chronometer()
 			try:
 				received = self._given(subscription.plugin, given, connection)
 				answers.append((subscription.plugin, subscription.function(received)))
-			except Exception as error:
-				_failed(subscription, point, error)
+			except FAILURES as error:
+				_failed(subscription.plugin, point, error)
+			self._timed(subscription.plugin, point, self._chronometer() - start)
 		return answers
+
+	def call(self, plugin: str, point: str, function: Callable[[], Any], otherwise: object) -> Any:
+		"""La réponse d'une fonction qu'un plugin a donnée à ce point, et que le cœur appelle à son heure ; otherwise si elle
+		échoue. Le cœur l'appelle sans cesse : chaque sorte d'erreur n'est consignée qu'une fois."""
+		start = self._chronometer()
+		try:
+			return function()
+		except FAILURES as error:
+			key = (plugin, point, type(error))
+			if key not in self._told:
+				self._told.add(key)
+				_failed(plugin, point, error)
+			return otherwise
+		finally:
+			self._timed(plugin, point, self._chronometer() - start)
+
+	def _timed(self, plugin: str, point: str, seconds: float) -> None:
+		"""Consigne un plugin qui fait attendre la diffusion, une fois, jusqu'à ce qu'il réponde de nouveau à temps ; pour la
+		grille, lue sans cesse, une fois pour toutes."""
+		key = (plugin, point)
+		if (seconds <= BUDGET) and (point != SUBSTITUTIONS):
+			self._slow.discard(key)
+		if (seconds > BUDGET) and (point.startswith(AWAITED)) and (key not in self._slow):
+			self._slow.add(key)
+			log.warning(
+				_(
+					"plugin “{plugin}”: {duration} ms to answer at the extension point “{point}”, more than {budget} ms:"
+					" the broadcast waits for this answer"
+				).format(plugin=plugin, point=point, duration=round(seconds * 1000), budget=round(BUDGET * 1000))
+			)
 
 	def collect_from(self, plugin: str, point: str, data: Mapping[str, Any] | None = None) -> list[object]:
 		"""Les réponses d'un seul plugin abonné au point, comme collect : celui dont s'ouvre la fenêtre, par exemple."""
@@ -382,8 +439,8 @@ class Points:
 			if subscription.plugin == plugin:
 				try:
 					answers.append(subscription.function(given))
-				except Exception as error:
-					_failed(subscription, point, error)
+				except FAILURES as error:
+					_failed(subscription.plugin, point, error)
 		return answers
 
 	def notify(self, point: str, data: Mapping[str, Any] | None = None) -> None:
@@ -411,15 +468,15 @@ class Points:
 		executor.shutdown(wait=False, cancel_futures=True)
 
 
-def _failed(subscription: _Subscription, point: str, error: Exception) -> None:
-	log.error(_(FAILED).format(plugin=subscription.plugin, point=point, error=error), exc_info=error)
+def _failed(plugin: str, point: str, error: BaseException) -> None:
+	log.error(_(FAILED).format(plugin=plugin, point=point, error=error), exc_info=error)
 
 
 def _call(subscription: _Subscription, point: str, data: Mapping[str, Any]) -> None:
 	_calling.point = point
 	try:
 		subscription.function(data)
-	except Exception as error:
-		_failed(subscription, point, error)
+	except FAILURES as error:
+		_failed(subscription.plugin, point, error)
 	finally:
 		_calling.point = None

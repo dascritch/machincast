@@ -56,6 +56,7 @@ Lire le bloc correspondant **avant** de modifier le code concerné, et lui seul 
 - Un ticket part de `preprod`, une correction de la qualification de `qualif`, et y revient par une PR ; sa branche, `dev/<n>-<sujet>`, se pousse sur le dépôt amont, jamais sur un fork. Aucun commit direct sur `preprod`, `qualif` ou `main` ([branches](doc/fr/regles/developpement.md#branches)).
 - Une correction d'une PR ouverte est un nouveau commit, jamais un amend. Une branche se remet à jour par `git rebase`, puis `git push --force-with-lease` ([corrections](doc/fr/regles/developpement.md#corrections-dune-pr-ouverte)).
 - **Architecture** : seuls les adaptateurs et les points d'entrée touchent la base ; le code métier reçoit un port, jamais une `connection`, et ses dépendances sont injectées. Un écart déjà présent ne vaut pas exemple ([règles](doc/fr/regles/architecture.md)).
+- **Aucun état modifiable partagé entre le cœur audio et un plugin, ni entre fils** : seules passent des valeurs figées ([règle 17](doc/fr/regles/architecture.md#cœur-audio-et-plugins)).
 - Indentation par **tabulations** ([style](doc/fr/regles/code.md#style-de-code)).
 - **Jamais la base de production pendant les tests** : un binaire se lance avec `--config`, sans quoi il l'ouvre ([base de test](doc/fr/regles/tests.md#base-de-test)).
 - **Un fichier sonore n'est jamais supprimé, renommé, déplacé, remplacé ni écrit** par MachinCast, un répertoire de banque non plus ([fichiers sonores](doc/fr/regles/fichiers.md#fichiers-sonores), avec la seule exception).

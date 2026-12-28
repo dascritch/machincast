@@ -6,19 +6,16 @@ le demande, d'après le dernier passage de la banque des station ID ou d'un autr
 banque des station ID ; sinon rien. Un candidat fourni par l'une de ces banques passe tel quel : il est lui-même un
 station ID. Une banque introuvable est consignée une fois.
 
-Le point donne encore la connexion : seul ce module en construit l'adaptateur lui-même, jusqu'à
-https://github.com/dascritch/machincast/issues/848.
+Le point donne tout ce qu'il faut (machincast.plugins.on_air.Candidate, https://github.com/dascritch/machincast/issues/1155) : les
+propriétés de l'événement, dont sa case, et le dernier passage des banques que le plugin suit (Plugin.watch_banks).
 """
 
 import logging
 from collections.abc import Mapping
 from datetime import datetime, timedelta
-from typing import Any
 
-import psycopg
-
-from machincast_timely_station_id.rule import Current, due
-from machincast_timely_station_id.station_postgres import Connection, PostgresStation
+from machincast.plugins.on_air import Candidate, WatchedBank
+from machincast_timely_station_id.rule import KEY, Current, due
 from machincast_timely_station_id.texts import t
 
 log = logging.getLogger(__name__)
@@ -30,41 +27,31 @@ class Station:
 		self.missing: set[str] = set()
 		"""Les banques introuvables déjà consignées."""
 
-	def answer(self, data: Mapping[str, Any]) -> int | None:
+	def answer(self, candidate: Candidate) -> int | None:
 		settings = self.current.settings
-		if settings is None:
+		if (settings is None) or (candidate.event_properties.get(KEY) is not True):
 			return None
-		connection: Connection = data["connection"]
-		repository = PostgresStation(connection)
-		try:
-			with connection.transaction():
-				if not repository.regular(int(data["event"])):
-					return None
-				identifiers = repository.banks(settings.banks())
-		except psycopg.Error as error:
-			log.error(f"timely_station_id: {error}")
-			return None
-		self._note_missing(settings.banks(), identifiers)
-		station = identifiers.get(settings.bank)
+		self._note_missing(settings.banks(), candidate.banks)
+		station = candidate.banks.get(settings.bank)
 		if station is None:
 			return None
-		known = list(identifiers.values())
-		if data.get("bank") in known:
+		known = [candidate.banks[name] for name in settings.banks() if name in candidate.banks]
+		if candidate.bank in [bank.identifier for bank in known]:
 			return None
-		last = data["last_play"](known)
-		elapsed = None
-		instant = data["instant"]
-		if (isinstance(last, datetime)) and (isinstance(instant, datetime)):
-			elapsed = instant - last
-		duration = data.get("duration")
-		if not isinstance(duration, timedelta):
-			duration = None
-		if due(settings, elapsed, duration):
-			return station
+		if due(settings, _elapsed(known, candidate.instant), candidate.duration):
+			return station.identifier
 		return None
 
-	def _note_missing(self, names: tuple[str, ...], identifiers: dict[str, int]) -> None:
+	def _note_missing(self, names: tuple[str, ...], found: Mapping[str, WatchedBank]) -> None:
 		for name in names:
-			if (name not in identifiers) and (name not in self.missing):
+			if (name not in found) and (name not in self.missing):
 				self.missing.add(name)
 				log.warning(t("timely_station_id: no bank “{name}”").format(name=name))
+
+
+def _elapsed(known: list[WatchedBank], instant: datetime) -> timedelta | None:
+	"""Depuis le dernier passage de l'une de ces banques ; None si aucune n'a joué."""
+	plays = [bank.last_play for bank in known if bank.last_play is not None]
+	if plays == []:
+		return None
+	return instant - max(plays)

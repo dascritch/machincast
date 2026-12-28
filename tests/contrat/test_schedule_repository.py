@@ -7,9 +7,12 @@ production. Un poste sans Docker ignore la suite PostgreSQL, avec un message ; j
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any, LiteralString
 
 import psycopg
 import pytest
+from psycopg.types.json import Jsonb
 
 from machincast.database import apply_migrations
 from machincast.player.schedule_postgres import PostgresRepository
@@ -23,12 +26,22 @@ ABSENT = 999_999
 
 
 @dataclass
+class Facts:
+	"""Ce que les plugins savent d'un candidat (https://github.com/dascritch/machincast/issues/1155), à créer dans chaque adaptateur."""
+
+	bank: Callable[[str, dict[str, Any], bool], int]
+	event: Callable[[dict[str, Any]], int]
+	sound: Callable[[timedelta | None], int]
+
+
+@dataclass
 class Harness:
 	"""Un adaptateur, et le moyen de créer les banques qu'il doit lire. La connexion, pour l'adaptateur PostgreSQL."""
 
 	repository: ScheduleRepository
 	add_bank: Callable[[str, bool], int]
 	add_sequence: Callable[[str, bool], int]
+	facts: Facts
 	connection: psycopg.Connection | None = None
 
 
@@ -48,7 +61,23 @@ def memory_harness() -> Iterator[Harness]:
 		repository.add_sequence(identifier, name, deleted=deleted)
 		return identifier
 
-	yield Harness(repository=repository, add_bank=add_bank, add_sequence=add_sequence)
+	def bank(name: str, properties: dict[str, Any], deleted: bool) -> int:
+		identifier = next(identifiers)
+		repository.add_bank(identifier, name, properties, deleted=deleted)
+		return identifier
+
+	def event(properties: dict[str, Any]) -> int:
+		identifier = next(identifiers)
+		repository.set_event_properties(identifier, properties)
+		return identifier
+
+	def sound(duration: timedelta | None) -> int:
+		identifier = next(identifiers)
+		if duration is not None:
+			repository.set_duration(identifier, duration)
+		return identifier
+
+	yield Harness(repository=repository, add_bank=add_bank, add_sequence=add_sequence, facts=Facts(bank, event, sound))
 
 
 @pytest.fixture
@@ -87,10 +116,41 @@ def postgres_harness() -> Iterator[Harness]:
 				assert row is not None
 				return int(row[0])
 
+			def created(query: LiteralString, values: tuple[object, ...]) -> int:
+				row = owner.execute(query, values).fetchone()
+				assert row is not None
+				return int(row[0])
+
+			def bank(name: str, properties: dict[str, Any], deleted: bool) -> int:
+				return created(
+					"INSERT INTO banks (internal_name, mode, properties, deleted_at)"
+					" VALUES (%s, 'random', %s, CASE WHEN %s THEN now() END) RETURNING id",
+					(name, Jsonb(properties), deleted),
+				)
+
+			def event(properties: dict[str, Any]) -> int:
+				return created(
+					"INSERT INTO events (internal_name, priority, properties)"
+					" VALUES ('Continue', 'background_programming', %s) RETURNING id",
+					(Jsonb(properties),),
+				)
+
+			def sound(duration: timedelta | None) -> int:
+				if duration is None:
+					return created(
+						"INSERT INTO sounds (type, stream_url) VALUES ('stream', 'https://flux.example/a') RETURNING id",
+						(),
+					)
+				return created(
+					"INSERT INTO sounds (type, location, duration) VALUES ('file', '/a.flac', %s) RETURNING id",
+					(duration,),
+				)
+
 			yield Harness(
 				repository=PostgresRepository(player, None),
 				add_bank=add_bank,
 				add_sequence=add_sequence,
+				facts=Facts(bank, event, sound),
 				connection=player,
 			)
 		finally:
@@ -207,3 +267,26 @@ def test_lecture_dans_la_transaction_de_lappelant_ne_la_ferme_pas(harness: Harne
 		assert connection.info.transaction_status == psycopg.pq.TransactionStatus.INTRANS
 		assert connection.execute("SELECT current_setting('machincast.probe')").fetchone() == ("ouvert",)
 	assert connection.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
+
+
+def test_banques_par_leur_nom_sans_les_absentes_ni_les_supprimees(harness: Harness) -> None:
+	"""https://github.com/dascritch/machincast/issues/1155"""
+	station = harness.facts.bank("Station", {}, False)
+	harness.facts.bank("Ancienne", {}, True)
+	assert harness.repository.banks_named(["Station", "Ancienne", "Inconnue"]) == {"Station": station}
+	assert harness.repository.banks_named([]) == {}
+
+
+def test_proprietes_dune_banque_et_dun_evenement(harness: Harness) -> None:
+	bank = harness.facts.bank("Station", {"essai": {"cible": -23}}, False)
+	event = harness.facts.event({"essai": True})
+	assert harness.repository.bank_properties(bank) == {"essai": {"cible": -23}}
+	assert harness.repository.event_properties(event) == {"essai": True}
+	assert (harness.repository.bank_properties(ABSENT), harness.repository.event_properties(ABSENT)) == ({}, {})
+
+
+def test_duree_dun_sonore_et_aucune_pour_un_stream(harness: Harness) -> None:
+	file = harness.facts.sound(timedelta(minutes=3))
+	stream = harness.facts.sound(None)
+	found = [harness.repository.sound_duration(sound) for sound in (file, stream, ABSENT)]
+	assert found == [timedelta(minutes=3), None, None]

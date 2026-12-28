@@ -7,8 +7,8 @@
   de son fichier. Si son ajustement manuel le ferait dépasser le plafond, il est ramené à la plus forte valeur
   permise, et une ligne « incident » le dit dans le log.
 
-Le point de Machin player donne encore la connexion : sound_gain en construit l'adaptateur lui-même, jusqu'à
-https://github.com/dascritch/machincast/issues/848.
+Machin player donne au plugin les propriétés du sonore et celles de sa banque (machincast.plugins.on_air.SoundToPlay,
+https://github.com/dascritch/machincast/issues/1155) : son gain se calcule sans la base.
 """
 
 import logging
@@ -16,14 +16,15 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from machincast.i18n import decimal
+from machincast.plugins.on_air import SoundToPlay
 from machincast.plugins.repository import Opener, Unreachable
-from machincast_loudness_normalization.levels_postgres import PostgresLevels
 from machincast_loudness_normalization.levels_repository import LevelsRepository
 from machincast_loudness_normalization.rule import (
 	Current,
 	Settings,
 	applied,
 	automatic,
+	bank_values,
 	half_below,
 	manual,
 	measure,
@@ -45,19 +46,13 @@ def signed(value: float) -> str:
 	return decimal(f"{value:+.1f}").replace("-", "−")
 
 
-def sound_gain(current: Current) -> Callable[[Mapping[str, Any]], float | None]:
-	def answer(data: Mapping[str, Any]) -> float | None:
+def sound_gain(current: Current) -> Callable[[SoundToPlay], float | None]:
+	def answer(sound: SoundToPlay) -> float | None:
 		"""La cible et le plafond de la banque qui a fourni le sonore, s'ils lui sont propres, sinon ceux du plugin."""
-		settings = current.settings
-		properties = data.get("properties")
-		if (settings is None) or (not isinstance(properties, Mapping)):
+		if current.settings is None:
 			return None
-		bank = data.get("bank")
-		connection = data.get("connection")
-		if (isinstance(bank, int)) and (connection is not None):
-			with connection.transaction():
-				settings = overridden(settings, PostgresLevels(connection).own(bank))
-		return applied(settings, measure(properties), manual(properties))
+		settings = overridden(current.settings, bank_values(sound.bank_properties))
+		return applied(settings, measure(sound.properties), manual(sound.properties))
 
 	return answer
 
