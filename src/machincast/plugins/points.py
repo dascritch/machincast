@@ -335,6 +335,12 @@ class Points:
 			return data
 		return {**data, "repository": self.access(plugin, connection)}
 
+	def forget(self, plugin: str) -> None:
+		"""Ce plugin ne répond plus à aucun point, et n'a plus de dépôt."""
+		for point, subscriptions in self._subscriptions.items():
+			self._subscriptions[point] = [kept for kept in subscriptions if kept.plugin != plugin]
+		self._repositories.pop(plugin, None)
+
 	def subscribers(self, point: str) -> list[str]:
 		"""Les plugins abonnés au point, dans l'ordre de leur chargement."""
 		names = []

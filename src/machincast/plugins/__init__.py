@@ -163,7 +163,9 @@ class Loaded:
 	"""Les plugins d'un binaire : ceux qui sont chargés, dans l'ordre, et ceux qui sont écartés, avec leurs raisons."""
 
 	points: Points = field(default_factory=Points)
-	plugins: list[Plugin] = field(default_factory=list)
+	plugins: dict[str, Plugin] = field(default_factory=dict)
+	versions: dict[str, str] = field(default_factory=dict)
+	"""La version de chacun, que chaque plugin lit dans son contexte."""
 	executable: str = ""
 	"""Le binaire qui les a chargés."""
 	refused: dict[str, list[str]] = field(default_factory=dict)
@@ -173,10 +175,13 @@ class Loaded:
 	l'antenne est alors permise (https://github.com/dascritch/machincast/issues/822)."""
 
 	def names(self) -> list[str]:
-		names = []
-		for plugin in self.plugins:
-			names.append(plugin.name)
-		return names
+		return list(self.plugins)
+
+	def forget(self, name: str) -> None:
+		"""Ce plugin n'est plus chargé, et ne répond plus à aucun point."""
+		del self.plugins[name], self.versions[name]
+		self.virtual_outputs[:] = sorted({*self.virtual_outputs} - {name})
+		self.points.forget(name)
 
 	def enabled(self, name: str) -> bool:
 		"""Le plugin est-il chargé dans ce binaire ? Pour un plugin virtuel : la fonction du cœur est-elle offerte
@@ -370,19 +375,17 @@ def availability(
 	reasons += _missing_tables(configuration, executable, found, found.manifest.requires.tables)
 	if reasons != []:
 		return reasons
-	return _checked(found, _context(found.manifest, configuration, executable, {}, Live()))
+	return _checked(found, _context(found.manifest, configuration, Loaded(executable=executable)))
 
 
-def _context(
-	manifest: Manifest, configuration: Configuration, executable: str, loaded: Mapping[str, str], live: Live
-) -> Context:
+def _context(manifest: Manifest, configuration: Configuration, loaded: Loaded) -> Context:
 	return Context(
 		version=__version__,
-		executable=executable,
+		executable=loaded.executable,
 		configuration=configuration,
-		plugins=loaded,
+		plugins=loaded.versions,
 		settings=configuration.plugins.settings.get(manifest.name, {}),
-		live=live,
+		live=loaded.live,
 	)
 
 
@@ -437,12 +440,12 @@ def _refuse(loaded: Loaded, name: str, reasons: list[str]) -> None:
 
 
 def _candidates(configuration: Configuration, executable: str, loaded: Loaded) -> dict[str, Found]:
-	"""Les plugins activés qui s'accrochent au binaire ; les introuvables sont écartés."""
+	"""Les plugins activés et pas encore chargés qui s'accrochent au binaire ; les introuvables sont écartés."""
 	found_list = {}
 	for found in discover(directory(configuration)):
 		found_list[found.name] = found
 	candidates = {}
-	for name in configuration.plugins.enabled:
+	for name in sorted({*configuration.plugins.enabled} - {*loaded.plugins}):
 		candidate = found_list.get(name)
 		if candidate is None:
 			_refuse(loaded, name, [_("no such plugin in {directory}").format(directory=directory(configuration))])
@@ -454,9 +457,20 @@ def _candidates(configuration: Configuration, executable: str, loaded: Loaded) -
 def load(configuration: Configuration, executable: str) -> Loaded:
 	"""Charge les plugins activés qui s'accrochent au binaire, et les rend actifs (active)."""
 	global _active
-	loaded = Loaded(executable=executable)
-	_active = loaded
+	_active = Loaded(executable=executable)
 	incidents.install()
+	follow(configuration, executable)
+	return _active
+
+
+def follow(configuration: Configuration, executable: str) -> None:
+	"""Les plugins du binaire suivent la liste de ceux qui sont activés, à son démarrage, puis chaque fois qu'elle change
+	(https://github.com/dascritch/machincast/issues/1138) : un plugin désactivé ne lui répond plus, un plugin activé se
+	charge, après ceux qu'il demande. Ce qu'un plugin a déjà ajouté à un écran ouvert y reste."""
+	loaded = _active
+	loaded.refused.clear()
+	for name in set(loaded.plugins) - set(configuration.plugins.enabled):
+		loaded.forget(name)
 	candidates = _candidates(configuration, executable, loaded)
 	manifests: dict[str, Manifest] = {}
 	for name, found in candidates.items():
@@ -468,36 +482,20 @@ def load(configuration: Configuration, executable: str) -> Loaded:
 	ordered, circular = _ordered(manifests)
 	for name in circular:
 		_refuse(loaded, name, [_("it requires itself, through the plugins it requires")])
-	versions: dict[str, str] = {}
 	for name in ordered:
-		_load_one(loaded, candidates[name], manifests[name], configuration, executable, versions)
-	return loaded
+		_load_one(loaded, candidates[name], manifests[name], configuration)
 
 
 def load_late(configuration: Configuration, executable: str, name: str) -> list[str]:
 	"""Charge dans le binaire en marche un plugin activé après son démarrage, par exemple dans l'onglet « Plugins », puis
 	installé, à l'ouverture de sa fenêtre (https://github.com/dascritch/machincast/issues/587) : ses raisons, s'il ne
 	peut pas l'être ; aucune s'il est chargé, ou l'était déjà."""
-	loaded = _active
-	if name in loaded.names():
+	if name not in _active.plugins:
+		follow(configuration, executable)
+	if name in _active.plugins:
 		return []
-	found = _candidates(configuration, executable, Loaded()).get(name)
-	if (found is None) or (found.manifest is None):
-		reasons = [_("it is not enabled, or does not hook into {executable}").format(executable=executable)]
-		if (found is not None) and (found.problem is not None):
-			reasons = [str(found.problem)]
-		loaded.refused[name] = reasons
-		return reasons
-	reasons = availability(found, _all_manifests(configuration), configuration, executable)
-	if reasons != []:
-		loaded.refused[name] = reasons
-		return reasons
-	versions: dict[str, str] = {}
-	for plugin in loaded.plugins:
-		versions[plugin.name] = str(plugin.manifest.version)
-	loaded.refused.pop(name, None)
-	_load_one(loaded, found, found.manifest, configuration, executable, versions)
-	return list(loaded.refused.get(name, []))
+	unhooked = _("it is not enabled, or does not hook into {executable}").format(executable=executable)
+	return _active.refused.get(name, [unhooked])
 
 
 def _all_manifests(configuration: Configuration) -> dict[str, Manifest]:
@@ -508,30 +506,23 @@ def _all_manifests(configuration: Configuration) -> dict[str, Manifest]:
 	return manifests
 
 
-def _load_one(
-	loaded: Loaded,
-	found: Found,
-	manifest: Manifest,
-	configuration: Configuration,
-	executable: str,
-	versions: dict[str, str],
-) -> None:
+def _load_one(loaded: Loaded, found: Found, manifest: Manifest, configuration: Configuration) -> None:
 	missing = []
 	for wanted in manifest.requires.plugins:
-		if wanted not in versions:
+		if wanted not in loaded.plugins:
 			missing.append(_("it requires the plugin “{name}”, which is not loaded").format(name=wanted))
 	if missing != []:
 		_refuse(loaded, found.name, missing)
 		return
-	context = _context(manifest, configuration, executable, versions, loaded.live)
+	context = _context(manifest, configuration, loaded)
 	try:
 		plugin = _register(found, manifest, context, loaded.points)
 	except Exception as error:
 		log.error(_("plugin “{name}” failed to load: {error}").format(name=found.name, error=error), exc_info=error)
 		loaded.refused[found.name] = [str(error)]
 		return
-	versions[found.name] = str(manifest.version)
-	loaded.plugins.append(plugin)
+	loaded.versions[found.name] = str(manifest.version)
+	loaded.plugins[found.name] = plugin
 	if manifest.virtual_output:
 		loaded.virtual_outputs.append(found.name)
 	# En DEBUG : chaque binaire le dirait à chaque lancement, et Machin player à chaque sonore qu'il fait analyser

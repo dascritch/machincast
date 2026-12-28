@@ -40,9 +40,11 @@ if TYPE_CHECKING:
 class BroadcastControl(QObject):
 	"""L'état du service de diffusion, ses commandes, et les interruptions de l'antenne."""
 
-	def __init__(self, window: "MainWindow") -> None:
+	def __init__(self, window: "MainWindow", demo: int) -> None:
 		super().__init__(window)
 		self.window = window
+		self.demo = demo
+		"""Le processus de Machin demo, s'il a lancé l'interface ; sinon 0."""
 		self.control = control.Control(window)
 		self.control.finished.connect(self.finished_control)
 		self.control.restarted.connect(self.restarted)
@@ -52,6 +54,8 @@ class BroadcastControl(QObject):
 		self.restoring: tuple[str, preferences.Settings] | None = None
 		"""Le fichier de configuration et les réglages d'avant des paramètres du service, le temps que la diffusion
 		redémarre (https://github.com/dascritch/machincast/issues/389)."""
+		self.outdated_player: int | None = None
+		"""Le processus de Machin player qui tournait quand ces paramètres ont changé sans qu'il redémarre."""
 		self._requested_stop = False
 		"""Sans service : l'arrêt de la diffusion d'essai, demandé depuis le menu, est à annoncer quand il a lieu."""
 		self._on_air: PlaybackState = STOP
@@ -223,7 +227,27 @@ class BroadcastControl(QObject):
 			)
 			return
 		self.window.apply_preferences(previous)
+		self.window.follow_plugins()
 		self.window.statusBar().showMessage(SETTINGS_RESTORED)
+
+	def take_settings(self, former: str, previous: preferences.Settings) -> bool:
+		"""Les paramètres du service viennent de changer : la diffusion redémarre, et les prend, par le service en marche ou
+		par Machin demo (https://github.com/dascritch/machincast/issues/1171). False si rien ne la redémarre. former,
+		previous : le fichier de configuration et les réglages d'avant."""
+		self.reread_service()
+		if self.service.running:
+			# Le redémarrage demande le mot de passe d'un administrateur : refusé, les paramètres reviennent.
+			self.restoring = (former, previous)
+			self.control.control("restart")
+			return True
+		if control.relaunch_by_demo(self.demo):
+			return True
+		self.outdated_player = self.window.home.client.player_pid()
+		return False
+
+	def is_outdated(self) -> bool:
+		"""La diffusion en cours garde les paramètres d'avant : sans service, rien ne la redémarre."""
+		return (self.outdated_player is not None) and (self.outdated_player == self.window.home.client.player_pid())
 
 	def reread_grant_read(self) -> None:
 		"""Sans compte du service, Machin player lit avec le compte qui le lance : rien à donner."""

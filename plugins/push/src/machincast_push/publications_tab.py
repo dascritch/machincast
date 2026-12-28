@@ -17,12 +17,13 @@ fichier).
 en iCalendar ou en HTML (https://github.com/dascritch/machincast/issues/303).
 
 « Enregistrer » écrit la publication dans la table parameters, au rôle de l'interface ; MachinCast la prend à son
-prochain envoi. Un nom de fichier que l'implant PHP d'une destination cochée refuserait est refusé.
+prochain envoi. Un nom de fichier que le mode d'envoi d'une destination cochée refuserait est refusé.
 """
 
 import tempfile
 import threading
 from dataclasses import replace
+from itertools import product
 from pathlib import Path
 
 from PySide6.QtCore import QFileSystemWatcher, Qt, QUrl
@@ -50,7 +51,7 @@ from machincast.shared import parameters
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
 from machincast.shared.protocol.reading import last_state
-from machincast_push import antenna, charsets, examples, implant, model, rendering, sending
+from machincast_push import antenna, charsets, examples, model, rendering
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
@@ -506,24 +507,22 @@ class PublicationsTab(QWidget):
 
 	def _refusal(self, publication: Publication) -> str | None:
 		"""Pourquoi la publication ne s'enregistre pas : un nom de fichier vide ou en double, ou qu'une destination
-		cochée, par l'implant PHP, refuserait ; None si elle s'enregistre."""
-		names: list[str] = []
-		for document in publication.documents:
-			if (not sending.plain_name(document.filename)) or (document.filename in names):
-				return t("Each document needs its own file name, without a directory.")
-			names.append(document.filename)
-			for name in publication.destinations:
-				destination = self.destinations.get(name)
-				if (
-					(destination is not None)
-					and (destination.transport == model.IMPLANT)
-					and (not implant.FILE_NAME.match(document.filename))
-				):
-					return t(
-						"The PHP implant of “{destination}” takes file names of 4 to 16 letters, digits or _, and the"
-						" extension xml, json, html, svg, csv, jpg or ics: {name}"
-					).format(destination=destination.display(), name=document.filename)
+		cochée refuserait, par son mode d'envoi ; None si elle s'enregistre."""
+		names = [document.filename for document in publication.documents]
+		if (len(set(names)) < len(names)) or (not all(map(model.plain_name, names))):
+			return t("Each document needs its own file name, without a directory.")
+		for filename, destination in product(names, publication.destinations):
+			refusal = self._refused_by(destination, filename)
+			if refusal != "":
+				return refusal
 		return None
+
+	def _refused_by(self, name: str, filename: str) -> str:
+		"""Pourquoi cette destination ne prendrait pas un fichier de ce nom ; vide si elle le prend, ou n'existe plus."""
+		destination = self.destinations.get(name)
+		if destination is None:
+			return ""
+		return self.shared.transports.of(destination).refusal(destination, filename)
 
 	def save(self) -> bool:
 		"""Écrit la publication dans la table parameters. Vrai si elle est enregistrée."""
@@ -647,7 +646,7 @@ class PublicationsTab(QWidget):
 		def run() -> None:
 			lines = []
 			for destination in targets:
-				outcome = sending.attempt(destination, documents)
+				outcome = self.shared.transports.attempt(destination, documents)
 				text = t("Not sent: {reason}").format(reason=outcome.reason)
 				if outcome.success:
 					text = t("Sent: {reason}").format(reason=outcome.reason)

@@ -11,5 +11,6 @@ ROOT = Path(__file__).resolve().parents[3]
 PLUGIN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(PLUGIN / "src"))
+sys.path.insert(0, str(PLUGIN / "tests"))
 
-pytest_plugins = ["tests.conftest"]
+pytest_plugins = ["tests.conftest", "push_steps"]

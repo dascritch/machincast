@@ -62,6 +62,11 @@ NONE_ENABLED = _("No plugin enabled")
 NO_SETTINGS = _("This plugin brings no settings here.")
 INTERFACE = "Machin_interface"
 NOT_LOADED = _("This plugin is not loaded in Machin interface, so its settings are missing:")
+OUTDATED = _(
+	"Machin player and Machin cast still run with the former settings of the broadcast service, its plugins included: "
+	"launch them again."
+)
+"""La diffusion en cours garde ses réglages (https://github.com/dascritch/machincast/issues/1138)."""
 TO_INSTALL = _("Its tables will be created when the settings are validated, after a backup of the database.")
 INSTALLING = _("Installation of the plugins: {names}…")
 INSTALLED = _("plugin “{name}” installed")
@@ -329,7 +334,12 @@ class PluginWindow(QDialog):
 	(https://github.com/dascritch/machincast/issues/959)."""
 
 	def __init__(
-		self, plugin: Offered, parent: QWidget | None = None, configuration: Configuration | None = None
+		self,
+		plugin: Offered,
+		parent: QWidget | None = None,
+		configuration: Configuration | None = None,
+		*,
+		outdated: bool = False,
 	) -> None:
 		super().__init__(parent)
 		self.setWindowTitle(plugin.label)
@@ -338,6 +348,12 @@ class PluginWindow(QDialog):
 		for name, text in (("name", plugin.label), ("version", plugin.version), ("description", plugin.description)):
 			label = QLabel(text, self)
 			label.setObjectName(name)
+			label.setWordWrap(True)
+			layout.addWidget(label)
+		if outdated:
+			# Seul le service redémarre de lui-même (https://github.com/dascritch/machincast/issues/1138).
+			label = QLabel(f"⚠️ {OUTDATED}", self)
+			label.setObjectName("outdated")
 			label.setWordWrap(True)
 			layout.addWidget(label)
 		self.settings: list[QWidget] = []

@@ -37,7 +37,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 12. **Le métier n'importe ni Qt ni GStreamer.** Qt ne s'importe que dans `interface/`, GStreamer que dans les modules qui lisent ou jouent du son. Une règle métier n'importe ni l'un ni l'autre.
 13. **Les binaires ne s'importent pas entre eux.** `player/`, `indexer/` et `webserver/` n'importent pas `interface/`, et inversement. Le code commun va dans `shared/`.
 14. **`shared/` ne dépend d'aucun binaire.**
-15. **Un plugin dépend des points d'extension et de ports, pas des modules internes du cœur.** Il reçoit dans la charge utile les valeurs dont il a besoin, ou une fonction de lecture limitée, comme `last_play`. Pour la base, il déclare son dépôt, que le cœur construit et lui donne ([#925](https://github.com/dascritch/machincast/issues/925)). La connexion dans une charge utile est un héritage, à ne pas étendre ([plugins et ports](../developpement/plugins-et-ports.md)).
+15. **Un plugin dépend des points d'extension et de ports, pas des modules internes du cœur.** Il reçoit dans la charge utile les valeurs dont il a besoin, ou une fonction de lecture limitée, comme `last_play`. Pour la base, il déclare son dépôt, que le cœur construit et lui donne ([#925](https://github.com/dascritch/machincast/issues/925)). La connexion dans une charge utile est un héritage, à ne pas étendre ([plugins et ports](../developpement/plugins-et-ports.md)). D'un autre plugin, il n'importe que le contrat, ses modules `api` et `api_panel`, et le demande dans son manifest avant sa version majeure suivante ([#1138](https://github.com/dascritch/machincast/issues/1138), [offrir un point](../developpement/plugins.md#offrir-un-point-à-dautres-plugins)).
 
 ## Documentation
 

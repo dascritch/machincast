@@ -231,7 +231,7 @@ def load_plugins(configuration: Configuration, binary: str, caplog: pytest.LogCa
 @then(parsers.re(rf"les plugins chargés sont (?P<names>{NAME}(?:, {NAME})*)$"))
 def loaded_names(loaded: plugins.Loaded, names: str) -> None:
 	assert loaded.names() == _names(names), loaded.refused
-	for each in loaded.plugins:
+	for each in loaded.plugins.values():
 		assert each.module is not None
 		assert getattr(each, "registered", False) is True
 
@@ -318,7 +318,7 @@ def binary_file(log_directory: Path, lines: str) -> None:
 
 
 def _plugin(loaded: plugins.Loaded, name: str) -> plugins.Plugin:
-	for each in loaded.plugins:
+	for each in loaded.plugins.values():
 		if each.name == name:
 			return each
 	raise AssertionError(name)

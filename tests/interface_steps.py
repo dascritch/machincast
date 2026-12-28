@@ -229,6 +229,8 @@ class Context:
 	adjusted_backups: Path | None = None
 	adjusted_notes: tuple[Path | None, str | None] | None = None
 	adjusted_intranet: Intranet | None = None  # https://github.com/dascritch/machincast/issues/538
+	adjusted_plugins: tuple[str, ...] | None = None  # https://github.com/dascritch/machincast/issues/1138
+	demo: int = 0  # https://github.com/dascritch/machincast/issues/1171
 	"""Le document et le lien de l'équipe que règlent les préférences (https://github.com/dascritch/machincast/issues/451)."""
 	"""Le répertoire des sauvegardes que règlent les préférences (https://github.com/dascritch/machincast/issues/347)."""
 	shown_backups: list[Path] = field(default_factory=list)
@@ -1037,6 +1039,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		secrets_key=interface.secrets_key,
 		repository=PostgresGrid(interface.connection, plugins.active().points),
 		sound_ports=interface.sound_ports,
+		demo=interface.demo,
 	)
 	interface.window.requested_detail.connect(
 		lambda category, number: interface.requests.append((SCENARIO.get(category, category), number))

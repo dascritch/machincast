@@ -415,15 +415,17 @@ lancer_pytest_couvert() {
 }
 
 # Les vérifications de chaque plugin qui a des tests (https://github.com/dascritch/machincast/issues/585) : son src/
-# sous mypy --strict, puis ses tests, à part de ceux de MachinCast, qui n'ont pas à être rejoués pour lui.
+# sous mypy --strict, puis ses tests, à part de ceux de MachinCast, qui n'ont pas à être rejoués pour lui. mypy trouve par
+# MYPYPATH les plugins qu'il demande (https://github.com/dascritch/machincast/issues/1138).
 verifier_plugins() {
-	local plugin nom
+	local plugin nom sources
 	shopt -s nullglob
+	sources="$(printf '%s:' plugins/*/src)"
 	for plugin in plugins/*/; do
 		plugin="${plugin%/}"
 		nom="${plugin#plugins/}"
 		[[ -d "${plugin}/tests" ]] || continue
-		[[ ! -d "${plugin}/src" ]] || verifier_avec "mypy ${nom}" venv mypy --strict "${plugin}/src"
+		[[ ! -d "${plugin}/src" ]] || MYPYPATH="${sources%:}" verifier_avec "mypy ${nom}" venv mypy --strict "${plugin}/src"
 		verifier_avec "pytest ${nom}" venv pytest "${plugin}/tests"
 	done
 	shopt -u nullglob
@@ -648,9 +650,11 @@ executer_binaire() {
 # s'arrête alors. Le premier fini, les autres s'arrêtent, et le code est le sien. Les options sont celles de la
 # configuration (--config FICHIER).
 lancer_ensemble() {
-	local premier="$1" autres binaire pid pids=() code=0
+	local premier="$1" autres binaire pid options code=0
+	local -A pids=()
 	read -ra autres <<<"$2"
 	shift 2
+	options=("$@")
 	if service_installe; then
 		tf 'Machin: the broadcast service is installed on this computer: a second broadcast would run next to it\n' >&2
 		exit 1
@@ -661,14 +665,13 @@ lancer_ensemble() {
 	tf 'Ctrl-C, or the end of Machin %s, stops all the programs.\n' "${premier}"
 	set -m
 	for binaire in "${autres[@]}" "${premier}"; do
-		lancer_et_nommer "${binaire}" "$@" </dev/null > >(nommer_les_messages "${binaire}") 2>&1 &
-		pids+=("$!")
+		lancer_dans_l_ensemble "${binaire}"
 	done
-	premier="${pids[-1]}"
-	unset 'pids[-1]'
 	# shellcheck disable=SC2064
-	trap "arreter_groupe ${premier}" INT TERM HUP
-	attendre_la_fin "${premier}" || code=$?
+	trap "arreter_groupe ${pids[${premier}]}" INT TERM HUP
+	attendre_la_fin "${pids[${premier}]}" || code=$?
+	unset "pids[${premier}]"
+	trap '' USR1
 	for pid in "${pids[@]}"; do
 		arreter_groupe "${pid}"
 	done
@@ -678,6 +681,31 @@ lancer_ensemble() {
 	# Les derniers messages s'affichent avant l'invite du terminal.
 	sleep 0.2
 	exit "${code}"
+}
+
+# Lance le programme $1 de lancer_ensemble, avec ses options, et note son pid.
+lancer_dans_l_ensemble() {
+	lancer_et_nommer "$1" "${options[@]}" </dev/null > >(nommer_les_messages "$1") 2>&1 &
+	pids["$1"]="$!"
+}
+
+# Machin demo, prévenu par l'interface (USR1) que les paramètres du service ont changé : le player et ses envois les
+# prennent en redémarrant, comme le service (https://github.com/dascritch/machincast/issues/1171). Un programme en échec
+# est relancé aussi ; terminé sans erreur, il a été arrêté exprès, et le reste.
+# shellcheck disable=SC2317  # appelée par trap
+relancer_la_diffusion() {
+	local binaire relances=()
+	for binaire in player cast; do
+		if kill -0 "${pids[${binaire}]}" 2>/dev/null || ! wait "${pids[${binaire}]}"; then
+			relances+=("${binaire}")
+		fi
+		arreter_groupe "${pids[${binaire}]}"
+	done
+	tf 'Settings of the broadcast service changed, launched again: %s.\n' "${relances[*]}"
+	for binaire in "${relances[@]}"; do
+		attendre_la_fin "${pids[${binaire}]}" || true
+		lancer_dans_l_ensemble "${binaire}"
+	done
 }
 
 lancer_et_nommer() {
@@ -812,6 +840,8 @@ principal() {
 
 	if [[ "${binaire}" == demo ]]; then
 		(($# == 0)) || erreur_usage "$(tf '%s takes no argument' demo)"
+		export MACHINCAST_DEMO="$$"
+		trap relancer_la_diffusion USR1
 		lancer_ensemble interface "player cast webserver" "${configuration[@]}"
 	fi
 

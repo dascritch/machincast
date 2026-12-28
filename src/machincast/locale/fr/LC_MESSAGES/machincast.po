@@ -6509,6 +6509,14 @@ msgstr ""
 
 #: machincast/interface/plugins_page.py
 msgid ""
+"Machin player and Machin cast still run with the former settings of the "
+"broadcast service, its plugins included: launch them again."
+msgstr ""
+"Machin player et Machin cast tournent encore avec les anciens paramètres du "
+"service, plugins compris : relancez-les."
+
+#: machincast/interface/plugins_page.py
+msgid ""
 "Its tables will be created when the settings are validated, after a backup "
 "of the database."
 msgstr ""
@@ -9360,6 +9368,11 @@ msgstr "son check.py rend une liste de raisons"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
+msgid "it is not enabled, or does not hook into {executable}"
+msgstr "il n'est pas activé, ou ne s'accroche pas à {executable}"
+
+#: machincast/plugins/__init__.py
+#, python-brace-format
 msgid ""
 "its tables are not created: enable it in the settings of the broadcast "
 "service of Machin interface, which installs it, or run {script}"
@@ -9395,11 +9408,6 @@ msgstr "la table « {table} » manque : installez le plugin avec {script}"
 #, python-brace-format
 msgid "{module} has no register(plugin) function"
 msgstr "{module} n'a pas de fonction register(plugin)"
-
-#: machincast/plugins/__init__.py
-#, python-brace-format
-msgid "it is not enabled, or does not hook into {executable}"
-msgstr "il n'est pas activé, ou ne s'accroche pas à {executable}"
 
 #: machincast/plugins/__init__.py
 #, python-brace-format
@@ -9664,6 +9672,16 @@ msgstr "ses migrations n'ont pas de {script}, qui crée ses tables"
 
 #: machincast/plugins/schema.py
 #, python-brace-format
+msgid ""
+"migration {file}: it leaves {role}, the role of a binary it does not hook "
+"into, a right that a later migration must revoke: {right} ON {table}"
+msgstr ""
+"migration {file} : elle laisse à {role}, le rôle d'un binaire où il ne "
+"s'accroche pas, un droit qu'une migration suivante doit lui retirer "
+"(REVOKE) : {right} ON {table}"
+
+#: machincast/plugins/schema.py
+#, python-brace-format
 msgid "migration {file}: its name starts with “{name}.”"
 msgstr "migration {file} : son nom commence par « {name}. »"
 
@@ -9671,15 +9689,6 @@ msgstr "migration {file} : son nom commence par « {name}. »"
 #, python-brace-format
 msgid "migration {file}: its cancellation {rollback} is missing"
 msgstr "migration {file} : son annulation {rollback} manque"
-
-#: machincast/plugins/schema.py
-#, python-brace-format
-msgid ""
-"migration {file}: it grants rights to {role}, the role of a binary it does "
-"not hook into"
-msgstr ""
-"migration {file} : elle donne des droits à {role}, le rôle d'un binaire où "
-"il ne s'accroche pas"
 
 #: machincast/plugins/schema.py
 #, python-brace-format
@@ -13015,6 +13024,10 @@ msgstr ""
 #: bin/Machin
 msgid "Ctrl-C, or the end of Machin %s, stops all the programs.\\n"
 msgstr "Ctrl-C, ou la fin de Machin %s, arrête tous les programmes.\n"
+
+#: bin/Machin
+msgid "Settings of the broadcast service changed, launched again: %s.\\n"
+msgstr "Paramètres du service changés, programmes relancés : %s.\n"
 
 #: bin/Machin
 msgid "stopped, exit code %s\\n"

@@ -91,6 +91,12 @@ Fonctionnalité: Règles d'écriture du code
 		Alors l'interface n'importe ni la diffusion, ni son moteur, ni ses plans
 		Et le paquet partagé n'importe ni Qt, ni GStreamer, ni le player, ni l'interface
 
+	Scénario: Un plugin ne connaît d'un autre plugin que son contrat
+		https://github.com/dascritch/machincast/issues/1138 : ses modules api et api_panel, celui-ci pour les champs Qt ; ni ses écrans, ni ses dépôts,
+		ni ses adaptateurs. Son manifest le demande, à une version majeure près.
+		Alors chaque plugin n'importe d'un autre que ses modules « api, api_panel »
+		Et il demande cet autre plugin dans son manifest, avant sa version majeure suivante
+
 	Scénario: Les écrans de l'interface reçoivent le son par un port
 		https://github.com/dascritch/machincast/issues/1015 : un écran testé n'ouvre aucun élément de GStreamer.
 		Alors dans l'interface, seuls les adaptateurs du son importent GStreamer

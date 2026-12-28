@@ -74,7 +74,7 @@ def none_loaded(loaded: plugins.Loaded) -> None:
 @then(parsers.re(r"les plugins virtuels chargés sont « (?P<name>[^»]+) »$"))
 def virtual_loaded(loaded: plugins.Loaded, name: str) -> None:
 	assert loaded.names() == [name], loaded.refused
-	assert all(each.module is None for each in loaded.plugins)
+	assert all(each.module is None for each in loaded.plugins.values())
 
 
 @then(parsers.parse("la fonction « {name} » est offerte"))

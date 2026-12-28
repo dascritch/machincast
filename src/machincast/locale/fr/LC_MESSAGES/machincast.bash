@@ -91,6 +91,7 @@ MACHINCAST_MESSAGES+=(
 	[$'Remove them from the database']=$'Les retirer de la base'
 	[$'Roles']=$'Rôles'
 	[$'Running MachinCast programs']=$'Programmes de MachinCast en cours'
+	[$'Settings of the broadcast service changed, launched again: %s.\\n']=$'Paramètres du service changés, programmes relancés : %s.\n'
 	[$'Shortcut of the interface']=$'Raccourci de l\'interface'
 	[$'Stop them during the installation, then relaunch them? [y/N] ']=$'Les arrêter pendant l\'installation, puis les relancer ? [o/N] '
 	[$'System']=$'Système'

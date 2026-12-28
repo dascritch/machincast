@@ -6,10 +6,10 @@ Il publie aussi la grille des émissions, en calendrier ou en tableau HTML, à c
 
 Menu **Plugins**, **Push**. Deux onglets, deux notions, à régler dans cet ordre ; dans chacun, le formulaire n'apparaît qu'une fois une destination ou une publication créée, ou choisie dans la liste :
 
-- une **destination** dit où et comment envoyer : une adresse chez un partenaire, ou un implant PHP posé sur notre site ;
+- une **destination** dit où et comment envoyer : une adresse chez un partenaire, par exemple ;
 - une **publication** dit quoi envoyer, et quand : ses documents, son déclencheur, et les destinations qui les reçoivent.
 
-Une même destination sert à plusieurs publications : un seul implant reçoit le document de l'antenne, et le calendrier de la grille.
+Une même destination sert à plusieurs publications : une seule adresse reçoit le document de l'antenne, et le calendrier de la grille.
 
 ## Créer une destination
 
@@ -17,7 +17,7 @@ Onglet **Destinations**.
 
 1. **➕ Nouvelle destination…**, puis le nom qu'on lui donne pour s'y retrouver, par exemple « site web » ou « RDS FM » ; il se change ensuite dans le champ **Nom**.
 2. Régler :
-	- **Mode d'envoi** : **HTTP**, vers l'adresse d'un partenaire, **Implant PHP** (ci-dessous), ou **Test local**, pour essayer sans rien envoyer : les documents sont écrits dans `/tmp/machincast-push-<compte>/<destination>`, un répertoire par compte, celui du service de diffusion (`machincast`) ou le sien pour les essais depuis la fenêtre ;
+	- **Mode d'envoi** : **HTTP**, vers l'adresse d'un partenaire, **Test local**, pour essayer sans rien envoyer : les documents sont écrits dans `/tmp/machincast-push-<compte>/<destination>`, un répertoire par compte, celui du service de diffusion (`machincast`) ou le sien pour les essais depuis la fenêtre, ou un mode qu'[un autre plugin ajoute](#ajouter-un-mode-denvoi) ;
 	- **Adresse** : celle que donne le partenaire, `https://…` ; `{filename}` y devient le nom du fichier de chaque document, `https://rds.example/push/{filename}`, car chaque document part dans sa propre demande ;
 	- **Méthode**, `POST` ou `PUT` ;
 	- **Authentification** : aucune, **Identifiant et mot de passe**, **Jeton**, ou **En-têtes libres**, un par ligne, `X-Api-Key: …` ;
@@ -25,43 +25,29 @@ Onglet **Destinations**.
 3. **Tester la destination** envoie un petit document d'essai, `machincast_test.json`, et dit dans une fenêtre si la communication passe, avant même de créer une publication.
 4. **Enregistrer**.
 
-L'onglet ne montre que les champs utiles : l'identifiant et le mot de passe pour **Identifiant et mot de passe**, le jeton pour **Jeton**, les en-têtes pour **En-têtes libres** ; en **Implant PHP**, ni méthode ni authentification, seulement l'adresse, les tentatives et **Générer l'implant PHP…**.
+L'onglet ne montre que les champs utiles : l'identifiant et le mot de passe pour **Identifiant et mot de passe**, le jeton pour **Jeton**, les en-têtes pour **En-têtes libres**.
 Le mot de passe, le jeton et la valeur des en-têtes sont enregistrés chiffrés, et ne sont jamais réaffichés : un champ laissé vide garde ce qui est enregistré.
 Sans la clé des secrets, que l'installation de MachinCast crée, la fenêtre refuse de les enregistrer, et le dit.
 
-## Déposer sur un site, par l'implant PHP
-
-Sans adresse d'envoi chez le partenaire, le plugin dépose lui-même les fichiers sur un site web, par un petit script PHP à y placer, l'implant : le partenaire, ou un appareil, n'a plus qu'à lire les fichiers, par exemple `https://radio.example/direct/onair.xml`.
-
-1. Créer la destination, puis choisir **Mode d'envoi** : **Implant PHP**.
-2. **Générer l'implant PHP…**, puis choisir où l'écrire sur le poste : le script `implant_machincast_XXXX.php` y est écrit, et la destination enregistrée avec sa clé ; une fenêtre dit où il est écrit, ou pourquoi il ne l'est pas (aucune destination choisie, pas de clé des secrets, répertoire où l'on ne peut pas écrire).
-3. Copier ce script sur le serveur web, dans le répertoire où les fichiers doivent aller : il n'écrit que là, et seulement des fichiers de 4 à 16 lettres, chiffres ou `_`, avec l'extension `xml`, `json`, `html`, `svg`, `csv`, `jpg` ou `ics`. Il demande PHP 7.2 au moins, avec sodium, présent par défaut.
-4. **Adresse** : celle du script sur le serveur, nom du script compris, `https://radio.example/direct/implant_machincast_XXXX.php` ; **Copier le nom du script** le met dans le presse-papiers, à coller à la fin de l'adresse. Puis **Enregistrer**, et **Tester la destination**.
-	Une réponse « HTTP 404 » vient le plus souvent d'une adresse qui s'arrête au répertoire, `https://radio.example/direct/` : la fenêtre le dit, avec le nom du script à y ajouter.
-
-Tous les documents d'une publication partent dans un seul envoi à l'implant.
-Le script ne reconnaît que sa destination : MachinCast signe chaque envoi d'une clé que lui seul garde, chiffrée en base, et y joint un jeton de 8 caractères ; le script refuse tout le reste, une autre méthode que POST, un autre jeton, une signature fausse ou de plus de 5 minutes, un nom de fichier non permis.
-Générer de nouveau l'implant change la clé et le jeton : l'ancien script n'accepte plus rien, et le nouveau le remplace sur le serveur.
+## Changer une destination
 
 Une destination enregistrée vaut aussitôt, sans rien redémarrer :
 
-- un envoi qui attendait sa tentative suivante part à la nouvelle adresse, avec la nouvelle clé : l'ancien script peut être retiré du serveur dès l'enregistrement, sans que le lecteur continue de l'appeler ;
-- au prochain changement de titre ou d'événement, tous les documents de ses publications repartent vers elle, même ceux qui n'ont pas changé : le nouvel implant les reçoit tout de suite ;
+- un envoi qui attendait sa tentative suivante part à la nouvelle adresse, par le nouveau mode d'envoi et avec les nouveaux secrets ;
+- au prochain changement de titre ou d'événement, tous les documents de ses publications repartent vers elle, même ceux qui n'ont pas changé : l'adresse nouvelle les reçoit tout de suite ;
 - une destination supprimée, par **❌ Supprimer**, ne reçoit plus rien, même un envoi qui attendait ; la question posée avant de la supprimer dit les publications qui lui envoient leurs documents.
 
 Une destination qui échoue n'accumule pas d'envois : ceux d'une publication qui attendent sont remplacés par les plus récents.
 
-### Garder l'implant à jour
+## Ajouter un mode d'envoi
 
-L'implant porte un numéro de version, qui change quand son script change : une faille corrigée, une autre façon de signer les envois.
-Après une mise à jour de MachinCast, une destination dont l'implant est plus ancien que celui du plugin le signale :
+Un autre plugin peut ajouter un mode d'envoi au choix **Mode d'envoi**, avec ses propres champs.
 
-- le menu **Plugins** le dit à côté de l'entrée du plugin, avec l'icône d'avertissement : « Push… — implant PHP à regénérer : site web » ;
-- dans l'onglet **Destinations**, la note de l'implant dit sa version, celle du plugin, et ce qu'apportent les versions venues depuis ; le bouton devient **Regénérer l'implant PHP…**.
+- [Implant PHP pour Push](../../php_implant/doc/implant-php.md) dépose les documents sur un site, par un petit script PHP.
 
-Regénérer l'implant, puis remplacer l'ancien script par le nouveau sur le serveur, en corrigeant l'**Adresse** avec le nouveau nom du script ; **Tester la destination** confirme : « Envoyé : HTTP 200, implant PHP version 2 ».
-Si le serveur a gardé l'ancien script, le test le dit : « L'implant PHP posé sur le serveur est de la version 1, et le plugin en est à la version 2 : regénérez-le, puis remplacez-le sur le serveur web. »
-L'implant ne donne sa version qu'à un envoi de MachinCast qu'il a reconnu ; un implant d'avant cette version ne la donne pas, et compte comme la version 1.
+Si le plugin d'un mode n'est pas activé, ses destinations gardent leurs réglages et leurs secrets, mais n'envoient plus rien.
+L'incident `push failed` et le menu **Plugins** le disent : « le plugin du mode d'envoi « implant » n'est pas activé ».
+L'activer dans les **Paramètres du service…**, onglet « Plugins », suffit pour qu'elles repartent au redémarrage de la diffusion.
 
 ## Créer une publication
 
@@ -82,7 +68,7 @@ Onglet **Publications**.
 5. **Enregistrer**. MachinCast prend la publication à son prochain envoi.
 
 Pour une même publication, on peut ainsi pousser, à chaque émission, un XML, un JSON, un HTML et l'image de l'émission.
-Un nom de fichier que l'implant d'une destination cochée refuserait est refusé à l'enregistrement.
+Un nom de fichier que le mode d'envoi d'une destination cochée refuserait est refusé à l'enregistrement.
 **❌ Supprimer**, sous la liste des publications, supprime après confirmation la publication choisie, ses documents et leurs templates.
 
 ## Écrire le template
@@ -126,7 +112,7 @@ Les filtres de Jinja2 servent aussi : `default("…")`, `upper`, `truncate(64)`�
 
 La grille des émissions et des spéciaux se publie en calendrier, pour que les animateurs l'aient dans l'agenda de leur ordiphone, et en tableau, pour le site.
 
-1. Une destination qui dépose les fichiers là où un agenda peut les lire : l'implant PHP de notre site, par exemple.
+1. Une destination qui dépose les fichiers là où un agenda peut les lire : sur notre site, par l'[implant PHP](../../php_implant/doc/implant-php.md), par exemple.
 2. **➕ Nouvelle publication…**, `grille`, au déclencheur **À chaque changement de la grille, et chaque heure**, cochée vers cette destination.
 	**Grille publiée** règle jusqu'où va la grille, en jours à venir, du début du jour : 14 par défaut, de 1 à 92 ; elle part toujours du premier jour de la semaine en cours, lundi ou dimanche selon le réglage de la station, pour garder ce qui a déjà été diffusé ; un jour commence à l'heure réglée par la station, minuit ou 2 h, 4 h ou 6 h : à 4 h, à 2 h 30 un lundi, la semaine en cours est encore celle qui s'achève, et une émission du lundi à 2 h est dans la colonne du dimanche de la grille horaire : dans une semaine du lundi, un calendrier demandé le jeudi garde le lundi, le mardi et le mercredi. La grille horaire, `hour_grid()`, va jusqu'au dernier jour de la semaine du dernier jour publié.
 	**Signaler les rediffusions**, décochée par défaut, fait écrire aux modèles « (rediffusion du 02/12/2026) » après le nom d'une rediffusion (plugin « Rediffusions ») ; décochée, une rediffusion est une session comme une autre, sous le nom de l'émission rediffusée.

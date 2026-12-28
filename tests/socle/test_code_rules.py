@@ -5,8 +5,10 @@ n'importe MachinCast, Qt, GStreamer ni PostgreSQL.
 """
 
 import ast
+import json
 import re
 import tomllib
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -290,6 +292,57 @@ def shared_without_dependencies() -> None:
 			own = module.startswith(("machincast.player", "machincast.interface"))
 			if (library) or (own):
 				faults.append(f"{name} importe {module}")
+	assert not faults, faults
+
+
+PLUGINS = ROOT / "plugins"
+
+
+def _plugin_imports() -> Iterator[tuple[str, str, str, str]]:
+	"""Ce que le code de chaque plugin importe du paquet d'un autre : le plugin, l'autre, le module, et où."""
+	packages = {}
+	for package in PLUGINS.glob("*/src/machincast_*"):
+		packages[package.name] = package.parents[1].name
+	for path in sorted(PLUGINS.glob("*/src/**/*.py")):
+		plugin = path.relative_to(PLUGINS).parts[0]
+		for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+			for module in _modules(node):
+				package, _point, rest = module.partition(".")
+				other = packages.get(package, plugin)
+				if other != plugin:
+					yield plugin, other, rest, f"{path.relative_to(PLUGINS)}:{node.lineno}"
+
+
+def _modules(node: ast.AST) -> list[str]:
+	if isinstance(node, ast.Import):
+		return [alias.name for alias in node.names]
+	if (isinstance(node, ast.ImportFrom)) and (node.module is not None):
+		if "." in node.module:
+			return [node.module]
+		return [f"{node.module}.{alias.name}" for alias in node.names]
+	return []
+
+
+@then(parsers.parse("chaque plugin n'importe d'un autre que ses modules « {modules} »"))
+def only_contracts(modules: str) -> None:
+	allowed = modules.split(", ")
+	faults = []
+	for _plugin, other, module, where in _plugin_imports():
+		if module not in allowed:
+			faults.append(f"{where} importe {module} de {other}")
+	assert not faults, "\n".join(faults)
+
+
+@then("il demande cet autre plugin dans son manifest, avant sa version majeure suivante")
+def bounded_requirement() -> None:
+	faults = set()
+	for plugin, other, _module, _where in _plugin_imports():
+		manifest = json.loads((PLUGINS / plugin / "manifest.json").read_text(encoding="utf-8"))
+		current = json.loads((PLUGINS / other / "manifest.json").read_text(encoding="utf-8"))["version"]
+		major = int(current.partition(".")[0]) + 1
+		wanted = manifest.get("requires", {}).get("plugins", {}).get(other, "")
+		if not wanted.endswith(f",<{major}"):
+			faults.add(f"{plugin} demande {other} « {wanted} », sans « ,<{major} »")
 	assert not faults, faults
 
 

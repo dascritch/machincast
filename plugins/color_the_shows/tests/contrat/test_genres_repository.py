@@ -200,3 +200,11 @@ def test_l_intranet_et_l_antenne_lisent_sans_pouvoir_regler(connection: psycopg.
 	assert (len(repository.genres()), repository.event_genres()) == (len(GENRES), {})
 	with pytest.raises(psycopg.errors.InsufficientPrivilege):
 		repository.save([], {})
+
+
+def test_machin_player_que_le_plugin_a_quitte_n_a_plus_aucun_droit(connection: psycopg.Connection) -> None:
+	"""https://github.com/dascritch/machincast/issues/1124 : ses migrations les donnaient, puis les retirent."""
+	connection.execute("SET ROLE machincast_player")
+
+	with pytest.raises(psycopg.errors.InsufficientPrivilege):
+		PostgresGenres(connection).genres()
