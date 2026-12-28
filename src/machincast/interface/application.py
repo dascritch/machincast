@@ -24,7 +24,7 @@ from PySide6.QtGui import QIcon, QImageReader
 from PySide6.QtWidgets import QApplication
 
 from machincast import i18n, shortcut
-from machincast.interface import desktop_style, display, zebra
+from machincast.interface import desktop_style, display, garbage, zebra
 
 QT_CATALOG = "qtbase"
 """La traduction de Qt, qtbase_<langue>.qm, dans le répertoire des traductions de PySide6."""
@@ -82,6 +82,7 @@ def application(name: str) -> QApplication:
 		return existing
 	desktop_style.install()
 	created = QApplication([name])
+	garbage.collect_here(created)
 	created.setApplicationName("MachinCast")
 	identify(created)
 	translate(created)
