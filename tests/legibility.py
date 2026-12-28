@@ -60,6 +60,7 @@ from machincast.interface.disk_space import DiskSpaceWindow
 from machincast.interface.display import NUMBERS
 from machincast.interface.grid_check import GridCheckWindow
 from machincast.interface.indexing_status import StatusWindow
+from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.plugins_page import PluginWindow
 from machincast.interface.preferences import INTERFACE, SERVICE, Kind, PreferencesWindow, Settings
 from machincast.interface.preview import PreviewWindow
@@ -381,12 +382,12 @@ class Tour:
 	def windows(self) -> None:
 		"""Les fenêtres du menu « Maintenance », celles que les fiches ouvrent, et celle de chaque plugin."""
 		connection, window = self.opened.connection, self.window
-		self.visit("Espace disque", DiskSpaceWindow(connection, window))
+		self.visit("Espace disque", DiskSpaceWindow(PostgresMaintenance(connection), window))
 		self.visit(
 			"Vérifier la grille", GridCheckWindow(connection, window.repository, FixedClock(screenshots.NOW), window)
 		)
-		self.visit("Éléments supprimés", DeletedElementsWindow(connection, window))
-		self.visit("Statut des indexations", StatusWindow(connection, window))
+		self.visit("Éléments supprimés", DeletedElementsWindow(PostgresMaintenance(connection), window))
+		self.visit("Statut des indexations", StatusWindow(PostgresMaintenance(connection), window))
 		self.visit("Compte de l'intranet", ApiUserDialog(window, connection, None))
 		for title, source in window._tabs():
 			self.visit(f"Choix, {title}", choice.Choice(source, connection, "", window))

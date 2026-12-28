@@ -134,6 +134,7 @@ from machincast.interface.incidents import IncidentScreen
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
 from machincast.interface.intranet_switch import IntranetSwitch, reachable_at
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.preview import PreviewWindow
@@ -772,7 +773,9 @@ class MainWindow(QMainWindow):
 		"""La fenêtre « Espace disque », une à la fois, relue à chaque ouverture."""
 		if self.disk_space is not None:
 			self.disk_space.close()
-		self.disk_space = disk_space.DiskSpaceWindow(self.connection, self, access.service_account())
+		self.disk_space = disk_space.DiskSpaceWindow(
+			PostgresMaintenance(self.connection), self, access.service_account()
+		)
 		secondary_windows.fit(self.disk_space, self)
 		self.disk_space.show()
 
@@ -780,7 +783,7 @@ class MainWindow(QMainWindow):
 		"""La fenêtre « Éléments supprimés », une à la fois, relue à chaque ouverture ; un double-clic ouvre une fiche."""
 		if self.deleted_window is not None:
 			self.deleted_window.close()
-		self.deleted_window = deleted_elements.DeletedElementsWindow(self.connection, self)
+		self.deleted_window = deleted_elements.DeletedElementsWindow(PostgresMaintenance(self.connection), self)
 		self.deleted_window.opened.connect(self._open_card)
 		secondary_windows.fit(self.deleted_window, self)
 		self.deleted_window.show()
@@ -1491,7 +1494,7 @@ class MainWindow(QMainWindow):
 	def _show_indexing_status(self) -> None:
 		"""Une seule fenêtre de statut : la rouvrir la ramène au premier plan."""
 		if self.status_window is None:
-			self.status_window = indexing_status.StatusWindow(self.connection, self)
+			self.status_window = indexing_status.StatusWindow(PostgresMaintenance(self.connection), self)
 			secondary_windows.fit(self.status_window, self)
 		self.status_window.open_()
 

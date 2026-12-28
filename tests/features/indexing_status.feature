@@ -48,6 +48,15 @@ Fonctionnalité: Statut des indexations de sonores
 			| Répertoires à scanner | 0 (0 %)   |
 			| Répertoires scannés   | 3 (100 %) |
 
+	Scénario: Une base injoignable est dite, et les derniers nombres restent
+		Étant donné la fenêtre « Statut des indexations » ouverte
+		Quand la base ne répond plus au statut des indexations : « connexion perdue »
+		Alors la fenêtre « Statut des indexations » dit « Statut illisible : connexion perdue »
+		Et la fenêtre « Statut des indexations » montre :
+			| ligne                 | valeur   |
+			| Répertoires à scanner | 1 (33 %) |
+			| Sonores détectés      | 6        |
+
 	Scénario: L'indexeur note la fin du parcours de chaque répertoire
 		Étant donné une banque « Live » du répertoire de test « live », qui contient un fichier flac
 		Quand l'indexeur parcourt les répertoires des banques

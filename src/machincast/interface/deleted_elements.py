@@ -8,8 +8,6 @@ quand la fenêtre revient au premier plan. Rien n'est écrit ici.
 
 from datetime import timedelta
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
 	QDialog,
@@ -24,7 +22,7 @@ from PySide6.QtWidgets import (
 from machincast.i18n import _, date_and_hour, pgettext, short_date
 from machincast.interface import preferences
 from machincast.interface.columns import Columns
-from machincast.interface.queries import deletion as queries
+from machincast.interface.maintenance_repository import DeletedElementsRepository
 
 TITLE = _("Deleted elements")
 CATEGORY_LABELS = {
@@ -46,11 +44,11 @@ class DeletedElementsWindow(QDialog):
 	opened = Signal(str, int)
 	"""Le genre et l'identifiant de l'élément dont ouvrir la fiche."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow], parent: QWidget | None = None) -> None:
+	def __init__(self, repository: DeletedElementsRepository, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.setWindowTitle(TITLE)
 		self.resize(720, 480)
-		self.connection = connection
+		self.repository = repository
 		arrangement = QVBoxLayout(self)
 		hint = QLabel(HINT, self)
 		hint.setWordWrap(True)
@@ -74,21 +72,20 @@ class DeletedElementsWindow(QDialog):
 	def reread(self) -> None:
 		"""Relit les éléments supprimés ; un élément restauré ou effacé n'y est plus."""
 		self.table.clear()
-		with self.connection.transaction():
-			lines = queries.deleted_elements(self.connection)
+		elements = self.repository.deleted_elements()
 		retention = timedelta(days=preferences.retention())
-		for category, identifier, name, deleted_at in lines:
+		for category, identifier, name, deleted_at in elements:
 			item = QTreeWidgetItem(
 				self.table,
 				[
-					CATEGORY_LABELS.get(str(category), str(category)),
-					str(name),
+					CATEGORY_LABELS.get(category, category),
+					name,
 					date_and_hour(deleted_at.astimezone()),
 					short_date((deleted_at + retention).astimezone()),
 				],
 			)
-			item.setData(0, Qt.ItemDataRole.UserRole, (str(category), int(str(identifier))))
-		self.empty.setVisible(lines == [])
+			item.setData(0, Qt.ItemDataRole.UserRole, (category, identifier))
+		self.empty.setVisible(elements == [])
 
 	def _open(self, item: QTreeWidgetItem) -> None:
 		category, identifier = item.data(0, Qt.ItemDataRole.UserRole)
