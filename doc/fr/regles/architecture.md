@@ -3,7 +3,7 @@
 À lire avant toute modification de `src/` ou de `plugins/` ([#738](https://github.com/dascritch/machincast/issues/738)).
 Ces règles reprennent les décisions déjà appliquées depuis [#773](https://github.com/dascritch/machincast/issues/773). Le pourquoi et les exemples sont dans le [motif port, adaptateurs et suite de contrat](../developpement/motif-port-adaptateur.md) et le [mémo de découplage](../developpement/memo-decouplage-ports-adaptateurs.md).
 
-Le code existant ne suit pas encore ces règles partout. Un changement ne doit pas aggraver l'écart. Un contrôle d'architecture du harnais, à venir ([#906](https://github.com/dascritch/machincast/issues/906)), comptera les écarts et refusera une PR qui en ajoute. Un exemple de code de l'existant ne vaut pas permission.
+Le code existant ne suit pas encore ces règles partout. Un changement ne doit pas aggraver l'écart. Le [contrôle d'architecture](#vérification) du harnais compte les écarts, et refuse une PR qui enfreint une règle déjà suivie partout. Un exemple de code de l'existant ne vaut pas permission.
 
 ## Vocabulaire
 
@@ -49,9 +49,9 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 ## Vérification
 
-Le contrôle est à venir ([#906](https://github.com/dascritch/machincast/issues/906)) : `python -m harness.architecture` comptera les écarts à ces règles et les comparera à la référence de `preprod`, dans la CI et dans `bin/Machin dev-test`.
+`python -m harness.architecture` compte les écarts à ces règles ; la CI et `bin/Machin dev-test` jouent les mêmes contrôles ([où sont les écarts](#où-sont-les-écarts)).
 
-Une PR qui ajoutera un écart échouera. Si l'écart est inévitable, la PR mettra à jour la référence et expliquera pourquoi dans sa description.
+Pour une règle qui a encore des écarts, il avertit seulement : rien ne refuse encore une PR qui en ajoute un. Ce sera l'objet de [#906](https://github.com/dascritch/machincast/issues/906), qui comparera le compte à celui de `preprod`. D'ici là, la relecture y veille, et une PR qui ajoute un écart inévitable l'explique dans sa description.
 
 Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dans `src/machincast` :
 
