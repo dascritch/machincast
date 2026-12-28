@@ -29,6 +29,34 @@ Deux commandes du wrapper servent ensuite :
 
 Sans `--dev`, ces deux commandes restent disponibles : il manque alors un outil ou le venv, et le message nomme ce qui manque et propose `./install.sh --dev` (code 1 pour `dev-test` quand un outil manque, 127 sans venv).
 
+## Poste de développement dans un conteneur Ubuntu 26.04
+
+([#1197](https://github.com/dascritch/machincast/issues/1197)) Le dépôt fournit `docker-compose.yml`, `docker/Dockerfile` et `docker/entrypoint.sh` pour jouer les vérifications sur la cible Ubuntu 26.04 LTS depuis un poste non Linux, avec Docker Compose, par exemple OrbStack ou Docker Desktop.
+
+```bash
+docker compose build
+docker compose run --rm dev bin/Machin dev-test --scenarios interruption plugin_intranet
+docker compose run --rm dev .venv/bin/pytest -q plugins/cartwall/tests
+```
+
+- L’image `machincast-dev:26.04` installe les paquets apt de `install.sh --dev` et de la suite complète : GStreamer 1.28, PyGObject, PySide6, PostgreSQL, `bats`, `shellcheck`, PipeWire et WirePlumber.
+- Le dépôt est monté dans `/work`.
+	Le venv Linux `/work/.venv` et le cache pip sont deux volumes Docker nommés (`machincast-venv` et `machincast-pip-cache`) : le premier lancement installe les dépendances Python avec `constraints.txt`, les suivants les réutilisent.
+	Le venv est réinstallé quand `pyproject.toml` ou `constraints.txt` change.
+- L’entrée du conteneur démarre PostgreSQL 18, crée la base `machincast_test`, les rôles `machincast_player`, `machincast_cast`, `machincast_indexer`, `machincast_interface` et `machincast_webserver`, et leurs `GRANT … WITH INHERIT FALSE, SET TRUE` au compte du conteneur.
+	La base reste dans le conteneur : chaque `docker compose run --rm` repart d’un cluster propre.
+- Le conteneur tourne en `root`, sans `systemd` ; PostgreSQL est démarré par `pg_ctlcluster`.
+	Ce conteneur sert les tests et le développement, pas à installer le service de diffusion.
+- Pour garder le conteneur allumé et enchaîner plusieurs commandes :
+
+```bash
+docker compose up -d
+docker compose exec dev bin/Machin dev-test --scenarios interruption plugin_intranet
+docker compose exec dev bash
+```
+
+`docker compose down -v` retire aussi les volumes du venv et du cache pip.
+
 Les tests se lancent aussi un par un, depuis `Machin dev` ou après avoir activé le venv :
 
 ```bash
