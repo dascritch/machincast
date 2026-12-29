@@ -878,13 +878,13 @@ class MainWindow(QMainWindow):
 			)
 		self.ui.state_bar.showMessage(text)
 
-	def cards(self) -> list[Card]:
+	def _screens[Screen: QWidget](self, kind: type[Screen]) -> list[Screen]:
+		"""Les onglets ouverts qui sont de ce genre d'écran, dans leur ordre."""
 		tabs = self.ui.tabs
-		cards = []
-		for index in range(tabs.count()):
-			if isinstance(card := tabs.widget(index), Card):
-				cards.append(card)
-		return cards
+		return [screen for screen in map(tabs.widget, range(tabs.count())) if isinstance(screen, kind)]
+
+	def cards(self) -> list[Card]:
+		return self._screens(Card)
 
 	def _sound_cards(self) -> str:
 		"""Les périphériques de l'antenne et de la pré-écoute, tels que le fichier de configuration les donne alors."""
@@ -1045,16 +1045,16 @@ class MainWindow(QMainWindow):
 	def _check_sound(self, sound: int) -> None:
 		"""L'audit complet du sonore, forcé, demandé par la fenêtre de pré-écoute (https://github.com/dascritch/machincast/issues/823) : sa
 		fiche, si elle est ouverte, attend sa fin."""
-		for card in self.cards():
-			if (isinstance(card, SoundCard)) and (card.identifier == sound):
+		for card in self._screens(SoundCard):
+			if card.identifier == sound:
 				card.wait_check()
 		self.full_check.launch(sound, self.silence_threshold, force=True)
 
 	def _full_finished_check(self, sound: int, text: str) -> None:
 		"""La barre d'état le dit ; la fiche du sonore, encore ouverte, propose de se rafraîchir."""
 		self.ui.state_bar.showMessage(text)
-		for card in self.cards():
-			if (isinstance(card, SoundCard)) and (card.identifier == sound):
+		for card in self._screens(SoundCard):
+			if card.identifier == sound:
 				card.finished_check(text)
 
 	def changeEvent(self, event: QEvent) -> None:
@@ -1067,8 +1067,8 @@ class MainWindow(QMainWindow):
 		"""Les fiches de sonore ouvertes dont la pré-écoute a enregistré des réglages se relisent ; une fiche modifiée
 		demande, comme toujours, quoi faire de ses modifications."""
 		stale, self._stale_cards = self._stale_cards, set()
-		for card in self.cards():
-			if (isinstance(card, SoundCard)) and (card.identifier in stale):
+		for card in self._screens(SoundCard):
+			if card.identifier in stale:
 				card.refresh()
 
 	def _rename(self, card: QWidget, title: str) -> None:
@@ -1276,32 +1276,16 @@ class MainWindow(QMainWindow):
 	def _open_simulation(self) -> None:
 		"""Un seul onglet de simulation (https://github.com/dascritch/machincast/issues/37) : celui qui est ouvert
 		revient au premier plan, avec son résultat."""
-		tabs = self.ui.tabs
-		opened_list = []
-		for index in range(tabs.count()):
-			opened_list.append(tabs.widget(index))
-		simulation = None
-		for screen in opened_list:
-			if isinstance(screen, SimulationScreen):
-				simulation = screen
-				break
+		simulation = next(iter(self._screens(SimulationScreen)), None)
 		if simulation is None:
 			simulation = SimulationScreen(self.clock, self.configuration, PostgresSimulatedEvents(self.connection))
 			self.tab_manager.add_tab(simulation, _("Simulation"))
-		tabs.setCurrentWidget(simulation)
+		self.ui.tabs.setCurrentWidget(simulation)
 
 	def _open_airplay(self) -> None:
 		"""Un seul onglet Airplay (https://github.com/dascritch/machincast/issues/244) : celui qui est ouvert revient au
 		premier plan. Il se relit quand l'onglet Antenne voit un nouveau sonore."""
-		tabs = self.ui.tabs
-		opened_list = []
-		for index in range(tabs.count()):
-			opened_list.append(tabs.widget(index))
-		airplay = None
-		for screen in opened_list:
-			if isinstance(screen, AirplayScreen):
-				airplay = screen
-				break
+		airplay = next(iter(self._screens(AirplayScreen)), None)
 		if airplay is None:
 			metadata = self._metadata()
 			airplay = AirplayScreen(PostgresPlays(self.connection, metadata), self.clock, metadata)
@@ -1310,16 +1294,11 @@ class MainWindow(QMainWindow):
 			airplay.announces.connect(self.ui.state_bar.showMessage)
 			self.home.reread_airplay.connect(airplay.follow)
 			self.tab_manager.add_tab(airplay, _("Airplay"))
-		tabs.setCurrentWidget(airplay)
+		self.ui.tabs.setCurrentWidget(airplay)
 
 	def _open_api(self) -> None:
 		"""Un seul onglet « API » : celui qui est ouvert revient au premier plan."""
-		tabs = self.ui.tabs
-		api = None
-		for index in range(tabs.count()):
-			screen = tabs.widget(index)
-			if isinstance(screen, ApiScreen):
-				api = screen
+		api = next(iter(self._screens(ApiScreen)), None)
 		if api is None:
 			hours = SESSION
 			if self.configuration is not None:
@@ -1334,7 +1313,7 @@ class MainWindow(QMainWindow):
 			self.remote_connections.refused.connect(lambda _said: api.refresh_sessions())
 			api.announces.connect(self.ui.state_bar.showMessage)
 			self.tab_manager.add_tab(api, _("API"))
-		tabs.setCurrentWidget(api)
+		self.ui.tabs.setCurrentWidget(api)
 
 	def _metadata(self) -> Metadata:
 		"""Le masquage et le texte public de la configuration, pour le texte public des exports de l'airplay."""
@@ -1749,9 +1728,9 @@ class MainWindow(QMainWindow):
 
 	def _api_offered(self) -> bool:
 		"""Un plugin active l'API, l'intranet est déjà allumé ou un compte existe : une base qui ne répond pas l'offre."""
-		if ("api" in self.offered) or (self._intranet_on()):
-			return True
-		return _read_or(True, self.presence.accounts, _("accounts"))
+		return (
+			("api" in self.offered) or (self._intranet_on()) or (_read_or(True, self.presence.accounts, _("accounts")))
+		)
 
 	def _intranet_on(self) -> bool:
 		return (self.configuration is not None) and (preferences.intranet(self.configuration).enabled)

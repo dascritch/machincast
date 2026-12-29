@@ -8139,10 +8139,6 @@ msgid "&Help"
 msgstr "&Aide"
 
 #: machincast/interface/window.py
-msgid "accounts"
-msgstr "comptes"
-
-#: machincast/interface/window.py
 msgid "Silence threshold changed: full audit launched, in its own window."
 msgstr ""
 "Seuil de silence changé : audit complet lancé, dans sa propre fenêtre."
@@ -8204,6 +8200,10 @@ msgstr ""
 #: machincast/interface/window.py
 msgid "Indexing impossible: Machin indexer could not be launched."
 msgstr "Indexation impossible : Machin indexer n'a pas pu être lancé."
+
+#: machincast/interface/window.py
+msgid "accounts"
+msgstr "comptes"
 
 #: machincast/interface/window.py
 #, python-brace-format
