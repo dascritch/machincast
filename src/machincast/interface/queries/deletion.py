@@ -178,7 +178,7 @@ def deleted_elements(connection: Connection) -> list[DeletedElement]:
 	suppression, du plus récent au plus ancien (https://github.com/dascritch/machincast/issues/700)."""
 	lines = connection.execute(
 		"SELECT kind, id, name, deleted_at FROM targets WHERE deleted_at IS NOT NULL"
-		" UNION ALL SELECT 'sound', id, COALESCE(NULLIF(title, ''), location, stream_url, ''), deleted_at FROM sounds"
+		" UNION ALL SELECT 'sound', id, COALESCE(NULLIF(title, ''), address), deleted_at FROM located_sounds"
 		" WHERE deleted_at IS NOT NULL"
 		" ORDER BY 4 DESC, 1, 2"
 	)

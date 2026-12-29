@@ -50,6 +50,7 @@ machincast.interface.card.
 """
 
 import subprocess
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -72,20 +73,19 @@ from PySide6.QtWidgets import (
 from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
-from machincast.conversion import duration_or_none, text_or_none
 from machincast.i18n import _, logged, ngettext, pgettext
 from machincast.interface import dialogs, display, expandable, icons, preferences, public_title, scrolling
 from machincast.interface.bank_card import removal_warning
 from machincast.interface.card import Card, Refusal, rank_of
-from machincast.interface.card_ports_postgres import Connection, card_ports
 from machincast.interface.columns import Columns
 from machincast.interface.dialogs import Removal
+from machincast.interface.insertions_repository import Named
 from machincast.interface.intents import REMOVE, label
 from machincast.interface.lists import DEFECTIVE, STATES, TYPES
-from machincast.interface.queries import sounds as queries
-from machincast.interface.queries.groups import ask_recheck
 from machincast.interface.slider import DurationSlider
-from machincast.interface.sound_ports import SoundPorts
+from machincast.interface.sound_card_ports import SoundCardPorts
+from machincast.interface.sound_uses_repository import Relation, SoundPlay
+from machincast.interface.sounds_repository import EditedSound, FeedChoice, StoredSound
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Timeline, WaveShape, sound_plan
 from machincast.interface.ui.sound_card import Ui_SoundCard
@@ -170,35 +170,15 @@ HIDINGS: tuple[tuple[bool | None, str], ...] = (
 """Valeurs de sounds.hide_metadata, dans l'ordre du choix de la fiche."""
 
 
-def new_stream() -> tuple[object, ...]:
-	"""Ce que montre la fiche d'un nouveau stream, dans l'ordre des colonnes lues : actif, sans adresse, avec les
-	crossfades des fiches vierges (https://github.com/dascritch/machincast/issues/667)."""
+def new_stream() -> StoredSound:
+	"""Ce que montre la fiche d'un nouveau stream : actif, sans adresse, avec les crossfades des fiches vierges
+	(https://github.com/dascritch/machincast/issues/667)."""
 	blank = preferences.blank_cards()
-	return (
+	return StoredSound(
 		"stream",
-		None,
-		None,
-		None,
-		None,
-		None,
-		None,
-		None,
-		{},
-		blank_cards.crossfade(blank.sound_start_crossfade),
-		blank_cards.crossfade(blank.sound_end_crossfade),
-		None,
-		"active",
-		None,
-		None,
-		None,
-		None,
-		[],
-		None,
-		None,
-		blank.sound_silence_detection,
-		None,
-		None,
-		False,
+		crossfade_start=blank_cards.crossfade(blank.sound_start_crossfade),
+		crossfade_end=blank_cards.crossfade(blank.sound_end_crossfade),
+		silence_detection=blank.sound_silence_detection,
 	)
 
 
@@ -270,16 +250,17 @@ class SoundCard(Card):
 
 	def __init__(
 		self,
-		connection: Connection,
+		ports: SoundCardPorts,
 		identifier: int | None,
 		clock: Clock,
 		parent: QWidget | None = None,
 		*,
-		sound_ports: SoundPorts,
 		offered: frozenset[str] = frozenset(),
 	) -> None:
-		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
-		self.connection = connection
+		super().__init__(ports.card, identifier, clock, parent)
+		self.sounds = ports.sounds
+		self.uses = ports.uses
+		self.states = ports.states
 		self.ui = Ui_SoundCard()
 		self.ui.setupUi(self)
 		public_title.conceal(offered, self.ui.broadcast_form, self.ui.hiding)
@@ -298,10 +279,8 @@ class SoundCard(Card):
 		# La frise, sur toute la largeur de la fiche (https://github.com/dascritch/machincast/issues/223).
 		self.timeline = Timeline(self.ui.timeline_place, interactive=False)
 		self.timeline.moved_slider.connect(self._put_marker)
-		self._edited_fields: set[str] = set()
-		"""Les champs saisis à la main avant l'ouverture de la fiche, d'après la base."""
-		self._edited_order: list[str] = []
-		"""Les mêmes, dans l'ordre de la base."""
+		self._edited_fields: list[str] = []
+		"""Les champs saisis à la main avant l'ouverture de la fiche, dans l'ordre de la base."""
 		timeline_layout = QVBoxLayout(self.ui.timeline_place)
 		timeline_layout.setContentsMargins(0, 0, 0, 0)
 		timeline_layout.addWidget(self.timeline)
@@ -312,8 +291,8 @@ class SoundCard(Card):
 		self._shape_reading.timeout.connect(self._read_off_shape)
 		for _value, text in HIDINGS:
 			self.ui.hiding.addItem(text)
-		self.wave_port = sound_ports.waves
-		self.trial = StreamTrial(self, stream_port=sound_ports.streams)
+		self.wave_port = ports.audio.waves
+		self.trial = StreamTrial(self, stream_port=ports.audio.streams)
 		self.ui.preview.setIcon(icons.icon("preview"))
 		self.ui.preview.clicked.connect(self._preview)
 		self.ui.check.clicked.connect(self._check)
@@ -576,11 +555,7 @@ class SoundCard(Card):
 
 	def _automatic_edited(self) -> list[str]:
 		"""Les champs que l'indexeur remplit, saisis à la main, dans l'ordre de la base."""
-		found = []
-		for field in self._edited_order:
-			if automatic(field):
-				found.append(field)
-		return found
+		return [field for field in self._edited_fields if automatic(field)]
 
 	def _back_to_file(self) -> None:
 		"""Après confirmation, les valeurs du fichier saisies à la main reviennent à l'indexeur, et la vérification
@@ -589,18 +564,10 @@ class SoundCard(Card):
 		fields = self._automatic_edited()
 		if (identifier is None) or (fields == []):
 			return
-		names = []
-		for field in fields:
-			names.append(LABELS.get(field, field))
-		if not dialogs.confirm_action(self, BACK_TO_FILE, BACK_TO_FILE_QUESTION.format(list=", ".join(names))):
+		if not dialogs.confirm_action(self, BACK_TO_FILE, BACK_TO_FILE_QUESTION.format(list=_labels(fields))):
 			return
-		with self.connection.transaction():
-			queries.forget_edited(self.connection, identifier, fields)
-		kept = []
-		for field in self._edited_order:
-			if field not in fields:
-				kept.append(field)
-		self._show_edited(kept)
+		self.sounds.forget_edited(identifier, fields)
+		self._show_edited([field for field in self._edited_fields if field not in fields])
 		self.requested_check.emit(identifier, True)
 
 	def wait_check(self) -> None:
@@ -643,14 +610,11 @@ class SoundCard(Card):
 		edited = []
 		if checkable:
 			edited = self._automatic_edited()
-		names = []
-		for field in edited:
-			names.append(LABELS.get(field, field))
 		sentences = []
 		if (checkable) and (not self._in_check) and (not self._audited):
 			sentences.append(NEVER_AUDITED)
-		if (not self._in_check) and (names != []):
-			sentences.append(ENTERED_BY_HAND.format(list=", ".join(names)))
+		if (not self._in_check) and (edited != []):
+			sentences.append(ENTERED_BY_HAND.format(list=_labels(edited)))
 		ui.analysis_offer.setText(" ".join(sentences))
 		ui.analysis_offer.setVisible(sentences != [])
 		ui.back_to_file.setVisible(edited != [])
@@ -670,24 +634,24 @@ class SoundCard(Card):
 		"""Lit le sonore en base ; un nouveau stream est actif, sans adresse ni réglage."""
 		# Un nouveau stream n'est pas encore en base : rien à pré-écouter avant son enregistrement.
 		self.follow_preview()
-		line: tuple[object, ...] | None = new_stream()
-		properties: dict[str, Any] = {}
-		plays: list[tuple[object, ...]] = []
-		relations: list[tuple[object, ...]] = []
-		with self.connection.transaction():
+		sound = new_stream()
+		plays: list[SoundPlay] = []
+		relations: list[Relation] = []
+		with self.ports.card.together():
 			if self.identifier is not None:
-				line = self._read_sound()
-				plays = self._read_plays()
-				properties = queries.properties(self.connection, self.identifier)
-				relations = self._read_relations()
-			marks = queries.feeds(self.connection)
-			fallback = queries.fallback_events(self.connection)
-		assert line is not None, f"sonore {self.identifier} absent"
-		self._properties = properties
-		self._show(line, marks, fallback, plays)
-		self._show_peak_limit(properties.get(LIMIT_KEY))
-		self._show_positions((properties.get(ENTRY_KEY), properties.get(OUTPUT_KEY)))
-		self._show_points(properties)
+				found = self.sounds.sound(self.identifier)
+				assert found is not None, f"sonore {self.identifier} absent"
+				sound = found
+				plays = self.uses.plays(self.identifier, PLAYS)
+				relations = self.uses.relations(self.identifier)
+			feeds = self.sounds.feeds()
+			fallbacks = self.sounds.fallbacks()
+		self._properties = dict(sound.properties)
+		self._show(sound, feeds, fallbacks)
+		self._show_plays(plays)
+		self._show_peak_limit(sound.properties.get(LIMIT_KEY))
+		self._show_positions((sound.properties.get(ENTRY_KEY), sound.properties.get(OUTPUT_KEY)))
+		self._show_points(sound.properties)
 		self._removed_list = []
 		self._show_relations(relations)
 
@@ -706,7 +670,7 @@ class SoundCard(Card):
 				rank = rank_of(POSITION_CHOICES, position)
 			selector.setCurrentIndex(rank)
 
-	def _show_points(self, properties: dict[str, Any]) -> None:
+	def _show_points(self, properties: Mapping[str, Any]) -> None:
 		"""Les points propres des fondus (https://github.com/dascritch/machincast/issues/937) ; décoché sans point."""
 		for key, name in ((POINT_ENTRY_KEY, "fade_in"), (POINT_OUTPUT_KEY, "fade_out")):
 			getattr(self.ui, f"has_{name}_point").setChecked(key in properties)
@@ -724,108 +688,62 @@ class SoundCard(Card):
 	def _chosen_positions(self) -> tuple[Position | None, Position | None]:
 		return self.ui.fade_in_position.currentData(), self.ui.fade_out_position.currentData()
 
-	def _write_own_settings(self, identifier: int) -> None:
-		"""Écrit le seuil de crête propre et les positions propres des fondus, ou en retire la clé ; ce ne sont pas des
-		champs saisis à la main : l'indexeur ne les remplit jamais."""
-		queries.write_properties(self.connection, identifier, self._settings())
-
-	def _read_sound(self) -> tuple[object, ...] | None:
-		assert self.identifier is not None
-		return queries.read_sound(self.connection, self.identifier)
-
-	def _show(
-		self,
-		line: tuple[object, ...],
-		marks: list[tuple[object, ...]],
-		fallback: list[tuple[object, ...]],
-		plays: list[tuple[object, ...]],
-	) -> None:
-		(
-			sound_type,
-			location,
-			url_stream,
-			feed,
-			url_feed,
-			fallback_event,
-			artist,
-			title,
-			metadata,
-			start_crossfade,
-			end_crossfade,
-			playback_max,
-			state,
-			hiding,
-			duration,
-			start,
-			end,
-			edited_fields,
-			type_mime,
-			checks_at,
-			detection_silences,
-			detected_start,
-			detected_end,
-			audited,
-		) = line
-		self._audited = audited is True
-		stream = sound_type == "stream"
-		self._name = (text_or_none(title)) or (Path(str(location)).name)
-		if stream:
-			self._name = (text_or_none(title)) or (str((url_stream) or (url_feed)))
-		self.ui.sound_type.setText(TYPES.get(str(sound_type), str(sound_type)))
-		self.ui.location.setText(str((location) or ("")))
-		self.ui.sound_form.setRowVisible(self.ui.location_caption, not stream)
-		self.ui.file_group.setVisible(not stream)
-		if not stream:
-			self._show_file(Path(str(location)), type_mime, duration, checks_at)
-		self._file = sound_type == "file"
-		self._refresh_check()
-		self.ui.stream_group.setVisible(stream)
-		# Un stream n'a pas de silences détectés : seul un fichier est audité.
-		self.ui.silence_group.setVisible(not stream)
-		self._show_silences(detection_silences, detected_start, detected_end)
-		self._duration = None
-		if isinstance(duration, timedelta):
-			self._duration = duration
+	def _show(self, sound: StoredSound, feeds: list[FeedChoice], fallbacks: list[Named]) -> None:
+		ui = self.ui
+		self._audited = sound.audited
+		self._file = sound.type == "file"
+		self._duration = sound.duration
+		self._name = (sound.title) or (Path((sound.location) or ("")).name)
 		duration_text = ""
-		if stream:
+		if not self._file:
+			self._name = (sound.title) or (sound.stream_url) or (sound.feed_url) or ("")
 			duration_text = display.duration(None)
-		else:
-			if isinstance(duration, timedelta):
-				duration_text = display.duration(duration)
-		self.ui.duration.setText(duration_text)
-		self._show_state(str(state))
-		self.ui.artist.setText(str((artist) or ("")))
-		self.ui.title.setText(str((title) or ("")))
-		self._show_metadata(metadata)
-		self._show_crossfades(start_crossfade, end_crossfade)
-		self.ui.playback_max.setValue(int(str((playback_max) or (0))))
-		self.ui.hiding.setCurrentIndex(rank_of(HIDINGS, hiding))
-		self._show_date(self.ui.has_start, self.ui.broadcast_start, start)
-		self._show_date(self.ui.has_end, self.ui.broadcast_end, end)
-		self._show_feed(marks, feed, url_stream)
-		self._show_fallback(fallback, fallback_event)
-		self._show_edited(edited_fields)
-		self._show_plays(plays)
-		self.ui.timeline_place.setVisible(self._file)
+		if sound.duration is not None:
+			duration_text = display.duration(sound.duration)
+		ui.sound_type.setText(TYPES.get(sound.type, sound.type))
+		ui.location.setText((sound.location) or (""))
+		ui.sound_form.setRowVisible(ui.location_caption, self._file)
+		ui.file_group.setVisible(self._file)
+		if sound.location is not None:
+			self._show_file(Path(sound.location), sound)
+		self._refresh_check()
+		ui.stream_group.setVisible(not self._file)
+		# Un stream n'a pas de silences détectés : seul un fichier est audité.
+		ui.silence_group.setVisible(self._file)
+		self._show_silences(sound)
+		ui.duration.setText(duration_text)
+		self._show_state(sound.state)
+		ui.artist.setText((sound.artist) or (""))
+		ui.title.setText((sound.title) or (""))
+		self._show_metadata(sound.music_metadata)
+		self._show_crossfades(sound)
+		ui.playback_max.setValue((sound.max_plays) or (0))
+		ui.hiding.setCurrentIndex(rank_of(HIDINGS, sound.hide_metadata))
+		self._show_date(ui.has_start, ui.broadcast_start, sound.broadcast_start)
+		self._show_date(ui.has_end, ui.broadcast_end, sound.broadcast_end)
+		self._show_feed(feeds, sound)
+		self._show_fallback(fallbacks, sound.fallback_event_id)
+		self._show_edited(sound.edited_fields)
+		ui.timeline_place.setVisible(self._file)
 		file = None
-		if self._file:
-			file = Path(str(location))
+		if sound.location is not None:
+			file = Path(sound.location)
 		self._show_shape(file)
 		self._bound_silences()
 		self._refresh_timeline()
 		self._initial_list = self._inputs()
 		self._give_name_markers()
 
-	def _show_silences(self, detection_silences: object, detected_start: object, detected_end: object) -> None:
-		self.ui.detection_silences.setChecked(detection_silences is True)
+	def _show_silences(self, sound: StoredSound) -> None:
+		self.ui.detection_silences.setChecked(sound.silence_detection)
 		for box, count, silence in (
-			(self.ui.has_detected_start, self.ui.detected_start, detected_start),
-			(self.ui.has_detected_end, self.ui.detected_end, detected_end),
+			(self.ui.has_detected_start, self.ui.detected_start, sound.detected_start),
+			(self.ui.has_detected_end, self.ui.detected_end, sound.detected_end),
 		):
 			# Le maximum de la fiche précédente ne borne pas les silences de celle-ci : _borner_les_silences le règle.
 			count.setMaximum(SILENCE_MAXIMAL)
 			count.setValue(_seconds(silence))
-			box.setChecked(isinstance(silence, timedelta))
+			box.setChecked(silence is not None)
 
 	def _show_state(self, state: str) -> None:
 		# Tous les états, dans leur ordre ; ceux que l'interface ne pose pas sont grisés
@@ -847,72 +765,58 @@ class SoundCard(Card):
 		self.ui.state.setToolTip(tooltip)
 		self.ui.state.setItemData(self.ui.state.findData("active"), tooltip, Qt.ItemDataRole.ToolTipRole)
 
-	def _show_metadata(self, metadata: object) -> None:
-		assert isinstance(metadata, dict)
+	def _show_metadata(self, metadata: Mapping[str, Any]) -> None:
 		musical_list = dict(metadata)
 		for key, field in self.metadata.items():
 			field.setText(str(musical_list.pop(key, "")))
-		others = []
-		for key, value in sorted(musical_list.items()):
-			others.append(_("{key}: {value}").format(key=key, value=value))
+		others = [_("{key}: {value}").format(key=key, value=value) for key, value in sorted(musical_list.items())]
 		self.ui.other_metadata.setText(", ".join(others))
 
-	def _show_crossfades(self, start_crossfade: object, end_crossfade: object) -> None:
+	def _show_crossfades(self, sound: StoredSound) -> None:
 		# Un crossfade non paramétré (NULL) est décoché ; 0 seconde en est un (https://github.com/dascritch/machincast/issues/145).
 		for box, slider, crossfade in (
-			(self.ui.has_start_crossfade, self.ui.start_crossfade, start_crossfade),
-			(self.ui.has_end_crossfade, self.ui.end_crossfade, end_crossfade),
+			(self.ui.has_start_crossfade, self.ui.start_crossfade, sound.crossfade_start),
+			(self.ui.has_end_crossfade, self.ui.end_crossfade, sound.crossfade_end),
 		):
 			slider.display(_seconds(crossfade))
-			box.setChecked(isinstance(crossfade, timedelta))
+			box.setChecked(crossfade is not None)
 
-	def _show_feed(self, marks: list[tuple[object, ...]], feed: object, url_stream: object) -> None:
+	def _show_feed(self, feeds: list[FeedChoice], sound: StoredSound) -> None:
 		self.ui.feed.clear()
-		for identifier, name, url in marks:
-			self.ui.feed.addItem(str(name), int(str(identifier)))
-			self.ui.feed.setItemData(self.ui.feed.count() - 1, str(url), URL)
-		self.ui.by_feed.setEnabled(marks != [])
-		self.ui.feed.setCurrentIndex(self.ui.feed.findData(feed))
-		self.ui.url_stream.setText(str((url_stream) or ("")))
-		self.ui.by_feed.setChecked(feed is not None)
-		self.ui.by_address.setChecked(feed is None)
+		for feed in feeds:
+			self.ui.feed.addItem(feed.name, feed.identifier)
+			self.ui.feed.setItemData(self.ui.feed.count() - 1, feed.url, URL)
+		self.ui.by_feed.setEnabled(feeds != [])
+		self.ui.feed.setCurrentIndex(self.ui.feed.findData(sound.feed_id))
+		self.ui.url_stream.setText((sound.stream_url) or (""))
+		self.ui.by_feed.setChecked(sound.feed_id is not None)
+		self.ui.by_address.setChecked(sound.feed_id is None)
 		self._mode_stream()
 
-	def _show_fallback(self, fallback: list[tuple[object, ...]], fallback_event: object) -> None:
+	def _show_fallback(self, fallbacks: list[Named], chosen: int | None) -> None:
 		self.ui.fallback.clear()
 		self.ui.fallback.addItem(_("None: the background programming"), None)
-		for identifier, name in fallback:
-			self.ui.fallback.addItem(str(name), int(str(identifier)))
-		self.ui.fallback.setCurrentIndex(self.ui.fallback.findData(fallback_event))
+		for fallback in fallbacks:
+			self.ui.fallback.addItem(fallback.name, fallback.identifier)
+		self.ui.fallback.setCurrentIndex(self.ui.fallback.findData(chosen))
 
-	def _show_edited(self, edited_fields: object) -> None:
-		field_set = set()
-		order = []
-		for edited in _list(edited_fields):
-			field_set.add(str(edited))
-			order.append(str(edited))
-		self._edited_fields = field_set
-		self._edited_order = order
-		edited_list = []
-		for edited in _list(edited_fields):
-			edited_list.append(LABELS.get(str(edited), str(edited)))
+	def _show_edited(self, edited_fields: list[str]) -> None:
+		self._edited_fields = edited_fields
 		edited_text = ""
-		if edited_list != []:
+		if edited_fields != []:
 			edited_text = _("Entered by hand, no longer changed by the indexer: {list}.").format(
-				list=", ".join(edited_list)
+				list=_labels(edited_fields)
 			)
 		self.ui.edited_fields.setText(edited_text)
 		self.ui.edited_fields.setVisible(edited_text != "")
 		self._refresh_check()
 
-	def _show_date(self, box: QCheckBox, date: QDateTimeEdit, value: object) -> None:
+	def _show_date(self, box: QCheckBox, date: QDateTimeEdit, value: datetime | None) -> None:
 		"""Une période sans date part de l'heure de l'horloge, à la minute, quand sa case se coche."""
-		instant = self.clock.now().replace(second=0, microsecond=0)
-		if isinstance(value, datetime):
-			instant = value
+		instant = (value) or (self.clock.now().replace(second=0, microsecond=0))
 		date.setDateTime(QDateTime.fromSecsSinceEpoch(int(instant.timestamp())))
 		# La case active la date quand elle change d'état (toggled).
-		box.setChecked(isinstance(value, datetime))
+		box.setChecked(value is not None)
 
 	def _mode_stream(self) -> None:
 		self.ui.url_stream.setEnabled(self.ui.by_address.isChecked())
@@ -940,12 +844,7 @@ class SoundCard(Card):
 			inputs["detected_start"] = _crossfade(self.ui.has_detected_start, self.ui.detected_start)
 			inputs["detected_end"] = _crossfade(self.ui.has_detected_end, self.ui.detected_end)
 		if self.ui.stream_group.isVisibleTo(self):
-			inputs["stream_url"] = None
-			inputs["feed_id"] = None
-			if self.ui.by_address.isChecked():
-				inputs["stream_url"] = (self.ui.url_stream.text().strip()) or (None)
-			else:
-				inputs["feed_id"] = self.ui.feed.currentData()
+			inputs["stream_url"], inputs["feed_id"] = self._source()
 			inputs["fallback_event_id"] = self.ui.fallback.currentData()
 		inputs["state"] = self.ui.state.currentData()
 		return inputs
@@ -960,109 +859,57 @@ class SoundCard(Card):
 			raise Refusal(_("The address of the stream is required."), self.ui.by_address, self.ui.by_feed)
 		# Seuls des silences saisis sont refusés : l'indexeur ne mesure jamais des silences qui couvrent tout le
 		# fichier.
-		sides = ("detected_start", "detected_end")
-		entered_list = False
-		for side in sides:
-			if inputs.get(side) != self._initial_list.get(side):
-				entered_list = True
-				break
-		silences = []
-		side_list = []
-		for side in sides:
-			side_list.append(inputs.get(side))
-		for silence in side_list:
-			if isinstance(silence, timedelta):
-				silences.append(silence)
-		if (entered_list) and (self._duration is not None) and (sum(silences, timedelta(0)) >= self._duration):
+		silences = {side: inputs.get(side) for side in ("detected_start", "detected_end")}
+		entered = any(silence != self._initial_list.get(side) for side, silence in silences.items())
+		total = sum((silence for silence in silences.values() if isinstance(silence, timedelta)), timedelta(0))
+		if (entered) and (self._duration is not None) and (total >= self._duration):
 			raise Refusal(
 				_("The detected silences must leave some sound: together, shorter than the duration of the sound."),
 				self.ui.has_detected_start,
 				self.ui.has_detected_end,
 			)
 
-	def _insert_stream(self, inputs: dict[str, object]) -> int:
-		"""Un nouveau stream entre en base avec son adresse ; ses autres champs s'écrivent comme une modification."""
-		return queries.insert_stream(self.connection, inputs["stream_url"], inputs["feed_id"])
-
-	def _update_fields(self, identifier: int, inputs: dict[str, object], modified_list: list[str]) -> None:
-		"""Écrit les champs modifiés, et les ajoute à ceux que l'indexeur ne change plus."""
-		edited_list = queries.edited_fields(self.connection, identifier)
-		if edited_list is None:
-			raise Refusal(_("This sound is no longer in the database."))
-		field_list = []
-		for field in modified_list:
-			if (field != "state") and (field not in edited_list):
-				field_list.append(field)
-		edited_list += field_list
-		columns = []
-		for field in modified_list:
-			if not field.startswith("music_metadata."):
-				columns.append(field)
-		values: list[object] = []
-		for given in columns:
-			values.append(inputs[given])
-		prefix = "music_metadata."
-		musical_list = {}
-		for field in modified_list:
-			if field.startswith(prefix):
-				musical_list[field.removeprefix(prefix)] = inputs[field]
-		queries.update_fields(self.connection, identifier, columns, values, musical_list, edited_list)
-
-	def _remove_relations(self, identifier: int) -> None:
-		"""Retire du sonore les séquences, banques et événements que la fiche a décochés."""
-		for category, item in self._removed_list:
-			queries.remove_relation(self.connection, category, item, identifier)
+	def _source(self) -> tuple[str | None, int | None]:
+		"""L'adresse propre du stream, ou le feed qu'il suit."""
+		if self.ui.by_address.isChecked():
+			return (self.ui.url_stream.text().strip()) or (None), None
+		return None, self.ui.feed.currentData()
 
 	def _write(self) -> int:
 		inputs = self._inputs()
 		self._refuse_invalid(inputs)
 		identifier = self.identifier
 		if identifier is None:
-			identifier = self._insert_stream(inputs)
-		modified_list = []
-		for field, value in inputs.items():
-			if value != self._initial_list[field]:
-				modified_list.append(field)
-		if ("state" in modified_list) and (inputs["state"] == "active"):
-			self.reenabled = ask_recheck(self.connection, [identifier])
-		self._update_fields(identifier, inputs, modified_list)
-		queries.schedule(self.connection, identifier, self.clock.now())
-		self._write_own_settings(identifier)
-		self._remove_relations(identifier)
+			# Un nouveau stream entre en base avec son adresse ; ses autres champs s'écrivent comme une modification.
+			identifier = self.sounds.insert_stream(*self._source())
+		modified = {field: value for field, value in inputs.items() if value != self._initial_list[field]}
+		if modified.get("state") == "active":
+			self.reenabled = self.states.ask_recheck([identifier])
+		if not self.sounds.update(identifier, EditedSound(modified, self._settings()), self.clock.now()):
+			raise Refusal(_("This sound is no longer in the database."))
+		for category, item in self._removed_list:
+			self.uses.remove(identifier, category, item)
 		return identifier
 
-	def _read_relations(self) -> list[tuple[object, ...]]:
-		"""Les séquences, banques et événements dont la liste cite le sonore ; dans une transaction."""
-		assert self.identifier is not None
-		return queries.relations(self.connection, self.identifier)
-
-	def _show_relations(self, relations: list[tuple[object, ...]]) -> None:
+	def _show_relations(self, relations: list[Relation]) -> None:
 		table = self.ui.relations
 		table.setRowCount(0)
-		silent: list[str] = []
-		for category, identifier, name, minimum, maximum, duration, silence_detection in relations:
-			if silence_detection is True:
-				silent.append(str(name))
+		for relation in relations:
 			row = table.rowCount()
 			table.insertRow(row)
 			# L'icône du genre (https://github.com/dascritch/machincast/issues/215).
-			table.setItem(
-				row,
-				0,
-				QTableWidgetItem(icons.icon_of(str(category)), display.CATEGORIES.get(str(category), str(category))),
-			)
-			cell = QTableWidgetItem(str(name))
-			cell.setData(RELATION, (str(category), int(str(identifier))))
+			category = display.CATEGORIES.get(relation.category, relation.category)
+			table.setItem(row, 0, QTableWidgetItem(icons.icon_of(relation.category), category))
+			cell = QTableWidgetItem(relation.name)
+			cell.setData(RELATION, (relation.category, relation.identifier))
 			# Une banque dont le sonore sort des durées (https://github.com/dascritch/machincast/issues/147).
-			gap = display.outside_durations(
-				duration_or_none(duration), duration_or_none(minimum), duration_or_none(maximum), str(name)
-			)
+			gap = display.outside_durations(self._duration, relation.minimum, relation.maximum, relation.name)
 			if gap is not None:
 				cell.setIcon(display.anomaly_icon(self))
 				cell.setToolTip(gap)
 			table.setItem(row, 1, cell)
 		self.ui.no_relation.setVisible(relations == [])
-		self._show_applied_silences(silent)
+		self._show_applied_silences([relation.name for relation in relations if relation.silence_detection])
 
 	def _show_applied_silences(self, banks: list[str]) -> None:
 		"""Les banques qui jouent le sonore sans ses silences détectés, même sa case décochée
@@ -1122,11 +969,9 @@ class SoundCard(Card):
 		if not self._file:
 			return None
 		path = Path(self.ui.location.text())
-		with self.connection.transaction():
-			directories = queries.bank_directories(self.connection, bank)
-		for (directory,) in directories:
-			if path.is_relative_to(str(directory)):
-				return str(directory)
+		for directory in self.uses.bank_directories(bank):
+			if path.is_relative_to(directory):
+				return directory
 		return None
 
 	def _open_relation(self, cell: QTableWidgetItem) -> None:
@@ -1135,13 +980,13 @@ class SoundCard(Card):
 		category, identifier = name.data(RELATION)
 		self.requested_opening.emit(category, identifier, name.text())
 
-	def _show_file(self, path: Path, type_mime: object, duration: object, checks_at: object) -> None:
+	def _show_file(self, path: Path, sound: StoredSound) -> None:
 		"""Ce que la base sait du fichier, et ce que le fichier dit de lui-même, sans être modifié."""
 		ui = self.ui
-		ui.type_mime.setText(str((type_mime) or (pgettext("masculine", "unknown"))))
+		ui.type_mime.setText((sound.mime_type) or (pgettext("masculine", "unknown")))
 		ui.checks_at.setText(_("never"))
-		if isinstance(checks_at, datetime):
-			ui.checks_at.setText(display.date(checks_at))
+		if sound.checked_at is not None:
+			ui.checks_at.setText(display.date(sound.checked_at))
 		ui.encoding.setText("inconnu")
 		try:
 			state = path.stat()
@@ -1156,49 +1001,26 @@ class SoundCard(Card):
 		if birth is not None:
 			ui.created_at.setText(display.date(birth))
 		# La base refuse une durée nulle.
-		if isinstance(duration, timedelta):
-			ui.encoding.setText(f"≈ {round(state.st_size * 8 / duration.total_seconds() / 1000)} kbit/s")
+		if sound.duration is not None:
+			ui.encoding.setText(f"≈ {round(state.st_size * 8 / sound.duration.total_seconds() / 1000)} kbit/s")
 
-	def _read_plays(self) -> list[tuple[object, ...]]:
-		"""Les derniers passages, avec les alertes et incidents du log pendant chacun ; dans une transaction."""
-		assert self.identifier is not None
-		return queries.plays(self.connection, self.identifier, PLAYS)
-
-	def _show_plays(self, plays: list[tuple[object, ...]]) -> None:
+	def _show_plays(self, plays: list[SoundPlay]) -> None:
 		table = self.ui.plays
 		table.setRowCount(0)
-		for start, end, duration, event, sequence, bank, timestamps, kinds, messages in plays:
-			assert isinstance(start, datetime)
-			end_text, duration_text = _("ongoing"), ""
-			if isinstance(end, datetime):
-				end_text = display.hour(end)
-			if isinstance(duration, timedelta):
-				duration_text = display.duration(duration)
-			incidents = list(zip(_list(timestamps), _list(kinds), _list(messages), strict=True))
-			cells = [f"{start.astimezone():%Y-%m-%d %H:%M:%S}", end_text, duration_text]
-			name_list = []
-			for name in (event, sequence, bank):
-				name_list.append(str((name) or ("")))
-			cells += name_list
-			incident_kinds = []
-			for _h, kind, _m in incidents:
-				incident_kinds.append(logged(str(kind)))
-			cells.append(", ".join(incident_kinds))
-			items = []
-			for text in cells:
-				items.append(QTableWidgetItem(text))
-			details = []
-			for h, kind, message in incidents:
-				details.append(
-					_("{hour} {kind}: {message}").format(
-						hour=_hour(h), kind=logged(str(kind)), message=logged(str(message))
-					)
-				)
-			items[-1].setToolTip("\n".join(details))
+		for play in plays:
 			row = table.rowCount()
 			table.insertRow(row)
-			for column, item in enumerate(items):
-				table.setItem(row, column, item)
+			for column, text in enumerate(_cells(play)):
+				table.setItem(row, column, QTableWidgetItem(text))
+			details = [
+				_("{hour} {kind}: {message}").format(
+					hour=display.hour(incident.at), kind=logged(incident.kind), message=logged(incident.message)
+				)
+				for incident in play.incidents
+			]
+			last = table.item(row, table.columnCount() - 1)
+			assert last is not None
+			last.setToolTip("\n".join(details))
 
 	def _address(self) -> str:
 		if self.ui.by_address.isChecked():
@@ -1222,23 +1044,25 @@ def _crossfade(box: QCheckBox, count: QDoubleSpinBox | DurationSlider) -> timede
 	return timedelta(seconds=count.value())
 
 
-def _seconds(value: object) -> float:
-	if isinstance(value, timedelta):
-		return value.total_seconds()
-	return 0.0
+def _seconds(value: timedelta | None) -> float:
+	return ((value) or (timedelta(0))).total_seconds()
 
 
-def _list(value: object) -> list[object]:
-	"""Un tableau lu en base, vide pour NULL."""
-	if isinstance(value, list):
-		return value
-	return []
+def _labels(fields: list[str]) -> str:
+	"""Le nom à l'écran de ces champs."""
+	return ", ".join(LABELS.get(field, field) for field in fields)
 
 
-def _hour(value: object) -> str:
-	if isinstance(value, datetime):
-		return display.hour(value)
-	return str(value)
+def _cells(play: SoundPlay) -> list[str]:
+	"""Un passage : son début, sa fin, sa durée, ce qui l'a fait jouer et le genre de ses incidents."""
+	end, duration = _("ongoing"), ""
+	if play.end is not None:
+		end = display.hour(play.end)
+	if play.duration is not None:
+		duration = display.duration(play.duration)
+	origins = [(name) or ("") for name in (play.event, play.sequence, play.bank)]
+	kinds = ", ".join(logged(incident.kind) for incident in play.incidents)
+	return [f"{play.start.astimezone():%Y-%m-%d %H:%M:%S}", end, duration, *origins, kinds]
 
 
 def _birth(path: Path) -> datetime | None:

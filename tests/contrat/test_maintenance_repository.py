@@ -232,6 +232,17 @@ def test_deleted_elements_come_from_the_latest(filled: Filled) -> None:
 	assert filled.repository.deleted_elements() == [elements[1], elements[3], elements[2], elements[0]]
 
 
+def test_a_deleted_stream_without_a_title_is_named_by_the_address_of_its_feed(postgresql: Postgres) -> None:
+	postgresql.owner.execute(
+		"INSERT INTO feeds (id, name, url) OVERRIDING SYSTEM VALUE VALUES (900001, 'Infos', 'https://flux.exemple')"
+	)
+	postgresql.owner.execute(
+		"INSERT INTO sounds (id, type, feed_id, deleted_at) OVERRIDING SYSTEM VALUE VALUES (900002, 'stream', 900001, %s)",
+		(AFTER,),
+	)
+	assert postgresql.repository.deleted_elements() == [DeletedElement("sound", 900_002, "https://flux.exemple", AFTER)]
+
+
 # ─── Base injoignable ──────────────────────────────────────
 
 

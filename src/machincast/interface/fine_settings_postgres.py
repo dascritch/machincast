@@ -25,7 +25,7 @@ class PostgresFineSettings:
 		with transaction(self.connection):
 			known = (queries.edited_fields(self.connection, sound)) or ([])
 			kept = list(dict.fromkeys([*known, *edited]))
-			queries.update_fields(self.connection, sound, list(columns), list(columns.values()), {}, kept)
+			queries.update_fields(self.connection, sound, columns, kept)
 			queries.write_properties(self.connection, sound, points)
 
 	def measure_silences_again(self, sound: int) -> None:
