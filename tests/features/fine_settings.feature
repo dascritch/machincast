@@ -90,6 +90,52 @@ Fonctionnalité: Paramètres fins de lecture dans la pré-écoute
 		Et la souris quitte le tableau des paramètres fins
 		Alors le sonore « Respiration » n'a aucun champ saisi à la main
 
+	Plan du scénario: Pré-écouter un sonore sans toucher à ses paramètres fins n'enregistre rien
+		https://github.com/dascritch/machincast/issues/1222
+
+		Étant donné le crossfade de début de « Respiration » est <crossfade> en base, et son silence de début <silence>
+		Quand la fenêtre de l'interface s'ouvre
+		Et le crossfade de début par défaut des paramètres du service est <défaut>
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je ferme la fenêtre de pré-écoute
+		Alors le sonore « Respiration » n'a aucun champ saisi à la main
+
+		Exemples:
+			| crossfade | silence   | défaut    |
+			| non réglé | de 0,5 s  | non réglé |
+			| non réglé | de 0,5 s  | de 1 s    |
+			| de 0 s    | de 0,5 s  | de 1 s    |
+			| de 0,2 s  | de 0 s    | non réglé |
+			| de 0,2 s  | de 0,04 s | non réglé |
+			| de 0,2 s  | non réglé | non réglé |
+
+	Plan du scénario: Décocher un fade l'enregistre à zéro, qu'il soit réglé ou non
+		Étant donné le crossfade de début de « Respiration » est <crossfade> en base, et son silence de début de 0,5 s
+		Quand la fenêtre de l'interface s'ouvre
+		Et le crossfade de début par défaut des paramètres du service est de 1 s
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je décoche le fade-in du tableau des paramètres fins
+		Et je ferme la fenêtre de pré-écoute
+		Alors le crossfade de début de « Respiration » est de 0 s en base
+
+		Exemples:
+			| crossfade |
+			| non réglé |
+			| de 0,2 s  |
+
+	Scénario: « Valeurs défaut » rend un fade décoché à la banque et à la configuration
+		Étant donné le crossfade de début de « Respiration » est de 0 s en base, et son silence de début de 0,5 s
+		Quand la fenêtre de l'interface s'ouvre
+		Et le crossfade de début par défaut des paramètres du service est de 1 s
+		Et j'ouvre la fiche du sonore « Respiration »
+		Et je clique sur « Pré-écoute… »
+		Et je demande les durées par défaut du tableau des paramètres fins
+		Alors le fade-in du tableau des paramètres fins est coché, en auto, de 1,0 s
+		Quand je ferme la fenêtre de pré-écoute
+		Alors le crossfade de début de « Respiration » est non réglé en base
+
 	Scénario: La pré-écoute écoute comme à l'antenne le plan réglé, avant même qu'il soit enregistré
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Respiration »

@@ -1558,6 +1558,8 @@ Mise en œuvre ([#28](https://github.com/dascritch/machincast/issues/28), `machi
 	- Paramètres fins de lecture ([#823](https://github.com/dascritch/machincast/issues/823), `machincast.interface.fine_settings`) : sous la frise d'un fichier, un tableau replié, `FineSettings`, règle les fondus du sonore qu'on y pré-écoute.
 		Ses colonnes sont le début (fade-in) et la fin (fade-out), ses lignes la lecture (début et fin détectés), le fade avec son auto, le point de fade, la position du fade et la durée du fade, qui n'excède jamais 10 secondes.
 		Le fade coché vaut un crossfade non nul ; décoché, il vaut 0, et grise les cellules dessous et sa case auto.
+		Un clic sur le fade décoche son auto : il est alors réglé à la main.
+		Un crossfade non réglé, dont celui retenu est nul, montre un fade décoché et un auto coché : il reste non réglé tant qu'on n'y touche pas ([#1222](https://github.com/dascritch/machincast/issues/1222)).
 		Le fade auto, à droite du fade dans la même cellule, coché, laisse le crossfade non réglé à la main (colonne à NULL, donc celui de la banque ou de la configuration) et grise le point, la position et la durée de sa colonne ; décoché, la durée du curseur est le crossfade du sonore.
 		Le point de fade est celui autour duquel le fondu se place, selon sa position : par défaut le silence détecté, sinon `properties` → `fade_in_point`, depuis le début du fichier, et `fade_out_point`, depuis sa fin, en secondes, sans nouvelle colonne.
 		La frise suit chaque réglage, avant tout enregistrement, et quatre curseurs s'y glissent : le début et la fin joués, deux grands crochets rouges « [ » et « ] », règlent les silences de la ligne lecture, la fin du fade-in et le début du fade-out règlent le point de leur côté.

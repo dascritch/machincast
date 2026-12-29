@@ -134,6 +134,40 @@ puis relancer PipeWire : `systemctl --user restart pipewire wireplumber`, et, av
 
 - La console, ou le journal de l'interface, consigne une fois « entrées du menu Diffusion détruites, recréées au prochain état de Machin player : », ou « entrées du menu Onglets détruites, recréées à sa prochaine ouverture : », suivi de la pile des appels de leur destruction. Copier ce message entier dans le ticket : il dit qui a détruit les entrées.
 
+## Des sonores s'enchaînent sans fondu, ou avec un autre que celui de leur banque
+
+**Symptôme** : un sonore commence ou finit sans fondu, ou avec un fondu qui n'est ni celui de sa banque, ni celui des paramètres du service.
+
+**Cause** : le fondu réglé sur le sonore lui-même l'emporte sur ceux-là. Un fondu de 0 seconde est un réglage comme un autre : il enlève le fondu.
+
+**À vérifier** : dans la fiche du sonore, **Crossfade de début** et **Crossfade de fin**. Cochés, ils sont réglés sur le sonore ; décochés, ils viennent de la banque ou des paramètres du service.
+
+**À faire, selon ce qu'on veut changer** :
+
+- **Un sonore** : décocher **Crossfade de début** et **Crossfade de fin** dans sa fiche, ou, dans les **Paramètres fins de lecture** de la pré-écoute, cliquer sur **Valeurs défaut**, sur la ligne des durées.
+- **Les sonores joués par une banque**, sans rien effacer : dans la fiche de la banque, choisir `Imposer à tous les sonores` pour **Crossfade de début** et **Crossfade de fin**.
+- **Tous les sonores de la base** : effacer les fondus réglés sur chacun, avec leurs points et leurs positions. Il n'y a pas de retour en arrière, sauf par la sauvegarde que fait la première commande.
+
+Avec le compte qui lance l'interface, une fois celle-ci fermée :
+
+```bash
+Machin backup-db
+psql machincast <<'SQL'
+SET ROLE machincast_interface;
+UPDATE sounds
+SET crossfade_start = NULL,
+	crossfade_end = NULL,
+	edited_fields = array_remove(array_remove(edited_fields, 'crossfade_start'), 'crossfade_end'),
+	properties = properties - ARRAY['fade_in_point', 'fade_out_point', 'fade_in_position', 'fade_out_position']
+WHERE num_nonnulls(crossfade_start, crossfade_end) > 0
+	OR properties ?| ARRAY['fade_in_point', 'fade_out_point', 'fade_in_position', 'fade_out_position'];
+SQL
+```
+
+`machincast` est le nom de la base de production, `database.production` dans la configuration. La réponse, `UPDATE 128`, donne le nombre de sonores changés. Les silences, les règles de crête, les banques et les paramètres du service restent tels quels. L'antenne suit dès le prochain sonore qu'elle prépare, sans relancer la diffusion.
+
+Une indexation, même un audit complet, n'efface pas ces fondus : l'indexeur ne change jamais un champ saisi à la main.
+
 ## Scénarios à lancer avant une version
 
 Certains scénarios ne tournent ni avec `pytest`, ni avec `bin/Machin dev-test` : ils sont lents, ou ont besoin d'un serveur à part. Ils sont marqués `@release`, et se lancent avant chaque version ([#208](https://github.com/dascritch/machincast/issues/208)), et après toute mise à jour de GStreamer ou de libsoup :

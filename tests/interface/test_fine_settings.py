@@ -9,11 +9,14 @@ import shutil
 from datetime import timedelta
 
 import psycopg
+import pytest
 from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast.configuration import Crossfades
+from machincast.interface import preferences
 from machincast.interface.fine_settings import FineSettings, Side
 from machincast.interface.sound_card import SoundCard
 from tests.interface_steps import NAME, Context
@@ -83,7 +86,9 @@ def unfold(interface: Context) -> None:
 
 @when(parsers.re(r"je décoche le (?P<side>fade-in|fade-out) du tableau des paramètres fins"))
 def untick(interface: Context, side: str) -> None:
-	side_of(interface, side).fade.setChecked(False)
+	box = side_of(interface, side).fade
+	assert box.isChecked()
+	box.click()
 
 
 @when(
@@ -109,6 +114,49 @@ def click(interface: Context, text: str) -> None:
 			button.click()
 			return
 	raise AssertionError(text)
+
+
+def _duration(text: str) -> timedelta | None:
+	"""« de 0,04 s », ou « non réglé »."""
+	if text == "non réglé":
+		return None
+	return timedelta(seconds=seconds(text.removeprefix("de ").removesuffix(" s")))
+
+
+@given(
+	parsers.re(
+		r"le crossfade de début de « (?P<title>[^»]+) » est (?P<fade>.+) en base, et son silence de début (?P<silence>.+)"
+	)
+)
+def stored_start(empty_database: Connection, title: str, fade: str, silence: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1222"""
+	empty_database.execute(
+		"UPDATE sounds SET crossfade_start = %s, detected_start = %s WHERE title = %s",
+		(_duration(fade), _duration(silence), title),
+	)
+
+
+@when(parsers.parse("le crossfade de début par défaut des paramètres du service est {fade}"))
+def default_fade(monkeypatch: pytest.MonkeyPatch, fade: str) -> None:
+	"""La fenêtre, à son ouverture, prend ceux de sa configuration."""
+	monkeypatch.setattr(preferences, "_current_list", Crossfades(start=_duration(fade)))
+
+
+@when("je demande les durées par défaut du tableau des paramètres fins")
+def default_durations(interface: Context) -> None:
+	panel(interface).automatics[5].click()
+
+
+@then(parsers.parse("le fade-in du tableau des paramètres fins est coché, en auto, de {value} s"))
+def shows_auto(interface: Context, value: str) -> None:
+	side = side_of(interface, "fade-in")
+	assert (side.fade.isChecked(), side.auto.isChecked(), side.seconds()) == (True, True, seconds(value))
+
+
+@then(parsers.re(r"le crossfade de début de « (?P<title>[^»]+) » est (?P<fade>.+) en base$"))
+def start_in_database(empty_database: Connection, title: str, fade: str) -> None:
+	line = empty_database.execute("SELECT crossfade_start FROM sounds WHERE title = %s", (title,)).fetchone()
+	assert line == (_duration(fade),)
 
 
 @when("la souris quitte le tableau des paramètres fins")

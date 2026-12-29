@@ -76,8 +76,16 @@ def _seconds(value: object) -> float:
 	return 0.0
 
 
+def _silence(seconds: float) -> timedelta | None:
+	"""Un silence nul est une absence de silence, dans le tableau comme en base
+	(https://github.com/dascritch/machincast/issues/1222)."""
+	if seconds <= 0:
+		return None
+	return timedelta(seconds=seconds)
+
+
 def _same(first: object, second: object) -> bool:
-	"""Deux colonnes de durée égales au dixième, une durée nulle différant d'une colonne non réglée (None)."""
+	"""Deux durées égales au dixième, une durée nulle différant d'une durée non réglée (None)."""
 	return ((first is None) == (second is None)) and (_seconds(first) == _seconds(second))
 
 
@@ -105,12 +113,20 @@ class Side:
 		for option, text in POSITION_CHOICES:
 			self.position.addItem(text, option)
 		self.duration.valueChanged.connect(self._show_duration)
+		# Un clic, jamais l'affichage de ce que la base règle (https://github.com/dascritch/machincast/issues/1222).
+		self.fade.clicked.connect(lambda: self.auto.setChecked(False))
 
 	def _show_duration(self, value: int) -> None:
 		self.shown.setText(_("{seconds} s").format(seconds=f"{value / TENTHS:.1f}"))
 
 	def put_duration(self, seconds: float) -> None:
 		self.duration.setValue(round(seconds * TENTHS))
+
+	def show_fade(self, seconds: float, *, auto: bool) -> None:
+		"""Le fade retenu, et s'il l'est sans être réglé à la main."""
+		self.fade.setChecked(seconds > 0)
+		self.auto.setChecked(auto)
+		self.put_duration(seconds)
 
 	def seconds(self) -> float:
 		"""La durée du fade, réglée par le curseur."""
@@ -135,11 +151,12 @@ class Side:
 		return {self.point_key: point, self.position_key: self.position.currentData()}
 
 	def crossfade(self) -> timedelta | None:
-		"""Le crossfade de ce côté : nul si le fade est décoché, non réglé (None) en auto, sinon celui du curseur."""
-		if not self.fade.isChecked():
-			return timedelta(0)
+		"""Le crossfade de ce côté : non réglé (None) en auto, même quand celui retenu est nul
+		(https://github.com/dascritch/machincast/issues/1222) ; nul si le fade est décoché ; sinon celui du curseur."""
 		if self.auto.isChecked():
 			return None
+		if not self.fade.isChecked():
+			return timedelta(0)
 		return timedelta(seconds=self.seconds())
 
 
@@ -293,11 +310,9 @@ class FineSettings(QWidget):
 		):
 			side.automatic = _seconds(silence)
 			side.silence.setValue(_seconds(silence))
-			side.fade.setChecked(fade > 0)
-			side.auto.setChecked(own is None)
 			side.point.setValue(float(properties.get(side.point_key, side.automatic)))
 			side.position.setCurrentIndex(rank_of(POSITION_CHOICES, properties.get(side.position_key)))
-			side.duration.setValue(round(fade * TENTHS))
+			side.show_fade(fade, auto=own is None)
 		self._filling = False
 
 	def _plan(self, row: Row, settings: Row | None = None) -> Plan:
@@ -335,11 +350,7 @@ class FineSettings(QWidget):
 		"""Ce que le tableau règle : silences (None sans silence), crossfades (None : non réglé à la main) et propriétés
 		propres."""
 		start, end = self.sides
-		silences: list[timedelta | None] = []
-		for side in self.sides:
-			silences.append(None)
-			if side.silence.value() > 0:
-				silences[-1] = timedelta(seconds=side.silence.value())
+		silences = [_silence(side.silence.value()) for side in self.sides]
 		return (silences[0], silences[1], start.crossfade(), end.crossfade(), {**start.own(), **end.own()})
 
 	def _refresh(self) -> None:
@@ -418,8 +429,13 @@ class FineSettings(QWidget):
 			side.position.setCurrentIndex(0)
 
 	def _default_durations(self) -> None:
-		for side in self.sides:
-			side.auto.setChecked(True)
+		"""Les crossfades ne sont plus réglés à la main : le tableau montre ceux que la lecture retient alors."""
+		if self._row is None:
+			return
+		start, end, _cd, _cf, own = self.settings()
+		plan = self._plan(self._row, (start, end, None, None, own))
+		for side, fade in zip(self.sides, (plan.start_crossfade, plan.end_crossfade), strict=True):
+			side.show_fade(fade, auto=True)
 
 	def leaveEvent(self, event: QEvent) -> None:
 		"""La souris quitte le tableau : les réglages changés sont enregistrés."""
@@ -448,7 +464,8 @@ class FineSettings(QWidget):
 		"""Les colonnes que le tableau a changées, avec leur valeur."""
 		start, end, cd, cf, _own = self.settings()
 		wanted = {"detected_start": start, "detected_end": end, "crossfade_start": cd, "crossfade_end": cf}
-		known = dict(zip(wanted, (row[2], row[3], row[5], row[6]), strict=True))
+		silences = [_silence(_seconds(silence)) for silence in row[2:4]]
+		known = dict(zip(wanted, (*silences, row[5], row[6]), strict=True))
 		changes = {field: value for field, value in wanted.items() if not _same(value, known[field])}
 		if self.silences.isChecked() != bool(row[4]):
 			changes["silence_detection"] = self.silences.isChecked()
