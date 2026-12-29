@@ -3150,13 +3150,8 @@ msgstr "la prochaine indexation vérifiera ces fichiers."
 
 #: machincast/interface/check.py
 #, python-brace-format
-msgid "Check finished: {list}."
-msgstr "Vérification terminée : {list}."
-
-#: machincast/interface/check.py
-msgid "interface closed: full check abandoned, sound left unchanged."
-msgstr ""
-"interface fermée : vérification complète abandonnée, sonore laissé tel quel."
+msgid "{sound}, {state}"
+msgstr "{sound}, {state}"
 
 #: machincast/interface/check.py
 #, python-brace-format
@@ -3164,9 +3159,9 @@ msgid "Check finished: {states}."
 msgstr "Vérification terminée : {states}."
 
 #: machincast/interface/check.py
-#, python-brace-format
-msgid "{sound}, {state}"
-msgstr "{sound}, {state}"
+msgid "interface closed: full check abandoned, sound left unchanged."
+msgstr ""
+"interface fermée : vérification complète abandonnée, sonore laissé tel quel."
 
 #: machincast/interface/check.py
 #, python-brace-format
@@ -6043,6 +6038,7 @@ msgid "{url}, new stream"
 msgstr "{url}, nouveau stream"
 
 #: machincast/interface/kinds.py
+#: machincast/interface/simulation.py
 #: machincast/interface/window.py
 #, python-brace-format
 msgid "unreadable list of {plural}: {error}"
@@ -6262,6 +6258,7 @@ msgid "New sequence"
 msgstr "Nouvelle séquence"
 
 #: machincast/interface/lists.py
+#: machincast/interface/simulation.py
 #: machincast/interface/window.py
 msgid "events"
 msgstr "événements"
@@ -7461,6 +7458,10 @@ msgstr ""
 #: machincast/interface/sound_cards_gstreamer.py
 msgid "the card does not open."
 msgstr "la carte ne s'ouvre pas."
+
+#: machincast/interface/sound_checks_postgres.py
+msgid "the sound is no longer in the database"
+msgstr "le sonore n'est plus en base"
 
 #: machincast/interface/state.py
 msgid "a next event has a start"

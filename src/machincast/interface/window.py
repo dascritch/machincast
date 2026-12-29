@@ -138,6 +138,7 @@ from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
+from machincast.interface.plays_postgres import PostgresPlays
 from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview import Source as PreviewSource
@@ -152,8 +153,10 @@ from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
 from machincast.interface.search_repository import Column
 from machincast.interface.sequence_card import SequenceCard
+from machincast.interface.simulated_events_postgres import PostgresSimulatedEvents
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.sound_card import SoundCard
+from machincast.interface.sound_checks_postgres import PostgresSoundChecks
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
@@ -404,9 +407,10 @@ class MainWindow(QMainWindow):
 		# (https://github.com/dascritch/machincast/issues/531).
 		self.home.ui.monitor.setIcon(icons.icon("preview"))
 		self.home.ui.monitor.clicked.connect(self._switch_listening)
-		self.checker = Checker(connection, clock, self)
+		checks = PostgresSoundChecks(Path(connection.info.host), connection.info.dbname, clock)
+		self.checker = Checker(checks, self)
 		self.checker.finished.connect(self._finished_check)
-		self.full_check = FullCheck(connection, clock, self)
+		self.full_check = FullCheck(checks, self)
 		"""L'audit complet d'un sonore, demandé depuis sa fiche (https://github.com/dascritch/machincast/issues/190)."""
 		self.full_check.finished.connect(self._full_finished_check)
 		if indexing_command is None:
@@ -1247,7 +1251,7 @@ class MainWindow(QMainWindow):
 				simulation = screen
 				break
 		if simulation is None:
-			simulation = SimulationScreen(self.clock, self.configuration, connection=self.connection)
+			simulation = SimulationScreen(self.clock, self.configuration, PostgresSimulatedEvents(self.connection))
 			self.tab_manager.add_tab(simulation, _("Simulation"))
 		tabs.setCurrentWidget(simulation)
 
@@ -1264,7 +1268,8 @@ class MainWindow(QMainWindow):
 				airplay = screen
 				break
 		if airplay is None:
-			airplay = AirplayScreen(self.connection, self.clock, self._metadata())
+			metadata = self._metadata()
+			airplay = AirplayScreen(PostgresPlays(self.connection, metadata), self.clock, metadata)
 			airplay.opened.connect(self._open)
 			airplay.requested_preview.connect(self._preview)
 			airplay.announces.connect(self.ui.state_bar.showMessage)

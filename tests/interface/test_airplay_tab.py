@@ -6,8 +6,8 @@ l'export est remplacé par le choix du scénario ; les exports s'écrivent dans 
 
 import csv
 import re
+from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 import psycopg
 import pytest
@@ -16,9 +16,10 @@ from PySide6.QtWidgets import QDateTimeEdit, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import airplay_tab, dialogs, plays_table
-from machincast.interface.airplay import DisplayedPlay
+from machincast.interface import dialogs, plays_table
 from machincast.interface.airplay_tab import AirplayScreen
+from machincast.interface.plays_postgres import PostgresPlays
+from machincast.interface.plays_repository import DisplayedPlay
 from tests.airplay_steps import a
 from tests.categories import AIRPLAY_KEYS
 from tests.interface_steps import NAME, Context, open_in, window
@@ -133,13 +134,13 @@ def expected_table(interface: Context, datatable: list[list[str]]) -> None:
 def count_readings(monkeypatch: pytest.MonkeyPatch) -> list[object]:
 	"""Chaque relecture de l'onglet lit une fois ses passages (https://github.com/dascritch/machincast/issues/780)."""
 	readings: list[object] = []
-	original = airplay_tab.read_airplay
+	original = PostgresPlays.displayed_plays
 
-	def counted(*arguments: Any, **options: Any) -> list[DisplayedPlay]:
-		readings.append(options)
-		return original(*arguments, **options)
+	def counted(repository: PostgresPlays, since: datetime, until: datetime | None) -> list[DisplayedPlay]:
+		readings.append(since)
+		return original(repository, since, until)
 
-	monkeypatch.setattr(airplay_tab, "read_airplay", counted)
+	monkeypatch.setattr(PostgresPlays, "displayed_plays", counted)
 	return readings
 
 

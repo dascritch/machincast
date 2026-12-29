@@ -44,6 +44,7 @@ Le point d'entrée de l'interface donne l'adaptateur à la fenêtre principale, 
 [#1159](https://github.com/dascritch/machincast/issues/1159) passe les écrans de l'interface de la connexion à un port, un à un ; le ticket dit lesquels restent.
 Leurs suites de contrat partagent `tests/contrat/databases.py` : une base vide, celle du poste ou un seul PostgreSQL de Testcontainers pour toutes, et une connexion sous le rôle de l'interface.
 Les scénarios d'un écran se partagent en deux fonctionnalités : ce qu'il fait de lui-même se joue sur la doublure (`incident_screen.feature`), et ce qui passe par la fenêtre principale sur la base de test (`incidents.feature`).
+`SoundChecks` (`sound_checks_repository.py`) cache aussi GStreamer, dont le job « Contrat » se passe : la moitié PostgreSQL de sa suite n'y est pas jouée, seulement sur un poste.
 
 [#1015](https://github.com/dascritch/machincast/issues/1015) donne à l'interface ses ports du son, un par PR, `LevelPort` pour les niveaux des VU-mètres, `StreamPort` pour le test d'un flux, `WavePort` pour la forme d'onde, `SoundCardsPort` pour les cartes son et `PlaybackPort` pour la pré-écoute (`src/machincast/interface/*_port.py`).
 `LevelPort` est dans `src/machincast/listening/`, avec son adaptateur : Machin cast s'en sert aussi, pour guetter un blanc à l'antenne ([#1133](https://github.com/dascritch/machincast/issues/1133)).

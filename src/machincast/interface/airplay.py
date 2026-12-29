@@ -6,14 +6,14 @@ sonore annoncé par la socket d'état, jamais en boucle (doc/fr/regles/interface
 et le titre sont toujours affichés, même masqués.
 """
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from dataclasses import replace
+from datetime import datetime
 
 import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.configuration import Metadata
-from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
+from machincast.interface.plays_repository import DisplayedPlay
 from machincast.interface.queries import airplay as queries
 from machincast.player.outputs import shown_text
 
@@ -24,30 +24,6 @@ HOURS = 12
 """Heures de l'airplay que montre l'onglet Airplay, sans réglage du compte."""
 LAST_LIST = 10
 """Passages de l'airplay que montre l'onglet Antenne."""
-
-
-@dataclass(frozen=True)
-class DisplayedPlay:
-	start: datetime
-	end: datetime | None
-	"""None pour le passage en cours."""
-	duration: timedelta | None
-	artist: str | None
-	title: str | None
-	event: str | None
-	sequence: str | None
-	bank: str | None
-	without_incident: bool | None
-	id_sound: int | None = None
-	id_event: int | None = None
-	sequence_id: int | None = None
-	id_bank: int | None = None
-	"""Les éléments du passage, pour ouvrir leur fiche (https://github.com/dascritch/machincast/issues/144) ; None
-	pour un élément supprimé depuis."""
-	location: str | None = None
-	"""Chemin du fichier, ou adresse du stream, recopié au passage (https://github.com/dascritch/machincast/issues/344)."""
-	public_text: str | None = None
-	"""Ce que les auditeurs ont vu du passage, masquage appliqué (https://github.com/dascritch/machincast/issues/858)."""
 
 
 def read_airplay(
@@ -63,45 +39,13 @@ def read_airplay(
 	with connection.transaction():
 		lines = queries.plays(connection, since, count, until)
 	plays = []
-
-	def read_line(line: tuple[object, ...]) -> None:
-		start, end, duration, without_incident, artist, title, event, sequence, bank, *identifiers = line
-		*identifiers, public_name, e_mask, q_mask, b_mask, s_mask = identifiers
-		hidings = tuple(boolean_or_none(mask) for mask in (e_mask, q_mask, b_mask, s_mask))
-		if not isinstance(start, datetime):
-			return
-		if isinstance(end, datetime):
-			known_end = end
-		else:
-			known_end = None
-		if isinstance(duration, timedelta):
-			known_duration = duration
-		else:
-			known_duration = None
-		plays.append(
-			DisplayedPlay(
-				start=start,
-				end=known_end,
-				duration=known_duration,
-				artist=text_or_none(artist),
-				title=text_or_none(title),
-				event=text_or_none(event),
-				sequence=text_or_none(sequence),
-				bank=text_or_none(bank),
-				without_incident=boolean_or_none(without_incident),
-				id_sound=integer_or_none(identifiers[0]),
-				id_event=integer_or_none(identifiers[1]),
-				sequence_id=integer_or_none(identifiers[2]),
-				id_bank=integer_or_none(identifiers[3]),
-				location=text_or_none(identifiers[4]),
-				public_text=shown_text(
-					text_or_none(artist), text_or_none(title), text_or_none(public_name), hidings, metadata
-				),
-			)
-		)
-
 	for line in lines:
-		read_line(line)
+		start, end, duration, without_incident, artist, title, event, sequence, bank, *cited = line
+		*cited, public_name, event_hides, sequence_hides, bank_hides, sound_hides = cited
+		hidings = (event_hides, sequence_hides, bank_hides, sound_hides)
+		public_text = shown_text(artist, title, public_name, hidings, metadata)
+		play = DisplayedPlay(start, end, duration, artist, title, event, sequence, bank, without_incident, *cited)
+		plays.append(replace(play, public_text=public_text))
 	return plays
 
 

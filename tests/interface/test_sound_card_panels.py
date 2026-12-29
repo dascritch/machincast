@@ -3,7 +3,7 @@
 
 Les étapes de la fenêtre, des fiches et des sonores en base sont dans tests/interface_steps.py, celles des encarts dans
 tests/panel_steps.py. Le décodage de la
-vérification complète passe par machincast.interface.check._check_full_file, que le scénario peut
+vérification complète passe par machincast.interface.sound_checks_postgres.check_file, que le scénario peut
 retenir jusqu'à ce qu'il le laisse finir.
 """
 
@@ -22,9 +22,9 @@ from pytestqt.qtbot import QtBot
 
 from machincast.configuration import Crossfades
 from machincast.fingerprint import file_state
-from machincast.indexer.decoding import Check
+from machincast.indexer.decoding import Check, check_file
 from machincast.indexer.indexer import LOCKS
-from machincast.interface import check, preferences
+from machincast.interface import preferences, sound_checks_postgres
 from machincast.interface.sound_card import SoundCard
 from tests.database_fixtures import sample_connection
 from tests.interface_steps import NAME, Context, date_or_none, window
@@ -63,14 +63,13 @@ def started() -> threading.Event:
 
 @given("la vérification complète retenue par le scénario")
 def retain(monkeypatch: pytest.MonkeyPatch, retained: threading.Event, started: threading.Event) -> None:
-	true = check._check_full_file
 
 	def wait(path: Path, *, silence_threshold: float | None = None) -> Check:
 		started.set()
 		assert retained.wait(timeout=DELAY / 1000), "vérification jamais laissée finir"
-		return true(path, silence_threshold=silence_threshold)
+		return check_file(path, silence_threshold=silence_threshold)
 
-	monkeypatch.setattr(check, "_check_full_file", wait)
+	monkeypatch.setattr(sound_checks_postgres, "check_file", wait)
 
 
 @given(

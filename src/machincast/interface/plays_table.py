@@ -13,8 +13,8 @@ from functools import cached_property
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QPersistentModelIndex, Qt
 
-from machincast.interface.airplay import DisplayedPlay
 from machincast.interface.default_screen import ITEM, LOCATION, play_cells, play_items, play_location
+from machincast.interface.plays_repository import DisplayedPlay
 from machincast.interface.queries.folding import without_accents
 
 

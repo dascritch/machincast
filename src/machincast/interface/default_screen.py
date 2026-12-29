@@ -64,7 +64,7 @@ from machincast.configuration import NEXT_COUNTDOWN, Audio, Metadata
 from machincast.devices import input_device
 from machincast.i18n import _, decimal, pgettext
 from machincast.interface import dialogs, display, expandable, forms, icons, interruption, kinds, preferences
-from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, DisplayedPlay, last_launch, read_airplay
+from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, last_launch, read_airplay
 from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
 from machincast.interface.buffer_gauge import BufferGauge
@@ -74,6 +74,7 @@ from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
 from machincast.interface.empty_screen import ANTENNA, EmptyScreen
 from machincast.interface.monitor import Monitor, port_name
+from machincast.interface.plays_repository import DisplayedPlay
 from machincast.interface.row_hover import RowHover
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
