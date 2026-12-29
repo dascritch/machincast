@@ -281,3 +281,8 @@ Fonctionnalité: Copier et coller les éléments ou les sonores d'une liste, d'u
 		Et j'ouvre l'onglet « Calendrier »
 		Et j'ouvre le menu « Tableau »
 		Alors le menu « Tableau » ne propose plus rien
+
+	# https://github.com/dascritch/machincast/issues/1252
+	Scénario: Une copie laissée par un test ne fait pas planter la fin des tests
+		Quand un test, lancé à part, laisse une copie dans le presse-papiers
+		Alors ses tests se terminent avec le code 0
