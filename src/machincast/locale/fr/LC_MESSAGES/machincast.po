@@ -3068,11 +3068,6 @@ msgstr "Montrer ou cacher les {plurals}"
 
 #: machincast/interface/calendar.py
 #, python-brace-format
-msgid "Unreadable calendar: {error}"
-msgstr "Calendrier illisible : {error}"
-
-#: machincast/interface/calendar.py
-#, python-brace-format
 msgid ""
 "Session of “{name}” of {day_and_month} not reinstated: it would overlap "
 "“{name2}” at {instant:%H:%M}."
@@ -3084,6 +3079,11 @@ msgstr ""
 #, python-brace-format
 msgid "{name} (session moved from {day_and_month})"
 msgstr "{name} (session décalée du {day_and_month})"
+
+#: machincast/interface/calendar.py
+#, python-brace-format
+msgid "unreadable calendar: {error}"
+msgstr "calendrier illisible : {error}"
 
 #: machincast/interface/card.py
 msgid "Restore"
@@ -6429,6 +6429,18 @@ msgid ""
 msgstr ""
 "« {name} » de la fenêtre détruit hors de l'interface, laissé de côté :\n"
 "{stack}"
+
+#: machincast/interface/lost_database.py
+msgid "Database inaccessible."
+msgstr "Base de données inaccessible."
+
+#: machincast/interface/lost_database.py
+msgid ""
+"database inaccessible: the interface is to be reopened once the database is "
+"back"
+msgstr ""
+"base de données inaccessible : l'interface est à rouvrir une fois la base "
+"revenue"
 
 #: machincast/interface/monitor.py
 msgid "Unavailable: the previous monitoring port has not closed yet."

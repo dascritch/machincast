@@ -1,6 +1,6 @@
 """Une erreur bloquante, en haut d'un écran : un texte dans un cadre au liseré rouge
-(https://github.com/dascritch/machincast/issues/270). Celle d'une fiche refusée (machincast.interface.card), et celle du
-calendrier que la base ne donne pas (machincast.interface.calendar)."""
+(https://github.com/dascritch/machincast/issues/270). Celle d'une fiche refusée (machincast.interface.card), et celle de
+la base de données inaccessible (machincast.interface.lost_database)."""
 
 from PySide6.QtWidgets import QLabel, QWidget
 

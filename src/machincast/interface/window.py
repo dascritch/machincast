@@ -144,6 +144,7 @@ from machincast.interface.insertions_postgres import PostgresInsertions
 from machincast.interface.intranet_switch import IntranetSwitch, reachable_at
 from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.lost_database import LostDatabase
 from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.on_air_postgres import on_air_ports
@@ -383,6 +384,8 @@ class MainWindow(QMainWindow):
 		# Les messages des plugins (https://github.com/dascritch/machincast/issues/822).
 		self.plugin_banners = PluginBanners(self)
 		self.ui.arrangement.insertWidget(1, self.plugin_banners)
+		self.lost_database = LostDatabase(lambda: connection.closed, self._needing_database, self)
+		self.ui.arrangement.insertWidget(0, self.lost_database.frame)
 		self.home = DefaultScreen(
 			on_air_ports(connection, self._metadata()), state_socket, clock, audio=audio, sound_ports=sound_ports
 		)
@@ -551,7 +554,7 @@ class MainWindow(QMainWindow):
 		"""Fichier, Affichage, Onglets, Diffusion, Maintenance, Aide ; une fonction à venir a son entrée, inactive, avec
 		son ticket."""
 		lost.forget()
-		file = self.menuBar().addMenu(_("&File"))
+		self.file_menu = file = self.menuBar().addMenu(_("&File"))
 		# Deux fenêtres : ce qui vaut aussitôt dans l'interface, et ce que Machin player prend à son redémarrage
 		# (https://github.com/dascritch/machincast/issues/389).
 		for kind in (preferences.INTERFACE, preferences.SERVICE):
@@ -561,7 +564,7 @@ class MainWindow(QMainWindow):
 				settings.setEnabled(False)
 				settings.setToolTip(_("Without a configuration file, the preferences are not saved"))
 		file.addSeparator()
-		quit_ = file.addAction(_("Quit"))
+		self.quit_entry = quit_ = file.addAction(_("Quit"))
 		# Ctrl+Q, le raccourci standard des environnements de bureau, et non Alt+Q
 		# (https://github.com/dascritch/machincast/issues/854).
 		quit_.setShortcut(QKeySequence("Ctrl+Q"))
@@ -695,7 +698,7 @@ class MainWindow(QMainWindow):
 		self.grid_check_entry = maintenance.addAction(grid_check.TITLE + "…")
 		self.grid_check_entry.triggered.connect(self.show_grid_check)
 		self.grid_check_window: grid_check.GridCheckWindow | None = None
-		help_ = self.menuBar().addMenu(_("&Help"))
+		self.help_menu = help_ = self.menuBar().addMenu(_("&Help"))
 		# L'aide de l'onglet affiché, en page et en infobulles (https://github.com/dascritch/machincast/issues/534).
 		self.tab_help = help_.addAction(tab_help.label(None))
 		self.tab_help.triggered.connect(self._open_tab_help)
@@ -820,9 +823,20 @@ class MainWindow(QMainWindow):
 		secondary_windows.fit(self.grid_check_window, self)
 		self.grid_check_window.show()
 
+	def _needing_database(self) -> list[QWidget | QAction]:
+		"""Ce qui se grise quand la base est inaccessible (https://github.com/dascritch/machincast/issues/1230) : tout, sauf
+		circuler entre les onglets ouverts, « Quitter » et l'aide."""
+		tabs = self.ui.tabs
+		contents = [screen for screen in map(tabs.widget, range(tabs.count())) if screen is not None]
+		kept = (self.file_menu.menuAction(), self.tabs_menu.menuAction(), self.help_menu.menuAction(), self.quit_entry)
+		entries = [entry for entry in (*self.menuBar().actions(), *self.file_menu.actions()) if entry not in kept]
+		return [self.remote_connections, *contents, *entries]
+
 	def refresh(self) -> None:
 		"""Relit l'onglet ouvert, l'airplay de l'onglet Antenne et les fiches ; une liste se relit déjà à son
-		ouverture. L'onglet Airplay ouvert suit celui de l'onglet Antenne."""
+		ouverture. L'onglet Airplay ouvert suit celui de l'onglet Antenne. Sans la base, rien."""
+		if self.lost_database.known:
+			return
 		if not isinstance(self.ui.tabs.currentWidget(), AirplayScreen):
 			self._opened_tab(self.ui.tabs.currentIndex())
 		self.home.refresh_airplay()
@@ -1576,7 +1590,9 @@ class MainWindow(QMainWindow):
 		"""L'onglet qui passe au premier plan se relit, s'il n'est pas en cours d'édition
 		(https://github.com/dascritch/machincast/issues/241) : une liste, les incidents, le calendrier, la recherche,
 		l'airplay, l'airplay de l'onglet Antenne, et une fiche qui n'est pas modifiée, sans rien demander. Une fiche
-		modifiée reste telle quelle ; celle d'un élément effacé de la base se ferme."""
+		modifiée reste telle quelle ; celle d'un élément effacé de la base se ferme. Sans la base, tout reste tel quel."""
+		if self.lost_database.known:
+			return
 		opened = self.ui.tabs.widget(index)
 		self._check_empty_screens()
 		# Dans le journal, que l'achèvement d'un rapport de crash reprend
