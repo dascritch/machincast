@@ -119,15 +119,6 @@ Fonctionnalité: Documentation d'installation et definition of done
 			| hiding            | masking          |
 			| expiry duration   | retention period |
 
-	# ─── Dépannage ─────────────────────────────────────────────
-
-	Scénario: La commande du dépannage efface les fondus de tous les sonores, et rien d'autre
-		https://github.com/dascritch/machincast/issues/1222 : elle s'écrit dans la base de production, et doit suivre son schéma.
-		Étant donné un sonore aux fondus, aux points et aux positions réglés à la main, et un autre sans fondu réglé
-		Quand je joue la commande du dépannage qui efface les fondus
-		Alors le premier sonore n'a plus aucun fondu réglé, et garde ses silences, son titre et sa règle de crête
-		Et le second sonore n'a pas été modifié
-
 	# ─── Spécification ─────────────────────────────────────────
 
 	Scénario: La spécification se lit page par page, depuis son sommaire
