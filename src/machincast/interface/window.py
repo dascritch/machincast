@@ -135,12 +135,14 @@ from machincast.interface.card import Card, Refreshed
 from machincast.interface.check import Checker, FullCheck
 from machincast.interface.cuts_postgres import PostgresCuts
 from machincast.interface.default_screen import DefaultScreen
+from machincast.interface.enablings_repository import Enabling
 from machincast.interface.event_card import EventCard
 from machincast.interface.event_ports_postgres import event_ports
 from machincast.interface.feed_card import FeedCard
 from machincast.interface.feed_ports_postgres import feed_ports
 from machincast.interface.fine_settings_postgres import PostgresFineSettings
 from machincast.interface.grid_check_postgres import PostgresGridCheck
+from machincast.interface.group_ports_postgres import group_ports
 from machincast.interface.incidents import IncidentScreen
 from machincast.interface.incidents_postgres import PostgresIncidents
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
@@ -162,7 +164,6 @@ from machincast.interface.queries import api_users as api_queries
 from machincast.interface.queries import cards as cards_queries
 from machincast.interface.queries import events as event_queries
 from machincast.interface.queries import feeds as feed_queries
-from machincast.interface.queries import groups as group_queries
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.remote_connections_postgres import PostgresRemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
@@ -179,6 +180,7 @@ from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
 from machincast.interface.ui.main_window import Ui_MainWindow
+from machincast.plugins.repository import Unreachable
 from machincast.shared import week
 from machincast.shared.grid_repository import GridRepository
 
@@ -363,6 +365,8 @@ class MainWindow(QMainWindow):
 		"""Au lancement, proposer ce qui manque pour démarrer (https://github.com/dascritch/machincast/issues/119)."""
 		"""Seuil de silence du fichier de configuration, que montrent les préférences."""
 		self.connection = connection
+		self.group_ports = group_ports(connection)
+		"""Ceux des actions sur une sélection, et de l'ajout de fichiers."""
 		self.searches = search_postgres.in_database_of(connection, lists.WORDS)
 		"""La recherche des onglets Recherche, hors du fil de l'interface (https://github.com/dascritch/machincast/issues/1005) ;
 		chaque liste a la sienne."""
@@ -1405,7 +1409,7 @@ class MainWindow(QMainWindow):
 		changé. Une action abandonnée, qui rend None, ne change rien."""
 		try:
 			announces = make()
-		except psycopg.Error as error:
+		except Unreachable as error:
 			log.error(_("{title}: impossible: {error}").format(title=title, error=error))
 			self.ui.state_bar.showMessage(_("{title}: impossible: {error}").format(title=title, error=error))
 			return
@@ -1416,64 +1420,53 @@ class MainWindow(QMainWindow):
 		list_.refresh()
 
 	def _make(self, action: groups.Action, items: list[int]) -> str | None:
-		"""Le choix des banques s'il en faut, la confirmation, puis l'action en une transaction, et son annonce ; None si
+		"""Le choix des banques s'il en faut, la confirmation, puis l'action, d'un bloc, et son annonce ; None si
 		le choix est abandonné, ou la confirmation refusée."""
 		banks: list[int] = []
 		match action.choice:
 			case "toutes":
 				banks = choice_postgres.choose(self.connection, self, "bank", ADDITION_TO_BANKS)
 			case "leurs":
-				with self.connection.transaction():
-					among = groups.sound_banks(self.connection, items)
+				among = self.group_ports.groups.banks_of(items)
 				banks = choice_postgres.choose(self.connection, self, "bank", BANK_REMOVAL, among)
 		if (action.choice != "") and (banks == []):
 			return None
-		with self.connection.transaction():
-			names = groups.bank_names(self.connection, banks)
+		names = self.group_ports.groups.bank_names(banks)
 		if not dialogs.confirm_action(self, action.title, action.question(len(items), names), action.button):
 			return None
-		with self.connection.transaction():
-			return action.run(self.connection, items, banks)
+		assert action.run is not None
+		return action.run(self.group_ports, items, banks)
 
 	def _enable(self, action: groups.Action, sounds: list[int]) -> str | None:
 		"""« Activer maintenant » (https://github.com/dascritch/machincast/issues/962) : la diffusion d'un sonore qui
 		devait commencer plus tard commence aussitôt, sauf s'il est laissé en attente de sa date, et alors programmé."""
 		now = self.clock.now()
-		with self.connection.transaction():
-			later = group_queries.later_among(self.connection, sounds, now)
+		later = self.group_ports.states.later_among(sounds, now)
 		confirm = partial(dialogs.confirm_action, self, action.title, action.question(len(sounds), []), action.button)
 		waiting = dialogs.left_waiting(self, later, confirm)
 		if waiting is None:
 			return None
-		enabled = sorted(set(sounds) - set(waiting))
-		with self.connection.transaction():
-			reenabled = group_queries.ask_recheck(self.connection, sounds)
-			group_queries.start_later(self.connection, waiting, now)
-			group_queries.start_now(self.connection, enabled, now)
-			announcement = action.run(self.connection, enabled, [])
+		announcement, reenabled = groups.enable(self.group_ports, sounds, waiting, now)
 		self.checker.recheck(reenabled, self.silence_threshold)
 		return announcement
 
 	def _offer_undoing(self, list_: List, menu: QMenu, sound: int, name: str) -> None:
 		"""Au clic droit sur un sonore qu'« Activer maintenant » a activé, ou laissé en attente, « Annuler l'activation »
 		(https://github.com/dascritch/machincast/issues/962)."""
-		with self.connection.transaction():
-			enabling = group_queries.enabling(self.connection, sound)
+		enabling = self.group_ports.enablings.enabling(sound)
 		if enabling is None:
 			return
-		undo = partial(self._undo_enabling, sound, name, *enabling)
+		undo = partial(self._undo_enabling, sound, name, enabling)
 		menu.addAction(dialogs.UNDO_ENABLING).triggered.connect(
 			lambda: self._announce(list_, dialogs.UNDO_ENABLING, undo)
 		)
 
-	def _undo_enabling(self, sound: int, name: str, instant: datetime, together: list[int]) -> str | None:
+	def _undo_enabling(self, sound: int, name: str, enabling: Enabling) -> str | None:
 		"""Le sonore, ou tous ceux activés avec lui, retrouvent l'état et la date de début qu'ils avaient."""
-		undone = dialogs.ask_undoing(self, sound, name, instant, together)
+		undone = dialogs.ask_undoing(self, sound, name, enabling.instant, enabling.sounds)
 		if undone == []:
 			return None
-		with self.connection.transaction():
-			changed = group_queries.undo_enabling(self.connection, undone)
-		return counted("{count} enabling undone.", "{count} enablings undone.", len(changed))
+		return counted("{count} enabling undone.", "{count} enablings undone.", self.group_ports.enablings.undo(undone))
 
 	def _add_files(self, list_: List, paths: list[Path]) -> None:
 		"""Les fichiers entrent en base à l'état aperçu, puis l'indexeur les vérifie, en tâche de fond."""
@@ -1487,8 +1480,8 @@ class MainWindow(QMainWindow):
 			self.ui.state_bar.showMessage(screening.text())
 			return
 		try:
-			adding = add_files(self.connection, paths)
-		except psycopg.Error as error:
+			adding = add_files(self.group_ports.sounds, paths)
+		except Unreachable as error:
 			log.error(_("addition of files impossible: {error}").format(error=error))
 			self.ui.state_bar.showMessage(_("Addition impossible: {error}").format(error=error))
 			return

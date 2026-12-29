@@ -1,20 +1,12 @@
-"""Chercher un texte sans tenir compte des majuscules ni des accents, en Python et en SQL
+"""Chercher un texte en base sans tenir compte des majuscules ni des accents (machincast.interface.folding)
 (https://github.com/dascritch/machincast/issues/780, https://github.com/dascritch/machincast/issues/1005)."""
 
 import re
-import unicodedata
+
+from machincast.interface.folding import without_accents
 
 LATIN = (*range(0x20, 0x250), *range(0x1E00, 0x1F00))
 """Les caractères latins, accentués ou non, que la recherche en base sait reconnaître."""
-
-
-def without_accents(text: str) -> str:
-	"""Le texte en minuscules, sans accents ni cédilles : « Été » donne « ete ». Un texte en ASCII n'en a aucun, et un
-	filtre en parcourt des dizaines de milliers (https://github.com/dascritch/machincast/issues/780)."""
-	lowered = text.casefold()
-	if lowered.isascii():
-		return lowered
-	return "".join(letter for letter in unicodedata.normalize("NFKD", lowered) if not unicodedata.combining(letter))
 
 
 def _variants() -> dict[str, str]:

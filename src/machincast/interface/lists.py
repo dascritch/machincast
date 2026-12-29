@@ -34,10 +34,10 @@ from machincast.interface import display, groups
 from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
 from machincast.interface.empty_screen import INVITATIONS, EmptyScreen
+from machincast.interface.folding import without_accents
 from machincast.interface.found_table import FoundTable, Layout, Row, show_in
 from machincast.interface.intents import ADD, label
 from machincast.interface.plugin_questions import AskPlugins
-from machincast.interface.queries.folding import without_accents
 from machincast.interface.search_repository import (
 	Column,
 	Found,
