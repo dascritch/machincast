@@ -37,7 +37,7 @@ Maj + molette, dans la grille, passe au zoom voisin. Le zoom garde l'heure du ha
 
 Le calendrier se relit à l'ouverture de son onglet, à chaque changement de période et par « Rafraîchir les onglets » ;
 jamais en boucle. Il lit et écrit la base par ses ports (machincast.interface.calendar_ports,
-https://github.com/dascritch/machincast/issues/1159) ; une base injoignable met une erreur à la place de la grille.
+https://github.com/dascritch/machincast/issues/1159) ; une période que la base ne donne pas laisse celle d'avant.
 """
 
 import logging
@@ -81,7 +81,6 @@ from machincast.interface import columns as views_settings
 from machincast.interface.calendar_ports import CalendarPorts
 from machincast.interface.calendar_repository import Play, StoredWeek
 from machincast.interface.display import MONTH
-from machincast.interface.error_frame import error_frame
 from machincast.interface.lists import EventNote, event_notes
 from machincast.interface.sessions import Session, moved_name, moved_overlap, moved_to, overlapped
 from machincast.plugins.repository import Unreachable
@@ -534,6 +533,8 @@ class Calendar(QWidget):
 		self._day_start = weeks.day_start()
 		"""L'heure où commence un jour, à la dernière lecture : realign garde l'heure du haut quand elle change."""
 		self._start = self._week_start(self._today())
+		self._fetched = (self._view, self._start)
+		"""La vue et le premier jour de la dernière période lue."""
 		self._blocks: list[Block] = []
 		self._strips: list[Strip] = []
 		self.visible_hours = DEFAULT_ZOOM
@@ -611,10 +612,6 @@ class Calendar(QWidget):
 		arrangement = QVBoxLayout(self)
 		arrangement.addLayout(bar)
 		arrangement.addLayout(filters)
-		self.error = error_frame(self)
-		"""À la place de la grille, quand la base ne la donne pas : vide, elle semblerait n'avoir rien de prévu
-		(https://github.com/dascritch/machincast/issues/1159)."""
-		arrangement.addWidget(self.error, 0, Qt.AlignmentFlag.AlignTop)
 		arrangement.addWidget(self.header)
 		arrangement.addWidget(self.scrolling, 1)
 		# La hauteur d'une heure suit celle de la grille visible : elle change avec la fenêtre.
@@ -767,48 +764,40 @@ class Calendar(QWidget):
 		return (box is None) or (box.isChecked())
 
 	def refresh(self) -> None:
-		"""Relit la grille et l'airplay de la période, ramenée au premier jour si la péremption l'a dépassée. Une base
-		injoignable laisse une erreur à la place de la grille, jusqu'à la prochaine relecture."""
+		"""Relit la grille et l'airplay de la période, ramenée au premier jour si la péremption l'a dépassée. Une période
+		que la base ne donne pas laisse celle d'avant à l'écran : vide, elle semblerait n'avoir rien de prévu
+		(https://github.com/dascritch/machincast/issues/1230)."""
 		self._bound()
 		self._present()
-		outdated_list = set(self.outdated_days())
-		days = []
-		for day in self.days():
-			if day not in outdated_list:
-				days.append(day)
-		self._blocks, self._strips = [], []
-		error = ""
 		try:
-			if self.typical():
-				self._reread_typical(self.days())
-			if (days != []) and (not self.typical()):
-				self._reread(days)
-		except Unreachable as lost:
-			error = _("Unreadable calendar: {error}").format(error=lost)
-			log.error(error)
-		self._show_error(error)
+			self._blocks, self._strips = self._fetch()
+		except Unreachable as error:
+			log.error(_("unreadable calendar: {error}").format(error=error))
+			self._view, self._start = self._fetched
+			self._present()
+			return
+		self._fetched = (self._view, self._start)
 		self._apply_filter()
 
-	def _show_error(self, error: str) -> None:
-		"""L'erreur à la place de la grille ; vide, la grille."""
-		self.error.setText(error)
-		self.error.setVisible(error != "")
-		self.header.setVisible(error == "")
-		self.scrolling.setVisible(error == "")
+	def _fetch(self) -> tuple[list[Block], list[Strip]]:
+		"""Les blocs et les bandes de la période ; dans la semaine type, ceux de chaque événement récurrent à ses jours,
+		avec sa récurrence (https://github.com/dascritch/machincast/issues/757)."""
+		if self.typical():
+			stored = self.ports.calendar.typical_week()
+			return typical_blocks(stored, event_notes(self.ports.ask_plugins), self.days()), []
+		outdated_list = self.outdated_days()
+		days = [day for day in self.days() if day not in outdated_list]
+		if days == []:
+			return [], []
+		return self._fetch_days(days)
 
-	def _reread_typical(self, days: list[date]) -> None:
-		"""Les blocs de la semaine type : chaque événement récurrent à ses jours, avec sa récurrence
-		(https://github.com/dascritch/machincast/issues/757)."""
-		stored = self.ports.calendar.typical_week()
-		self._blocks = typical_blocks(stored, event_notes(self.ports.ask_plugins), days)
-
-	def _reread(self, days: list[date]) -> None:
-		"""Les blocs et les bandes de ces jours. Un passage commencé la veille peut encore les toucher ; aucun ne se lit
-		d'avant le premier moment montré, que la purge efface."""
+	def _fetch_days(self, days: list[date]) -> tuple[list[Block], list[Strip]]:
+		"""Un passage commencé la veille peut encore toucher ces jours ; aucun ne se lit d'avant le premier moment montré,
+		que la purge efface."""
 		de, a = opening(days[0]), opening(days[-1] + ONE_DAY)
 		stored = self.ports.calendar.period(max(de - ONE_DAY, midnight(self.first_day())), a)
-		self._blocks = split(plan(stored.events, de, a, weeks.day_start()), days, stored.public_names)
-		self._strips = strips(stored.plays, days, self.now())
+		blocks = split(plan(stored.events, de, a, weeks.day_start()), days, stored.public_names)
+		return blocks, strips(stored.plays, days, self.now())
 
 	def _apply_filter(self) -> None:
 		self.header.reread()

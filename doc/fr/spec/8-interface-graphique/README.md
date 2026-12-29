@@ -16,6 +16,12 @@ Il l'attend 15 secondes, le temps qu'elle finisse de s'ouvrir ; sans réponse, i
 Sous Wayland, il lui confie le jeton d'activation que le bureau lui a donné (`XDG_ACTIVATION_TOKEN`), sans lequel une fenêtre ne passe pas devant : elle demande alors l'attention dans la barre des tâches.
 **Arrêt par un signal** ([#1117](https://github.com/dascritch/machincast/issues/1117), `machincast.interface.stop_signals`) : `Ctrl-C` dans son terminal, ou SIGTERM, ferme l'interface comme sa croix.
 Une fiche modifiée pose sa question, et peut refuser ; une boîte de dialogue ouverte attend d'abord sa réponse, et le journal le dit.
+**Base de données inaccessible** ([#1230](https://github.com/dascritch/machincast/issues/1230), `machincast.interface.lost_database`) : l'interface n'ouvre qu'une connexion, à son lancement.
+Coupée, un cadre au liseré rouge, celui d'une fiche refusée (`machincast.interface.error_frame`), dit « Base de données inaccessible. » au-dessus des onglets, en quelques secondes, et le journal le dit une fois.
+Le contenu de chaque onglet est grisé, le bandeau des connexions à distance et les menus aussi, avec leurs raccourcis (`MainWindow._needing_database`) ; restent « Onglets », « Quitter » et « Aide ».
+On circule entre les onglets ouverts, qui gardent ce qu'ils montraient, saisie d'une fiche comprise : plus rien ne se relit, ni au changement d'onglet, ni par F5.
+L'onglet Antenne suit toujours la diffusion, par la socket d'état.
+Une fenêtre à part déjà ouverte, comme la pré-écoute, garde ses propres messages.
 **Survol** (`machincast.interface.row_hover`) : dans un tableau qui se choisit par lignes, le survol teinte la ligne entière, et non la seule cellule sous la souris ; Fusion n'en dessine aucun.
 **Hauteur des tableaux** ([#1032](https://github.com/dascritch/machincast/issues/1032), `machincast.interface.table_height`) : un tableau, un arbre ou une liste montre toujours au moins 5 lignes entières, en plus de ses titres et de sa barre de défilement, selon le style et la police.
 Seul le tableau des sonores de l'onglet Antenne se tasse davantage (§ 8.1) : l'onglet Airplay les montre tous.

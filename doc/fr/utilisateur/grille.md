@@ -118,7 +118,6 @@ Le **Calendrier**, deuxième onglet, ouvert juste après l'onglet Antenne dès q
 - **Survoler** un bloc donne l'événement, ses heures, sa récurrence et ce qui en joue ; une bande, ses heures et son nombre de passages.
 - **Double-cliquer** sur un bloc ou une bande ouvre la fiche de l'événement.
 - **Cliquer sur une heure libre**, pas encore passée, propose de créer un événement sur l'heure entière : « Créer un événement le dimanche 25 octobre 2026 de 13:00 à 14:00 ? ». **Créer** ouvre la fiche d'un nouvel événement réglé sur cette heure ; rien n'est en base avant **Enregistrer**.
-- **Calendrier illisible** : si la base ne répond plus, un cadre rouge prend la place de la grille et dit pourquoi. La grille existe toujours, en base. Si <kbd>F5</kbd> ne la ramène pas, la connexion est perdue : fermer l'interface et la rouvrir une fois la base revenue.
 
 ### Prochaine diffusion
 

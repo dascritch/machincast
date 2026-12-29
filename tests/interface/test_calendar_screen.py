@@ -9,7 +9,7 @@ from pytestqt.qtbot import QtBot
 
 from machincast.clock import FixedClock
 from machincast.interface import calendar as screen_module
-from machincast.interface import dialogs, error_frame
+from machincast.interface import dialogs
 from machincast.interface.calendar import Block, Calendar
 from machincast.interface.calendar_ports import CalendarPorts
 from machincast.shared.grid import NEVER, Event, Priority, wall_hour
@@ -94,11 +94,6 @@ def following(screen: Calendar) -> None:
 	screen.following.click()
 
 
-@when("l'écran du calendrier se relit")
-def refreshed(screen: Calendar) -> None:
-	screen.refresh()
-
-
 @when("je choisis la semaine type à l'écran du calendrier")
 def typical(screen: Calendar) -> None:
 	screen.view.activated.emit(screen.view.findData(screen_module.TYPICAL_VIEW))
@@ -124,23 +119,18 @@ def move(screen: Calendar, day: str) -> None:
 
 @then(parsers.parse("l'écran du calendrier montre « {name} » le « {first} » et le « {second} »"))
 def shows(screen: Calendar, name: str, first: str, second: str) -> None:
-	assert screen.scrolling.isVisible()
 	found = [(block.event.name, block.day.isoformat()) for block in screen.blocks()]
 	assert found == [(name, first), (name, second)]
 
 
-@then(parsers.parse("l'écran du calendrier dit « {text} », dans le cadre rouge d'une erreur, sans grille"))
-def blocked(screen: Calendar, text: str) -> None:
-	assert screen.error.isVisible()
-	assert screen.error.text() == text
-	assert error_frame.RED in screen.error.styleSheet()
-	assert not screen.header.isVisible()
-	assert not screen.scrolling.isVisible()
+@then(parsers.parse("l'écran du calendrier est titré « {title} »"))
+def titled(screen: Calendar, title: str) -> None:
+	assert screen.title.text() == title
 
 
-@then("l'écran du calendrier n'a plus d'erreur")
-def readable(screen: Calendar) -> None:
-	assert not screen.error.isVisible()
+@then(parsers.parse("l'écran du calendrier est en vue « {view} »"))
+def in_view(screen: Calendar, view: str) -> None:
+	assert screen.view.currentText() == view
 
 
 @then(parsers.parse("la session du « {day} » est sautée à l'écran du calendrier"))

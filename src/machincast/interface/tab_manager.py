@@ -562,18 +562,18 @@ class TabManager:
 
 	def save_and_close_current(self) -> None:
 		"""Ctrl+Entrée : enregistre la fiche ouverte, puis la ferme ; une fiche sans modification se ferme, une fiche
-		refusée reste ouverte et dit pourquoi. Sur un autre onglet, rien."""
+		refusée reste ouverte et dit pourquoi. Sur un autre onglet, ou une fiche grisée, rien."""
 		screen = self.tabs.currentWidget()
-		if not isinstance(screen, Card):
+		if (not isinstance(screen, Card)) or (not screen.isEnabled()):
 			return
 		if (not screen.button_save.isEnabled()) or (screen.save()):
 			self.remove_card(screen)
 
 	def cancel_and_close_current(self) -> None:
 		"""Ctrl+Échap : ferme la fiche ouverte sans rien enregistrer ni rien demander, ses modifications perdues
-		(https://github.com/dascritch/machincast/issues/529). Sur un autre onglet, rien."""
+		(https://github.com/dascritch/machincast/issues/529). Sur un autre onglet, ou une fiche grisée, rien."""
 		screen = self.tabs.currentWidget()
-		if isinstance(screen, Card):
+		if (isinstance(screen, Card)) and (screen.isEnabled()):
 			self.remove_card(screen)
 
 	def add_reopening(self, menu: QMenu) -> None:

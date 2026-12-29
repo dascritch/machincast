@@ -52,6 +52,12 @@
 
 **Sans base de données**, l'interface ne peut rien montrer : une fenêtre d'erreur, « MachinCast : base de données injoignable », l'explique, et son bouton « Ouvrir INSTALL.fr.md » mène à la section [En cas de problème](../../../INSTALL.fr.md#en-cas-de-problème), pour l'administrateur du poste.
 
+**Si la base s'arrête pendant que l'interface est ouverte**, un cadre rouge, « Base de données inaccessible. », s'affiche au-dessus des onglets, et tout ce qui a besoin de la base est grisé, champs, boutons et menus :
+
+- on passe toujours d'un onglet ouvert à l'autre, et chacun garde ce qu'il montrait. Une fiche en cours de modification garde sa saisie, sans pouvoir s'enregistrer : la recopier ailleurs si elle compte ;
+- l'onglet Antenne suit la diffusion tant qu'elle continue ;
+- une fois la base revenue, fermer l'interface et la rouvrir : elle ne s'y reconnecte pas d'elle-même.
+
 ## Les premiers pas
 
 Sur une installation neuve, l'assistant de prise en main, **Machin prepare**, s'ouvre à la fin de l'installation : une application à part, qui demande la langue, le nom de la radio et le cas d'usage, crée les banques et le fil musical du cas choisi, et propose les plugins et les cartes son.

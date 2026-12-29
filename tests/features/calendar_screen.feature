@@ -1,7 +1,7 @@
 # language: fr
 Fonctionnalité: Écran du calendrier, sans base de données
 	En tant que programmateur de l'antenne,
-	je veux voir que le calendrier est illisible quand la base ne répond plus,
+	je veux garder la semaine à l'écran quand la base ne répond plus,
 	afin de ne pas prendre une panne pour une grille où rien n'est prévu.
 
 	https://github.com/dascritch/machincast/issues/1159. L'écran lit la grille et les passages par un port,
@@ -12,25 +12,29 @@ Fonctionnalité: Écran du calendrier, sans base de données
 	Contexte:
 		Étant donné le calendrier du mardi « 2026-10-20 16:40 », et l'émission « Matinale » du lundi et du jeudi à 07:00, d'une heure
 
-	Scénario: Une base perdue met une erreur bloquante à la place de la grille
-		Alors l'écran du calendrier montre « Matinale » le « 2026-10-19 » et le « 2026-10-22 »
+	Scénario: Une semaine que la base ne donne pas laisse celle d'avant à l'écran, et le journal le dit
+		https://github.com/dascritch/machincast/issues/1230 : une grille vide semblerait n'avoir rien de prévu.
+
 		Quand la base ne répond plus à l'écran du calendrier
 		Et je passe à la semaine suivante à l'écran du calendrier
-		Alors l'écran du calendrier dit « Calendrier illisible : connexion perdue », dans le cadre rouge d'une erreur, sans grille
-		Et le journal dit « Calendrier illisible : connexion perdue »
+		Alors l'écran du calendrier est titré « Semaine du lundi 19 au dimanche 25 octobre 2026 »
+		Et l'écran du calendrier montre « Matinale » le « 2026-10-19 » et le « 2026-10-22 »
+		Et le journal dit « calendrier illisible : connexion perdue »
 
-	Scénario: La grille revient à la première relecture qui aboutit
+	Scénario: La navigation reprend à la première lecture qui aboutit
 		Quand la base ne répond plus à l'écran du calendrier
 		Et je passe à la semaine suivante à l'écran du calendrier
 		Et la base répond de nouveau à l'écran du calendrier
-		Et l'écran du calendrier se relit
-		Alors l'écran du calendrier montre « Matinale » le « 2026-10-26 » et le « 2026-10-29 »
-		Et l'écran du calendrier n'a plus d'erreur
+		Et je passe à la semaine suivante à l'écran du calendrier
+		Alors l'écran du calendrier est titré « Semaine du lundi 26 octobre au dimanche 1er novembre 2026 »
+		Et l'écran du calendrier montre « Matinale » le « 2026-10-26 » et le « 2026-10-29 »
 
-	Scénario: La semaine type sans la base est illisible aussi
+	Scénario: Sans la base, la semaine type laisse la semaine à l'écran
 		Quand la base ne répond plus à l'écran du calendrier
 		Et je choisis la semaine type à l'écran du calendrier
-		Alors l'écran du calendrier dit « Calendrier illisible : connexion perdue », dans le cadre rouge d'une erreur, sans grille
+		Alors l'écran du calendrier est titré « Semaine du lundi 19 au dimanche 25 octobre 2026 »
+		Et l'écran du calendrier est en vue « Semaine »
+		Et l'écran du calendrier montre « Matinale » le « 2026-10-19 » et le « 2026-10-22 »
 
 	Scénario: Une session sautée se rétablit
 		Quand je saute la session du « 2026-10-22 » à l'écran du calendrier
