@@ -324,6 +324,20 @@ def lock(item: Gst.Element) -> None:
 	item.set_property("stream-properties", properties)
 
 
+CAPTURE_BUFFERS = 16
+"""Les tampons que PipeWire réserve à une capture (https://github.com/dascritch/machincast/issues/1248). Le greffon de
+PipeWire 1.6 n'en demande qu'un, et en reçoit deux : pendant que la sortie attend l'heure de jouer, PipeWire n'a plus où
+écrire, et jette le son. Une entrée se joue alors hachée : un quart du son perdu à 1024 échantillons par cycle, la moitié
+à 256, les deux tiers à 128."""
+
+
+def reserve_buffers(source: Gst.Element) -> None:
+	"""De quoi garder le son que la suite du pipeline n'a pas encore pris ; rien pour une source qui n'est pas de
+	PipeWire."""
+	if _is_pipewire(source):
+		source.set_property("min-buffers", CAPTURE_BUFFERS)
+
+
 POOL_BUFFER = 65536
 """Octets d'un tampon de la réserve, au moins : 8192 échantillons, le plus grand pas de PipeWire, en stéréo sur 32 bits."""
 
@@ -451,6 +465,7 @@ def create_capture(output: AudioOutput, device: str, plugins: dict[AudioOutput, 
 		item.set_property("is-live", True)
 	present(item, CAPTURE)
 	lock(item)
+	reserve_buffers(item)
 	return item
 
 

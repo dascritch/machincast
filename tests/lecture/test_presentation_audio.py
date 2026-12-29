@@ -17,6 +17,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import antenna_port, audio
 from machincast.configuration import PROJECT_DIRECTORY, Audio, AudioOutput
+from machincast.devices import Device
 from tests.lecture.test_locked_output import PipeWireBench, _pipewire_present, _stop
 
 scenarios("presentation_audio.feature")
@@ -79,6 +80,42 @@ def create_streaming_capture(context: SimpleNamespace, output: AudioOutput) -> N
 			context.source = item
 		result, item = elements.next()
 	assert context.source is not None
+
+
+def _on_air_monitoring(_monkeypatch: pytest.MonkeyPatch) -> audio.Gst.Element:
+	return antenna_port.monitor_source(Audio(output="pipewire", device="casque", preview="casque"))
+
+
+def _input_monitoring(monkeypatch: pytest.MonkeyPatch) -> audio.Gst.Element:
+	monkeypatch.setattr(audio, "input_devices", lambda _output: [Device("studio", "Studio")])
+	return antenna_port.input_source(Audio(output="pipewire", device="casque", preview="casque"), "studio")
+
+
+def _on_air_input(_monkeypatch: pytest.MonkeyPatch) -> audio.Gst.Element:
+	block = audio.Gst.Bin.new(None)
+	block.add(audio.create_capture("pipewire", "studio"))
+	return block
+
+
+CAPTURES = {
+	"l'écoute de l'antenne": _on_air_monitoring,
+	"le VU-mètre et la pré-écoute d'une entrée": _input_monitoring,
+	"la voie d'antenne d'une entrée": _on_air_input,
+}
+
+
+@when(parsers.parse("je crée {capture} sous PipeWire"))
+def create_a_capture(context: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, capture: str) -> None:
+	elements: list[audio.Gst.Element] = []
+	CAPTURES[capture](monkeypatch).iterate_elements().foreach(elements.append)
+	for element in elements:
+		if _factory(element) == "pipewiresrc":
+			context.source = element
+
+
+@then(parsers.parse("la source réserve au moins {count:d} tampons"))
+def buffers_kept(context: SimpleNamespace, count: int) -> None:
+	assert context.source.get_property("min-buffers") >= count
 
 
 @then(

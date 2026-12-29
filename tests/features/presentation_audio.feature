@@ -91,6 +91,20 @@ Fonctionnalité: Chaque programme de MachinCast se présente au serveur audio so
 		Alors le nœud PipeWire de la source se nomme « MachinCast_envois.Stream », décrit « MachinCast envois : Stream »
 		Et la source écoute la sortie de son périphérique (stream.capture.sink)
 
+	Plan du scénario: Sous PipeWire, <capture> réserve assez de tampons pour ne perdre aucun son
+		https://github.com/dascritch/machincast/issues/1248. Le greffon n'en réserve que deux : pendant que la
+		sortie attend l'heure de jouer, PipeWire n'a plus où écrire, et jette le son. Une entrée se jouait hachée, un
+		quart du son perdu, douze fois par seconde.
+
+		Quand je crée <capture> sous PipeWire
+		Alors la source réserve au moins 16 tampons
+
+		Exemples:
+			| capture                                   |
+			| l'écoute de l'antenne                     |
+			| le VU-mètre et la pré-écoute d'une entrée |
+			| la voie d'antenne d'une entrée            |
+
 	Scénario: PipeWire reçoit aussi le nom et l'icône pour le programme, pas seulement pour son flux
 		Quand je crée la sortie « pipewire » de Machin player
 		Alors les propriétés du client PipeWire de la sortie nomment « MachinCast lecteur », avec l'icône « machincast »
