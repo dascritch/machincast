@@ -523,7 +523,7 @@ def launch_on_test_database(
 	with caplog.at_level(logging.INFO, logger="machincast"):
 		code = run(
 			on_test_database,
-			argparse.Namespace(full_audit=audit is not None, window=False, sound=None, force=False),
+			argparse.Namespace(full_audit=audit is not None, window=False, sound=None, force=False, reset_fades=False),
 		)
 	level_list = []
 	for _level, message in per_file(caplog.records):

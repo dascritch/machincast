@@ -29,6 +29,10 @@ Deux modes ([#69](https://github.com/dascritch/machincast/issues/69)).
 	Son verdict a sa ligne, sans bilan ensuite ([#1000](https://github.com/dascritch/machincast/issues/1000)) : il compterait un seul sonore, à chaque analyse, dans le journal de Machin player.
 	Un sonore inconnu ou un stream est refusé (code 1), `--window` aussi (code 2).
 	C'est ainsi que `Machin_player` fait analyser le prochain sonore ([§ 5.1](5-binaire-lecture.md#51-lecture-audio)).
+- **Effacer les fondus**, option `--reset-fades` ([#1225](https://github.com/dascritch/machincast/issues/1225)) : rien n'est indexé, et le lancement n'est pas noté au log.
+	Les sonores qui ont un crossfade, un point ou une position de fondu les perdent (`queries.reset_fades`), et `crossfade_start` et `crossfade_end` sortent d'`edited_fields`.
+	Avec `--sound N`, seul le sonore N ; avec une autre option de l'indexation, refus (code 2).
+	STDOUT dit combien de sonores ont changé, même zéro.
 
 ## 6.1 Vérification des sonores existants (hors streams)
 
