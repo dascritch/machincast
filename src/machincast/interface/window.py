@@ -127,12 +127,16 @@ from machincast.interface.broadcast_control import (
 from machincast.interface.calendar import ONE_HOUR, Calendar, long_date, move_session
 from machincast.interface.card import Card, Refreshed
 from machincast.interface.check import Checker, FullCheck
+from machincast.interface.cuts_postgres import PostgresCuts
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.event_card import EventCard
 from machincast.interface.feed_card import FeedCard
+from machincast.interface.fine_settings_postgres import PostgresFineSettings
+from machincast.interface.grid_check_postgres import PostgresGridCheck
 from machincast.interface.incidents import IncidentScreen
 from machincast.interface.incidents_postgres import PostgresIncidents
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
+from machincast.interface.insertions_postgres import PostgresInsertions
 from machincast.interface.intranet_switch import IntranetSwitch, reachable_at
 from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
@@ -140,8 +144,10 @@ from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
 from machincast.interface.plays_postgres import PostgresPlays
 from machincast.interface.plugin_banners import PluginBanners
+from machincast.interface.plugin_questions_postgres import asking
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview import Source as PreviewSource
+from machincast.interface.preview_postgres import PostgresPreview
 from machincast.interface.queries import api_users as api_queries
 from machincast.interface.queries import cards as cards_queries
 from machincast.interface.queries import events as event_queries
@@ -349,7 +355,7 @@ class MainWindow(QMainWindow):
 		self.ui.tabs.setTabsClosable(True)
 		# Déplaçables, l'onglet Antenne toujours le premier (https://github.com/dascritch/machincast/issues/405).
 		self.ui.tabs.setMovable(True)
-		self.broadcast = BroadcastControl(self, demo)
+		self.broadcast = BroadcastControl(self, PostgresCuts(connection), demo)
 		self.tab_manager = TabManager(self, self.ui.tabs, self._reopen, self._close, self._remove)
 		# Ctrl ou Alt tenue une seconde : les raccourcis en surimpression (https://github.com/dascritch/machincast/issues/529).
 		self.key_hints = key_hints.KeyHints(self)
@@ -615,7 +621,8 @@ class MainWindow(QMainWindow):
 		# (https://github.com/dascritch/machincast/issues/323).
 		self.on_air_menu = interruption.OnAirMenu(
 			self.broadcast_menu,
-			self.connection,
+			PostgresInsertions(self.connection),
+			asking(self.connection),
 			interruption.Requests(
 				self.broadcast.interrupt,
 				self.broadcast.cut_by_fallback,
@@ -799,7 +806,9 @@ class MainWindow(QMainWindow):
 		"""La fenêtre « Vérifier la grille », une à la fois ; un double-clic sur un chevauchement ouvre une fiche."""
 		if self.grid_check_window is not None:
 			self.grid_check_window.close()
-		self.grid_check_window = grid_check.GridCheckWindow(self.connection, self.repository, self.clock, self)
+		self.grid_check_window = grid_check.GridCheckWindow(
+			PostgresGridCheck(self.connection), self.repository, asking(self.connection), self.clock, self
+		)
 		self.grid_check_window.opened.connect(self._open_card)
 		self.grid_check_window.modified_grid.connect(self.broadcast.modified_grid)
 		secondary_windows.fit(self.grid_check_window, self)
@@ -1049,10 +1058,10 @@ class MainWindow(QMainWindow):
 			return None
 		if self.preview is None:
 			self.preview = PreviewWindow(
-				self.connection,
+				PostgresPreview(self.connection, self.secrets_key),
+				PostgresFineSettings(self.connection),
 				self.audio,
 				self.configuration,
-				secrets_key=self.secrets_key,
 				sound_ports=self.sound_ports,
 			)
 			self.preview.changed_listening.connect(self._show_listening)

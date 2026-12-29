@@ -4,6 +4,8 @@ import psycopg
 from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
 
+from machincast.interface.cuts_repository import Fallback
+
 Connection = psycopg.Connection[TupleRow]
 
 FALLBACKS = (
@@ -86,12 +88,13 @@ def events_with_fallback(connection: Connection, event: int) -> list[TupleRow]:
 	).fetchall()
 
 
-def fallback_events(connection: Connection) -> list[TupleRow]:
+def fallback_events(connection: Connection) -> list[Fallback]:
 	"""Les événements de secours, non supprimés, par nom puis identifiant."""
-	return connection.execute(
+	lines = connection.execute(
 		"SELECT id, internal_name FROM events WHERE priority = 'fallback' AND deleted_at IS NULL"
 		" ORDER BY internal_name, id"
 	).fetchall()
+	return [Fallback(*line) for line in lines]
 
 
 def background_programming_exists(connection: Connection) -> bool:

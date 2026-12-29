@@ -6,6 +6,7 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.devices import INPUT_ADDRESS
+from machincast.interface.cuts_repository import FeedStream
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -67,13 +68,16 @@ def update(connection: Connection, identifier: int, name: str, url: str, buffer:
 	)
 
 
-def active_stream(connection: Connection, feed: int) -> TupleRow | None:
-	"""Le stream qui suit le feed, un actif d'abord, le plus ancien : identifiant et s'il est actif."""
-	return connection.execute(
+def stream(connection: Connection, feed: int) -> FeedStream:
+	"""Le stream qui suit le feed, un actif d'abord, le plus ancien."""
+	line = connection.execute(
 		"SELECT id, state = 'active' FROM sounds WHERE feed_id = %s AND type = 'stream' AND deleted_at IS NULL"
 		" ORDER BY state = 'active' DESC, id LIMIT 1",
 		(feed,),
 	).fetchone()
+	if line is None:
+		return FeedStream()
+	return FeedStream(*line)
 
 
 # ─── Les feeds d'entrée audio (https://github.com/dascritch/machincast/issues/623) ───

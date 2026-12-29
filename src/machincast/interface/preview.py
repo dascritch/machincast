@@ -51,9 +51,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 
-import psycopg
 import tomlkit
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
 	QCloseEvent,
@@ -74,6 +72,7 @@ from machincast.i18n import _, decimal, whole
 from machincast.interface import display, preferences, scrolling
 from machincast.interface.connection_error import Diagnosis
 from machincast.interface.fine_settings import FineSettings
+from machincast.interface.fine_settings_repository import FineSettingsRepository
 from machincast.interface.live_wave import LiveWave
 from machincast.interface.monitor import port_name
 from machincast.interface.playback_port import (
@@ -86,14 +85,14 @@ from machincast.interface.playback_port import (
 	PlaybackPort,
 	Tags,
 )
-from machincast.interface.queries import sounds as queries
+from machincast.interface.preview_repository import PreviewRepository, StoredSource
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan
 from machincast.interface.ui.preview import Ui_PreviewWindow
 from machincast.interface.vu_meter import VuMeter
 from machincast.listening.level_reading import Reading
-from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
-from machincast.shared.result import Err, Ok
+from machincast.plugins.repository import Unreachable
+from machincast.shared.feed_access import Authentication
 from machincast.unavailable import Unavailable
 
 READING = 50
@@ -185,61 +184,45 @@ def write_preview(path: Path, identifier: str) -> None:
 	created_files.write_text(path, tomlkit.dumps(document))
 
 
-def read_source(
-	connection: psycopg.Connection[TupleRow], sound: int, defects: Crossfades | None = None, key: str | None = None
-) -> Source | None:
-	"""Le fichier ou l'adresse du sonore, ce qui le nomme, et pour un fichier, le plan de sa frise, ses crossfades non
-	paramétrés pris dans defauts ; pour le stream d'un feed, son authentification, son secret déchiffré par la clé
-	(https://github.com/dascritch/machincast/issues/804), vide si elle ne le déchiffre pas ; None s'il n'est plus en
-	base."""
-	with connection.transaction():
-		line = queries.preview_row(connection, sound)
-	if line is None:
+def _stored_plan(stored: StoredSource, defects: Crossfades) -> Plan | None:
+	"""Le plan de la frise d'un fichier ; None sans durée connue."""
+	if stored.duration is None:
 		return None
-	sound_type, location, url, artist, title, duration, interval, *details, feed_buffer, properties = line
-	stream = sound_type == "stream"
-	address = str((location) or (""))
-	if stream:
-		address = str((url) or (""))
-	name = display.sound_name(artist, title, location, url)
-	device = None
-	if stream:
-		device = input_device(address)
-	seconds = None
-	if duration is not None:
-		seconds = float(str(duration))
-	plan = None
-	if (not stream) and (isinstance(interval, timedelta)):
-		detected_start, detected_end, detection, start_crossfade, end_crossfade, audited = details
-		plan = sound_plan(
-			interval,
-			_interval(detected_start),
-			_interval(detected_end),
-			detection_silences=bool(detection),
-			start_crossfade=_interval(start_crossfade),
-			end_crossfade=_interval(end_crossfade),
-			defects=(defects) or (Crossfades()),
-			audited=bool(audited),
-		)
-	buffer = None
-	if isinstance(feed_buffer, timedelta):
-		buffer = feed_buffer.total_seconds()
-	match read_authentication(connection, properties, key):
-		case Ok(value=value):
-			authentication = value
-		case Err(error=error):
-			log.warning(str(error))
-			authentication = without_key(properties)
+	return sound_plan(
+		stored.duration,
+		stored.detected_start,
+		stored.detected_end,
+		detection_silences=stored.silence_detection,
+		start_crossfade=stored.crossfade_start,
+		end_crossfade=stored.crossfade_end,
+		defects=defects,
+		audited=stored.audited,
+	)
+
+
+def _seconds(duration: timedelta | None) -> float | None:
+	if duration is None:
+		return None
+	return duration.total_seconds()
+
+
+def source_of(stored: StoredSource, defects: Crossfades) -> Source:
+	"""Le fichier ou l'adresse du sonore, ce qui le nomme, et pour un fichier, le plan de sa frise, ses crossfades non
+	paramétrés pris dans defects."""
+	name = display.sound_name(stored.artist, stored.title, stored.location, stored.url)
+	duration = _seconds(stored.duration)
+	if not stored.stream:
+		return Source(name, (stored.location) or (""), False, duration, plan=_stored_plan(stored, defects))
+	address = (stored.url) or ("")
 	return Source(
 		name,
 		address,
-		stream,
-		seconds,
-		plan=plan,
-		input_device=device,
-		buffer=buffer,
-		authentication=authentication,
-		fallback_urls=fallback_urls(properties),
+		True,
+		duration,
+		input_device=input_device(address),
+		buffer=_seconds(stored.buffer),
+		authentication=stored.authentication,
+		fallback_urls=stored.fallback_urls,
 	)
 
 
@@ -629,20 +612,18 @@ class PreviewWindow(QWidget):
 
 	def __init__(
 		self,
-		connection: psycopg.Connection[TupleRow],
+		repository: PreviewRepository,
+		fine_settings: FineSettingsRepository,
 		audio: Audio,
 		configuration: Path | None = None,
 		parent: QWidget | None = None,
-		secrets_key: str | None = None,
 		*,
 		sound_ports: SoundPorts,
 	) -> None:
 		super().__init__(parent, Qt.WindowType.Window)
 		self.wave_port = sound_ports.waves
 		self.sound_cards = sound_ports.sound_cards
-		self.connection = connection
-		self.secrets_key = secrets_key
-		"""La clé parameters.key, qui déchiffre l'authentification d'un feed (https://github.com/dascritch/machincast/issues/804)."""
+		self.repository = repository
 		self.audio = audio
 		self.configuration = configuration
 		self.ui = Ui_PreviewWindow()
@@ -662,7 +643,7 @@ class PreviewWindow(QWidget):
 		self.live_wave = LiveWave(self.ui.timeline_place)
 		timeline_layout.addWidget(self.live_wave)
 		self.live_wave.hide()
-		self.fine = FineSettings(connection, self)
+		self.fine = FineSettings(fine_settings, self)
 		self.ui.arrangement.insertWidget(self.ui.arrangement.indexOf(self.ui.timeline_area) + 1, self.fine)
 		self.fine.changed.connect(self._show_plan)
 		self.fine.requested_check.connect(self.requested_check)
@@ -711,9 +692,8 @@ class PreviewWindow(QWidget):
 	def preview(self, sound: int | None) -> None:
 		"""Le sonore à pré-écouter, à l'arrêt, à la place du précédent ; None : aucun."""
 		self.on_air = False
-		source = None
-		if sound is not None:
-			source = read_source(self.connection, sound, preferences.crossfades(), self.secrets_key)
+		self.ui.message.clear()
+		source = self._read(sound)
 		self.player.load(source)
 		self._show_timeline(source)
 		self.fine.load(sound, preferences.crossfades())
@@ -722,8 +702,20 @@ class PreviewWindow(QWidget):
 		if source is not None:
 			self.setWindowTitle(_("Pre-listen: {title}").format(title=source.title))
 			self.ui.source.setText(source_text(source))
-		self.ui.message.clear()
 		self._refresh()
+
+	def _read(self, sound: int | None) -> Source | None:
+		"""Ce sonore, tel qu'en base ; None sans sonore, ou, la fenêtre le disant, sans la base."""
+		if sound is None:
+			return None
+		try:
+			stored = self.repository.stored(sound)
+		except Unreachable as error:
+			self.ui.message.setText(_("Playback impossible: {error}").format(error=error))
+			return None
+		if stored is None:
+			return None
+		return source_of(stored, preferences.crossfades())
 
 	def preview_source(self, source: Source) -> None:
 		"""Une source qui n'est pas un sonore en base, à l'arrêt, à la place du précédent : le flux d'un feed tel que sa

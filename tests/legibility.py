@@ -58,12 +58,16 @@ from machincast.interface.default_screen import UPCOMING_LINES_AT_LEAST
 from machincast.interface.deleted_elements import DeletedElementsWindow
 from machincast.interface.disk_space import DiskSpaceWindow
 from machincast.interface.display import NUMBERS
+from machincast.interface.fine_settings_postgres import PostgresFineSettings
 from machincast.interface.grid_check import GridCheckWindow
+from machincast.interface.grid_check_postgres import PostgresGridCheck
 from machincast.interface.indexing_status import StatusWindow
 from machincast.interface.maintenance_postgres import PostgresMaintenance
+from machincast.interface.plugin_questions_postgres import asking
 from machincast.interface.plugins_page import PluginWindow
 from machincast.interface.preferences import INTERFACE, SERVICE, Kind, PreferencesWindow, Settings
 from machincast.interface.preview import PreviewWindow
+from machincast.interface.preview_postgres import PostgresPreview
 from machincast.interface.tab_widget import TabWidget
 from machincast.plugins import schema
 from tests import screenshots
@@ -384,7 +388,14 @@ class Tour:
 		connection, window = self.opened.connection, self.window
 		self.visit("Espace disque", DiskSpaceWindow(PostgresMaintenance(connection), window))
 		self.visit(
-			"Vérifier la grille", GridCheckWindow(connection, window.repository, FixedClock(screenshots.NOW), window)
+			"Vérifier la grille",
+			GridCheckWindow(
+				PostgresGridCheck(connection),
+				window.repository,
+				asking(connection),
+				FixedClock(screenshots.NOW),
+				window,
+			),
 		)
 		self.visit("Éléments supprimés", DeletedElementsWindow(PostgresMaintenance(connection), window))
 		self.visit("Statut des indexations", StatusWindow(PostgresMaintenance(connection), window))
@@ -398,7 +409,11 @@ class Tour:
 
 	def preview(self) -> None:
 		window = PreviewWindow(
-			self.opened.connection, self.opened.audio, self.opened.configuration, sound_ports=self.window.sound_ports
+			PostgresPreview(self.opened.connection),
+			PostgresFineSettings(self.opened.connection),
+			self.opened.audio,
+			self.opened.configuration,
+			sound_ports=self.window.sound_ports,
 		)
 		window.listen_on_air("Café Noir – Nuit blanche")
 		self.look_at_window("Moniteur de l'antenne", window)

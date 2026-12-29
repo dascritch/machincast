@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QMenu
 from machincast import access, created_files, service
 from machincast.i18n import _
 from machincast.interface import control, dialogs, interruption, lost, preferences
+from machincast.interface.cuts_repository import CutsRepository, Fallback
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR
 from machincast.shared.protocol import player_pb2 as contract
@@ -40,9 +41,10 @@ if TYPE_CHECKING:
 class BroadcastControl(QObject):
 	"""L'état du service de diffusion, ses commandes, et les interruptions de l'antenne."""
 
-	def __init__(self, window: "MainWindow", demo: int) -> None:
+	def __init__(self, window: "MainWindow", cuts: CutsRepository, demo: int) -> None:
 		super().__init__(window)
 		self.window = window
+		self.cuts = cuts
 		self.demo = demo
 		"""Le processus de Machin demo, s'il a lancé l'interface ; sinon 0."""
 		self.control = control.Control(window)
@@ -60,7 +62,7 @@ class BroadcastControl(QObject):
 		"""Sans service : l'arrêt de la diffusion d'essai, demandé depuis le menu, est à annoncer quand il a lieu."""
 		self._on_air: PlaybackState = STOP
 		"""Le dernier état de Machin player, pour les coupures proposées."""
-		self._fallback: list[interruption.Fallback] = []
+		self._fallback: list[Fallback] = []
 		"""Les événements de secours, relus à l'ouverture du menu « Diffusion » et quand la grille change."""
 
 	def reread_service(self) -> None:
@@ -81,13 +83,13 @@ class BroadcastControl(QObject):
 		self.window.on_air_menu.offer(state, self._fallback)
 
 	def reread_fallback(self) -> None:
-		self._fallback = interruption.read_fallback(self.window.connection)
+		self._fallback = interruption.read_fallback(self.cuts)
 		self.fill_fallback()
 
 	def fill_fallback(self) -> None:
 		self.window.on_air_menu.offer(self._on_air, self._fallback)
 
-	def cut_by_fallback(self, fallback: interruption.Fallback) -> None:
+	def cut_by_fallback(self, fallback: Fallback) -> None:
 		"""Demande à Machin player de couper l'antenne par ce secours, sans question."""
 		announces = interruption.CUTOFF_WITHOUT_PLAYBACK
 		if self.window.home.client.send(
@@ -104,9 +106,7 @@ class BroadcastControl(QObject):
 		self.window.ui.state_bar.showMessage(announces)
 
 	def feed_menu(self, menu: QMenu, feed: int, name: str) -> None:
-		interruption.fill_feed(
-			menu, self._on_air, self.window.connection, feed, name, self.window._preview, self.cut_by_feed
-		)
+		interruption.fill_feed(menu, self._on_air, self.cuts, feed, name, self.window._preview, self.cut_by_feed)
 
 	def modified_grid(self) -> None:
 		"""Une session sautée ou rétablie (https://github.com/dascritch/machincast/issues/273), une fiche enregistrée,

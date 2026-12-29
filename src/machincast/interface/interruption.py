@@ -35,21 +35,19 @@ import traceback
 from collections.abc import Callable
 from dataclasses import dataclass
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu, QWidget
 from shiboken6 import isValid
 
-from machincast import plugins
 from machincast.i18n import _
 from machincast.interface import display, icons, lost
 from machincast.interface.calendar import day_and_month
+from machincast.interface.cuts_repository import CutsRepository, Fallback, FeedStream
+from machincast.interface.insertions_repository import InsertionsRepository, Named
 from machincast.interface.kinds import Kinds
-from machincast.interface.queries import events as events_queries
-from machincast.interface.queries import feeds as feeds_queries
-from machincast.interface.queries import targets as targets_queries
+from machincast.interface.plugin_questions import AskPlugins
 from machincast.interface.state import FollowingEvent, PlaybackState
+from machincast.plugins.repository import Unreachable
 
 log = logging.getLogger(__name__)
 
@@ -219,26 +217,13 @@ FEED_UNTIL_END = _(
 CUTOFF_WITHOUT_PLAYBACK = _("Cutoff impossible: Machin player does not answer on its state socket.")
 
 
-@dataclass(frozen=True)
-class Fallback:
-	"""Un événement de secours, que l'interface propose pour couper l'antenne."""
-
-	identifier: int
-	name: str
-
-
-def read_fallback(connection: psycopg.Connection[TupleRow]) -> list[Fallback]:
-	"""Les événements de secours en base, non supprimés, par nom ; aucun si la base est injoignable."""
+def read_fallback(cuts: CutsRepository) -> list[Fallback]:
+	"""Les événements de secours ; aucun si la base est injoignable."""
 	try:
-		with connection.transaction():
-			lines = events_queries.fallback_events(connection)
-	except psycopg.Error as error:
+		return cuts.fallback_events()
+	except Unreachable as error:
 		log.error(_("unreadable fallback events: {error}").format(error=error))
 		return []
-	fallback = []
-	for identifier, name in lines:
-		fallback.append(Fallback(int(str(identifier)), str(name)))
-	return fallback
 
 
 def offer_fallback(state: PlaybackState, fallback: list[Fallback]) -> Proposal:
@@ -315,34 +300,29 @@ def feed_announcement(name: str) -> str:
 	return _("Cut by the feed “{name}” requested.").format(name=name)
 
 
-def feed_stream(connection: psycopg.Connection[TupleRow], feed: int) -> tuple[int | None, bool]:
-	"""Le stream qui suit le feed, un actif d'abord, le plus ancien ; et s'il est actif. Aucun si la base est
-	injoignable."""
+def _feed_stream(cuts: CutsRepository, feed: int) -> FeedStream:
+	"""Le stream qui suit le feed ; aucun si la base est injoignable."""
 	try:
-		with connection.transaction():
-			line = feeds_queries.active_stream(connection, feed)
-	except psycopg.Error as error:
+		return cuts.feed_stream(feed)
+	except Unreachable as error:
 		log.error(_("unreadable stream of feed {feed}: {error}").format(feed=feed, error=error))
-		return None, False
-	if line is None:
-		return None, False
-	return int(str(line[0])), line[1] is True
+		return FeedStream()
 
 
 def fill_feed(
 	menu: QMenu,
 	state: PlaybackState,
-	connection: psycopg.Connection[TupleRow],
+	cuts: CutsRepository,
 	feed: int,
 	name: str,
 	preview: Callable[[int], None],
 	cut: Callable[[int, str], None],
 ) -> None:
 	"""Le clic droit sur un feed : « Pré-écoute… » de son stream, puis la coupure de l'antenne par lui."""
-	stream, active = feed_stream(connection, feed)
-	if stream is not None:
-		display.offer_preview(menu, stream, preview)
-	entry = offer_feed(state, active_stream=active)
+	stream = _feed_stream(cuts, feed)
+	if stream.identifier is not None:
+		display.offer_preview(menu, stream.identifier, preview)
+	entry = offer_feed(state, active_stream=stream.active)
 	action = menu.addAction(icons.icon("cut"), entry.text)
 	action.setEnabled(entry.proposal.active)
 	action.setToolTip(entry.proposal.tooltip)
@@ -370,20 +350,6 @@ class Requests:
 	"""La pré-écoute d'un sonore, par son identifiant."""
 
 
-def _named_list(connection: psycopg.Connection[TupleRow], category: str) -> list[tuple[int, str]]:
-	"""Les séquences ou les banques, par nom ; aucune si la base est injoignable."""
-	try:
-		with connection.transaction():
-			lines = targets_queries.named(connection, category)
-	except psycopg.Error as error:
-		log.error(_("unreadable {category} list: {error}").format(category=category, error=error))
-		return []
-	named_list = []
-	for identifier, name in lines:
-		named_list.append((int(str(identifier)), str(name)))
-	return named_list
-
-
 class OnAirMenu:
 	"""Les sous-menus « Recommencer », « Sauter », « Insérer après ce sonore » et « Couper », ajoutés à un menu ; leurs
 	entrées suivent l'état de Machin player (offer), comme celles du menu « Diffusion » avant eux.
@@ -395,13 +361,15 @@ class OnAirMenu:
 	def __init__(
 		self,
 		menu: QMenu,
-		connection: psycopg.Connection[TupleRow],
+		insertions: InsertionsRepository,
+		ask_plugins: AskPlugins,
 		requests: Requests,
 		parent: QWidget | None = None,
 		*,
 		watched: bool = False,
 	) -> None:
-		self.connection = connection
+		self.insertions = insertions
+		self.ask_plugins = ask_plugins
 		self.requests = requests
 		self.menu = menu
 		self.parent = parent
@@ -437,14 +405,14 @@ class OnAirMenu:
 		fallback.triggered.connect(lambda _ticked=False: ask_fallback(fallback, self.requests.fallback))
 		for action in [*self.actions.values(), fallback]:
 			action.destroyed.connect(self._lost)
-		data = {
+		data: dict[str, object] = {
 			"menu": cut,
 			"parent": parent,
 			"modified_grid": self.requests.modified_grid,
 			"announce": self.requests.announce,
 			"preview": self.requests.preview,
 		}
-		plugins.active().points.collect(CUT_MENU_POINT, data, self.connection)
+		self.ask_plugins(CUT_MENU_POINT, data)
 
 	def _lost(self) -> None:
 		"""Une entrée détruite sans que l'interface le demande : la pile des appels dit qui l'a détruite."""
@@ -532,21 +500,30 @@ class OnAirMenu:
 		self.sequences.menuAction().setVisible(self.kinds.sequence)
 		self.banks.menuAction().setVisible(self.kinds.bank)
 
+	def _named(self, category: str) -> list[Named]:
+		"""Les séquences ou les banques ; aucune si la base est injoignable."""
+		readings = {"sequence": self.insertions.sequences, "bank": self.insertions.banks}
+		try:
+			return readings[category]()
+		except Unreachable as error:
+			log.error(_("unreadable {category} list: {error}").format(category=category, error=error))
+			return []
+
 	def _fill_insertions(self, menu: QMenu, category: str) -> None:
 		"""Les séquences ou les banques, relues à l'ouverture du sous-menu ; chacune s'insère après le sonore en
 		cours."""
 		menu.clear()
-		named_list = _named_list(self.connection, category)
+		named_list = self._named(category)
 		if named_list == []:
 			empty = NO_SEQUENCE_TO_INSERT
 			if category == "bank":
 				empty = NO_BANK_TO_INSERT
 			menu.addAction(empty).setEnabled(False)
 			return
-		for identifier, name in named_list:
-			entry = menu.addAction(_("“{name}”").format(name=name))
+		for named in named_list:
+			entry = menu.addAction(_("“{name}”").format(name=named.name))
 			entry.triggered.connect(
-				lambda _ticked=False, identifier=identifier, name=name: self.requests.insert(category, identifier, name)
+				lambda _ticked=False, named=named: self.requests.insert(category, named.identifier, named.name)
 			)
 
 
