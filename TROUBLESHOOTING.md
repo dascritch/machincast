@@ -134,6 +134,40 @@ then restart PipeWire: `systemctl --user restart pipewire wireplumber`, and, wit
 
 - The console, or the journal of the interface, records once « entries of the Broadcast menu destroyed, recreated at the next state of Machin player: », or « entries of the Tabs menu destroyed, recreated at its next opening: », followed by the call stack of their destruction. Copy this whole message into the ticket: it says who destroyed the entries.
 
+## Sounds follow each other without a fade, or with another one than their bank's
+
+**Symptom**: a sound starts or ends without a fade, or with a fade that is neither its bank's nor the one of the service settings.
+
+**Cause**: the fade set on the sound itself prevails over those. A fade of 0 second is a setting like any other: it removes the fade.
+
+**To check**: in the card of the sound, **Start crossfade** and **End crossfade**. Checked, they are set on the sound; unchecked, they come from the bank or from the service settings.
+
+**What to do, depending on what you want to change**:
+
+- **One sound**: uncheck **Start crossfade** and **End crossfade** in its card, or, in the **Fine playback settings** of the pre-listen, click **Default values** on the row of the durations.
+- **The sounds played by a bank**, without erasing anything: in the card of the bank, choose `Impose on all sounds` for **Start crossfade** and **End crossfade**.
+- **Every sound of the database**: erase the fades set on each of them, with their points and their positions. There is no way back, except through the backup made by the first command.
+
+With the account that launches the interface, once the interface is closed:
+
+```bash
+Machin backup-db
+psql machincast <<'SQL'
+SET ROLE machincast_interface;
+UPDATE sounds
+SET crossfade_start = NULL,
+	crossfade_end = NULL,
+	edited_fields = array_remove(array_remove(edited_fields, 'crossfade_start'), 'crossfade_end'),
+	properties = properties - ARRAY['fade_in_point', 'fade_out_point', 'fade_in_position', 'fade_out_position']
+WHERE num_nonnulls(crossfade_start, crossfade_end) > 0
+	OR properties ?| ARRAY['fade_in_point', 'fade_out_point', 'fade_in_position', 'fade_out_position'];
+SQL
+```
+
+`machincast` is the name of the production database, `database.production` in the configuration. The answer, `UPDATE 128`, gives the number of sounds changed. The silences, the peak rules, the banks and the service settings stay as they are. The station follows from the next sound it prepares, without restarting the broadcast.
+
+An indexing, even a full audit, does not erase these fades: the indexer never changes a field set by hand.
+
 ## Scenarios to run before a release
 
 Some scenarios run neither with `pytest` nor with `bin/Machin dev-test`: they are slow, or need a separate server. They are marked `@release`, and are run before each release ([#208](https://github.com/dascritch/machincast/issues/208)), and after any update of GStreamer or libsoup:
