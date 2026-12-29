@@ -11,7 +11,7 @@ from typing import cast
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.plugins.repository import Unreachable
+from machincast.plugins.repository_postgres import reaching
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -27,10 +27,8 @@ class PostgresDatabaseLink:
 		return self.current.closed
 
 	def open(self) -> None:
-		try:
+		with reaching():
 			self._fresh = self._connect()
-		except psycopg.Error as error:
-			raise Unreachable(str(error)) from error
 
 	def replace(self) -> None:
 		self.current = self._fresh

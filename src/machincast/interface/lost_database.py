@@ -67,15 +67,18 @@ class LostDatabase(QObject):
 			return
 		if not self.known:
 			self.known = True
+			self.greyed = {shown for shown in self.to_grey() if shown.isEnabled()}
 			log.error(
 				_("database inaccessible: an attempt every {seconds} seconds until it is back").format(seconds=RETRY)
 			)
 			self.frame.show()
 			threading.Thread(target=self._reopen, name="database link", daemon=True).start()
-		enabled = [shown for shown in self.to_grey() if shown.isEnabled()]
-		self.greyed.update(enabled)
-		for shown in enabled:
-			shown.setEnabled(False)
+		self._enable(enabled=False)
+
+	def _enable(self, *, enabled: bool) -> None:
+		"""Ce que la perte a grisé, sauf un onglet fermé depuis."""
+		for shown in self.greyed.intersection(self.to_grey()):
+			shown.setEnabled(enabled)
 
 	def _reopen(self) -> None:
 		"""Dans son fil : un essai après l'autre, jusqu'à celui qui réussit."""
@@ -90,9 +93,6 @@ class LostDatabase(QObject):
 		self.link.replace()
 		self.known = False
 		self.frame.hide()
-		# Un onglet fermé pendant la panne n'est plus là pour se dégriser.
-		for shown in self.greyed.intersection(self.to_grey()):
-			shown.setEnabled(True)
-		self.greyed.clear()
+		self._enable(enabled=True)
 		log.info(_("database back"))
 		self.found.emit()
