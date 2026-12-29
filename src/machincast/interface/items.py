@@ -65,8 +65,6 @@ FEED = Qt.ItemDataRole.UserRole + 6
 LINE = Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsDragEnabled
 """Une ligne se glisse, mais rien ne se dépose dedans : la liste reste à plat."""
 
-CONTENTS = {"sequence": ("sound", "bank"), "event": ("sound", "bank", "sequence")}
-"""Les genres d'éléments de la liste de chaque fiche : jamais une séquence dans une séquence."""
 SET_ASIDE = _("Set aside, a sequence does not contain a sequence: {list}.")
 EVENTS_ASIDE = _("Set aside, an event is not an item of a playlist: {list}.")
 PARTIAL_ITEMS = _("Items: {shown} shown out of {total}, the rest is loaded as you scroll down")
@@ -87,6 +85,14 @@ class Buttons:
 
 VIEWS = {"sequence": "fiche-sequence-elements", "event": "fiche-evenement-elements"}
 """Le nom de la vue des éléments, selon le genre de la fiche (https://github.com/dascritch/machincast/issues/207)."""
+
+
+def _by_category(items: list[ListItem]) -> dict[str, list[int]]:
+	"""Les éléments de ces lignes, par genre."""
+	elements: dict[str, list[int]] = {}
+	for item in items:
+		elements.setdefault(item.category, []).append(item.element)
+	return elements
 
 
 class ItemList(QObject):
@@ -183,10 +189,7 @@ class ItemList(QObject):
 			return []
 		page = self.ports.items.page(self._parent, after, rows)
 		self._after, self._tail, self.tail_stream = page.after, page.left, page.stream_left
-		identifiers: dict[str, list[int]] = {}
-		for item in page.items:
-			identifiers.setdefault(item.category, []).append(item.element)
-		fetched = self._read(identifiers)
+		fetched = self._read(_by_category(page.items))
 		return [self._stored_line(item, fetched) for item in page.items]
 
 	def _stored_line(self, item: ListItem, fetched: dict[str, dict[int, QTreeWidgetItem]]) -> QTreeWidgetItem:
@@ -302,11 +305,11 @@ class ItemList(QObject):
 
 	def _still_there(self, items: list[ListItem]) -> list[ListItem]:
 		"""Sans les éléments effacés de la base entre-temps."""
-		existing: set[tuple[str, int]] = set()
-		for category in CONTENTS[self.card.category]:
-			wanted = [item.element for item in items if item.category == category]
-			existing |= {(category, element) for element in self.ports.elements.existing(category, wanted)}
-		return [item for item in items if (item.category, item.element) in existing]
+		existing = {
+			category: self.ports.elements.existing(category, elements)
+			for category, elements in _by_category(items).items()
+		}
+		return [item for item in items if item.element in existing[item.category]]
 
 	def _save_files(self) -> dict[str, int]:
 		"""Le sonore de chaque fichier déposé dans la liste."""
