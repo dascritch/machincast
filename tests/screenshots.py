@@ -67,6 +67,7 @@ from machincast.interface.calendar import Calendar  # noqa: E402
 from machincast.interface.event_card import EventCard  # noqa: E402
 from machincast.interface.fine_settings_postgres import PostgresFineSettings  # noqa: E402
 from machincast.interface.found_table import FoundTable  # noqa: E402
+from machincast.interface.main_ports_postgres import main_ports  # noqa: E402
 from machincast.interface.preferences import PreferencesWindow, Settings  # noqa: E402
 from machincast.interface.preview import PreviewWindow  # noqa: E402
 from machincast.interface.preview_postgres import PostgresPreview  # noqa: E402
@@ -1015,14 +1016,15 @@ def opened_demonstration(
 	audio = dataclasses.replace(configuration_test().audio, device="antenne", preview="casque")
 	devices, audio_outputs.devices = audio_outputs.devices, lambda _output: list(outputs)
 	input_devices, audio_outputs.input_devices = audio_outputs.input_devices, lambda _output: list(inputs)
+	clock, sound_ports = FixedClock(NOW), gstreamer_sound_ports()
+	grid = PostgresGrid(connection, plugins.active().points)
 	window = MainWindow(
-		connection,
+		main_ports(connection, grid, sound_ports, clock, None),
 		socket.path,
-		FixedClock(NOW),
+		clock,
 		configuration=configuration,
 		audio=audio,
-		repository=PostgresGrid(connection, plugins.active().points),
-		sound_ports=gstreamer_sound_ports(),
+		sound_ports=sound_ports,
 		offered=plugins.active().offered,
 	)
 	try:

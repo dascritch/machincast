@@ -91,15 +91,18 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		from machincast.interface.application import application
 		from machincast.interface.control import launched_by_demo
 		from machincast.interface.indexer import indexing_command
+		from machincast.interface.main_ports_postgres import main_ports
 		from machincast.interface.sound_gstreamer import gstreamer_sound_ports
 		from machincast.interface.stop_signals import heeded
 		from machincast.interface.window import MainWindow
 
 		qt = application(EXECUTABLE)
+		clock, sound_ports = SystemClock(), gstreamer_sound_ports()
+		grid = PostgresGrid(connection, plugins.active().points)
 		window = MainWindow(
-			connection,
+			main_ports(connection, grid, sound_ports, clock, configuration.parameters.key),
 			configuration.player.state_socket,
-			SystemClock(),
+			clock,
 			indexing_command=indexing_command(options.config),
 			configuration=configuration.path,
 			crossfades=configuration.crossfades,
@@ -111,9 +114,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			daily=configuration.schedule.daily,
 			station=configuration.metadata.public_text,
 			blank_cards=configuration.blank_cards,
-			secrets_key=configuration.parameters.key,
-			repository=PostgresGrid(connection, plugins.active().points),
-			sound_ports=gstreamer_sound_ports(),
+			sound_ports=sound_ports,
 			demo=launched_by_demo(),
 			offered=plugins.active().offered,
 		)

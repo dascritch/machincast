@@ -64,6 +64,7 @@ from machincast.interface.card import DELETE, REPORTED, Card
 from machincast.interface.check import Checker
 from machincast.interface.dialogs import Closing, Removal
 from machincast.interface.lists import List
+from machincast.interface.main_ports_postgres import main_ports
 from machincast.interface.preferences import Settings
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.window import MainWindow
@@ -1013,8 +1014,9 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		dataclasses.replace(configuration_test(), plugins=Plugins(enabled=enabled, directory=None, settings={})),
 		"Machin_interface",
 	)
+	grid = PostgresGrid(interface.connection, plugins.active().points)
 	interface.window = MainWindow(
-		interface.connection,
+		main_ports(interface.connection, grid, interface.sound_ports, interface.clock, interface.secrets_key),
 		interface.directory / "lecture.sock",
 		interface.clock,
 		configuration=path,
@@ -1026,8 +1028,6 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 		dead_air=dead_air,
 		station=station,
 		blank_cards=blank_cards_of(path),
-		secrets_key=interface.secrets_key,
-		repository=PostgresGrid(interface.connection, plugins.active().points),
 		sound_ports=interface.sound_ports,
 		demo=interface.demo,
 		offered=plugins.active().offered,

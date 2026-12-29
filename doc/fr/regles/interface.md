@@ -45,7 +45,7 @@
 	La base se lit par l'implémentation compilée de psycopg (`psycopg[binary]`).
 	Un écran de détail se demande par le signal `requested_detail(kind, identifier)` ; la fenêtre ouvre la fiche de l'élément.
 - Un filtre de liste ignore les majuscules et les accents (`folding.without_accents`) : « cafe » trouve « Café ».
-- Fiches ([#31](https://github.com/dascritch/machincast/issues/31), [#28](https://github.com/dascritch/machincast/issues/28), [#112](https://github.com/dascritch/machincast/issues/112), [#32](https://github.com/dascritch/machincast/issues/32)) : une fiche hérite de `machincast.interface.card.Card`, déclare son `genre` et s'inscrit dans `window.CARDS`.
+- Fiches ([#31](https://github.com/dascritch/machincast/issues/31), [#28](https://github.com/dascritch/machincast/issues/28), [#112](https://github.com/dascritch/machincast/issues/112), [#32](https://github.com/dascritch/machincast/issues/32)) : une fiche hérite de `machincast.interface.card.Card`, déclare son `genre`, reçoit ses ports de `main_ports.CardsPorts` et s'inscrit dans `MainWindow._cards`.
 	Elle s'ouvre dans un onglet qui se ferme, une seule par élément.
 	Elle lit l'élément (`_read`) et l'écrit dans la transaction d'« Enregistrer » (`_write`, qui lève `Refusal` pour une fiche invalide) ; « Annuler les modifications » relit la base.
 	La règle métier d'une fiche se trouve hors Qt, dans un service testable en Python pur : la fiche l'appelle, lit son résultat (`Ok` ou `Err` de `machincast.shared.result`) et traduit le refus en `Refusal`, avec le message traduit et le widget du champ nommé.
@@ -69,7 +69,8 @@
 - Les écrans se dessinent avec Qt Widgets Designer et se compilent par `pyside6-uic` ([CONTRIBUTING.md](../../../CONTRIBUTING.fr.md)).
 	La classe d'un nouvel écran reçoit un port, ses chemins et une `Clock` (`machincast.clock`), jamais la connexion à la base ([#1016](https://github.com/dascritch/machincast/issues/1016), [règles 1 et 2](architecture.md#base-de-données)).
 	Ses scénarios l'ouvrent avec pytest-qt, hors de l'écran du poste, sur la doublure du port.
-	Un écran déjà écrit garde sa connexion jusqu'au ticket qui le passe à un port ([#1159](https://github.com/dascritch/machincast/issues/1159)) ; ses scénarios s'ouvrent sur la base de test et une vraie socket d'état ([tests.md](tests.md#interface-graphique)).
+	La fenêtre principale reçoit les ports de tous ses écrans en une valeur figée, `machincast.interface.main_ports.MainPorts` ([#1159](https://github.com/dascritch/machincast/issues/1159)) : un port de plus s'ajoute à l'un de ses quatre groupes, fiches, onglets, fenêtres secondaires ou actions.
+	Ses scénarios s'ouvrent sur la base de test et une vraie socket d'état ([tests.md](tests.md#interface-graphique)), sauf ceux de `main_ports.feature`, sur les doublures de tous ses ports.
 - `Machin_interface` se connecte à la base avant d'ouvrir son écran, et n'importe PySide6 qu'ensuite : l'aide et les erreurs de configuration ne demandent aucun affichage graphique.
 	Une base injoignable, ou un compte sans droit, ouvre la fenêtre d'erreur `UnreachableDatabaseWindow`, qui renvoie au document d'installation, dans la langue de la session ([PR #106](https://github.com/dascritch/machincast/pull/106)), seulement si `available_display()` : jamais sur la plateforme `offscreen` des tests, et jamais sans affichage, où Qt s'arrêterait net.
 - Le calendrier (`machincast.interface.calendar`, [#36](https://github.com/dascritch/machincast/issues/36)) ne remonte pas avant la durée de péremption (`preferences.retention`, [#269](https://github.com/dascritch/machincast/issues/269)), et ne lit rien d'avant.

@@ -110,7 +110,7 @@ Seul le point d'entrée du binaire lit le registre des plugins. Une fenêtre ou 
 
 ```python
 # __main__.py, le point d'entrée : seul endroit qui lit plugins.active()
-window = MainWindow(connection, …, offered=plugins.active().offered)
+window = MainWindow(ports, …, offered=plugins.active().offered)
 
 # window.py : la fenêtre reçoit l'état, et un test lui donne l'ensemble qu'il veut
 if "feeds" in self.offered:
