@@ -33,9 +33,12 @@ from machincast.clock import Clock
 from machincast.i18n import _, date_and_hour, short_date
 from machincast.interface import dialogs, intents, scrolling
 from machincast.interface.columns import Columns
+from machincast.interface.error_frame import error_frame
 from machincast.interface.grid_check_repository import GridCheckRepository
 from machincast.interface.intents import label
 from machincast.interface.plugin_questions import AskPlugins
+from machincast.interface.reading import read_or
+from machincast.plugins.repository import Unreachable
 from machincast.shared import grid
 from machincast.shared.grid_repository import GridRepository
 
@@ -83,9 +86,7 @@ def _held(event: grid.Event, day: date) -> bool:
 def stale_skips(checks: GridCheckRepository, repository: GridRepository, now: datetime) -> list[Remnant]:
 	"""Les sessions annulées, à venir, d'un jour qui n'est plus une session de leur événement non supprimé."""
 	today = grid.wall_hour(now).date()
-	by_id: dict[int, grid.Event] = {}
-	for event in repository.own_events():
-		by_id[event.id] = event
+	by_id = {event.id: event for event in repository.own_events()}
 	found = []
 	for session in checks.cancelled_sessions(today):
 		known = by_id.get(session.event)
@@ -106,19 +107,10 @@ def plugin_remnants(ask_plugins: AskPlugins, now: datetime) -> list[Remnant]:
 	found: list[Remnant] = []
 	for plugin, answer in ask_plugins(POINT, {"now": now}):
 		if isinstance(answer, list):
-			for remnant in answer:
-				if isinstance(remnant, Remnant):
-					found.append(remnant)
+			found += [remnant for remnant in answer if isinstance(remnant, Remnant)]
 		else:
 			log.warning(_("plugin “{plugin}”: a list of remnants of the grid is expected").format(plugin=plugin))
 	return found
-
-
-def remnants(
-	checks: GridCheckRepository, repository: GridRepository, ask_plugins: AskPlugins, now: datetime
-) -> list[Remnant]:
-	with checks.together():
-		return stale_skips(checks, repository, now) + plugin_remnants(ask_plugins, now)
 
 
 def overlaps(repository: GridRepository, now: datetime) -> list[Overlap]:
@@ -169,12 +161,16 @@ class GridCheckWindow(QDialog):
 		self.clock = clock
 		self.found: list[Remnant] = []
 		arrangement = QVBoxLayout(self)
+		self.error = error_frame(self)
+		arrangement.addWidget(self.error)
 		self.remnant_list = _table(self, "restes-perimes", REMNANTS, REMNANT_VIEW)
 		arrangement.addWidget(self.remnant_list, 1)
 		self.no_remnant = QLabel(NO_REMNANT, self)
+		self.no_remnant.hide()
 		arrangement.addWidget(self.no_remnant)
 		self.remove_button = QPushButton(label(intents.REMOVE, REMOVE), self)
 		self.remove_button.setObjectName("retirer-les-restes")
+		self.remove_button.setEnabled(False)
 		self.remove_button.clicked.connect(self._confirm_removal)
 		arrangement.addWidget(self.remove_button)
 		hint = QLabel(_("They are corrected in the cards: double-click one to open the card of its first event."), self)
@@ -184,6 +180,7 @@ class GridCheckWindow(QDialog):
 		self.overlap_list.itemDoubleClicked.connect(self._open)
 		arrangement.addWidget(self.overlap_list, 1)
 		self.no_overlap = QLabel(NO_OVERLAP, self)
+		self.no_overlap.hide()
 		arrangement.addWidget(self.no_overlap)
 		buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
 		buttons.rejected.connect(self.reject)
@@ -193,16 +190,17 @@ class GridCheckWindow(QDialog):
 		self.reread()
 
 	def reread(self) -> None:
-		"""Relit les restes périmés, dont ceux des plugins, et les chevauchements à venir, à l'heure de l'interface."""
-		now = self.clock.now()
-		self.found = remnants(self.checks, self.repository, self.ask_plugins, now)
+		"""Relit les restes périmés, dont ceux des plugins, et les chevauchements à venir, à l'heure de l'interface. Sans
+		réponse de la base, tout reste tel quel (https://github.com/dascritch/machincast/issues/1245)."""
+		found = read_or(None, self._read, _("remnants and overlaps of the grid"))
+		if found is None:
+			return
+		self.found, found_overlaps = found
 		self.remnant_list.clear()
-		for remnant in self.found:
-			QTreeWidgetItem(self.remnant_list, [remnant.label])
+		self.remnant_list.addTopLevelItems([QTreeWidgetItem([remnant.label]) for remnant in self.found])
 		self.no_remnant.setVisible(self.found == [])
 		self.remove_button.setEnabled(self.found != [])
 		self.overlap_list.clear()
-		found_overlaps = overlaps(self.repository, now)
 		for overlap in found_overlaps:
 			item = QTreeWidgetItem(
 				self.overlap_list,
@@ -215,9 +213,16 @@ class GridCheckWindow(QDialog):
 			item.setData(0, Qt.ItemDataRole.UserRole, overlap.first.id)
 		self.no_overlap.setVisible(found_overlaps == [])
 
+	def _read(self) -> tuple[list[Remnant], list[Overlap]]:
+		"""Tout ensemble : la grille se lit sur la même connexion, et son erreur devient aussi Unreachable."""
+		now = self.clock.now()
+		with self.checks.together():
+			found = stale_skips(self.checks, self.repository, now) + plugin_remnants(self.ask_plugins, now)
+			return found, overlaps(self.repository, now)
+
 	def _confirm_removal(self) -> None:
 		"""Après confirmation, retire les restes périmés, tous ensemble, relit, et fait relire la grille à Machin
-		player."""
+		player. Un retrait impossible se dit dans la fenêtre (https://github.com/dascritch/machincast/issues/1245)."""
 		confirmed = dialogs.confirm_action(
 			self,
 			REMOVE,
@@ -226,9 +231,17 @@ class GridCheckWindow(QDialog):
 		)
 		if not confirmed:
 			return
-		with self.checks.together():
-			for remnant in self.found:
-				remnant.remove()
+		try:
+			with self.checks.together():
+				for remnant in self.found:
+					remnant.remove()
+		except Unreachable as error:
+			text = _("{title}: impossible: {error}").format(title=REMOVE, error=error)
+			log.error(text)
+			self.error.setText(text)
+			self.error.show()
+			return
+		self.error.hide()
 		self.reread()
 		self.modified_grid.emit()
 

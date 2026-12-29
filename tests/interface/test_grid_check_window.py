@@ -97,6 +97,16 @@ def opens(bench: Bench, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> GridCh
 	return window
 
 
+@when("la base ne répond plus à la vérification")
+def lose(bench: Bench) -> None:
+	bench.checks.error = "connexion perdue"
+
+
+@when("la base répond de nouveau à la vérification")
+def recover(bench: Bench) -> None:
+	bench.checks.error = ""
+
+
 @when("je les retire")
 def remove(opened: GridCheckWindow) -> None:
 	opened.remove_button.click()
@@ -119,6 +129,23 @@ def _remnants(opened: GridCheckWindow) -> list[str]:
 @then(parsers.re(r"elle montre les restes « (?P<labels>.+) »$"))
 def shows(opened: GridCheckWindow, labels: str) -> None:
 	assert _remnants(opened) == labels.split(" » et « ")
+
+
+@then(parsers.parse("son cadre rouge dit « {text} »"))
+def red_frame(opened: GridCheckWindow, text: str) -> None:
+	assert (opened.error.isHidden(), opened.error.text()) == (False, text)
+
+
+@then("elle n'a plus de cadre rouge")
+def no_red_frame(opened: GridCheckWindow) -> None:
+	assert opened.error.isHidden()
+
+
+@then("elle ne montre rien, sans dire que la grille est propre")
+def unknown(opened: GridCheckWindow) -> None:
+	assert (_remnants(opened), opened.overlap_list.topLevelItemCount()) == ([], 0)
+	assert (opened.no_remnant.isHidden(), opened.no_overlap.isHidden()) == (True, True)
+	assert not opened.remove_button.isEnabled()
 
 
 @then("elle ne montre plus aucun reste, et la grille est à relire")

@@ -12,7 +12,6 @@ Elle dit où il reste de la place pour déposer des sonores, et ce que chaque ba
 Rien n'est écrit, ni en base ni sur le disque : les fichiers ne sont que comptés.
 """
 
-import logging
 import os
 import shutil
 import threading
@@ -36,9 +35,7 @@ from machincast.i18n import _
 from machincast.interface import dialogs, display, preferences, scrolling, waveform_cache
 from machincast.interface.columns import Columns
 from machincast.interface.maintenance_repository import DirectoriesRepository, IndexedDirectory
-from machincast.plugins.repository import Unreachable
-
-log = logging.getLogger(__name__)
+from machincast.interface.reading import read_or
 
 OPENING_WIDTH = 800
 """Pixels de la fenêtre à son ouverture, au moins."""
@@ -148,11 +145,7 @@ def free_space(directory: Path) -> int | None:
 
 def bank_directories(repository: DirectoriesRepository) -> list[IndexedDirectory]:
 	"""Les répertoires des banques ; aucun si la base est injoignable."""
-	try:
-		return repository.directories()
-	except Unreachable as error:
-		log.error(_("unreadable bank directories: {error}").format(error=error))
-		return []
+	return read_or([], repository.directories, _("bank directories"))
 
 
 class Counter(QObject):

@@ -33,3 +33,24 @@ Fonctionnalité: Fenêtre « Vérifier la grille », sans base de données
 		Quand la fenêtre de vérification de la grille s'ouvre
 		Alors elle montre les restes « Session annulée du 20/10/2026 de « Débat », qui n'a plus de session ce jour-là »
 		Et le journal dit « plugin « essai » : une liste de restes de la grille est attendue »
+
+	Scénario: Sans réponse de la base, un retrait impossible se dit, et rien ne change ; il se refait à son retour
+		https://github.com/dascritch/machincast/issues/1245
+		Quand la fenêtre de vérification de la grille s'ouvre
+		Et la base ne répond plus à la vérification
+		Et je les retire
+		Alors son cadre rouge dit « Retirer les restes périmés : impossible : connexion perdue »
+		Et le journal dit « Retirer les restes périmés : impossible : connexion perdue »
+		Et elle montre les restes « Session annulée du 20/10/2026 de « Débat », qui n'a plus de session ce jour-là »
+		Et les sessions du « 2026-10-20 » et du « 2026-10-26 » sont toujours annulées, et la grille n'est pas à relire
+		Quand la base répond de nouveau à la vérification
+		Et je les retire
+		Alors elle ne montre plus aucun reste, et la grille est à relire
+		Et elle n'a plus de cadre rouge
+
+	Scénario: Ouverte sans réponse de la base, la fenêtre ne dit pas que la grille est propre, et le journal dit pourquoi
+		https://github.com/dascritch/machincast/issues/1245
+		Quand la base ne répond plus à la vérification
+		Et la fenêtre de vérification de la grille s'ouvre
+		Alors elle ne montre rien, sans dire que la grille est propre
+		Et le journal dit « liste des restes et des chevauchements de la grille illisible : connexion perdue »
