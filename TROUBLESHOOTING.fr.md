@@ -76,6 +76,25 @@ Les pannes connues de MachinCast, leurs causes, ce qu'il faut vérifier, et les 
 
 **Scénarios qui le surveillent** : `tests/features/locked_output.feature`, sur un PipeWire et un WirePlumber à part, à chaque passage des tests ; ignorés si `pipewire` et `wireplumber` ne sont pas installés.
 
+## Une entrée audio, ou le stream, se joue haché
+
+**Symptôme** : sous PipeWire, le son d'une entrée audio se coupe plusieurs fois par seconde, en pré-écoute comme à l'antenne. Le stream peut avoir le même défaut, alors que l'antenne s'entend bien sur sa carte.
+
+**Cause** ([#1248](https://github.com/dascritch/machincast/issues/1248)) : PipeWire range le son capté dans des tampons. S'il n'en a pas assez pendant que la sortie attend l'heure de jouer, il jette le son. Le nombre qu'il faut dépend de sa version, des cartes son, et de la taille de son cycle.
+
+**Ce que fait MachinCast** : il en réserve 16 à chaque capture.
+
+**À vérifier** :
+
+- Augmenter `capture_buffers` dans la section `[audio]` de `machincast.toml`, 32 au plus ([#1255](https://github.com/dascritch/machincast/issues/1255)), puis relancer l'interface et la diffusion :
+
+  ```toml
+  [audio]
+  capture_buffers = 32
+  ```
+
+- Si rien ne change, remettre la valeur d'origine, en retirant la ligne : la cause est ailleurs. Ouvrir un ticket avec la version de PipeWire (`pipewire --version`), la taille du cycle (`pw-metadata -n settings`), et la carte son.
+
 ## L'antenne claque, ou perd son début, quand une carte son se réveille
 
 **Symptôme** : après un moment sans son sur une carte, un claquement (« pop ») passe à l'antenne, ou le début du sonore suivant manque, le temps que la carte se réveille. Une carte son USB peut aussi disparaître un instant, puis revenir.
