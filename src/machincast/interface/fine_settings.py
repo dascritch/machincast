@@ -11,7 +11,7 @@ précédents réglages » relit la base.
 
 import logging
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 
 from PySide6.QtCore import QEvent, Qt, Signal
@@ -84,9 +84,22 @@ class Chosen:
 	"""Les points et les positions propres des fondus ; une valeur None retire la clé."""
 
 
+def _silence(seconds: float) -> timedelta | None:
+	"""Un silence nul est une absence de silence, dans le tableau comme en base."""
+	if seconds <= 0:
+		return None
+	return timedelta(seconds=seconds)
+
+
 def _as_stored(stored: StoredSettings) -> Chosen:
-	"""Les réglages de la base, avant que le tableau n'y touche."""
-	return Chosen(stored.detected_start, stored.detected_end, stored.crossfade_start, stored.crossfade_end, {})
+	"""Les réglages de la base, tels que le tableau les montre avant qu'on n'y touche."""
+	return Chosen(
+		_silence(_seconds(stored.detected_start)),
+		_silence(_seconds(stored.detected_end)),
+		stored.crossfade_start,
+		stored.crossfade_end,
+		{},
+	)
 
 
 def _seconds(value: object) -> float:
@@ -98,7 +111,7 @@ def _seconds(value: object) -> float:
 
 
 def _same(first: object, second: object) -> bool:
-	"""Deux colonnes de durée égales au dixième, une durée nulle différant d'une colonne non réglée (None)."""
+	"""Deux durées égales au dixième, une durée nulle différant d'une durée non réglée (None)."""
 	return ((first is None) == (second is None)) and (_seconds(first) == _seconds(second))
 
 
@@ -126,6 +139,8 @@ class Side:
 		for option, text in POSITION_CHOICES:
 			self.position.addItem(text, option)
 		self.duration.valueChanged.connect(self._show_duration)
+		# Un clic, jamais l'affichage de ce que la base règle (https://github.com/dascritch/machincast/issues/1222).
+		self.fade.clicked.connect(lambda: self.auto.setChecked(False))
 
 	def _show_duration(self, value: int) -> None:
 		self.shown.setText(_("{seconds} s").format(seconds=decimal(f"{value / TENTHS:.1f}")))
@@ -137,6 +152,12 @@ class Side:
 		longest = round(preferences.crossfades().maximum.total_seconds() * TENTHS)
 		self.duration.setMaximum(max(longest, tenths))
 		self.duration.setValue(tenths)
+
+	def show_fade(self, seconds: float, *, auto: bool) -> None:
+		"""Le fade retenu, et s'il l'est sans être réglé à la main."""
+		self.fade.setChecked(seconds > 0)
+		self.auto.setChecked(auto)
+		self.put_duration(seconds)
 
 	def seconds(self) -> float:
 		"""La durée du fade, réglée par le curseur."""
@@ -162,16 +183,15 @@ class Side:
 
 	def played(self) -> timedelta | None:
 		"""Le silence de ce côté, hors de la partie jouée ; None sans silence."""
-		if self.silence.value() <= 0:
-			return None
-		return timedelta(seconds=self.silence.value())
+		return _silence(self.silence.value())
 
 	def crossfade(self) -> timedelta | None:
-		"""Le crossfade de ce côté : nul si le fade est décoché, non réglé (None) en auto, sinon celui du curseur."""
-		if not self.fade.isChecked():
-			return timedelta(0)
+		"""Le crossfade de ce côté : non réglé (None) en auto, même quand celui retenu est nul
+		(https://github.com/dascritch/machincast/issues/1222) ; nul si le fade est décoché ; sinon celui du curseur."""
 		if self.auto.isChecked():
 			return None
+		if not self.fade.isChecked():
+			return timedelta(0)
 		return timedelta(seconds=self.seconds())
 
 
@@ -321,11 +341,9 @@ class FineSettings(QWidget):
 		):
 			side.automatic = _seconds(silence)
 			side.silence.setValue(_seconds(silence))
-			side.fade.setChecked(fade > 0)
-			side.auto.setChecked(own is None)
 			side.point.setValue(float(stored.properties.get(side.point_key, side.automatic)))
 			side.position.setCurrentIndex(rank_of(POSITION_CHOICES, stored.properties.get(side.position_key)))
-			side.put_duration(fade)
+			side.show_fade(fade, auto=own is None)
 		self._filling = False
 
 	def _plan(self, stored: StoredSettings, chosen: Chosen) -> Plan:
@@ -427,8 +445,12 @@ class FineSettings(QWidget):
 			side.position.setCurrentIndex(0)
 
 	def _default_durations(self) -> None:
-		for side in self.sides:
-			side.auto.setChecked(True)
+		"""Les crossfades ne sont plus réglés à la main : le tableau montre ceux que la lecture retient alors."""
+		if self._stored is None:
+			return
+		plan = self._plan(self._stored, replace(self.settings(), crossfade_start=None, crossfade_end=None))
+		for side, fade in zip(self.sides, (plan.start_crossfade, plan.end_crossfade), strict=True):
+			side.show_fade(fade, auto=True)
 
 	def leaveEvent(self, event: QEvent) -> None:
 		"""La souris quitte le tableau : les réglages changés sont enregistrés."""
@@ -451,9 +473,9 @@ class FineSettings(QWidget):
 
 	def _changed(self, stored: StoredSettings) -> dict[str, object]:
 		"""Les colonnes que le tableau a changées, avec leur valeur."""
-		chosen = self.settings()
+		chosen, known = self.settings(), _as_stored(stored)
 		changes = {
-			name: getattr(chosen, name) for name in COLUMNS if not _same(getattr(chosen, name), getattr(stored, name))
+			name: getattr(chosen, name) for name in COLUMNS if not _same(getattr(chosen, name), getattr(known, name))
 		}
 		if self.silences.isChecked() != stored.silence_detection:
 			changes["silence_detection"] = self.silences.isChecked()

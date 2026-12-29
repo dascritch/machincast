@@ -1,6 +1,7 @@
 """Scénarios de la fenêtre de pré-écoute et de ses paramètres fins sur les doublures de leurs ports
 (https://github.com/dascritch/machincast/issues/1159)."""
 
+import re
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from pathlib import Path
@@ -9,7 +10,8 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.configuration import Audio
+from machincast.configuration import Audio, Crossfades
+from machincast.interface import preferences
 from machincast.interface.fine_settings_repository import StoredSettings
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview_repository import StoredSource
@@ -33,6 +35,8 @@ class Bench:
 	sources: InMemoryPreview = field(default_factory=InMemoryPreview)
 	settings: InMemoryFineSettings = field(default_factory=InMemoryFineSettings)
 	audits: list[int] = field(default_factory=list)
+	before: StoredSettings | None = None
+	"""Les réglages du sonore avant la pré-écoute."""
 
 
 @pytest.fixture
@@ -131,7 +135,75 @@ def automatic(preview: PreviewWindow) -> None:
 	preview.fine.automatics[1].click()
 
 
+def _duration(text: str) -> timedelta | None:
+	"""« de 0,04 s », ou « non réglé »."""
+	found = re.search(r"[\d,]+", text)
+	if found is None:
+		return None
+	return timedelta(seconds=float(found.group().replace(",", ".")))
+
+
+@given(parsers.parse("« {title} » a un fondu de début {fade} et un silence de début {silence}"))
+def stored_start(bench: Bench, title: str, fade: str, silence: str) -> None:
+	known = bench.settings.sounds[SOUNDS[title]]
+	changed = replace(known, crossfade_start=_duration(fade), detected_start=_duration(silence))
+	bench.settings.sounds[SOUNDS[title]] = changed
+	bench.before = changed
+
+
+@given(parsers.parse("le fondu par défaut des paramètres du service est {fade}"))
+def default_fade(monkeypatch: pytest.MonkeyPatch, fade: str) -> None:
+	monkeypatch.setattr(preferences, "_current_list", Crossfades(start=_duration(fade)))
+
+
+@when("je ferme la fenêtre de pré-écoute")
+def closes(preview: PreviewWindow) -> None:
+	preview.close()
+
+
+@when("la fenêtre passe à un autre sonore")
+def other_sound(preview: PreviewWindow) -> None:
+	preview.preview(None)
+
+
+@when("je clique sur la case du fondu de début")
+def click_fade(preview: PreviewWindow) -> None:
+	preview.fine.sides[0].fade.click()
+
+
+@when("je demande les durées par défaut des fondus")
+def default_durations(preview: PreviewWindow) -> None:
+	preview.fine.automatics[5].click()
+
+
 # ─── Alors ─────────────────────────────────────────────────
+
+
+@then(parsers.parse("rien n'est enregistré pour « {title} »"))
+def nothing_saved(bench: Bench, title: str) -> None:
+	assert bench.settings.sounds[SOUNDS[title]] == bench.before
+
+
+@then(parsers.parse("le fondu de début de « {title} » est enregistré {fade}, saisi à la main"))
+def start_saved(bench: Bench, title: str, fade: str) -> None:
+	found = bench.settings.sounds[SOUNDS[title]]
+	assert (found.crossfade_start, found.edited_fields) == (_duration(fade), ["crossfade_start"])
+
+
+@then(parsers.parse("le fondu de début de « {title} » n'est plus réglé"))
+def start_unset(bench: Bench, title: str) -> None:
+	assert bench.settings.sounds[SOUNDS[title]].crossfade_start is None
+
+
+@then("la durée du fondu de début est ouverte à la saisie")
+def duration_enabled(preview: PreviewWindow) -> None:
+	assert preview.fine.sides[0].duration.isEnabled()
+
+
+@then(parsers.parse("le tableau montre un fondu de début de {seconds:d} s, en auto"))
+def shows_auto(preview: PreviewWindow, seconds: int) -> None:
+	side = preview.fine.sides[0]
+	assert (side.fade.isChecked(), side.auto.isChecked(), side.seconds()) == (True, True, seconds)
 
 
 @then(
