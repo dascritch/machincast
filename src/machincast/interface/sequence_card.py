@@ -28,13 +28,13 @@ from machincast.conformation import conform
 from machincast.i18n import _
 from machincast.interface import preferences, public_title, scrolling
 from machincast.interface.card import Card, Refusal, rank_of
-from machincast.interface.card_ports_postgres import Connection, card_ports
+from machincast.interface.insertions_repository import Named
 from machincast.interface.items import Buttons, ItemList
 from machincast.interface.lists import EMPTY_SEQUENCE
-from machincast.interface.queries import sequences as queries
 from machincast.interface.sequence_name import NameGate
+from machincast.interface.sequence_ports import SequencePorts
+from machincast.interface.sequences_repository import StoredSequence
 from machincast.interface.ui.sequence_card import Ui_SequenceCard
-from machincast.player.schedule_postgres import PostgresRepository
 from machincast.shared.result import Err, Ok
 from machincast.shared.sequence_rules import FIELD, NameProblem, NameRefusal
 
@@ -56,15 +56,15 @@ class SequenceCard(Card):
 
 	def __init__(
 		self,
-		connection: Connection,
+		ports: SequencePorts,
 		identifier: int | None,
 		clock: Clock,
 		parent: QWidget | None = None,
 		*,
 		offered: frozenset[str] = frozenset(),
 	) -> None:
-		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
-		self.connection = connection
+		super().__init__(ports.card, identifier, clock, parent)
+		self.sequences = ports.sequences
 		self.ui = Ui_SequenceCard()
 		self.ui.setupUi(self)
 		public_title.conceal(offered, self.ui.form, self.ui.public_name, self.ui.hiding)
@@ -75,9 +75,7 @@ class SequenceCard(Card):
 		self._name = ""
 		ui = self.ui
 		buttons = Buttons({"sound": ui.add_sounds, "bank": ui.add_banks}, ui.remove_item, ui.raise_, ui.go_down)
-		self.items = ItemList(
-			self, self.connection, ui.items, buttons, "sequence_items", "sequence_id", REPETITION, ui.item_group
-		)
+		self.items = ItemList(self, ports.list_, ui.items, buttons, REPETITION, ui.item_group)
 		self.items.changed.connect(self._modify)
 		self.items.changed.connect(self._warn)
 		self.items.loaded.connect(self._warn)
@@ -97,50 +95,48 @@ class SequenceCard(Card):
 	def _read(self) -> None:
 		"""Lit la séquence en base, ou celle qu'elle copie ; une nouvelle séquence est vide, au masquage des fiches
 		vierges (https://github.com/dascritch/machincast/issues/667)."""
-		sequence: tuple[object, ...] = ("", None, blank_cards.hiding(preferences.blank_cards().sequence_hiding))
-		events: list[tuple[object, ...]] = []
+		stored = StoredSequence("", None, blank_cards.hiding(preferences.blank_cards().sequence_hiding))
+		events: list[Named] = []
 		lu = self.lu()
-		with self.connection.transaction():
+		with self.ports.card.together():
 			if lu is not None:
-				line = queries.read_sequence(self.connection, lu)
-				assert line is not None, f"séquence {lu} absente"
-				sequence = line
+				found = self.sequences.sequence(lu)
+				assert found is not None, f"séquence {lu} absente"
+				stored = found
 			if self.identifier is not None:
-				events = queries.events_calling(self.connection, self.identifier)
+				events = self.sequences.events_calling(self.identifier)
 			self.items.load(lu, copies=self.is_copy())
-		name, public_name, hiding = sequence
-		self._name = str(name)
+		self._name = stored.name
 		self.ui.internal_name.setText(self._name)
 		if self.is_copy():
 			self.ui.internal_name.setText(self.name_of_copy(self._name))
-		self.ui.public_name.setText(str((public_name) or ("")))
-		self.ui.hiding.setCurrentIndex(rank_of(HIDINGS, hiding))
+		self.ui.public_name.setText((stored.public_name) or (""))
+		self.ui.hiding.setCurrentIndex(rank_of(HIDINGS, stored.hides))
 		self.ui.events.clear()
-		for identifier, event_name in events:
-			item = QListWidgetItem(str(event_name))
-			item.setData(EVENT, int(str(identifier)))
+		for event in events:
+			item = QListWidgetItem(event.name)
+			item.setData(EVENT, event.identifier)
 			self.ui.events.addItem(item)
 		# Une liste lue vide ne change pas : l'avertissement d'une séquence vide se pose ici.
 		self._warn()
 
 	def _write(self) -> int:
-		name = self._checked_name()
-		values = (
-			name,
+		sequence = StoredSequence(
+			self._checked_name(),
 			(conform(self.ui.public_name.text())) or (None),
 			HIDINGS[self.ui.hiding.currentIndex()][0],
 		)
 		if self.identifier is None:
-			identifier = queries.insert(self.connection, values)
+			identifier = self.sequences.insert(sequence)
 		else:
 			identifier = self.identifier
-			queries.update(self.connection, identifier, values)
+			self.sequences.update(identifier, sequence)
 		self.items.write(identifier)
 		return identifier
 
 	def _checked_name(self) -> str:
 		"""Le nom interne, accepté par la règle du nom (machincast.shared.sequence_rules) ; sinon le refus, traduit."""
-		gate = NameGate(PostgresRepository(self.connection, None), self)
+		gate = NameGate(self.sequences, self)
 		match gate.check(self.ui.internal_name.text(), self.identifier):
 			case Ok(value=name):
 				return name

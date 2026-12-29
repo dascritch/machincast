@@ -8,7 +8,7 @@ from typing import Protocol
 
 @dataclass(frozen=True)
 class Named:
-	"""Une séquence ou une banque, telle que le menu la propose."""
+	"""Un élément, et son nom interne."""
 
 	identifier: int
 	name: str

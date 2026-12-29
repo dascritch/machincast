@@ -150,7 +150,7 @@
 	Une règle d'occurrence s'écrit dans `machincast.shared.grid`, jamais dans l'interface.
 - À l'édition d'un événement, prévenir quand une banque « ne pas répéter » est appelée juste après elle-même, y compris la dernière ligne avant la première d'un événement qui boucle, et aux bords d'une séquence : `machincast.shared.no_repeat.ignored_calls_to_edges` donne les lignes qui seront sautées.
 	L'avertissement n'empêche pas d'enregistrer ([#63](https://github.com/dascritch/machincast/issues/63), [#32](https://github.com/dascritch/machincast/issues/32)).
-- La liste ordonnée des éléments d'une séquence ou d'un événement est `machincast.interface.items.ItemList`, commune aux deux fiches.
+- La liste ordonnée des éléments d'une séquence ou d'un événement est `machincast.interface.items.ItemList`, commune aux deux fiches : `ItemsRepository` porte la liste, `ElementsRepository` ce qu'on y met ([#1159](https://github.com/dascritch/machincast/issues/1159)).
 - Encarts dépliables ([#190](https://github.com/dascritch/machincast/issues/190)) : `machincast.interface.expandable.make_expandable` déplace la disposition de l'encart dans un conteneur intérieur, seul à se cacher ; ce que la fiche cache elle-même se vérifie par `isHidden()`, pas par `isVisible()`, qui dépend du repli.
 	Sa clé des réglages des vues garde l'encart déplié ou replié pour le compte ; elle ne s'écrit que quand l'utilisateur le déplie ou le replie, jamais à l'ouverture ([#223](https://github.com/dascritch/machincast/issues/223)).
 	Une vérification en tâche de fond se fait dans un fil, avec le rôle de l'indexation, et s'annonce par un signal relayé dans le fil de l'interface (`FullCheck`, comme `Checker`).
