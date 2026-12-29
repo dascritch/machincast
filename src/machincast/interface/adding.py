@@ -15,6 +15,10 @@ from machincast.interface.card import sound_files
 from machincast.interface.card_repository import CardRepository
 
 
+def _names(paths: list[Path]) -> str:
+	return ", ".join(path.name for path in paths)
+
+
 @dataclass
 class Adding:
 	added_list: list[int] = field(default_factory=list)
@@ -26,25 +30,17 @@ class Adding:
 
 	def text(self) -> str:
 		"""Ce que la barre d'état annonce ; rien pour un ajout vide."""
-		sentences = []
-		if self.added_list != []:
-			sentences.append(
+		sentences = (
+			(
+				self.added_list,
 				counted(
 					"{count} file added, being checked.", "{count} files added, being checked.", len(self.added_list)
-				)
-			)
-		if self.already != []:
-			path_list = []
-			for path in self.already:
-				path_list.append(path.name)
-			sentences.append(_("Already in the database: {list}.").format(list=", ".join(path_list)))
-		if self.ignored != []:
-			ignored_names = []
-			for path in self.ignored:
-				ignored_names.append(path.name)
-			names = ", ".join(ignored_names)
-			sentences.append(_("Ignored, these are not sound files: {names}.").format(names=names))
-		return " ".join(sentences)
+				),
+			),
+			(self.already, _("Already in the database: {list}.").format(list=_names(self.already))),
+			(self.ignored, _("Ignored, these are not sound files: {names}.").format(names=_names(self.ignored))),
+		)
+		return " ".join(sentence for about, sentence in sentences if about != [])
 
 
 def add_files(repository: CardRepository, paths: list[Path]) -> Adding:

@@ -25,7 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from machincast.i18n import _, counted
+from machincast.i18n import _, counted, ngettext
 from machincast.interface.group_ports import GroupPorts
 from machincast.interface.intents import ADD, REMOVE, label, without_intent
 
@@ -43,22 +43,15 @@ def _banks(quantity: int) -> str:
 
 
 def _names(names: list[str]) -> str:
-	name_list = []
-	for name in names:
-		name_list.append(_("“{name}”").format(name=name))
-	return ", ".join(name_list)
+	return ", ".join(_("“{name}”").format(name=name) for name in names)
 
 
 def _to_banks(names: list[str]) -> str:
-	if len(names) == 1:
-		return _("to bank {names}").format(names=_names(names))
-	return _("to banks {names}").format(names=_names(names))
+	return ngettext("to bank {names}", "to banks {names}", len(names)).format(names=_names(names))
 
 
 def _of_banks(names: list[str]) -> str:
-	if len(names) == 1:
-		return _("from bank {names}").format(names=_names(names))
-	return _("from banks {names}").format(names=_names(names))
+	return ngettext("from bank {names}", "from banks {names}", len(names)).format(names=_names(names))
 
 
 @dataclass(frozen=True)
@@ -255,9 +248,4 @@ ACTIONS: dict[str, tuple[Action, ...]] = {"sound": SOUNDS, "bank": BANKS}
 
 
 def action(category: str, key: str) -> Action:
-	action_list = []
-	for candidate in ACTIONS[category]:
-		if candidate.key == key:
-			action_list.append(candidate)
-	(found,) = action_list
-	return found
+	return {candidate.key: candidate for candidate in ACTIONS[category]}[key]

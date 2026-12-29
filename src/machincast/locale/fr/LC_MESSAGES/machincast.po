@@ -5281,13 +5281,17 @@ msgstr "Artiste et titre hérités du sonore"
 
 #: machincast/interface/groups.py
 #, python-brace-format
-msgid "to banks {names}"
-msgstr "aux banques {names}"
+msgid "to bank {names}"
+msgid_plural "to banks {names}"
+msgstr[0] "à la banque {names}"
+msgstr[1] "aux banques {names}"
 
 #: machincast/interface/groups.py
 #, python-brace-format
-msgid "from banks {names}"
-msgstr "des banques {names}"
+msgid "from bank {names}"
+msgid_plural "from banks {names}"
+msgstr[0] "de la banque {names}"
+msgstr[1] "des banques {names}"
 
 #: machincast/interface/groups.py
 #, python-brace-format
@@ -5348,16 +5352,6 @@ msgstr "Ajouter à des banques…"
 #: machincast/interface/groups.py
 msgid "Remove from banks…"
 msgstr "Retirer de banques…"
-
-#: machincast/interface/groups.py
-#, python-brace-format
-msgid "to bank {names}"
-msgstr "à la banque {names}"
-
-#: machincast/interface/groups.py
-#, python-brace-format
-msgid "from bank {names}"
-msgstr "de la banque {names}"
 
 #: machincast/interface/groups.py
 #, python-brace-format
