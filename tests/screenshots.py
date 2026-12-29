@@ -65,9 +65,11 @@ from machincast.interface import columns, desktop_style, expandable, sections, t
 from machincast.interface.application import translate  # noqa: E402
 from machincast.interface.calendar import Calendar  # noqa: E402
 from machincast.interface.event_card import EventCard  # noqa: E402
+from machincast.interface.fine_settings_postgres import PostgresFineSettings  # noqa: E402
 from machincast.interface.found_table import FoundTable  # noqa: E402
 from machincast.interface.preferences import PreferencesWindow, Settings  # noqa: E402
 from machincast.interface.preview import PreviewWindow  # noqa: E402
+from machincast.interface.preview_postgres import PostgresPreview  # noqa: E402
 from machincast.interface.search import SearchScreen  # noqa: E402
 from machincast.interface.simulation import SimulationScreen, report  # noqa: E402
 from machincast.interface.sound_card import SoundCard  # noqa: E402
@@ -1143,7 +1145,13 @@ def _take_all(shown: Opened, directory: Path) -> dict[str, Path]:
 	preferences.ui.pages.setCurrentWidget(preferences.ui.tasks_page)
 	take("preferences-taches", preferences)
 	preferences.close()
-	preview = PreviewWindow(connection, audio, configuration, sound_ports=gstreamer_sound_ports())
+	preview = PreviewWindow(
+		PostgresPreview(connection),
+		PostgresFineSettings(connection),
+		audio,
+		configuration,
+		sound_ports=gstreamer_sound_ports(),
+	)
 	preview.listen_on_air(f"{SOUNDS['nuit'].artist} – {SOUNDS['nuit'].title}")
 	preview.show()
 	take("preecoute", preview)

@@ -11,13 +11,12 @@ Les sessions ne sont pas stockées : la grille les recalcule à chaque lecture. 
   double-clic ouvre celle du premier événement.
 """
 
+import functools
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
 	QDialog,
@@ -30,19 +29,17 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast import plugins
 from machincast.clock import Clock
 from machincast.i18n import _, date_and_hour, short_date
 from machincast.interface import dialogs, intents, scrolling
 from machincast.interface.columns import Columns
+from machincast.interface.grid_check_repository import GridCheckRepository
 from machincast.interface.intents import label
-from machincast.interface.queries import calendar as queries
+from machincast.interface.plugin_questions import AskPlugins
 from machincast.shared import grid
 from machincast.shared.grid_repository import GridRepository
 
 log = logging.getLogger(__name__)
-
-Connection = psycopg.Connection[TupleRow]
 
 POINT = "interface.grid_check"
 OPENING_WIDTH = 720
@@ -83,38 +80,31 @@ def _held(event: grid.Event, day: date) -> bool:
 	return grid.sessions(event, day, day + timedelta(days=1)) != []
 
 
-def stale_skips(connection: Connection, repository: GridRepository, now: datetime) -> list[Remnant]:
+def stale_skips(checks: GridCheckRepository, repository: GridRepository, now: datetime) -> list[Remnant]:
 	"""Les sessions annulées, à venir, d'un jour qui n'est plus une session de leur événement non supprimé."""
 	today = grid.wall_hour(now).date()
 	by_id: dict[int, grid.Event] = {}
 	for event in repository.own_events():
 		by_id[event.id] = event
 	found = []
-	for identifier, day in queries.skips_since(connection, today):
-		known = by_id.get(int(str(identifier)))
-		if (known is not None) and (isinstance(day, date)) and (not _held(known, day)):
+	for session in checks.cancelled_sessions(today):
+		known = by_id.get(session.event)
+		if (known is not None) and (not _held(known, session.day)):
 			found.append(
 				Remnant(
 					_("Cancelled session of {day} of “{name}”, which no longer has a session that day").format(
-						day=short_date(day), name=known.name
+						day=short_date(session.day), name=known.name
 					),
-					_skip_remover(connection, known.id, day),
+					functools.partial(checks.reinstate, session),
 				)
 			)
 	return found
 
 
-def _skip_remover(connection: Connection, event: int, day: date) -> Callable[[], None]:
-	def remove() -> None:
-		queries.reinstate_session(connection, event, day)
-
-	return remove
-
-
-def plugin_remnants(connection: Connection, now: datetime) -> list[Remnant]:
+def plugin_remnants(ask_plugins: AskPlugins, now: datetime) -> list[Remnant]:
 	"""Les restes que signalent les plugins ; une réponse d'un autre type est consignée, et laissée."""
 	found: list[Remnant] = []
-	for plugin, answer in plugins.active().points.collect(POINT, {"now": now}, connection):
+	for plugin, answer in ask_plugins(POINT, {"now": now}):
 		if isinstance(answer, list):
 			for remnant in answer:
 				if isinstance(remnant, Remnant):
@@ -124,9 +114,11 @@ def plugin_remnants(connection: Connection, now: datetime) -> list[Remnant]:
 	return found
 
 
-def remnants(connection: Connection, repository: GridRepository, now: datetime) -> list[Remnant]:
-	with connection.transaction():
-		return stale_skips(connection, repository, now) + plugin_remnants(connection, now)
+def remnants(
+	checks: GridCheckRepository, repository: GridRepository, ask_plugins: AskPlugins, now: datetime
+) -> list[Remnant]:
+	with checks.together():
+		return stale_skips(checks, repository, now) + plugin_remnants(ask_plugins, now)
 
 
 def overlaps(repository: GridRepository, now: datetime) -> list[Overlap]:
@@ -162,12 +154,18 @@ class GridCheckWindow(QDialog):
 	(https://github.com/dascritch/machincast/issues/710)."""
 
 	def __init__(
-		self, connection: Connection, repository: GridRepository, clock: Clock, parent: QWidget | None = None
+		self,
+		checks: GridCheckRepository,
+		repository: GridRepository,
+		ask_plugins: AskPlugins,
+		clock: Clock,
+		parent: QWidget | None = None,
 	) -> None:
 		super().__init__(parent)
 		self.setWindowTitle(TITLE)
-		self.connection = connection
+		self.checks = checks
 		self.repository = repository
+		self.ask_plugins = ask_plugins
 		self.clock = clock
 		self.found: list[Remnant] = []
 		arrangement = QVBoxLayout(self)
@@ -197,7 +195,7 @@ class GridCheckWindow(QDialog):
 	def reread(self) -> None:
 		"""Relit les restes périmés, dont ceux des plugins, et les chevauchements à venir, à l'heure de l'interface."""
 		now = self.clock.now()
-		self.found = remnants(self.connection, self.repository, now)
+		self.found = remnants(self.checks, self.repository, self.ask_plugins, now)
 		self.remnant_list.clear()
 		for remnant in self.found:
 			QTreeWidgetItem(self.remnant_list, [remnant.label])
@@ -228,7 +226,7 @@ class GridCheckWindow(QDialog):
 		)
 		if not confirmed:
 			return
-		with self.connection.transaction():
+		with self.checks.together():
 			for remnant in self.found:
 				remnant.remove()
 		self.reread()

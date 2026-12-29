@@ -3714,6 +3714,7 @@ msgid "“{text}”"
 msgstr "« {text} »"
 
 #: machincast/interface/default_screen.py
+#: machincast/interface/fine_settings.py
 #, python-brace-format
 msgid "unreadable plan of sound {sound}: {error}"
 msgstr "plan du sonore {sound} illisible : {error}"

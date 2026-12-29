@@ -72,9 +72,12 @@ from machincast.interface.calendar import long_date
 from machincast.interface.card_level import CardLevel, service_card
 from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
+from machincast.interface.cuts_postgres import PostgresCuts
 from machincast.interface.empty_screen import ANTENNA, EmptyScreen
+from machincast.interface.insertions_postgres import PostgresInsertions
 from machincast.interface.monitor import Monitor, port_name
 from machincast.interface.plays_repository import DisplayedPlay
+from machincast.interface.plugin_questions_postgres import asking
 from machincast.interface.row_hover import RowHover
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
@@ -902,7 +905,8 @@ class DefaultScreen(QWidget):
 		« Diffusion » (https://github.com/dascritch/machincast/issues/530)."""
 		on_air = interruption.OnAirMenu(
 			menu,
-			self.connection,
+			PostgresInsertions(self.connection),
+			asking(self.connection),
 			interruption.Requests(
 				self.requested_interruption.emit,
 				self.requested_fallback.emit,
@@ -914,7 +918,7 @@ class DefaultScreen(QWidget):
 			menu,
 		)
 		on_air.kinds = self.kinds
-		on_air.offer(self.state, interruption.read_fallback(self.connection))
+		on_air.offer(self.state, interruption.read_fallback(PostgresCuts(self.connection)))
 		return on_air
 
 	def _ongoing_menu(self, position: QPoint) -> None:

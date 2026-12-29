@@ -9,11 +9,11 @@ propriétés (machincast.shared.fades). La frise suit chaque changement, avant t
 précédents réglages » relit la base.
 """
 
+import logging
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import timedelta
-from typing import Any
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
 	QCheckBox,
@@ -33,8 +33,9 @@ from machincast.configuration import Crossfades
 from machincast.i18n import _, decimal
 from machincast.interface import display, preferences
 from machincast.interface.card import rank_of
-from machincast.interface.queries import sounds as queries
+from machincast.interface.fine_settings_repository import FineSettingsRepository, StoredSettings
 from machincast.interface.timeline import Plan, sound_plan
+from machincast.plugins.repository import Unreachable
 from machincast.shared.fades import (
 	ENTRY_KEY,
 	LABELS,
@@ -45,6 +46,8 @@ from machincast.shared.fades import (
 	Position,
 	fade_point,
 )
+
+log = logging.getLogger(__name__)
 
 PILL = "background: palette(highlight); color: palette(highlighted-text); border-radius: 9px; padding: 2px 12px;"
 """La pastille « Un instant, recalculs en cours » : sur le fond de sélection, aux coins arrondis."""
@@ -63,8 +66,27 @@ SIDE_TEXTS = {
 ARROWS = {True: Qt.ArrowType.DownArrow, False: Qt.ArrowType.RightArrow}
 EDGES = {"start": (0, 1.0), "end": (1, -1.0)}
 """Le début et la fin joués : le côté de leur silence, et le sens dont il se compte (depuis le début, ou depuis la fin)."""
-Row = tuple[Any, ...]
-"""La ligne de plan d'un sonore (machincast.interface.queries.plan_row)."""
+COLUMNS = ("detected_start", "detected_end", "crossfade_start", "crossfade_end")
+"""Les durées que le tableau règle, chacune une colonne du sonore."""
+
+
+@dataclass(frozen=True)
+class Chosen:
+	"""Ce que le tableau règle."""
+
+	detected_start: timedelta | None
+	detected_end: timedelta | None
+	"""None : sans silence."""
+	crossfade_start: timedelta | None
+	crossfade_end: timedelta | None
+	"""None : non réglé à la main."""
+	points: Mapping[str, object]
+	"""Les points et les positions propres des fondus ; une valeur None retire la clé."""
+
+
+def _as_stored(stored: StoredSettings) -> Chosen:
+	"""Les réglages de la base, avant que le tableau n'y touche."""
+	return Chosen(stored.detected_start, stored.detected_end, stored.crossfade_start, stored.crossfade_end, {})
 
 
 def _seconds(value: object) -> float:
@@ -138,6 +160,12 @@ class Side:
 			point = self.point.value()
 		return {self.point_key: point, self.position_key: self.position.currentData()}
 
+	def played(self) -> timedelta | None:
+		"""Le silence de ce côté, hors de la partie jouée ; None sans silence."""
+		if self.silence.value() <= 0:
+			return None
+		return timedelta(seconds=self.silence.value())
+
 	def crossfade(self) -> timedelta | None:
 		"""Le crossfade de ce côté : nul si le fade est décoché, non réglé (None) en auto, sinon celui du curseur."""
 		if not self.fade.isChecked():
@@ -160,12 +188,12 @@ class FineSettings(QWidget):
 	"""Une ré-analyse du sonore commence, ou finit : ses réglages de lecture et les curseurs de la frise se verrouillent
 	(https://github.com/dascritch/machincast/issues/939)."""
 
-	def __init__(self, connection: psycopg.Connection[TupleRow], parent: QWidget | None = None) -> None:
+	def __init__(self, repository: FineSettingsRepository, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
-		self.connection = connection
+		self.repository = repository
 		self.sound: int | None = None
-		self._row: Row | None = None
-		self._baseline: Row | None = None
+		self._stored: StoredSettings | None = None
+		self._baseline: StoredSettings | None = None
 		self._defects = Crossfades()
 		self._filling = False
 		self.sides = (Side(entry=True), Side(entry=False))
@@ -178,7 +206,6 @@ class FineSettings(QWidget):
 		self.silences = QCheckBox(_("Play without the detected silences"))
 		self.silences.toggled.connect(self._refresh)
 		self.silences.hide()
-		self._banked = False
 		self._waiting: set[int] = set()
 		"""Le sonore dont l'audit complet est en cours."""
 		self.pill = QLabel(_("One moment, recalculations in progress"))
@@ -261,10 +288,10 @@ class FineSettings(QWidget):
 		self.save_changes()
 		self.sound = sound
 		self._defects = defects
-		self._row = self._fetch()
-		self._baseline = self._row
-		self.setEnabled(self._row is not None)
-		self.header.setEnabled(self._row is not None)
+		self._stored = self._fetch()
+		self._baseline = self._stored
+		self.setEnabled(self._stored is not None)
+		self.header.setEnabled(self._stored is not None)
 		self._show_row()
 
 	def _revert(self) -> None:
@@ -273,97 +300,76 @@ class FineSettings(QWidget):
 			self._fill(self._baseline)
 			self._refresh()
 
-	def _fetch(self) -> Row | None:
-		"""La ligne de plan du sonore ; None sans sonore, ou pour autre chose qu'un fichier de durée connue."""
+	def _fetch(self) -> StoredSettings | None:
+		"""Les réglages du sonore ; None sans sonore, pour autre chose qu'un fichier de durée connue, ou sans la base."""
 		if self.sound is None:
 			return None
-		with self.connection.transaction():
-			row = queries.plan_row(self.connection, None, self.sound)
-			self._banked = queries.banks_detect_silences(self.connection, self.sound)
-		if (row is None) or (row[0] != "file") or (not isinstance(row[1], timedelta)):
+		try:
+			return self.repository.stored(self.sound)
+		except Unreachable as error:
+			log.error(_("unreadable plan of sound {sound}: {error}").format(sound=self.sound, error=error))
 			return None
-		return tuple(row)
 
-	def _fill(self, row: Row) -> None:
+	def _fill(self, stored: StoredSettings) -> None:
 		"""Les commandes montrent ce que la base règle ; un crossfade non réglé montre celui que la lecture retient."""
-		_kind, _duration, start, end, detection, cd, cf, _audited, *rules = row
-		properties = (rules[4]) or ({})
 		self._filling = True
-		self.silences.setChecked(bool(detection))
-		plan = self._plan(row)
+		self.silences.setChecked(stored.silence_detection)
+		plan = self._plan(stored, _as_stored(stored))
 		for side, silence, own, fade in (
-			(self.sides[0], start, cd, plan.start_crossfade),
-			(self.sides[1], end, cf, plan.end_crossfade),
+			(self.sides[0], stored.detected_start, stored.crossfade_start, plan.start_crossfade),
+			(self.sides[1], stored.detected_end, stored.crossfade_end, plan.end_crossfade),
 		):
 			side.automatic = _seconds(silence)
 			side.silence.setValue(_seconds(silence))
 			side.fade.setChecked(fade > 0)
 			side.auto.setChecked(own is None)
-			side.point.setValue(float(properties.get(side.point_key, side.automatic)))
-			side.position.setCurrentIndex(rank_of(POSITION_CHOICES, properties.get(side.position_key)))
+			side.point.setValue(float(stored.properties.get(side.point_key, side.automatic)))
+			side.position.setCurrentIndex(rank_of(POSITION_CHOICES, stored.properties.get(side.position_key)))
 			side.put_duration(fade)
 		self._filling = False
 
-	def _plan(self, row: Row, settings: Row | None = None) -> Plan:
-		"""Le plan du fichier : celui de la base, ou avec les réglages du tableau."""
-		_kind, duration, start, end, _detection, cd, cf, audited, *rules = row
-		properties = dict((rules[4]) or ({}))
-		manual = self._manual(row, settings)
-		if settings is not None:
-			start, end, cd, cf, own = settings
-			properties.update(own)
+	def _plan(self, stored: StoredSettings, chosen: Chosen) -> Plan:
+		"""Le plan que ces réglages donnent au fichier. Ses silences sont manuels s'ils ont été saisis, ou s'ils changent."""
 		return sound_plan(
-			duration,
-			start,
-			end,
-			detection_silences=(self.silences.isChecked()) or (self._banked),
-			start_crossfade=cd,
-			end_crossfade=cf,
+			stored.duration,
+			chosen.detected_start,
+			chosen.detected_end,
+			detection_silences=(self.silences.isChecked()) or (stored.banked),
+			start_crossfade=chosen.crossfade_start,
+			end_crossfade=chosen.crossfade_end,
 			defects=self._defects,
-			audited=bool(audited),
-			properties=(properties, None),
-			manual=manual,
+			audited=stored.audited,
+			properties=({**stored.properties, **chosen.points}, None),
+			manual=(
+				("detected_start" in stored.edited_fields)
+				or (_seconds(chosen.detected_start) != _seconds(stored.detected_start)),
+				("detected_end" in stored.edited_fields)
+				or (_seconds(chosen.detected_end) != _seconds(stored.detected_end)),
+			),
 		)
 
-	@staticmethod
-	def _manual(row: Row, settings: Row | None) -> tuple[bool, bool]:
-		"""Les silences réglés à la main : saisis avant, ou changés dans le tableau."""
-		edited = (row[-1]) or ([])
-		start, end = ((settings) or (row[2:4]))[:2]
-		return (
-			("detected_start" in edited) or (_seconds(start) != _seconds(row[2])),
-			("detected_end" in edited) or (_seconds(end) != _seconds(row[3])),
-		)
-
-	def settings(self) -> Row:
-		"""Ce que le tableau règle : silences (None sans silence), crossfades (None : non réglé à la main) et propriétés
-		propres."""
+	def settings(self) -> Chosen:
 		start, end = self.sides
-		silences: list[timedelta | None] = []
-		for side in self.sides:
-			silences.append(None)
-			if side.silence.value() > 0:
-				silences[-1] = timedelta(seconds=side.silence.value())
-		return (silences[0], silences[1], start.crossfade(), end.crossfade(), {**start.own(), **end.own()})
+		return Chosen(start.played(), end.played(), start.crossfade(), end.crossfade(), {**start.own(), **end.own()})
 
 	def _refresh(self) -> None:
 		"""Grise ce que le fade décoché désactive, puis envoie le plan que donnent les réglages."""
-		if (self._filling) or (self._row is None):
+		if (self._filling) or (self._stored is None):
 			return
 		for side in self.sides:
 			side.enable()
-		self.changed.emit(self._plan(self._row, self.settings()))
+		self.changed.emit(self._plan(self._stored, self.settings()))
 
 	# ─── Les curseurs de la frise ──────────────────────────
 
 	def put_slider(self, name: str, position: float) -> None:
 		"""Un curseur glissé sur la frise règle son côté : le début joué depuis le début du fichier, la fin jouée depuis sa
 		fin ; le fade-in finit, le fade-out commence, à cette position du fichier, selon la position du fade."""
-		if self._row is None:
+		if self._stored is None:
 			return
 		if name in EDGES:
 			index, sign = EDGES[name]
-			silence = (self._row[1].total_seconds() * index) + (sign * position)
+			silence = (self._stored.duration.total_seconds() * index) + (sign * position)
 			self.sides[index].silence.setValue(max(0.0, silence))
 			return
 		index = int(name == "fade_out")
@@ -372,7 +378,7 @@ class FineSettings(QWidget):
 		if not side.point.isEnabled():
 			return
 		where = (side.position.currentData()) or (wanted)
-		duration = self._row[1].total_seconds()
+		duration = self._stored.duration.total_seconds()
 		side.point.setValue(fade_point(position, side.seconds(), where, entry=side.entry, duration=duration))
 
 	# ─── Les boutons ───────────────────────────────────────
@@ -382,8 +388,7 @@ class FineSettings(QWidget):
 		complète les relit."""
 		if self.sound is None:
 			return
-		with self.connection.transaction():
-			queries.forget_edited(self.connection, self.sound, ["detected_start", "detected_end"])
+		self.repository.measure_silences_again(self.sound)
 		self._waiting.add(self.sound)
 		self._show_lock()
 		self.requested_check.emit(self.sound)
@@ -394,13 +399,13 @@ class FineSettings(QWidget):
 		if sound not in self._waiting:
 			return
 		self._waiting.discard(sound)
-		self._row = self._fetch()
+		self._stored = self._fetch()
 		self._show_row()
 
 	def _show_row(self) -> None:
 		"""Les commandes montrent la ligne du sonore, la frise suit, et le verrou de son audit se met à jour."""
-		if self._row is not None:
-			self._fill(self._row)
+		if self._stored is not None:
+			self._fill(self._stored)
 			self._refresh()
 		self._show_lock()
 
@@ -433,27 +438,23 @@ class FineSettings(QWidget):
 	def save_changes(self) -> None:
 		"""Écrit les réglages changés, sans rien écrire s'il n'y en a pas : les colonnes modifiées s'ajoutent aux champs
 		que l'indexeur ne change plus ; les points et les positions sont des propriétés du sonore."""
-		if (self.sound is None) or (self._row is None):
+		if (self.sound is None) or (self._stored is None):
 			return
-		changed = self._changed(self._row)
-		stored = (self._row[12]) or ({})
-		own = {key: value for key, value in self.settings()[4].items() if stored.get(key) != value}
-		if not ((changed) or (own)):
+		changed = self._changed(self._stored)
+		known = self._stored.properties
+		points = {key: value for key, value in self.settings().points.items() if known.get(key) != value}
+		if not ((changed) or (points)):
 			return
-		with self.connection.transaction():
-			edited = (queries.edited_fields(self.connection, self.sound)) or ([])
-			kept = list(dict.fromkeys([*edited, *(field for field in changed if field != "silence_detection")]))
-			queries.update_fields(self.connection, self.sound, list(changed), list(changed.values()), {}, kept)
-			queries.write_properties(self.connection, self.sound, own)
+		self.repository.save(self.sound, changed, points)
 		self.saved.emit(self.sound)
-		self._row = self._fetch()
+		self._stored = self._fetch()
 
-	def _changed(self, row: Row) -> dict[str, object]:
+	def _changed(self, stored: StoredSettings) -> dict[str, object]:
 		"""Les colonnes que le tableau a changées, avec leur valeur."""
-		start, end, cd, cf, _own = self.settings()
-		wanted = {"detected_start": start, "detected_end": end, "crossfade_start": cd, "crossfade_end": cf}
-		known = dict(zip(wanted, (row[2], row[3], row[5], row[6]), strict=True))
-		changes = {field: value for field, value in wanted.items() if not _same(value, known[field])}
-		if self.silences.isChecked() != bool(row[4]):
+		chosen = self.settings()
+		changes = {
+			name: getattr(chosen, name) for name in COLUMNS if not _same(getattr(chosen, name), getattr(stored, name))
+		}
+		if self.silences.isChecked() != stored.silence_detection:
 			changes["silence_detection"] = self.silences.isChecked()
 		return changes

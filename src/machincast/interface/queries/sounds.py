@@ -9,6 +9,7 @@ from psycopg import sql
 from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
 
+from machincast.interface.fine_settings_repository import StoredSettings
 from machincast.interface.sound_checks_repository import CheckedSound
 
 Connection = psycopg.Connection[TupleRow]
@@ -203,22 +204,27 @@ def plan_row(connection: Connection, bank: int | None, sound: int) -> TupleRow |
 	).fetchone()
 
 
-def banks_detect_silences(connection: Connection, sound: int) -> bool:
-	"""Une banque qui retire les silences détectés fournit ce sonore (https://github.com/dascritch/machincast/issues/823) :
-	la pré-écoute ne sait pas de laquelle il sort, il est donc joué sans ses silences dès que l'une d'elles le demande."""
+def fine_settings(connection: Connection, sound: int) -> StoredSettings | None:
+	"""Les réglages de lecture d'un fichier de durée connue (https://github.com/dascritch/machincast/issues/823)."""
 	line = connection.execute(
-		"SELECT EXISTS (SELECT 1 FROM bank_sounds bs JOIN banks b ON b.id = bs.bank_id"
-		" WHERE bs.sound_id = %s AND b.silence_detection AND b.deleted_at IS NULL)",
+		"SELECT s.duration, s.detected_start, s.detected_end, s.silence_detection, s.crossfade_start,"
+		" s.crossfade_end, s.audited_at IS NOT NULL, s.properties, s.edited_fields,"
+		" EXISTS (SELECT 1 FROM bank_sounds bs JOIN banks b ON b.id = bs.bank_id"
+		" WHERE bs.sound_id = s.id AND b.silence_detection AND b.deleted_at IS NULL)"
+		" FROM sounds s WHERE s.id = %s AND s.type = 'file' AND s.duration IS NOT NULL",
 		(sound,),
 	).fetchone()
-	return (line is not None) and (bool(line[0]))
+	if line is None:
+		return None
+	return StoredSettings(*line)
 
 
 def preview_row(connection: Connection, sound: int) -> TupleRow | None:
-	"""Ce que la pré-écoute sait du sonore ; None s'il est absent."""
+	"""Les champs de machincast.interface.preview_repository.StoredSource, dans leur ordre, jusqu'à la mémoire tampon, puis
+	les propriétés du feed ; None si le sonore est absent."""
 	return connection.execute(
-		"SELECT s.type::text, s.location, coalesce(s.stream_url, m.url), s.artist, s.title,"
-		" extract(epoch FROM s.duration), s.duration, s.detected_start, s.detected_end, s.silence_detection,"
+		"SELECT s.type = 'stream', s.location, coalesce(s.stream_url, m.url), s.artist, s.title,"
+		" s.duration, s.detected_start, s.detected_end, s.silence_detection,"
 		" s.crossfade_start, s.crossfade_end, s.audited_at IS NOT NULL, m.buffer_duration, m.properties"
 		" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
 		(sound,),
