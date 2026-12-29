@@ -5,6 +5,7 @@ et ses réponses, puis les routes des plugins activés (machincast.webserver.ext
 étiquette, et le rôle qu'elle demande. Le jeton se donne en « Authorization: Bearer », ou dans le cookie de la session.
 """
 
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -40,6 +41,25 @@ CATALOGUE_DTOS = {
 """Les DTO de liste et de fiche de chaque genre du catalogue."""
 
 
+@dataclass(frozen=True)
+class _Info:
+	"""Le bloc `info` du document OpenAPI."""
+
+	title: str
+	version: str
+
+
+@dataclass(frozen=True)
+class _Document:
+	"""Le document OpenAPI lui-même, pour le schéma de `/api/v1/openapi.json`."""
+
+	openapi: str
+	info: _Info
+	paths: dict[str, Any]
+	components: dict[str, Any]
+	security: list[dict[str, Any]]
+
+
 def _object(description: str, schema: dict[str, Any] | None = None) -> dict[str, Any]:
 	"""Une réponse JSON, un objet ; son schéma se déduit de son DTO quand il en a un."""
 	found = {"type": "object"}
@@ -54,6 +74,7 @@ def error(description: str) -> dict[str, Any]:
 		"type": "object",
 		"properties": {"error": {"type": "string"}},
 		"required": ["error"],
+		"additionalProperties": False,
 	}
 	return {"description": description, "content": {JSON_CONTENT: {"schema": schema}}}
 
@@ -163,7 +184,9 @@ def core_paths() -> dict[str, Any]:
 				schema=_items_schema("incidents", schema_of(IncidentDTO)),
 			)
 		},
-		"/api/v1/openapi.json": {"get": _operation(_("This OpenAPI schema"), _("The schema."))},
+		"/api/v1/openapi.json": {
+			"get": _operation(_("This OpenAPI schema"), _("The schema."), schema=schema_of(_Document))
+		},
 	}
 	paths["/api/v1/calendar"]["get"]["responses"]["400"] = error(_("Unreadable period."))
 	_cards(paths)
