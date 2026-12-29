@@ -6421,12 +6421,16 @@ msgid "Database inaccessible."
 msgstr "Base de données inaccessible."
 
 #: machincast/interface/lost_database.py
+msgid "database back"
+msgstr "base de données retrouvée"
+
+#: machincast/interface/lost_database.py
+#, python-brace-format
 msgid ""
-"database inaccessible: the interface is to be reopened once the database is "
-"back"
+"database inaccessible: an attempt every {seconds} seconds until it is back"
 msgstr ""
-"base de données inaccessible : l'interface est à rouvrir une fois la base "
-"revenue"
+"base de données inaccessible : un essai toutes les {seconds} secondes "
+"jusqu'à son retour"
 
 #: machincast/interface/monitor.py
 msgid "Unavailable: the previous monitoring port has not closed yet."
@@ -8144,6 +8148,10 @@ msgstr "Statut des indexations…"
 #: machincast/interface/window.py
 msgid "&Help"
 msgstr "&Aide"
+
+#: machincast/interface/window.py
+msgid "Database back."
+msgstr "Base de données retrouvée."
 
 #: machincast/interface/window.py
 msgid "Silence threshold changed: full audit launched, in its own window."

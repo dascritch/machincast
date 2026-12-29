@@ -62,6 +62,7 @@ from machincast.i18n import date_and_hour
 from machincast.interface import choice_postgres, dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
 from machincast.interface.check import Checker
+from machincast.interface.database_link_postgres import PostgresDatabaseLink
 from machincast.interface.dialogs import Closing, Removal
 from machincast.interface.lists import List
 from machincast.interface.main_ports_postgres import main_ports
@@ -113,6 +114,9 @@ class Context:
 	closed_in: float = 0.0
 	"""Le temps de la dernière fermeture de la fenêtre, en secondes (https://github.com/dascritch/machincast/issues/1013)."""
 	connection: Connection | None = None
+	"""Celle de l'interface, la perdue comme celle qui la remplace (machincast.interface.database_link_postgres)."""
+	reachable: bool = True
+	"""La base accepte une nouvelle connexion de l'interface (https://github.com/dascritch/machincast/issues/1229)."""
 	searches: list[int] = field(default_factory=list)
 	"""Les recherches en cours dans la base à la dernière vérification, par leur processus."""
 	held: Connection | None = None
@@ -982,7 +986,14 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 	enregistrer ses préférences."""
 	assert interface.clock is not None
 	replace_dialogs(interface)
-	interface.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
+
+	def connect() -> Connection:
+		if not interface.reachable:
+			raise psycopg.OperationalError("la base ne répond pas")
+		return open_connection(*sample_database_parameters(), Role.INTERFACE)
+
+	link = PostgresDatabaseLink(connect)
+	interface.connection = link.connection
 	path: Path | None = None
 	crossfades = None
 	silences = None
@@ -1016,7 +1027,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 	)
 	grid = PostgresGrid(interface.connection, plugins.active().points)
 	interface.window = MainWindow(
-		main_ports(interface.connection, grid, interface.sound_ports, interface.clock, interface.secrets_key),
+		main_ports(link, grid, interface.sound_ports, interface.clock, interface.secrets_key),
 		interface.directory / "lecture.sock",
 		interface.clock,
 		configuration=path,
@@ -1059,6 +1070,7 @@ def open_window(interface: Context, qtbot: QtBot, with_configuration: bool = Tru
 @when("la base devient injoignable pour l'interface")
 def unreachable_database(interface: Context) -> None:
 	assert interface.connection is not None
+	interface.reachable = False
 	interface.connection.close()
 
 

@@ -4,7 +4,8 @@ Fonctionnalité: Base de données inaccessible
 	je veux voir partout dans l'interface que la base est inaccessible, et ne plus pouvoir lancer ce qui échouerait,
 	afin de comprendre la panne du premier coup d'œil, sans rien perdre de ce que j'avais ouvert.
 
-	https://github.com/dascritch/machincast/issues/1230. PostgreSQL coupe pour de vrai la connexion de l'interface.
+	https://github.com/dascritch/machincast/issues/1230, https://github.com/dascritch/machincast/issues/1229. PostgreSQL
+	coupe pour de vrai la connexion de l'interface ; jusqu'à son retour, il en refuse une nouvelle.
 
 	Contexte:
 		Étant donné le poste à l'heure de Paris
@@ -24,7 +25,7 @@ Fonctionnalité: Base de données inaccessible
 		Quand la fenêtre de l'interface s'ouvre
 		Et PostgreSQL coupe la connexion de l'interface
 		Alors un cadre rouge dit bientôt « Base de données inaccessible. », au-dessus des onglets
-		Et le journal dit une seule fois « base de données inaccessible : l'interface est à rouvrir une fois la base revenue »
+		Et le journal dit une seule fois « base de données inaccessible : un essai toutes les 2 secondes jusqu'à son retour »
 
 	Scénario: Champs, boutons et menus sont grisés, sauf les onglets, « Quitter » et l'aide
 		Quand la fenêtre de l'interface s'ouvre
@@ -78,3 +79,69 @@ Fonctionnalité: Base de données inaccessible
 		Alors un cadre rouge dit bientôt « Base de données inaccessible. », au-dessus des onglets
 		Quand je choisis « Quitter » dans le menu « Fichier »
 		Alors la fenêtre de l'interface est fermée, après la question sur « Séquence : Un »
+
+	# ─── Le retour de la base (https://github.com/dascritch/machincast/issues/1229) ───
+
+	Scénario: PostgreSQL revient : l'interface le retrouve d'elle-même, et le dit une fois
+		Quand la fenêtre de l'interface s'ouvre
+		Et PostgreSQL coupe la connexion de l'interface
+		Alors un cadre rouge dit bientôt « Base de données inaccessible. », au-dessus des onglets
+		Quand PostgreSQL revient
+		Alors le cadre rouge disparaît bientôt
+		Et la barre d'état annonce « Base de données retrouvée. »
+		Et le journal dit une seule fois « base de données retrouvée »
+		Et les menus actifs sont « Fichier », « Affichage », « Onglets », « Tableau », « Diffusion », « Plugins », « Maintenance », « Aide »
+
+	Scénario: Seul ce que la perte avait grisé se dégrise
+		Quand la fenêtre de l'interface s'ouvre sans fichier de configuration
+		Et PostgreSQL coupe la connexion de l'interface
+		Alors un cadre rouge dit bientôt « Base de données inaccessible. », au-dessus des onglets
+		Quand PostgreSQL revient
+		Alors le cadre rouge disparaît bientôt
+		Et du menu « Fichier », seul « Quitter » est actif
+
+	Scénario: Une fiche modifiée garde sa saisie pendant la panne, et s'enregistre ensuite
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la séquence « Un »
+		Et je saisis le nom interne « Un et demi »
+		Et PostgreSQL coupe la connexion de l'interface
+		Alors un cadre rouge dit bientôt « Base de données inaccessible. », au-dessus des onglets
+		Quand PostgreSQL revient
+		Alors le cadre rouge disparaît bientôt
+		Et la fiche ouverte montre toujours le nom interne « Un et demi »
+		Quand j'enregistre la fiche
+		Alors les séquences en base sont « Deux », « Un et demi »
+
+	Scénario: Un enregistrement coupé en route n'est pas rejoué : c'est à l'utilisateur de recommencer
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la séquence « Un »
+		Et je saisis le nom interne « Un et demi »
+		Et PostgreSQL coupe la connexion de l'interface
+		Et j'enregistre la fiche
+		Alors la fiche signale un enregistrement impossible
+		Et un cadre rouge dit bientôt « Base de données inaccessible. », au-dessus des onglets
+		Quand PostgreSQL revient
+		Alors le cadre rouge disparaît bientôt
+		Et les séquences en base sont « Deux », « Un »
+		Et la fiche ouverte montre toujours le nom interne « Un et demi »
+
+	Scénario: L'onglet affiché se relit au retour
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Séquences »
+		Et PostgreSQL coupe la connexion de l'interface
+		Alors un cadre rouge dit bientôt « Base de données inaccessible. », au-dessus des onglets
+		Quand la séquence « Trois » s'ajoute en base pendant la panne
+		Et PostgreSQL revient
+		Alors le cadre rouge disparaît bientôt
+		Et la liste montre bientôt « Deux », « Trois », « Un »
+
+	Scénario: Une nouvelle panne se dit et se répare de même
+		Quand la fenêtre de l'interface s'ouvre
+		Et PostgreSQL coupe la connexion de l'interface
+		Alors un cadre rouge dit bientôt « Base de données inaccessible. », au-dessus des onglets
+		Quand PostgreSQL revient
+		Alors le cadre rouge disparaît bientôt
+		Quand PostgreSQL coupe la connexion de l'interface
+		Alors un cadre rouge dit bientôt « Base de données inaccessible. », au-dessus des onglets
+		Quand PostgreSQL revient
+		Alors le cadre rouge disparaît bientôt

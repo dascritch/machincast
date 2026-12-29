@@ -6,14 +6,11 @@ from contextlib import contextmanager
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.plugins.repository import Unreachable
+from machincast.plugins.repository_postgres import reaching
 
 
 @contextmanager
 def transaction(connection: psycopg.Connection[TupleRow]) -> Iterator[None]:
 	"""Une transaction. Une base qui ne répond pas, ou qui refuse, lève Unreachable : l'écran ne connaît pas psycopg."""
-	try:
-		with connection.transaction():
-			yield
-	except psycopg.Error as error:
-		raise Unreachable(str(error)) from error
+	with reaching(), connection.transaction():
+		yield

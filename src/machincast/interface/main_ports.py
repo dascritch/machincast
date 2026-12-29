@@ -14,6 +14,7 @@ from machincast.interface.bank_ports import BankPorts
 from machincast.interface.calendar_ports import CalendarPorts
 from machincast.interface.card_ports import CardPorts, ChooseElements
 from machincast.interface.cuts_repository import CutsRepository
+from machincast.interface.database_link_repository import DatabaseLink
 from machincast.interface.event_ports import EventPorts
 from machincast.interface.feed_ports import FeedPorts
 from machincast.interface.fine_settings_repository import FineSettingsRepository
@@ -112,8 +113,9 @@ class ActionsPorts:
 	input_feeds: InputFeedsRepository
 	sound_checks: SoundChecks
 	ask_plugins: AskPlugins
-	lost: Callable[[], bool]
-	"""La base ne répondra plus (https://github.com/dascritch/machincast/issues/1230)."""
+	link: DatabaseLink
+	"""La connexion que tous les autres partagent, à remplacer quand elle est perdue
+	(https://github.com/dascritch/machincast/issues/1229)."""
 
 
 @dataclass(frozen=True)

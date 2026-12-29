@@ -54,9 +54,10 @@
 
 **Si la base s'arrête pendant que l'interface est ouverte**, un cadre rouge, « Base de données inaccessible. », s'affiche au-dessus des onglets, et tout ce qui a besoin de la base est grisé, champs, boutons et menus :
 
-- on passe toujours d'un onglet ouvert à l'autre, et chacun garde ce qu'il montrait. Une fiche en cours de modification garde sa saisie, sans pouvoir s'enregistrer : la recopier ailleurs si elle compte ;
+- on passe toujours d'un onglet ouvert à l'autre, et chacun garde ce qu'il montrait. Une fiche en cours de modification garde sa saisie, à enregistrer une fois la base revenue ;
 - l'onglet Antenne suit la diffusion tant qu'elle continue ;
-- une fois la base revenue, fermer l'interface et la rouvrir : elle ne s'y reconnecte pas d'elle-même.
+- l'interface cherche la base toutes les 2 secondes. Dès qu'elle la retrouve, le cadre rouge disparaît, la barre d'état annonce « Base de données retrouvée. », et l'onglet affiché se relit : rien à fermer ni à rouvrir ;
+- un enregistrement que la panne a interrompu n'est pas refait : la fiche dit « Enregistrement impossible : … », et il suffit de cliquer de nouveau sur **Enregistrer** une fois la base revenue.
 
 ## Les premiers pas
 

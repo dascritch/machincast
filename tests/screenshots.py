@@ -64,6 +64,7 @@ from machincast.i18n import _  # noqa: E402
 from machincast.interface import columns, desktop_style, expandable, sections, tab_help  # noqa: E402
 from machincast.interface.application import translate  # noqa: E402
 from machincast.interface.calendar import Calendar  # noqa: E402
+from machincast.interface.database_link_postgres import PostgresDatabaseLink  # noqa: E402
 from machincast.interface.event_card import EventCard  # noqa: E402
 from machincast.interface.fine_settings_postgres import PostgresFineSettings  # noqa: E402
 from machincast.interface.found_table import FoundTable  # noqa: E402
@@ -1010,7 +1011,8 @@ def opened_demonstration(
 	socket = StateSocket(work / "lecture.sock")
 	socket.open_()
 	publish(socket, demonstration)
-	connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
+	link = PostgresDatabaseLink(functools.partial(open_connection, *sample_database_parameters(), Role.INTERFACE))
+	connection = link.connection
 	if complete is not None:
 		complete(connection, demonstration)
 	audio = dataclasses.replace(configuration_test().audio, device="antenne", preview="casque")
@@ -1019,7 +1021,7 @@ def opened_demonstration(
 	clock, sound_ports = FixedClock(NOW), gstreamer_sound_ports()
 	grid = PostgresGrid(connection, plugins.active().points)
 	window = MainWindow(
-		main_ports(connection, grid, sound_ports, clock, None),
+		main_ports(link, grid, sound_ports, clock, None),
 		socket.path,
 		clock,
 		configuration=configuration,

@@ -47,6 +47,7 @@ barre d'état annonce l'un et l'autre.
 import contextlib
 import dataclasses
 import logging
+from collections import defaultdict
 from collections.abc import Callable, Sequence
 from datetime import datetime, time
 from functools import partial
@@ -330,7 +331,8 @@ class MainWindow(QMainWindow):
 		# Les messages des plugins (https://github.com/dascritch/machincast/issues/822).
 		self.plugin_banners = PluginBanners(self)
 		self.ui.arrangement.insertWidget(1, self.plugin_banners)
-		self.lost_database = LostDatabase(ports.actions.lost, self._needing_database, self)
+		self.lost_database = LostDatabase(ports.actions.link, self._needing_database, self)
+		self.lost_database.found.connect(self._found_database)
 		self.ui.arrangement.insertWidget(0, self.lost_database.frame)
 		self.home = DefaultScreen(
 			ports.tabs.on_air(self._metadata()), state_socket, clock, audio=audio, sound_ports=sound_ports
@@ -727,14 +729,18 @@ class MainWindow(QMainWindow):
 		secondary_windows.fit(self.grid_check_window, self)
 		self.grid_check_window.show()
 
+	def _found_database(self) -> None:
+		"""La base est revenue (https://github.com/dascritch/machincast/issues/1229) : l'onglet affiché se relit, sauf une
+		fiche modifiée, qui garde sa saisie."""
+		self.ui.state_bar.showMessage(_("Database back."))
+		self._opened_tab(self.ui.tabs.currentIndex())
+
 	def _needing_database(self) -> list[QWidget | QAction]:
 		"""Ce qui se grise quand la base est inaccessible (https://github.com/dascritch/machincast/issues/1230) : tout, sauf
 		circuler entre les onglets ouverts, « Quitter » et l'aide."""
-		tabs = self.ui.tabs
-		contents = [screen for screen in map(tabs.widget, range(tabs.count())) if screen is not None]
 		kept = (self.file_menu.menuAction(), self.tabs_menu.menuAction(), self.help_menu.menuAction(), self.quit_entry)
 		entries = [entry for entry in (*self.menuBar().actions(), *self.file_menu.actions()) if entry not in kept]
-		return [self.remote_connections, *contents, *entries]
+		return [self.remote_connections, *self._screens(QWidget), *entries]
 
 	def refresh(self) -> None:
 		"""Relit l'onglet ouvert, l'airplay de l'onglet Antenne et les fiches ; une liste se relit déjà à son
@@ -744,22 +750,21 @@ class MainWindow(QMainWindow):
 		if not isinstance(self.ui.tabs.currentWidget(), AirplayScreen):
 			self._opened_tab(self.ui.tabs.currentIndex())
 		self.home.refresh_airplay()
-		left_list: list[str] = []
-		erased_list: list[str] = []
+		titles: defaultdict[Refreshed, list[str]] = defaultdict(list)
 		for card in self.cards():
 			title = card.title()
 			result = card.refresh()
-			if result is Refreshed.LEFT:
-				left_list.append(title)
+			titles[result].append(title)
 			if result is Refreshed.ERASED:
-				erased_list.append(title)
 				self._remove(card)
 		text = _("Tabs refreshed.")
-		if left_list != []:
-			text = _("{text} Cards left as they are: {titles}.").format(text=text, titles=_titles(left_list))
-		if erased_list != []:
+		if Refreshed.LEFT in titles:
+			text = _("{text} Cards left as they are: {titles}.").format(
+				text=text, titles=_titles(titles[Refreshed.LEFT])
+			)
+		if Refreshed.ERASED in titles:
 			text = _("{text} Cards closed, their element is no longer in the database: {titles}.").format(
-				text=text, titles=_titles(erased_list)
+				text=text, titles=_titles(titles[Refreshed.ERASED])
 			)
 		self.ui.state_bar.showMessage(text)
 

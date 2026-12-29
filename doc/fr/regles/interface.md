@@ -234,6 +234,7 @@
 - Un écran que la base ne peut pas relire garde ce qu'il montrait, et le note au journal : jamais un écran vide, qui tromperait.
 	Il lit la base avant de vider quoi que ce soit ; une liste se lit par `machincast.interface.reading.read_or`, qui consigne l'échec ([#1243](https://github.com/dascritch/machincast/issues/1243)).
 	Il n'annonce pas lui-même que la base est inaccessible : `machincast.interface.lost_database` le dit pour toute l'interface, et grise ce que nomme `MainWindow._needing_database` ([#1230](https://github.com/dascritch/machincast/issues/1230)).
+	Au retour de la base, il ne dégrise que ce qu'il avait grisé, et la fenêtre relit l'onglet affiché ([#1229](https://github.com/dascritch/machincast/issues/1229)) : rien de ce que la panne a interrompu n'est rejoué.
 	Une action de plus dans la barre de menus, ou un onglet de plus, y est déjà ; un raccourci de la fenêtre qui agit sur l'onglet ouvert vérifie qu'il n'est pas grisé.
 	Toute erreur d'une fiche passe par `Card.flag_error`, jamais par `Card.message`, qui ne dit que ce qui informe.
 - Tout tableau, arbre ou liste a `alternatingRowColors` ([#412](https://github.com/dascritch/machincast/issues/412)) : dans le `.ui`, ou par `setAlternatingRowColors(True)` pour une vue créée dans le code.

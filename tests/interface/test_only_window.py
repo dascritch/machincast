@@ -7,11 +7,11 @@ import subprocess
 import sys
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
-from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from PySide6.QtCore import Qt
@@ -221,7 +221,7 @@ def relaunch_while_opening(qtbot: QtBot, launches: Launches, name: str) -> None:
 
 @when("Machin interface démarre", target_fixture="code")
 def start(qtbot: QtBot, launches: Launches, monkeypatch: pytest.MonkeyPatch) -> int:
-	monkeypatch.setattr(module_interface, "open_connection", lambda *_arguments: nullcontext())
+	monkeypatch.setattr(module_interface, "open_connection", lambda *_arguments: Mock())
 	with ThreadPoolExecutor(1) as thread:
 		future = thread.submit(module_interface.main, ["--config", str(CONFIGURATION_TEST)])
 		qtbot.waitUntil(future.done, timeout=WAITING)

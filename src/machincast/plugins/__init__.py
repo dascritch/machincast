@@ -42,7 +42,8 @@ from machincast.i18n import _
 from machincast.plugins import incidents, queries
 from machincast.plugins.manifest import InvalidManifest, Manifest, read
 from machincast.plugins.points import Points, Subscriber
-from machincast.plugins.repository import Opener, Unreachable
+from machincast.plugins.repository import Opener
+from machincast.plugins.repository_postgres import reaching
 from machincast.shared.protocol import player_pb2 as contract
 
 log = logging.getLogger(__name__)
@@ -108,13 +109,9 @@ def opener[R](context: Context, build: Callable[[Any], R]) -> Opener[R]:
 	@contextmanager
 	def opened() -> Iterator[R]:
 		settings = context.configuration.database
-		try:
-			with database.open_connection(
-				settings.socket, settings.production, ROLES[context.executable]
-			) as connection:
-				yield build(connection)
-		except psycopg.Error as error:
-			raise Unreachable(str(error)) from error
+		role = ROLES[context.executable]
+		with reaching(), database.open_connection(settings.socket, settings.production, role) as connection:
+			yield build(connection)
 
 	return opened
 
