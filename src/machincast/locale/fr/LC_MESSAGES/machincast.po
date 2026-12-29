@@ -4467,9 +4467,8 @@ msgid "not writing any more: directory not writable"
 msgstr "n'écrit plus : répertoire non inscriptible"
 
 #: machincast/interface/disk_space.py
-#, python-brace-format
-msgid "unreadable bank directories: {error}"
-msgstr "répertoires des banques illisibles : {error}"
+msgid "bank directories"
+msgstr "répertoires des banques"
 
 #: machincast/interface/display.py
 #: machincast/interface/window.py
@@ -5184,6 +5183,10 @@ msgstr ""
 "événement."
 
 #: machincast/interface/grid_check.py
+msgid "remnants and overlaps of the grid"
+msgstr "restes et des chevauchements de la grille"
+
+#: machincast/interface/grid_check.py
 #, python-brace-format
 msgid "Remove these {count} out-of-date remnants? The grid does not change."
 msgstr "Retirer ces {count} restes périmés ? La grille ne change pas."
@@ -5192,6 +5195,12 @@ msgstr "Retirer ces {count} restes périmés ? La grille ne change pas."
 #, python-brace-format
 msgid "plugin “{plugin}”: a list of remnants of the grid is expected"
 msgstr "plugin « {plugin} » : une liste de restes de la grille est attendue"
+
+#: machincast/interface/grid_check.py
+#: machincast/interface/window.py
+#, python-brace-format
+msgid "{title}: impossible: {error}"
+msgstr "{title} : impossible : {error}"
 
 #: machincast/interface/grid_check.py
 #, python-brace-format
@@ -8320,11 +8329,6 @@ msgstr "plugin « {plugin} » : un menu ou une action est attendu"
 #, python-brace-format
 msgid "unreadable configuration, exports without hiding: {error}"
 msgstr "configuration illisible, exports sans masquage : {error}"
-
-#: machincast/interface/window.py
-#, python-brace-format
-msgid "{title}: impossible: {error}"
-msgstr "{title} : impossible : {error}"
 
 #: machincast/interface/window.py
 #, python-brace-format
