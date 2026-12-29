@@ -30,7 +30,7 @@ from pytest_bdd import parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.database import Role, open_connection
-from machincast.interface import dialogs
+from machincast.interface import choice_postgres, dialogs
 from machincast.interface.choice import Choice
 from tests.database_fixtures import sample_database_parameters
 from tests.interface_steps import NAME, Connection, identifier
@@ -378,15 +378,10 @@ def choice(dialog: Dialog, empty_database: Connection, category: str, remark: st
 		shown[button].click()
 
 	when_modal(make)
-	choose = {
-		"sonores": dialogs.choose_sounds,
-		"banques": dialogs.choose_banks,
-		"séquences": dialogs.choose_sequences,
-		"feeds": dialogs.choose_feeds,
-	}[category]
+	kind = {"sonores": "sound", "banques": "bank", "séquences": "sequence", "feeds": "feed"}[category]
 	connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
 	try:
-		dialog.response = choose(dialog.parent, connection, remark)
+		dialog.response = choice_postgres.choose(connection, dialog.parent, kind, remark)
 	finally:
 		connection.close()
 
@@ -411,7 +406,7 @@ def choice_among(dialog: Dialog, empty_database: Connection, names: str) -> None
 			among.append(int(str(line[0])))
 	connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
 	try:
-		dialog.response = dialogs.choose_banks(dialog.parent, connection, "", among)
+		dialog.response = choice_postgres.choose(connection, dialog.parent, "bank", "", among)
 	finally:
 		connection.close()
 

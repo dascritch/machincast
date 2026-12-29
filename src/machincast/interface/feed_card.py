@@ -47,7 +47,8 @@ from machincast.devices import INPUT_ADDRESS, input_device
 from machincast.i18n import _
 from machincast.interface import dialogs, display, icons
 from machincast.interface.administrator import Administrator
-from machincast.interface.card import Card, Connection, Refusal
+from machincast.interface.card import Card, Refusal
+from machincast.interface.card_ports_postgres import Connection, card_ports
 from machincast.interface.preview import Source
 from machincast.interface.queries import feeds as queries
 from machincast.interface.ui.feed_card import Ui_FeedCard
@@ -110,7 +111,8 @@ class FeedCard(Card):
 	def __init__(
 		self, connection: Connection, identifier: int | None, clock: Clock, parent: QWidget | None = None
 	) -> None:
-		super().__init__(connection, identifier, clock, parent)
+		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
+		self.connection = connection
 		self.ui = Ui_FeedCard()
 		self.ui.setupUi(self)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message)

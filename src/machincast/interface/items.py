@@ -30,18 +30,22 @@ Commune aux fiches d'une séquence (machincast.interface.sequence_card) et d'un 
 from dataclasses import dataclass
 from pathlib import Path
 
+import psycopg
+from psycopg.rows import TupleRow
 from PySide6.QtCore import QItemSelectionModel, QObject, Qt, Signal
 from PySide6.QtWidgets import QAbstractItemView, QGroupBox, QMenu, QPushButton, QTreeWidget, QTreeWidgetItem
 
 from machincast.conversion import integer_or_none, text_or_none
 from machincast.i18n import _, counted
-from machincast.interface import clipboard, dialogs, display, preferences, reorder
+from machincast.interface import clipboard, display, preferences, reorder
 from machincast.interface.card import Card, sound_files
 from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
 from machincast.interface.lists import MODES
 from machincast.interface.queries import items as queries
 from machincast.shared.no_repeat import ignored_calls_to_edges
+
+Connection = psycopg.Connection[TupleRow]
 
 CATEGORY = Qt.ItemDataRole.UserRole
 """Rôle qui porte, sur la première colonne d'une ligne, le genre de l'élément : « sonore », « banque », « séquence »."""
@@ -95,6 +99,7 @@ class ItemList(QObject):
 	def __init__(
 		self,
 		card: Card,
+		connection: Connection,
 		list_: QTreeWidget,
 		buttons: Buttons,
 		table: str,
@@ -123,6 +128,7 @@ class ItemList(QObject):
 		"""L'utilisateur a changé la liste depuis sa lecture : sans changement, l'enregistrement ne la réécrit pas."""
 		self._copies = False
 		self.card = card
+		self.connection = connection
 		self.list_ = list_
 		self.buttons = buttons
 		self.table = table
@@ -191,14 +197,12 @@ class ItemList(QObject):
 			limit = None
 		else:
 			limit = rows + 1
-		rows_read = queries.page(
-			self.card.connection, self.table, self.column_parent, columns, self._parent, after, limit
-		)
+		rows_read = queries.page(self.connection, self.table, self.column_parent, columns, self._parent, after, limit)
 		if (rows is not None) and (len(rows_read) > rows):
 			rows_read = rows_read[:rows]
 			self._after = int(str(rows_read[-1][1]))
 			self._tail, self.tail_stream = queries.tail(
-				self.card.connection, self.table, self.column_parent, self._parent, self._after
+				self.connection, self.table, self.column_parent, self._parent, self._after
 			)
 		categories = list(self._columns())
 		items = []
@@ -230,7 +234,7 @@ class ItemList(QObject):
 		"""La page suivante des éléments, ou tous ceux qui restent avec rows None, sans modifier la liste."""
 		if self._after is None:
 			return
-		with self.card.connection.transaction():
+		with self.connection.transaction():
 			lines = self._page(self._after, rows)
 		self._paging = True
 		try:
@@ -313,7 +317,7 @@ class ItemList(QObject):
 		if (not self.modified) and (not self._copies) and (parent == self._parent):
 			return
 		self.load_all()
-		connection = self.card.connection
+		connection = self.connection
 		created = self._save_files()
 		items: list[tuple[int | None, str, int]] = []
 		"""Ligne en base, genre et identifiant de l'élément."""
@@ -363,9 +367,7 @@ class ItemList(QObject):
 				new_items.append(item_id)
 		if new_positions == []:
 			return
-		queries.insert_new(
-			self.card.connection, self.table, self.column_parent, column, parent, new_positions, new_items
-		)
+		queries.insert_new(self.connection, self.table, self.column_parent, column, parent, new_positions, new_items)
 
 	def _save_files(self) -> dict[str, int]:
 		"""Le sonore de chaque fichier déposé dans la liste."""
@@ -379,7 +381,7 @@ class ItemList(QObject):
 		"""Dans la transaction d'« Enregistrer » : le stream qui suit le feed, créé s'il n'y en a pas, actif et
 		titré du nom du feed ; un second ajout du même feed le reprend. None pour un feed effacé
 		de la base entre-temps : la ligne est oubliée."""
-		connection = self.card.connection
+		connection = self.connection
 		if not queries.feed_exists(connection, feed):
 			return None
 		stream = queries.feed_stream(connection, feed)
@@ -396,14 +398,14 @@ class ItemList(QObject):
 		return columns
 
 	def _read_marked(self) -> None:
-		self.marked_list = queries.no_repeat_banks(self.card.connection)
+		self.marked_list = queries.no_repeat_banks(self.connection)
 
 	def _read(self, identifiers: dict[str, list[int]]) -> dict[str, dict[int, QTreeWidgetItem]]:
 		"""Les lignes des éléments, par genre et par identifiant ; un élément absent de la base n'en a pas."""
 		build = {"sound": self._sound_line, "bank": self._bank_line, "sequence": self._sequence_line}
 		lines: dict[str, dict[int, QTreeWidgetItem]] = {}
 		for category, requests in identifiers.items():
-			fetched_list = queries.plays(self.card.connection, category, requests)
+			fetched_list = queries.plays(self.connection, category, requests)
 			lu_dict = {}
 			for lu in fetched_list:
 				lu_dict[int(str(lu[0]))] = build[category](lu)
@@ -452,7 +454,7 @@ class ItemList(QObject):
 	def _show_add_buttons(self) -> None:
 		"""Un bouton d'ajout ne se montre que s'il y a de quoi ajouter : un sonore, une banque, une séquence ou un feed
 		en base (https://github.com/dascritch/machincast/issues/737). À appeler dans une transaction."""
-		found = queries.offered(self.card.connection)
+		found = queries.offered(self.connection)
 		for category, button in self.buttons.add.items():
 			button.setVisible(found[category])
 
@@ -470,14 +472,9 @@ class ItemList(QObject):
 		if category == "feed":
 			self._add_feeds()
 			return
-		choose = {
-			"sound": dialogs.choose_sounds,
-			"bank": dialogs.choose_banks,
-			"sequence": dialogs.choose_sequences,
-		}[category]
-		chosen_list = choose(self.card, self.card.connection, self.remark)
+		chosen_list = self.card.ports.choose(self.card, category, self.remark)
 		self.load_all()
-		with self.card.connection.transaction():
+		with self.connection.transaction():
 			self._read_marked()
 			fetched_list = self._read({category: chosen_list})[category]
 		chosen_lines = []
@@ -490,9 +487,9 @@ class ItemList(QObject):
 	def _add_feeds(self) -> None:
 		"""Pour chaque feed choisi, le stream qui le suit ; sans stream, une ligne qui en créera un à
 		l'enregistrement (https://github.com/dascritch/machincast/issues/167)."""
-		chosen_list = dialogs.choose_feeds(self.card, self.card.connection, self.remark)
+		chosen_list = self.card.ports.choose(self.card, "feed", self.remark)
 		self.load_all()
-		connection = self.card.connection
+		connection = self.connection
 		lines: list[QTreeWidgetItem] = []
 		with connection.transaction():
 
@@ -520,8 +517,8 @@ class ItemList(QObject):
 		nom, et deviendra un sonore à l'état aperçu à l'enregistrement."""
 		files, ignored = sound_files(paths)
 		self.load_all()
-		with self.card.connection.transaction():
-			fetched_list = queries.sounds_per_file(self.card.connection, files)
+		with self.connection.transaction():
+			fetched_list = queries.sounds_per_file(self.connection, files)
 		by_file = {}
 		for sound in fetched_list:
 			by_file[str(sound[3])] = sound
@@ -578,7 +575,7 @@ class ItemList(QObject):
 		if copied_list == []:
 			return
 		self.load_all()
-		with self.card.connection.transaction():
+		with self.connection.transaction():
 			self._read_marked()
 			lines, aside, events = self._copied_lines(copied_list)
 		row = self.list_.topLevelItemCount()
@@ -618,7 +615,7 @@ class ItemList(QObject):
 				files.append(str(copied["file"]))
 		fetched = self._read(identifiers)
 		by_file = {}
-		for sound in queries.sounds_per_file(self.card.connection, files):
+		for sound in queries.sounds_per_file(self.connection, files):
 			by_file[str(sound[3])] = sound
 		lines: list[QTreeWidgetItem] = []
 		aside: list[str] = []
@@ -649,7 +646,7 @@ class ItemList(QObject):
 			return
 		if copied["feed"] is not None:
 			feed = int(str(copied["feed"]))
-			marks = queries.feed_marks(self.card.connection, feed)
+			marks = queries.feed_marks(self.connection, feed)
 			if marks is not None:
 				line = self._line("sound", [str(marks[0]), _("{url}, new stream").format(url=marks[1])], (None, None))
 				line.setData(0, FEED, feed)

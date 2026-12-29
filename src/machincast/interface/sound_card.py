@@ -76,7 +76,8 @@ from machincast.conversion import duration_or_none, text_or_none
 from machincast.i18n import _, logged, ngettext, pgettext
 from machincast.interface import dialogs, display, expandable, icons, preferences, public_title, scrolling
 from machincast.interface.bank_card import removal_warning
-from machincast.interface.card import Card, Connection, Refusal, rank_of
+from machincast.interface.card import Card, Refusal, rank_of
+from machincast.interface.card_ports_postgres import Connection, card_ports
 from machincast.interface.columns import Columns
 from machincast.interface.dialogs import Removal
 from machincast.interface.intents import REMOVE, label
@@ -277,7 +278,8 @@ class SoundCard(Card):
 		sound_ports: SoundPorts,
 		offered: frozenset[str] = frozenset(),
 	) -> None:
-		super().__init__(connection, identifier, clock, parent)
+		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
+		self.connection = connection
 		self.ui = Ui_SoundCard()
 		self.ui.setupUi(self)
 		public_title.conceal(offered, self.ui.broadcast_form, self.ui.hiding)

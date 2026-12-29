@@ -61,7 +61,8 @@ from machincast.conformation import conform
 from machincast.i18n import _, date_and_hour
 from machincast.interface import background_programming, deletion, display, preferences, public_title, scrolling
 from machincast.interface.calendar import day_and_month, long_date
-from machincast.interface.card import ORANGE, Card, CardSection, Connection, Refusal, card_point, rank_of
+from machincast.interface.card import ORANGE, Card, CardSection, Refusal, card_point, rank_of
+from machincast.interface.card_ports_postgres import Connection, card_ports
 from machincast.interface.event_sessions_postgres import PostgresEventSessions
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
 from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL
@@ -157,7 +158,8 @@ class EventCard(Card):
 		repository: GridRepository,
 		offered: frozenset[str] = frozenset(),
 	) -> None:
-		super().__init__(connection, identifier, clock, parent)
+		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
+		self.connection = connection
 		self.repository = repository
 		self.items_replaced = False
 		"""Une section remplace la liste (https://github.com/dascritch/machincast/issues/661)."""
@@ -212,7 +214,9 @@ class EventCard(Card):
 			ui.raise_,
 			ui.go_down,
 		)
-		self.items = ItemList(self, ui.items, buttons, "event_items", "event_id", REPETITION, ui.item_group)
+		self.items = ItemList(
+			self, self.connection, ui.items, buttons, "event_items", "event_id", REPETITION, ui.item_group
+		)
 		self.items.changed.connect(self._modify)
 		self.items.changed.connect(self._warn)
 		self.items.loaded.connect(self._warn)

@@ -8,3 +8,5 @@ from collections.abc import Callable
 type AskPlugins = Callable[[str, dict[str, object]], list[tuple[str, object]]]
 """Pose cette question, avec ces données, à chaque plugin abonné : son nom et sa réponse, comme
 machincast.plugins.points.Points.collect."""
+type TellPlugins = Callable[[str, dict[str, object]], None]
+"""Prévient chaque plugin abonné, sans attendre de réponse, comme machincast.plugins.points.Points.notify."""

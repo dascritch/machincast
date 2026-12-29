@@ -96,7 +96,8 @@ from machincast.interface import (
 	scrolling,
 	service_access,
 )
-from machincast.interface.card import Card, Connection, Refusal, rank_of, sound_files
+from machincast.interface.card import Card, Refusal, rank_of, sound_files
+from machincast.interface.card_ports_postgres import Connection, card_ports
 from machincast.interface.columns import Columns
 from machincast.interface.dialogs import Removal
 from machincast.interface.drop import FileDrop
@@ -266,7 +267,8 @@ class BankCard(Card):
 		*,
 		offered: frozenset[str] = frozenset(),
 	) -> None:
-		super().__init__(connection, identifier, clock, parent)
+		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
+		self.connection = connection
 		self.ui = Ui_BankCard()
 		self.ui.setupUi(self)
 		public_title.conceal(offered, self.ui.form, self.ui.public_name, self.ui.hiding)
@@ -1097,7 +1099,7 @@ class BankCard(Card):
 	def _add_sounds(self) -> None:
 		# En fin de banque, après les sonores pas encore lus, et une seule fois chacun.
 		self.load_all()
-		chosen_list = dialogs.choose_sounds(self, self.connection, ALREADY_IN_BANK)
+		chosen_list = self.ports.choose(self, "sound", ALREADY_IN_BANK)
 		present_list = set(self._sounds())
 		new_list = []
 		for sound in chosen_list:
