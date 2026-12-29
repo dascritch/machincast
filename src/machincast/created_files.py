@@ -187,6 +187,13 @@ def write_text(path: Path, text: str, *, encoding: str = "utf-8", newline: str |
 	record([path])
 
 
+def write_bytes(path: Path, content: bytes) -> None:
+	"""Comme write_text, pour un fichier qui n'est pas du texte."""
+	check(path)
+	path.write_bytes(content)
+	record([path])
+
+
 def delete(path: Path) -> None:
 	"""Efface un fichier de MachinCast : refusé s'il existe hors de la liste, retiré de la liste ensuite."""
 	check(path)

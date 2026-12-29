@@ -145,6 +145,27 @@ Fonctionnalité: Les règles du calendrier, sans base
 		Alors le fichier « planning.pdf » est un PDF
 		Et « planning.pdf » est dans la liste des fichiers de MachinCast
 
+	Scénario: Avec un plugin de tableur, le CSV peut devenir un classeur, l'émission à sa couleur
+		https://github.com/dascritch/machincast/issues/391 : un plugin ajoute son format, et reçoit le même tableau.
+
+		Étant donné un plugin qui colore « Matinale » en « #3d3d3d »
+		Et un plugin de tableur, qui offre « Essai (*.essai) »
+		Quand je choisis le format « CSV, pour un tableur », du « 30/11/2026 » au « 30/11/2026 »
+		Et je clique sur « Exporter… », vers « planning », au format « Essai (*.essai) »
+		Alors le sélecteur de fichier a proposé « CSV (*.csv) », « Essai (*.essai) »
+		Et le fichier « planning.essai » est :
+			"""
+			Planning du 30/11/2026 au 30/11/2026
+			2026-11-30 07:00 09:00 La matinale (#3d3d3d) Émission   #3d3d3d
+			"""
+
+	Scénario: Un planning en PDF n'a pas de format de tableur
+		Étant donné un plugin de tableur, qui offre « Essai (*.essai) »
+		Quand je choisis le format « PDF, pour l'imprimer », du « 30/11/2026 » au « 30/11/2026 »
+		Et je clique sur « Exporter… », vers « planning », au format « PDF (*.pdf) »
+		Alors le sélecteur de fichier a proposé « PDF (*.pdf) »
+		Et le fichier « planning.pdf » est un PDF
+
 	Scénario: Un fichier qui n'est pas de MachinCast n'est pas remplacé
 		Étant donné la liste des fichiers de MachinCast du scénario
 		Et le fichier « planning.csv », qui n'est pas de MachinCast

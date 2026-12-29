@@ -26,19 +26,21 @@ from machincast_calendar.planning_repository import PlanningRepository
 from machincast_calendar.window import CalendarWindow
 from machincast_rerun import replay
 from PySide6.QtCore import QDate
-from PySide6.QtWidgets import QCheckBox, QComboBox
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFileDialog
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
-from tests.interface_steps import date_or_none
+from tests.interface_steps import NAME, date_or_none
 
 from conftest import PLUGIN
 from machincast import created_files, plugins
 from machincast.clock import FixedClock
 from machincast.configuration import Configuration
+from machincast.interface.table_formats import TableFormats
 from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
 from machincast.plugins.repository import Opener, Unreachable
+from machincast.plugins.tables import POINT, Table, TableFormat
 from machincast.shared import grid
 from machincast.shared.colours import EVENT_COLOUR
 from machincast.shared.metadata import EVENT_METADATA
@@ -63,6 +65,8 @@ class Context:
 	opened: Opener[PlanningRepository] | None = None
 	"""De quoi ouvrir le dépôt, s'il n'est pas celui du scénario."""
 	points: Points = field(default_factory=Points)
+	filters: list[str] = field(default_factory=list)
+	"""Les formats que le sélecteur de fichier a proposés."""
 	"""Les points où le plugin s'abonne."""
 
 	@property
@@ -304,6 +308,41 @@ def tick(context: Context, gesture: str, label: str) -> None:
 @when(parsers.parse("j'exporte le planning dans « {name} »"))
 def export(context: Context, name: str) -> None:
 	_window(context).export_to(_path(context, name))
+
+
+def _in_text(table: Table) -> bytes:
+	lines = [table.name]
+	for row in table.rows:
+		texts = []
+		for cell in row:
+			text = str(cell.value)
+			if cell.colour is not None:
+				text += f" ({cell.colour})"
+			texts.append(text)
+		lines.append(" ".join(texts))
+	return "\n".join([*lines, ""]).encode()
+
+
+@given("un plugin de tableur, qui offre « Essai (*.essai) »")
+def spreadsheet(context: Context) -> None:
+	"""Celui des tableurs, imité (https://github.com/dascritch/machincast/issues/391)."""
+	plugins.active().points.subscribe("essai", POINT, lambda _data: TableFormat("Essai", ".essai", _in_text))
+	TableFormats(lambda point, data: plugins.active().points.collect(point, data), _window(context))
+
+
+@when(parsers.parse("je clique sur « Exporter… », vers « {name} », au format « {filter_} »"))
+def click_export(context: Context, monkeypatch: pytest.MonkeyPatch, name: str, filter_: str) -> None:
+	def choose(_parent: object, _title: str, _suggested: str, filters: str) -> tuple[str, str]:
+		context.filters = filters.split(";;")
+		return str(_path(context, name)), filter_
+
+	monkeypatch.setattr(QFileDialog, "getSaveFileName", choose)
+	_window(context).export_button.click()
+
+
+@then(parsers.parse("le sélecteur de fichier a proposé {filters}"))
+def offered_formats(context: Context, filters: str) -> None:
+	assert context.filters == NAME.findall(filters)
 
 
 @when(parsers.parse("le plugin du calendrier s'enregistre dans « {executable} »"))

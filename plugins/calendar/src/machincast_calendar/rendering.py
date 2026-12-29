@@ -19,8 +19,6 @@ dit « (rediffusion du 02/12/2026) », une session annulée « (annulée) ». Av
 émission, son texte noir ou blanc le plus lisible dessus.
 """
 
-import csv
-import io
 from collections.abc import Iterable
 from datetime import date, timedelta
 
@@ -30,6 +28,7 @@ from PySide6.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
 from machincast import templating
 from machincast.i18n import current, short_date
 from machincast.interface.typical_week import EVERY_WEEK
+from machincast.plugins.tables import Cell, Table, TableFormat
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
 from machincast.webserver import hour_grid
@@ -196,24 +195,27 @@ def html_text(sessions: list[Session], options: Options, station: str = "") -> s
 	return TEMPLATES.render("days.html.jinja", heading=heading(options, station), days=days)
 
 
-def csv_text(sessions: list[Session], options: Options) -> str:
-	"""Le planning en CSV, une session par ligne ; son jour est celui du calendrier : à 4 h, une session de 2 h le lundi
-	est du dimanche (https://github.com/dascritch/machincast/issues/817), ses heures restent celles de l'horloge."""
-	written = io.StringIO()
-	writer = csv.writer(written, delimiter=";", lineterminator="\n")
-	writer.writerow(
-		[
-			t("Day"),
-			t("Start"),
-			t("End"),
-			t("Show"),
-			t("Priority"),
-			t("Rerun of"),
-			t("Cancelled"),
-			t("Colour"),
-			*options.metadata,
-		]
+CSV_TABLE = TableFormat("CSV", ".csv", lambda table: table.in_csv().encode())
+"""Le format du planning en tableau, avec ceux qu'un autre plugin offre
+(https://github.com/dascritch/machincast/issues/391)."""
+
+
+def in_table(sessions: list[Session], options: Options) -> Table:
+	"""Le planning en tableau, une session par ligne ; son jour est celui du calendrier : à 4 h, une session de 2 h le
+	lundi est du dimanche (https://github.com/dascritch/machincast/issues/817), ses heures restent celles de
+	l'horloge."""
+	titles = (
+		t("Day"),
+		t("Start"),
+		t("End"),
+		t("Show"),
+		t("Priority"),
+		t("Rerun of"),
+		t("Cancelled"),
+		t("Colour"),
+		*options.metadata,
 	)
+	rows = []
 	for session in sessions:
 		rerun = ""
 		if (options.reruns) and (session.rerun is not None):
@@ -224,20 +226,23 @@ def csv_text(sessions: list[Session], options: Options) -> str:
 		cancelled = ""
 		if session.cancelled:
 			cancelled = t("yes")
-		writer.writerow(
-			[
-				first_day.grid_day(session.start).isoformat(),
-				f"{session.start:%H:%M}",
-				f"{session.end:%H:%M}",
-				session.name(options.names),
-				t(PRIORITY_LABELS.get(session.priority, session.priority)),
-				rerun,
-				cancelled,
-				colour,
-				*_metadata_cells(session, options),
-			]
+		texts = (
+			t(PRIORITY_LABELS.get(session.priority, session.priority)),
+			rerun,
+			cancelled,
+			colour,
+			*_metadata_cells(session, options),
 		)
-	return written.getvalue()
+		rows.append(
+			(
+				Cell(first_day.grid_day(session.start).isoformat()),
+				Cell(f"{session.start:%H:%M}"),
+				Cell(f"{session.end:%H:%M}"),
+				Cell(session.name(options.names), (colour) or (None)),
+				*map(Cell, texts),
+			)
+		)
+	return Table(title(options), titles, tuple(rows))
 
 
 def _metadata_cells(session: Session, options: Options) -> list[str]:
@@ -269,10 +274,12 @@ def pdf_bytes(document: str, options: Options) -> bytes:
 	return bytes(data.data())
 
 
-def exported(sessions: list[Session], options: Options, station: str = "") -> bytes:
-	"""Le fichier exporté, dans le format de l'option."""
+def exported(
+	sessions: list[Session], options: Options, station: str = "", table_format: TableFormat = CSV_TABLE
+) -> bytes:
+	"""Le fichier exporté, dans le format de l'option ; table_format : celui du tableau, pour un tableur."""
 	if options.format == CSV:
-		return csv_text(sessions, options).encode("utf-8")
+		return table_format.write(in_table(sessions, options))
 	document = html_text(sessions, options, station)
 	if options.format == HTML:
 		return document.encode("utf-8")

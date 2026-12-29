@@ -149,6 +149,7 @@ from machincast.interface.sound_card import SoundCard
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
+from machincast.interface.table_formats import TableFormats
 from machincast.interface.ui.main_window import Ui_MainWindow
 from machincast.plugins.repository import Unreachable
 from machincast.shared import week
@@ -254,6 +255,8 @@ class MainWindow(QMainWindow):
 		self.ports = ports
 		self.sound_ports = sound_ports
 		self.offered = offered
+		# Tout tableau exporté le trouve en remontant ses parents (https://github.com/dascritch/machincast/issues/391).
+		TableFormats(ports.actions.ask_plugins, self)
 		self._cards: dict[str, Callable[[int | None], Card]] = {
 			"event": partial(EventCard, ports.cards.event, clock=clock, offered=offered),
 			"sequence": partial(SequenceCard, ports.cards.sequence, clock=clock, offered=offered),

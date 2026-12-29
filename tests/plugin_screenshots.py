@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 	QAbstractItemView,
 	QCheckBox,
 	QComboBox,
+	QFileDialog,
 	QFormLayout,
 	QGroupBox,
 	QLineEdit,
@@ -44,6 +45,7 @@ from machincast.interface.card import Card, CardSection
 from machincast.interface.plugin_presentation import HEIGHT
 from machincast.interface.plugins_page import PluginWindow
 from machincast.interface.simulation import SimulationScreen
+from machincast.interface.table_formats import CSV, offered
 from machincast.interface.timeline import Timeline
 from machincast.plugins import schema
 from tests import screenshots
@@ -92,6 +94,7 @@ CAPTURES = {
 	"rotation_audit": ("screen-intervals",),
 	"simulation": ("screen-plays",),
 	"spectrum_wave": ("screen-wave",),
+	"spreadsheets": ("screen-formats",),
 	"streaming": ("screen-destinations",),
 	"timely_station_id": ("screen-event", "screen-settings"),
 }
@@ -525,6 +528,22 @@ class Studio:
 			screenshots.wait(lambda: (timeline.shape is not None) and (timeline.shape.finished))
 			screenshots.wait(lambda: not timeline.is_drawing())
 			self.take("spectrum_wave", "screen-wave", self.window, around(self.window, timeline))
+
+	def spreadsheets(self) -> None:
+		"""Les formats de la fenêtre d'enregistrement d'un export, ceux du plugin après le CSV. Celle de Qt : celle du
+		bureau est un autre programme."""
+		dialog = QFileDialog(self.window)
+		dialog.setOption(QFileDialog.Option.DontUseNativeDialog)
+		dialog.setNameFilters([CSV.filter, *offered(self.window)])
+		dialog.show()
+		box = self.child(dialog, QComboBox, "fileTypeCombo")
+		box.showPopup()
+		screenshots.pause(0.3)
+		choices = box.view().window()
+		self.take("spreadsheets", "screen-formats", choices, choices.rect())
+		box.hidePopup()
+		dialog.close()
+		dialog.deleteLater()
 
 	def streaming(self) -> None:
 		with self.settings("streaming") as window:

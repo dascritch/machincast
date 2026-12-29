@@ -105,7 +105,7 @@ def _airplay_cell(connection: Connection, name: str) -> Any:
 def stripe(empty_database: Connection, name: str, colour: str) -> None:
 	_model, index = _airplay_cell(empty_database, name)
 	found = stripe_colour(index)
-	assert (found is not None) and (found.name() == colour), found
+	assert found == colour
 
 
 @then(parsers.parse("la cellule de l'événement « {name} » d'un tableau d'airplay n'a pas de trait"))
@@ -220,7 +220,7 @@ def simulate(empty_database: Connection, qtbot: Any, tmp_path: Path, first: str,
 @then(parsers.parse("la cellule de l'événement « {name} » de la table de simulation a un trait « {colour} »"))
 def simulation_stripe(simulated: SimulationScreen, name: str, colour: str) -> None:
 	found = stripe_colour(_simulation_cell(simulated, name))
-	assert (found is not None) and (found.name() == colour), found
+	assert found == colour
 
 
 @then(parsers.parse("la cellule de l'événement « {name} » de la table de simulation n'a pas de trait"))
@@ -266,7 +266,7 @@ def _coming_cell(connection: Connection, name: str) -> Any:
 def coming_stripe(empty_database: Connection, name: str, colour: str) -> None:
 	_model, index = _coming_cell(empty_database, name)
 	found = stripe_colour(index)
-	assert (found is not None) and (found.name() == colour), found
+	assert found == colour
 
 
 @then(parsers.parse("la cellule de l'événement « {name} » d'un sonore à venir de l'onglet Antenne n'a pas de trait"))

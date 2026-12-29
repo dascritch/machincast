@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Un tableau, ses titres et une émission en couleur</title>
+	<rect width="100" height="100" rx="18" fill="#1c1f26"/>
+	<rect x="16" y="20" width="68" height="60" rx="6" fill="#f4f6f8"/>
+	<path d="M16 34V26a6 6 0 0 1 6-6h56a6 6 0 0 1 6 6v8z" fill="#3c9d5a"/>
+	<rect x="40" y="35" width="21" height="14" fill="#f2c14e"/>
+	<rect x="40" y="65" width="21" height="15" fill="#5b8def"/>
+	<path d="M16 49.500h68M16 64.500h68M39.500 20v60M61.500 20v60" stroke="#9aa3ad" stroke-width="2" fill="none"/>
+	<path d="M23 27h10M46 27h9M68 27h10" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+	<path d="M23 42h10M68 42h9M23 57h9M46 57h9M68 57h7M23 72h10M68 72h9" stroke="#6b7580" stroke-width="3.500" stroke-linecap="round"/>
+</svg>

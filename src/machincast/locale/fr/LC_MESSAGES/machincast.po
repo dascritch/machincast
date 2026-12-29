@@ -3285,12 +3285,6 @@ msgid "Export this table…"
 msgstr "Exporter ce tableau…"
 
 #: machincast/interface/columns.py
-#: machincast/interface/export_airplay.py
-#: machincast/interface/simulation.py
-msgid "CSV spreadsheet (*.csv)"
-msgstr "Tableur CSV (*.csv)"
-
-#: machincast/interface/columns.py
 msgid "Export this table"
 msgstr "Exporter ce tableau"
 
@@ -4920,15 +4914,6 @@ msgid "Click on the title to expand or collapse"
 msgstr "Cliquer sur le titre pour déplier ou replier"
 
 #: machincast/interface/export_airplay.py
-#: machincast/interface/simulation.py
-msgid "HTML page (*.html)"
-msgstr "Page HTML (*.html)"
-
-#: machincast/interface/export_airplay.py
-msgid "M3U playlist (*.m3u)"
-msgstr "Liste de lecture M3U (*.m3u)"
-
-#: machincast/interface/export_airplay.py
 msgid "Public text"
 msgstr "Texte public"
 
@@ -4941,6 +4926,15 @@ msgstr "Texte public"
 #: machincast/templates/simulation.html.jinja
 msgid "Location"
 msgstr "Emplacement"
+
+#: machincast/interface/export_airplay.py
+#: machincast/interface/simulation.py
+msgid "HTML page (*.html)"
+msgstr "Page HTML (*.html)"
+
+#: machincast/interface/export_airplay.py
+msgid "M3U playlist (*.m3u)"
+msgstr "Liste de lecture M3U (*.m3u)"
 
 #: machincast/interface/export_airplay.py
 #, python-brace-format
@@ -7126,6 +7120,10 @@ msgid "Computation in progress"
 msgstr "Calcul en cours"
 
 #: machincast/interface/simulation.py
+msgid "CSV spreadsheet (*.csv)"
+msgstr "Tableur CSV (*.csv)"
+
+#: machincast/interface/simulation.py
 msgid "PLS playlist (*.pls)"
 msgstr "Playlist PLS (*.pls)"
 
@@ -7708,6 +7706,20 @@ msgstr ""
 #, python-brace-format
 msgid "tab “{key}” not reopened: {error}"
 msgstr "onglet « {key} » non rouvert : {error}"
+
+#: machincast/interface/table_formats.py
+msgid "CSV spreadsheet"
+msgstr "Tableur CSV"
+
+#: machincast/interface/table_formats.py
+#, python-brace-format
+msgid "plugin “{plugin}”: a table format is expected"
+msgstr "plugin « {plugin} » : un format de tableau est attendu"
+
+#: machincast/interface/table_formats.py
+#, python-brace-format
+msgid "plugin “{plugin}”: {error}"
+msgstr "plugin « {plugin} » : {error}"
 
 #: machincast/interface/table_height.py
 msgid ""

@@ -103,6 +103,12 @@ CORE: dict[str, str] = {
 		"“identifiers” (the selection, or the clicked line), “clicked” and “parent”: the plugin adds its entries "
 		"to the menu (https://github.com/dascritch/machincast/issues/591)"
 	),
+	"interface.table_formats": (
+		"asked by Machin interface each time a table is exported, the airplay and the simulation included, without data: "
+		"the plugin answers a machincast.plugins.tables.TableFormat, a file format offered after the CSV: its label, its "
+		"extension, and the function that writes a machincast.plugins.tables.Table; a plugin with several formats "
+		"subscribes once for each (https://github.com/dascritch/machincast/issues/391)"
+	),
 	"interface.wave_tint": (
 		"asked by Machin interface each time it builds the waveform of a file, without data: the plugin answers a "
 		"machincast.interface.wave_tint.WaveTint, the frequency bands in Hz whose level the waveform measures by FFT, "

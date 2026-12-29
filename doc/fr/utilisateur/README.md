@@ -43,6 +43,7 @@ Chacun a son guide :
 | [Imprévu vers un feed](../../../plugins/breaking_feed/doc/imprevu.md) | Couper aussitôt l'antenne vers un feed, depuis le sous-menu « Couper ». |
 | [Diffusion en stream](../../../plugins/streaming/doc/stream.md) | Envoyer l'antenne à des relais Icecast. |
 | [Calendrier](../../../plugins/calendar/doc/calendrier.md) | Le planning des semaines à venir, à imprimer. |
+| [Tableurs LibreOffice et Excel](../../../plugins/spreadsheets/doc/tableurs.md) | Exporter un tableau, l'historique de diffusion ou une simulation en `.ods` ou en `.xlsx`. |
 | [Couleurs des émissions](../../../plugins/color_the_shows/doc/couleurs.md) | Les couleurs des émissions, par genre ou par priorité. |
 | [Métadonnées](../../../plugins/metadata/doc/metadonnees.md) | Liens, textes, adresses e-mail et images des émissions et de la radio. |
 | [Push](../../../plugins/push/doc/push.md) | Les informations de l'antenne, poussées vers les partenaires de la radio. |

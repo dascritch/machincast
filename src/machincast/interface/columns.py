@@ -20,16 +20,15 @@ Chaque tableau, QTableView ou QTreeView, est une vue, nommée par sa clé : « l
   garde le tri qu'elle a à l'ouverture ;
 - propose au clic droit dans le tableau « Exporter ce tableau… » (https://github.com/dascritch/machincast/issues/329),
   après les entrées de sa ligne, s'il en a (line_menu) : un sélecteur de fichier (choose_file), puis le
-  tableau tel qu'il est affiché, en CSV (in_csv) : les colonnes montrées, dans leur ordre, et les lignes que garde le
-  filtre, dans l'ordre du tri. La barre d'état de la fenêtre dit où il est enregistré, ou pourquoi il ne l'est pas. Un
-  export ne remplace jamais un fichier sonore (https://github.com/dascritch/machincast/issues/96).
+  tableau tel qu'il est affiché (table), en CSV ou dans le format d'un plugin (table_formats) : les colonnes montrées,
+  dans leur ordre, et les lignes que garde le filtre, dans l'ordre du tri. La barre d'état de la fenêtre dit où il est
+  enregistré, ou pourquoi il ne l'est pas. Un export ne remplace jamais un fichier sonore
+  (https://github.com/dascritch/machincast/issues/96).
 
 Chaque tableau est retenu (of_widget), avec le dernier qui a eu le focus : le menu « Tableau » de la fenêtre agit sur
 celui de l'onglet affiché (https://github.com/dascritch/machincast/issues/528).
 """
 
-import csv
-import io
 import logging
 import os
 import tempfile
@@ -53,7 +52,8 @@ from PySide6.QtWidgets import (
 from machincast import created_files
 from machincast.i18n import _
 from machincast.interface import row_hover
-from machincast.protection import check_writing
+from machincast.interface.table_formats import CSV, offered, save, with_extension
+from machincast.plugins.tables import Cell, Table
 
 log = logging.getLogger(__name__)
 
@@ -64,9 +64,6 @@ REINSTATE = _("Reset the columns")
 PROPERTY = "vue"
 """Propriété de l'en-tête qui porte le nom de sa vue."""
 EXPORT = _("Export this table…")
-CSV_FILTER = _("CSV spreadsheet (*.csv)")
-SEPARATOR = ";"
-"""Séparateur du CSV, comme ceux de la diffusion et de l'airplay."""
 _REGISTERED: "weakref.WeakSet[Columns]" = weakref.WeakSet()
 _FOCUSED: "dict[str, weakref.ref[Columns]]" = {}
 """Le dernier tableau qui a eu le focus, sous la clé « last »."""
@@ -79,12 +76,15 @@ ANNOUNCEMENT_DURATION = 10000
 """Millisecondes pendant lesquelles la barre d'état dit ce que l'export a donné."""
 
 
-def choose_file(parent: QWidget, offers: str) -> Path | None:
-	"""Le fichier où exporter le tableau, en .csv ; None si le choix est abandonné. Les tests le remplacent."""
-	path, _filter = QFileDialog.getSaveFileName(parent, _("Export this table"), str(Path.home() / offers), CSV_FILTER)
+def choose_file(parent: QWidget, offers: str, filters: list[str]) -> tuple[Path, str] | None:
+	"""Le fichier où exporter le tableau, et le filtre choisi, qui en donne le format ; None si le choix est abandonné. Les
+	tests le remplacent."""
+	path, filter_ = QFileDialog.getSaveFileName(
+		parent, _("Export this table"), str(Path.home() / offers), ";;".join(filters)
+	)
 	if path == "":
 		return None
-	return Path(path)
+	return Path(path), filter_
 
 
 FALLBACK = Path(tempfile.gettempdir()) / f"machincast-{os.getuid()}" / FILE_NAME
@@ -205,17 +205,15 @@ class Columns(QObject):
 			titles.append(str(model.headerData(column, Qt.Orientation.Horizontal)))
 		return titles
 
+	def _shown_columns(self) -> list[int]:
+		"""Les colonnes montrées, dans l'ordre affiché."""
+		order = map(self.header.logicalIndex, range(self.header.count()))
+		return [column for column in order if not self.header.isSectionHidden(column)]
+
 	def shown_list(self) -> list[str]:
 		"""Les titres des colonnes montrées, dans l'ordre affiché."""
 		titles = self.titles()
-		order = []
-		for rank in range(self.header.count()):
-			order.append(self.header.logicalIndex(rank))
-		shown_list = []
-		for column in order:
-			if not self.header.isSectionHidden(column):
-				shown_list.append(titles[column])
-		return shown_list
+		return [titles[column] for column in self._shown_columns()]
 
 	def adjust(self) -> None:
 		"""Les colonnes à la largeur de leur contenu, tant qu'aucune n'a été élargie à la main."""
@@ -314,7 +312,7 @@ class Columns(QObject):
 		menu.exec(self.view.viewport().mapToGlobal(position))
 		menu.deleteLater()
 
-	def in_csv(self) -> str:
+	def table(self) -> Table:
 		"""Le tableau tel qu'il est affiché : les titres et les cellules des colonnes montrées, dans l'ordre affiché,
 		et les lignes montrées, dans l'ordre du tri ; seules les lignes de premier niveau d'un arbre."""
 		model = self.view.model()
@@ -323,40 +321,33 @@ class Columns(QObject):
 			self.before_export()
 		while model.canFetchMore(QModelIndex()):
 			model.fetchMore(QModelIndex())
-		titles = self.titles()
-		order = []
-		for rank in range(self.header.count()):
-			order.append(self.header.logicalIndex(rank))
-		columns = []
-		for column in order:
-			if not self.header.isSectionHidden(column):
-				columns.append(column)
-		output = io.StringIO()
-		writer = csv.writer(output, delimiter=SEPARATOR, lineterminator="\n")
-		column_list = []
-		for column in columns:
-			column_list.append(titles[column])
-		writer.writerow(column_list)
+		columns = self._shown_columns()
+		rows = []
 		for row in range(model.rowCount()):
 			# Une ligne masquée par le filtre n'est pas exportée.
 			if not ((isinstance(self.view, QTableView)) and (self.view.isRowHidden(row))):
-				cells = []
-				for column in columns:
-					cells.append(str((model.index(row, column).data()) or ("")))
-				writer.writerow(cells)
-		return output.getvalue()
+				rows.append(tuple([self._cell(model.index(row, column)) for column in columns]))
+		return Table(self.name, tuple(self.shown_list()), tuple(rows))
+
+	def _cell(self, index: QModelIndex) -> Cell:
+		"""Son texte, et la couleur que lui donne son délégué, comme celle d'une émission."""
+		delegate = self.view.itemDelegate()
+		colour = None
+		if isinstance(delegate, row_hover.RowHover):
+			colour = delegate.colour(index)
+		return Cell(str((index.data()) or ("")), colour)
 
 	def export(self) -> None:
-		"""« Exporter ce tableau… » : le fichier choisi reçoit le tableau en CSV, en UTF-8 avec BOM pour les
-		tableurs, avec l'extension .csv s'il ne l'a pas."""
-		path = choose_file(self.view, f"{self.name}.csv")
-		if path is None:
+		"""« Exporter ce tableau… » : le fichier choisi reçoit le tableau, dans le format du filtre choisi, avec son
+		extension s'il ne l'a pas."""
+		formats = {CSV.filter: CSV, **offered(self.view)}
+		choice = choose_file(self.view, f"{self.name}{CSV.extension}", list(formats))
+		if choice is None:
 			return
-		if path.suffix.lower() != ".csv":
-			path = path.with_name(f"{path.name}.csv")
+		chosen = formats[choice[1]]
+		path = with_extension(choice[0], chosen.extension)
 		try:
-			check_writing(path)
-			created_files.write_text(path, self.in_csv(), encoding="utf-8-sig", newline="")
+			save(path, chosen.write(self.table()))
 		except OSError as error:
 			log.error(_("export of table {name} impossible: {error}").format(name=self.name, error=error))
 			self._announce(_("Export impossible: {error}").format(error=error))

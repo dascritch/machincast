@@ -49,7 +49,6 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast import created_files
 from machincast.clock import Clock
 from machincast.configuration import Metadata
 from machincast.i18n import _, counted, ngettext
@@ -62,12 +61,12 @@ from machincast.interface.default_screen import (
 	EventStripe,
 	line_menu,
 )
-from machincast.interface.export_airplay import FORMATS, in_csv, in_html, in_m3u
+from machincast.interface.export_airplay import in_tables, written
 from machincast.interface.plays_repository import PlaysRepository
 from machincast.interface.plays_table import PlaysTable
-from machincast.interface.simulation import with_extension
+from machincast.interface.table_formats import offered, save, with_extension
 from machincast.plugins.repository import Unreachable
-from machincast.protection import check_writing
+from machincast.shared.colours import event_colour
 
 log = logging.getLogger(__name__)
 
@@ -264,6 +263,10 @@ class AirplayScreen(QWidget):
 		menu hors d'une ligne."""
 		return line_menu(self, self.model, index, self.requested_preview.emit)
 
+	def _colours(self) -> dict[str | None, str | None]:
+		"""La couleur que les plugins donnent à chaque événement montré, par son nom."""
+		return {name: event_colour(event, None) for name, event in self.model.events().items()}
+
 	def _export(self) -> None:
 		now = self.clock.now()
 		hours = self.hours.value()
@@ -277,26 +280,18 @@ class AirplayScreen(QWidget):
 			title = _("Airplay from {since:%Y-%m-%d %H:%M} to {until:%Y-%m-%d %H:%M}").format(
 				since=since.astimezone(), until=until.astimezone()
 			)
-		choice = dialogs.choose_export(self, offers, list(FORMATS), _("Export the airplay"))
+		formats = {
+			**written(self.metadata, title, now),
+			**in_tables(offered(self), self.metadata, self._colours),
+		}
+		choice = dialogs.choose_export(self, offers, list(formats), _("Export the airplay"))
 		if choice is None:
 			return
 		path, filter_ = choice
-		extension = FORMATS[filter_]
+		extension, write = formats[filter_]
 		destination = with_extension(path, extension)
 		try:
-			lines = self.repository.exported_plays(since, until)
-			contents = {
-				".csv": lambda: in_csv(lines, self.metadata),
-				".html": lambda: in_html(lines, self.metadata, title, now),
-				".m3u": lambda: in_m3u(lines, self.metadata),
-			}
-			content = contents[extension]()
-			check_writing(destination)
-			# Le BOM laisse les tableurs reconnaître l'UTF-8 du CSV.
-			encoding = "utf-8"
-			if extension == ".csv":
-				encoding = "utf-8-sig"
-			created_files.write_text(destination, content, encoding=encoding, newline="")
+			save(destination, write(self.repository.exported_plays(since, until)))
 		except (OSError, Unreachable) as error:
 			self.announces.emit(_("Export impossible: {error}").format(error=error))
 			return
