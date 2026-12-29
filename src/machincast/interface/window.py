@@ -829,10 +829,9 @@ class MainWindow(QMainWindow):
 
 	def closeEvent(self, event: QCloseEvent) -> None:
 		"""Ferme la fenêtre, sauf si une fiche refuse de se fermer ; les onglets ouverts sont retenus et les écrans arrêtés."""
-		for card in self.cards():
-			if not card.can_close():
-				event.ignore()
-				return
+		if not all(card.can_close() for card in self.cards()):
+			event.ignore()
+			return
 		# Ses entrées se détruisent avec elle : rien d'inattendu (https://github.com/dascritch/machincast/issues/658).
 		self.on_air_menu.watched = False
 		self.close_key.release()
@@ -841,11 +840,13 @@ class MainWindow(QMainWindow):
 		self.tab_manager.retain_tabs()
 		for card in self.cards():
 			card.shut_down()
-		tabs = self.ui.tabs
-		for index in range(tabs.count()):
-			screen = tabs.widget(index)
-			if isinstance(screen, (List, SearchScreen, SimulationScreen)):
-				screen.shut_down()
+		screens: list[List | SearchScreen | SimulationScreen] = [
+			*self._screens(List),
+			*self._screens(SearchScreen),
+			*self._screens(SimulationScreen),
+		]
+		for screen in screens:
+			screen.shut_down()
 		self.checker.halt()
 		self.full_check.halt()
 		self.home.close()
@@ -908,10 +909,9 @@ class MainWindow(QMainWindow):
 			card.show_inputs([audio_input.device for audio_input in self.audio.inputs])
 		if isinstance(card, SoundCard):
 			card.requested_check.connect(lambda sound, force, card=card: self._check_fully(card, sound, force=force))
-		if category == "event":
+		if isinstance(card, EventCard):
 			card.deleted.connect(self._guarantee_background_programming)
 			card.saved.connect(self._guarantee_background_programming)
-		if isinstance(card, EventCard):
 			# Une session rétablie depuis la fiche (https://github.com/dascritch/machincast/issues/295), comme depuis le
 			# calendrier : la barre d'état l'annonce, et Machin player relit la grille.
 			card.restored_session.connect(self.ui.state_bar.showMessage)
@@ -1056,11 +1056,9 @@ class MainWindow(QMainWindow):
 		ongoing = (self.preview is not None) and (self.preview.on_air_listening())
 		self._show_listening(ongoing)
 		self.home.follow_preview()
-		tabs = self.ui.tabs
-		for index in range(tabs.count()):
-			screen = tabs.widget(index)
-			if isinstance(screen, (SoundCard, FeedCard)):
-				screen.follow_preview()
+		cards: list[SoundCard | FeedCard] = [*self._screens(SoundCard), *self._screens(FeedCard)]
+		for card in cards:
+			card.follow_preview()
 
 	def _listen_on_air(self, launch: bool = False) -> None:  # noqa: FBT001, FBT002  # signal de Qt : le booléen arrive par sa position
 		"""Double clic sur le VU-mètre de l'onglet Antenne : l'antenne dans la fenêtre de pré-écoute
