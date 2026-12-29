@@ -5,24 +5,36 @@ from datetime import date, datetime
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.interface.calendar_repository import Play
 from machincast.interface.grid_check_repository import CancelledSession
+from machincast.shared.grid import Priority, wall_hour
 
 Connection = psycopg.Connection[TupleRow]
 
 
-def airplay(connection: Connection, since: datetime, until: datetime) -> list[TupleRow]:
-	"""Les passages commencés dans la période : début, fin, événement à l'antenne (celui qui prête son nom), son nom et
-	sa priorité (https://github.com/dascritch/machincast/issues/399)."""
-	return connection.execute(
+def airplay(connection: Connection, since: datetime, until: datetime) -> list[Play]:
+	"""Les passages commencés dans la période, en heure murale ; leur événement est celui à l'antenne, qui prête son nom
+	(https://github.com/dascritch/machincast/issues/399)."""
+	lines = connection.execute(
 		"SELECT started_at, ended_at, named_event_id, event, event_priority::text FROM named_plays"
 		" WHERE (started_at >= %s) AND (started_at < %s) ORDER BY started_at, id",
 		(since, until),
 	).fetchall()
+	return [_play(*line) for line in lines]
 
 
-def public_names(connection: Connection) -> list[TupleRow]:
-	"""L'identifiant et le nom public de chaque événement."""
-	return connection.execute("SELECT id, public_name FROM events").fetchall()
+def _play(start: datetime, end: datetime | None, id_event: int | None, name: str | None, priority: str | None) -> Play:
+	arrival, rank = None, None
+	if end is not None:
+		arrival = wall_hour(end)
+	if priority is not None:
+		rank = Priority(priority)
+	return Play(wall_hour(start), arrival, id_event, name, rank)
+
+
+def public_names(connection: Connection) -> dict[int, str | None]:
+	"""Le nom public de chaque événement, par identifiant."""
+	return dict(connection.execute("SELECT id, public_name FROM events").fetchall())
 
 
 def skip_session(connection: Connection, event: int, day: date) -> None:

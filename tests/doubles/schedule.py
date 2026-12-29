@@ -49,7 +49,7 @@ class InMemoryRepository(InMemoryGrid):
 	def transaction(self) -> Generator[None]:
 		"""Une copie des données, rendue si le bloc lève une exception : l'annulation d'une transaction."""
 		saved_marked = copy.deepcopy(self.marked)
-		saved_events = dict(self._events)
+		saved_events = dict(self.events)
 		saved_items = copy.deepcopy(self._items)
 		saved_item_by_id = copy.deepcopy(self._item_by_id)
 		saved_seq = copy.deepcopy(self._sequence_names)
@@ -67,7 +67,7 @@ class InMemoryRepository(InMemoryGrid):
 			yield
 		except Exception:
 			self.marked = saved_marked
-			self._events = saved_events
+			self.events = saved_events
 			self._items = saved_items
 			self._item_by_id = saved_item_by_id
 			self._sequence_names = saved_seq
@@ -84,14 +84,14 @@ class InMemoryRepository(InMemoryGrid):
 			raise
 
 	def add_event(self, event: Any, items: list[Any] | None = None, public_name: str | None = None) -> None:
-		self._events[event.id] = event
+		self.events[event.id] = event
 		if public_name is not None:
 			self._event_public_names[event.id] = public_name
 		if items:
 			self._items[event.id] = list(items)
 			for it in items:
 				self._item_by_id[it.id] = it
-		self._fingerprint = f"fp_{len(self._events)}_{len(self._items)}"
+		self._fingerprint = f"fp_{len(self.events)}_{len(self._items)}"
 
 	def has_no_repeat(self, bank: int) -> str | None:
 		return self.marked.get(bank)

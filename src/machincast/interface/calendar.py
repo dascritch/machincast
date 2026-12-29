@@ -36,17 +36,16 @@ Zoom des heures : la liste « 🔍 » montre 4, 8, 12 ou 24 heures dans la haute
 Maj + molette, dans la grille, passe au zoom voisin. Le zoom garde l'heure du haut de la grille.
 
 Le calendrier se relit à l'ouverture de son onglet, à chaque changement de période et par « Rafraîchir les onglets » ;
-jamais en boucle.
+jamais en boucle. Il lit et écrit la base par ses ports (machincast.interface.calendar_ports,
+https://github.com/dascritch/machincast/issues/1159) ; une base injoignable met une erreur à la place de la grille.
 """
 
+import logging
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
-from functools import partial
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QEvent, QLineF, QObject, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
 	QBrush,
@@ -76,14 +75,16 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.clock import Clock
-from machincast.conversion import text_or_none
 from machincast.i18n import N_, _, ngettext, pgettext
 from machincast.interface import block_label, dialogs, preferences, typical_week
 from machincast.interface import columns as views_settings
+from machincast.interface.calendar_ports import CalendarPorts
+from machincast.interface.calendar_repository import Play, StoredWeek
 from machincast.interface.display import MONTH
-from machincast.interface.lists_postgres import event_notes
-from machincast.interface.queries import calendar as queries
-from machincast.interface.sessions import Session, move, moved_name, moved_overlap, overlapped, reinstate
+from machincast.interface.error_frame import error_frame
+from machincast.interface.lists import EventNote, event_notes
+from machincast.interface.sessions import Session, moved_name, moved_overlap, moved_to, overlapped
+from machincast.plugins.repository import Unreachable
 from machincast.shared import week as weeks
 from machincast.shared.colours import event_colour, mixed, readable_text
 from machincast.shared.grid import (
@@ -96,10 +97,9 @@ from machincast.shared.grid import (
 	sessions,
 	wall_hour,
 )
-from machincast.shared.grid_repository import GridRepository
 from machincast.shared.side_by_side import columns
 
-Connection = psycopg.Connection[TupleRow]
+log = logging.getLogger(__name__)
 
 PRIORITIES = (
 	(Priority.SPECIAL, _("Special")),
@@ -366,15 +366,6 @@ class Block:
 
 
 @dataclass(frozen=True)
-class Play:
-	start: datetime
-	end: datetime | None
-	id_event: int | None
-	name: str | None
-	priority: Priority | None
-
-
-@dataclass(frozen=True)
 class Strip:
 	"""Des passages successifs d'un même événement, sur un jour du calendrier."""
 
@@ -409,7 +400,7 @@ class Strip:
 		return "\n".join(lines)
 
 
-def split(planned_list: Iterable[Planned], days: list[date], public_names: dict[int, str | None]) -> list[Block]:
+def split(planned_list: Iterable[Planned], days: list[date], public_names: Mapping[int, str | None]) -> list[Block]:
 	"""Les blocs de chaque jour : une occurrence qui passe le début d'un jour en donne un par jour qu'elle touche."""
 	blocks = []
 	for planned in planned_list:
@@ -427,44 +418,15 @@ def split(planned_list: Iterable[Planned], days: list[date], public_names: dict[
 	return sorted(blocks, key=lambda b: (b.day, b.start, RANKS[b.event.priority], b.event.id))
 
 
-def typical_blocks(connection: Connection, repository: GridRepository, days: list[date]) -> list[Block]:
+def typical_blocks(stored: StoredWeek, notes: Mapping[int, EventNote], days: list[date]) -> list[Block]:
 	"""Les blocs de la semaine type sur ces jours : chaque événement récurrent à ses jours, avec sa récurrence, ou les
 	émissions qu'un créneau fait jouer, chacune avec sa règle (machincast.interface.typical_week,
-	https://github.com/dascritch/machincast/issues/757)."""
-	with connection.transaction():
-		events = repository.own_events()
-		public_names = {}
-		for identifier, public_name in queries.public_names(connection):
-			public_names[int(str(identifier))] = text_or_none(public_name)
-	notes = event_notes(connection)
+	https://github.com/dascritch/machincast/issues/757). notes : ce que les plugins disent des événements."""
 	blocks = []
-	for entry in typical_week.entries(events, repository.slots(), notes):
-		for block in split(typical_week.planned(entry, days), days, public_names):
+	for entry in typical_week.entries(stored.events, stored.slots, notes):
+		for block in split(typical_week.planned(entry, days), days, stored.public_names):
 			blocks.append(replace(block, rhythm=entry.rhythm, share=entry.share))
 	return sorted(blocks, key=lambda b: (b.day, b.start, RANKS[b.event.priority], b.event.id))
-
-
-def read_plays(connection: Connection, de: datetime, a: datetime, first: datetime | None = None) -> list[Play]:
-	"""Les passages commencés dans la période, ou la veille : ceux-là peuvent encore la toucher ; jamais avant le
-	premier moment montré, que la purge efface."""
-	since = de - ONE_DAY
-	if first is not None:
-		since = max(since, first)
-	lines = queries.airplay(connection, since.astimezone(), a.astimezone())
-	plays = []
-	for start, end, id_event, name, priority in lines:
-		assert isinstance(start, datetime)
-		arrival = None
-		if isinstance(end, datetime):
-			arrival = wall_hour(end)
-		identifier = None
-		if id_event is not None:
-			identifier = int(str(id_event))
-		rank = None
-		if priority is not None:
-			rank = Priority(str(priority))
-		plays.append(Play(wall_hour(start), arrival, identifier, text_or_none(name), rank))
-	return plays
 
 
 def strips(plays: list[Play], days: list[date], now: datetime) -> list[Strip]:
@@ -564,12 +526,9 @@ class Calendar(QWidget):
 	modified_grid = Signal()
 	"""Une session sautée ou rétablie : Machin player doit relire la grille."""
 
-	def __init__(
-		self, connection: Connection, repository: GridRepository, clock: Clock, parent: QWidget | None = None
-	) -> None:
+	def __init__(self, ports: CalendarPorts, clock: Clock, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
-		self.connection = connection
-		self.repository = repository
+		self.ports = ports
 		self.clock = clock
 		self._view = WEEK_VIEW
 		self._day_start = weeks.day_start()
@@ -652,6 +611,10 @@ class Calendar(QWidget):
 		arrangement = QVBoxLayout(self)
 		arrangement.addLayout(bar)
 		arrangement.addLayout(filters)
+		self.error = error_frame(self)
+		"""À la place de la grille, quand la base ne la donne pas : vide, elle semblerait n'avoir rien de prévu
+		(https://github.com/dascritch/machincast/issues/1159)."""
+		arrangement.addWidget(self.error, 0, Qt.AlignmentFlag.AlignTop)
 		arrangement.addWidget(self.header)
 		arrangement.addWidget(self.scrolling, 1)
 		# La hauteur d'une heure suit celle de la grille visible : elle change avec la fenêtre.
@@ -804,7 +767,8 @@ class Calendar(QWidget):
 		return (box is None) or (box.isChecked())
 
 	def refresh(self) -> None:
-		"""Relit la grille et l'airplay de la période, ramenée au premier jour si la péremption l'a dépassée."""
+		"""Relit la grille et l'airplay de la période, ramenée au premier jour si la péremption l'a dépassée. Une base
+		injoignable laisse une erreur à la place de la grille, jusqu'à la prochaine relecture."""
 		self._bound()
 		self._present()
 		outdated_list = set(self.outdated_days())
@@ -813,27 +777,38 @@ class Calendar(QWidget):
 			if day not in outdated_list:
 				days.append(day)
 		self._blocks, self._strips = [], []
-		if self.typical():
-			self._reread_typical(self.days())
-		if (days != []) and (not self.typical()):
-			self._reread(days)
+		error = ""
+		try:
+			if self.typical():
+				self._reread_typical(self.days())
+			if (days != []) and (not self.typical()):
+				self._reread(days)
+		except Unreachable as lost:
+			error = _("Unreadable calendar: {error}").format(error=lost)
+			log.error(error)
+		self._show_error(error)
 		self._apply_filter()
+
+	def _show_error(self, error: str) -> None:
+		"""L'erreur à la place de la grille ; vide, la grille."""
+		self.error.setText(error)
+		self.error.setVisible(error != "")
+		self.header.setVisible(error == "")
+		self.scrolling.setVisible(error == "")
 
 	def _reread_typical(self, days: list[date]) -> None:
 		"""Les blocs de la semaine type : chaque événement récurrent à ses jours, avec sa récurrence
 		(https://github.com/dascritch/machincast/issues/757)."""
-		self._blocks = typical_blocks(self.connection, self.repository, days)
+		stored = self.ports.calendar.typical_week()
+		self._blocks = typical_blocks(stored, event_notes(self.ports.ask_plugins), days)
 
 	def _reread(self, days: list[date]) -> None:
+		"""Les blocs et les bandes de ces jours. Un passage commencé la veille peut encore les toucher ; aucun ne se lit
+		d'avant le premier moment montré, que la purge efface."""
 		de, a = opening(days[0]), opening(days[-1] + ONE_DAY)
-		with self.connection.transaction():
-			events = self.repository.grid_with_deleted()
-			public_names = {}
-			for identifier, public_name in queries.public_names(self.connection):
-				public_names[int(str(identifier))] = text_or_none(public_name)
-			plays = read_plays(self.connection, de, a, midnight(self.first_day()))
-		self._blocks = split(plan(events, de, a, weeks.day_start()), days, public_names)
-		self._strips = strips(plays, days, self.now())
+		stored = self.ports.calendar.period(max(de - ONE_DAY, midnight(self.first_day())), a)
+		self._blocks = split(plan(stored.events, de, a, weeks.day_start()), days, stored.public_names)
+		self._strips = strips(stored.plays, days, self.now())
 
 	def _apply_filter(self) -> None:
 		self.header.reread()
@@ -909,9 +884,9 @@ class Calendar(QWidget):
 		self._skip(block.event, to_skip)
 
 	def _skip(self, event: Event, starts: list[datetime]) -> None:
-		with self.connection.transaction():
+		with self.ports.sessions.together():
 			for start in starts:
-				queries.skip_session(self.connection, event.id, start.date())
+				self.ports.sessions.skip(Session(event, start, None))
 		first, last = starts[0], starts[-1]
 		text = _("Session of “{name}” of {day_and_month} at {first:%H:%M} skipped.").format(
 			name=event.name, day_and_month=day_and_month(first.date()), first=first
@@ -932,10 +907,10 @@ class Calendar(QWidget):
 		assert occurrence.start is not None
 		session = Session(occurrence.event, occurrence.start, occurrence.end)
 		name, day = session.event.name, session.start.date()
-		with self.connection.transaction():
-			found = overlapped(self.repository, session, self.now())
+		with self.ports.sessions.together():
+			found = overlapped(self.ports.grid, session, self.now())
 			if found is None:
-				reinstate(self.connection, session)
+				self.ports.sessions.reinstate(session)
 		if found is not None:
 			other, instant = found
 			self.announces.emit(
@@ -958,7 +933,7 @@ class Calendar(QWidget):
 		occurrence = block.planned.occurrence
 		assert occurrence.start is not None
 		session = Session(occurrence.event, occurrence.start, occurrence.end)
-		moved = move_session(self, self.connection, self.repository, session, self.now())
+		moved = move_session(self, self.ports, session, self.now())
 		if moved is None:
 			return
 		text, changed = moved
@@ -1015,8 +990,7 @@ def _day_x(widget: QWidget, count: int) -> list[float]:
 
 def move_session(
 	parent: QWidget,
-	connection: Connection,
-	repository: GridRepository,
+	ports: CalendarPorts,
 	session: Session,
 	now: datetime,
 	*,
@@ -1033,14 +1007,15 @@ def move_session(
 	start = dialogs.choose_moment(parent, _("Move a session"), text, session.start, now, beside=beside)
 	if (start is None) or (start == session.start):
 		return None
-	with connection.transaction():
-		found = moved_overlap(repository.grid(), session, start, now)
+	with ports.sessions.together():
+		found = moved_overlap(ports.grid.grid(), session, start, now)
 		if found is None:
 			copy_name = moved_name(
-				partial(queries.name_taken, connection),
+				ports.sessions.name_taken,
 				_("{name} (session moved from {day_and_month})").format(name=name, day_and_month=day_and_month(day)),
 			)
-			move(connection, session, start, copy_name)
+			ports.sessions.skip(session)
+			ports.sessions.schedule(moved_to(session, start), copy_name)
 	if found is not None:
 		other, instant = found
 		return (

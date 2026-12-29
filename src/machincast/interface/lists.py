@@ -36,6 +36,7 @@ from machincast.interface.drop import FileDrop
 from machincast.interface.empty_screen import INVITATIONS, EmptyScreen
 from machincast.interface.found_table import FoundTable, Layout, Row, show_in
 from machincast.interface.intents import ADD, label
+from machincast.interface.plugin_questions import AskPlugins
 from machincast.interface.queries.folding import without_accents
 from machincast.interface.search_repository import (
 	Column,
@@ -398,6 +399,19 @@ FEEDS = Source(
 	_("New feed"),
 	views="feeds",
 )
+
+
+def event_notes(ask_plugins: AskPlugins) -> dict[int, EventNote]:
+	"""Ce que les plugins disent des événements ; une réponse d'un autre type est consignée, et laissée."""
+	found: dict[int, EventNote] = {}
+	for plugin, answer in ask_plugins(EVENTS_LIST_POINT, {}):
+		if not isinstance(answer, Mapping):
+			log.warning(_("plugin “{plugin}”: notes on the events are expected").format(plugin=plugin))
+			answer = {}
+		for identifier, note in answer.items():
+			if (isinstance(identifier, int)) and (isinstance(note, EventNote)):
+				found[identifier] = note
+	return found
 
 
 def view_name(text: str) -> str:

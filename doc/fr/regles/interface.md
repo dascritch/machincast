@@ -230,6 +230,7 @@
 	Jamais une icône prise sur le web : elle est dessinée pour MachinCast.
 	Un `.ui` ne pose jamais d'icône du thème (`iconset theme`) pour un genre : elle se pose dans le code, et `icons.feature` liste les seules icônes du thème permises.
 - Une fiche refuse un enregistrement par `Refusal(message, *fields)`, qui nomme les champs en cause, dans l'ordre de la fiche : l'erreur s'affiche en haut, sur le liseré rouge, et leur libellé est précédé de ⚠️ ([#270](https://github.com/dascritch/machincast/issues/270)).
+	Un écran que la base ne peut plus remplir, et dont le vide tromperait, comme le calendrier, montre la même erreur à la place de son contenu (`machincast.interface.error_frame`).
 	Toute erreur d'une fiche passe par `Card.flag_error`, jamais par `Card.message`, qui ne dit que ce qui informe.
 - Tout tableau, arbre ou liste a `alternatingRowColors` ([#412](https://github.com/dascritch/machincast/issues/412)) : dans le `.ui`, ou par `setAlternatingRowColors(True)` pour une vue créée dans le code.
 	`zebra.feature` vérifie les `.ui` et les vues de la fenêtre.

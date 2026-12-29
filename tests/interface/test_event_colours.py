@@ -17,6 +17,7 @@ from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import calendar
+from machincast.interface.calendar_postgres import calendar_ports
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, _upcoming_items, stripe_colour
 from machincast.interface.simulated_events_postgres import PostgresSimulatedEvents
 from machincast.interface.simulation import SimulationScreen
@@ -82,7 +83,7 @@ def plugin_colour(empty_database: Connection, name: str, colour: str) -> None:
 @then(parsers.parse("la case « Émissions » du calendrier montre « {colour} », sans nom de couleur dans son infobulle"))
 def legend(empty_database: Connection, colour: str) -> None:
 	assert calendar.priority_colour(Priority.SHOW).name() == colour
-	shown = calendar.Calendar(empty_database, PostgresGrid(empty_database, None), _clock())
+	shown = calendar.Calendar(calendar_ports(empty_database, PostgresGrid(empty_database, None)), _clock())
 	box = shown.boxes[Priority.SHOW]
 	assert box.toolTip() == "Montrer ou cacher les émissions", box.toolTip()
 	shown.deleteLater()
