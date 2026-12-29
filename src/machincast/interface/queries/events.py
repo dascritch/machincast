@@ -16,6 +16,11 @@ FALLBACKS = (
 	"jsonb_strip_nulls(jsonb_build_object('end_fallback_event', %s::bigint, 'stream_fallback_event', %s::bigint))"
 )
 """Les secours d'un événement, dans sa colonne properties (https://github.com/dascritch/machincast/issues/607)."""
+STREAMS_WITH_FALLBACK = (
+	"SELECT COALESCE(l.title, l.address) FROM sounds s JOIN located_sounds l ON l.id = s.id"
+	" WHERE s.fallback_event_id = %s ORDER BY 1"
+)
+"""Les streams qui ont un événement pour secours, par titre, ou, sans titre, par leur adresse."""
 
 
 def read_event(connection: Connection, event: int) -> StoredEvent | None:
@@ -72,11 +77,7 @@ def update(connection: Connection, identifier: int, event: StoredEvent) -> None:
 def streams_with_fallback(connection: Connection, event: int) -> list[str]:
 	"""Les streams qui désignent cet événement pour secours, par titre, ou, sans titre, par leur adresse."""
 	rows = connection.cursor(row_factory=scalar_row)
-	return rows.execute(
-		"SELECT COALESCE(l.title, l.address) FROM sounds s JOIN located_sounds l ON l.id = s.id"
-		" WHERE s.fallback_event_id = %s ORDER BY 1",
-		(event,),
-	).fetchall()
+	return rows.execute(STREAMS_WITH_FALLBACK, (event,)).fetchall()
 
 
 def events_with_fallback(connection: Connection, event: int) -> list[str]:
