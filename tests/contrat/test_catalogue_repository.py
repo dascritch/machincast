@@ -238,7 +238,7 @@ def _write_sound(owner: Connection, card: SoundCard) -> None:
 		" file_modified_at, file_size, indexed_at, modified_at, mime_type, checked_at, detected_start, detected_end,"
 		" silence_detection, audit_requested, audited_at, audit_threshold, deleted_at, missing_at, properties)"
 		" OVERRIDING SYSTEM VALUE VALUES"
-		" (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+		" (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
 		(
 			card.id,
 			card.type,
