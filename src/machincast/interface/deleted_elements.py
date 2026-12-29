@@ -6,7 +6,6 @@ après lequel Machin purge les efface. Un double-clic ouvre la fiche de l'élém
 quand la fenêtre revient au premier plan. Rien n'est écrit ici.
 """
 
-import logging
 from datetime import timedelta
 
 from PySide6.QtCore import QEvent, Qt, Signal
@@ -24,9 +23,7 @@ from machincast.i18n import _, date_and_hour, pgettext, short_date
 from machincast.interface import preferences
 from machincast.interface.columns import Columns
 from machincast.interface.maintenance_repository import DeletedElementsRepository
-from machincast.plugins.repository import Unreachable
-
-log = logging.getLogger(__name__)
+from machincast.interface.reading import read_or
 
 TITLE = _("Deleted elements")
 CATEGORY_LABELS = {
@@ -77,10 +74,8 @@ class DeletedElementsWindow(QDialog):
 	def reread(self) -> None:
 		"""Relit les éléments supprimés ; un élément restauré ou effacé n'y est plus. Sans réponse de la base, la liste reste
 		telle quelle (https://github.com/dascritch/machincast/issues/1243)."""
-		try:
-			elements = self.repository.deleted_elements()
-		except Unreachable as error:
-			log.error(_("unreadable list of {plural}: {error}").format(plural=_("deleted elements"), error=error))
+		elements = read_or(None, self.repository.deleted_elements, _("deleted elements"))
+		if elements is None:
 			return
 		self.table.clear()
 		retention = timedelta(days=preferences.retention())

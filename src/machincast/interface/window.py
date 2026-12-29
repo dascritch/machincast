@@ -137,6 +137,7 @@ from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.presence_repository import EventPresence
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview import Source as PreviewSource
+from machincast.interface.reading import read_or
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
@@ -207,15 +208,6 @@ ADDITION_TO_BANKS = _("The chosen sounds are added at the end of each bank.")
 """Remarque du choix des banques où ajouter des sonores (https://github.com/dascritch/machincast/issues/114)."""
 BANK_REMOVAL = _("Only the banks containing one of the chosen sounds are offered.")
 """Remarque du choix des banques d'où retirer des sonores."""
-
-
-def _read_or[Found](unreadable: Found, read: Callable[[], Found], plural: str) -> Found:
-	"""Ce que lit read ; unreadable si la base ne répond pas, ce que dit le journal avec plural, ce qui devait se lire."""
-	try:
-		return read()
-	except Unreachable as error:
-		log.error(_("unreadable list of {plural}: {error}").format(plural=plural, error=error))
-		return unreadable
 
 
 class MainWindow(QMainWindow):
@@ -1133,7 +1125,7 @@ class MainWindow(QMainWindow):
 	def _events(self) -> EventPresence:
 		"""Une base injoignable laisse les écrans tels qu'ils seraient avec des événements
 		(https://github.com/dascritch/machincast/issues/882)."""
-		return _read_or(EventPresence(exist=True, bounded=True), self.ports.tabs.presence.events, _("events"))
+		return read_or(EventPresence(exist=True, bounded=True), self.ports.tabs.presence.events, _("events"))
 
 	def _create_first(self, category: str, preset: str) -> None:
 		"""Le bouton d'une invitation ouvre la fiche du premier élément, préremplie pour un événement
@@ -1623,14 +1615,14 @@ class MainWindow(QMainWindow):
 
 	def _feeds_offered(self) -> bool:
 		"""Un plugin active les feeds, ou un feed existe déjà : une base qui ne répond pas les offre."""
-		return ("feeds" in self.offered) or (_read_or(True, self.ports.tabs.presence.feeds, _("feeds")))
+		return ("feeds" in self.offered) or (read_or(True, self.ports.tabs.presence.feeds, _("feeds")))
 
 	def _api_offered(self) -> bool:
 		"""Un plugin active l'API, l'intranet est déjà allumé ou un compte existe : une base qui ne répond pas l'offre."""
 		return (
 			("api" in self.offered)
 			or (self._intranet_on())
-			or (_read_or(True, self.ports.tabs.presence.accounts, _("accounts")))
+			or (read_or(True, self.ports.tabs.presence.accounts, _("accounts")))
 		)
 
 	def _intranet_on(self) -> bool:

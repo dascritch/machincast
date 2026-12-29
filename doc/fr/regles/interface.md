@@ -232,6 +232,7 @@
 	Un `.ui` ne pose jamais d'icône du thème (`iconset theme`) pour un genre : elle se pose dans le code, et `icons.feature` liste les seules icônes du thème permises.
 - Une fiche refuse un enregistrement par `Refusal(message, *fields)`, qui nomme les champs en cause, dans l'ordre de la fiche : l'erreur s'affiche en haut, sur le liseré rouge, et leur libellé est précédé de ⚠️ ([#270](https://github.com/dascritch/machincast/issues/270)).
 - Un écran que la base ne peut pas relire garde ce qu'il montrait, et le note au journal : jamais un écran vide, qui tromperait.
+	Il lit la base avant de vider quoi que ce soit ; une liste se lit par `machincast.interface.reading.read_or`, qui consigne l'échec ([#1243](https://github.com/dascritch/machincast/issues/1243)).
 	Il n'annonce pas lui-même que la base est inaccessible : `machincast.interface.lost_database` le dit pour toute l'interface, et grise ce que nomme `MainWindow._needing_database` ([#1230](https://github.com/dascritch/machincast/issues/1230)).
 	Une action de plus dans la barre de menus, ou un onglet de plus, y est déjà ; un raccourci de la fenêtre qui agit sur l'onglet ouvert vérifie qu'il n'est pas grisé.
 	Toute erreur d'une fiche passe par `Card.flag_error`, jamais par `Card.message`, qui ne dit que ce qui informe.
