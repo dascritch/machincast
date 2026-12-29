@@ -110,6 +110,8 @@ from machincast.interface import (
 	version,
 	waveform_cache,
 )
+from machincast.interface.account_sessions_postgres import PostgresAccountSessions
+from machincast.interface.accounts_postgres import PostgresAccounts
 from machincast.interface.adding import add_files
 from machincast.interface.administrator import Administrator
 from machincast.interface.airplay import WITHOUT_METADATA
@@ -117,6 +119,7 @@ from machincast.interface.airplay_tab import AirplayScreen
 from machincast.interface.api_tab import ISSUER, ApiScreen
 from machincast.interface.application import identify
 from machincast.interface.audio_inputs import InputReservation
+from machincast.interface.authenticators_postgres import PostgresAuthenticators
 from machincast.interface.background_programming import guarantee
 from machincast.interface.bank_card import BankCard
 from machincast.interface.broadcast_control import (
@@ -142,6 +145,7 @@ from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
+from machincast.interface.on_air_postgres import on_air_ports
 from machincast.interface.plays_postgres import PostgresPlays
 from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.plugin_questions_postgres import asking
@@ -379,7 +383,7 @@ class MainWindow(QMainWindow):
 		self.plugin_banners = PluginBanners(self)
 		self.ui.arrangement.insertWidget(1, self.plugin_banners)
 		self.home = DefaultScreen(
-			connection, state_socket, clock, audio=audio, metadata=self._metadata(), sound_ports=sound_ports
+			on_air_ports(connection, self._metadata()), state_socket, clock, audio=audio, sound_ports=sound_ports
 		)
 		self.home.show_clipping(poster=self.clipping)
 		self.home.next_countdown = ((interface) or (Interface())).next_countdown
@@ -1299,7 +1303,11 @@ class MainWindow(QMainWindow):
 			if self.configuration is not None:
 				hours = preferences.intranet(self.configuration).session
 			api = ApiScreen(
-				self.connection, hours, issuer=f"{ISSUER} {self.station}".strip(), secrets_key=self.secrets_key
+				PostgresAccounts(self.connection),
+				PostgresAccountSessions(self.connection),
+				PostgresAuthenticators(self.connection, self.secrets_key),
+				hours,
+				issuer=f"{ISSUER} {self.station}".strip(),
 			)
 			self.remote_connections.refused.connect(lambda _said: api.refresh_sessions())
 			api.announces.connect(self.ui.state_bar.showMessage)

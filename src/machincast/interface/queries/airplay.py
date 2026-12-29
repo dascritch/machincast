@@ -25,9 +25,12 @@ def plays(
 	).fetchall()
 
 
-def last_player_start(connection: Connection) -> TupleRow | None:
-	"""Le dernier lancement de Machin player, sa ligne « start » du log
+def last_player_start(connection: Connection) -> datetime | None:
+	"""Le dernier lancement de Machin player, sa ligne « start » du log ; None s'il n'en a pas noté
 	(https://github.com/dascritch/machincast/issues/674)."""
-	return connection.execute(
+	line = connection.execute(
 		"SELECT max(logged_at) FROM log WHERE kind = 'start' AND starts_with(message, 'Machin_player ')"
 	).fetchone()
+	assert line is not None
+	found: datetime | None = line[0]
+	return found

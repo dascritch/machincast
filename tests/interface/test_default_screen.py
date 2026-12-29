@@ -36,6 +36,9 @@ from machincast.interface.airplay import WITHOUT_METADATA
 from machincast.interface.application import translate
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.error import UnreachableDatabaseWindow
+from machincast.interface.on_air_postgres import PostgresOnAir, on_air_ports
+from machincast.interface.on_air_repository import StoredPlan
+from machincast.interface.plays_repository import DisplayedPlay
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.stream_gstreamer import GStreamerStreams
 from machincast.interface.timeline import HEIGHT, Timeline
@@ -450,28 +453,25 @@ def in_dead_air(context: Context) -> None:
 @when("l'écran par défaut s'ouvre")
 def open_(context: Context, empty_database: Connection, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
 	assert context.clock is not None
-	read = screen_module.read_airplay
+	latest_plays, stored_plan = PostgresOnAir.latest_plays, PostgresOnAir.stored_plan
 
-	def read_and_count(connection: Any, *others: Any, **named_list: Any) -> Any:
+	def read_and_count(repository: PostgresOnAir, count: int) -> list[DisplayedPlay]:
 		assert context.clock is not None
 		context.plays.append(context.clock.now())
-		return read(connection, *others, **named_list)
+		return latest_plays(repository, count)
 
-	monkeypatch.setattr(screen_module, "read_airplay", read_and_count)
-	read_plan = screen_module.read_plan
-
-	def read_plan_and_count(connection: Any, sound: int, *others: Any) -> Any:
+	def read_plan_and_count(repository: PostgresOnAir, sound: int, bank: int | None) -> StoredPlan | None:
 		context.fetched_plans.append(sound)
-		return read_plan(connection, sound, *others)
+		return stored_plan(repository, sound, bank)
 
-	monkeypatch.setattr(screen_module, "read_plan", read_plan_and_count)
+	monkeypatch.setattr(PostgresOnAir, "latest_plays", read_and_count)
+	monkeypatch.setattr(PostgresOnAir, "stored_plan", read_plan_and_count)
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
 	context.screen = DefaultScreen(
-		context.connection,
+		on_air_ports(context.connection, getattr(context, "metadata", WITHOUT_METADATA)),
 		context.path,
 		context.clock,
 		audio=context.audio,
-		metadata=getattr(context, "metadata", WITHOUT_METADATA),
 		sound_ports=context.sound_ports,
 	)
 	context.screen.opened.connect(

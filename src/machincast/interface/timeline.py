@@ -40,8 +40,6 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QThreadPool, Signal
 from PySide6.QtGui import (
 	QBrush,
@@ -62,7 +60,7 @@ from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 from machincast.configuration import Crossfades
 from machincast.i18n import _, decimal
 from machincast.interface import cartouche, wave_tint
-from machincast.interface.queries import sounds as queries
+from machincast.interface.on_air_repository import StoredPlan
 from machincast.interface.wave_port import (
 	Arrival,
 	Decoding,
@@ -456,34 +454,23 @@ def sound_plan(
 	)
 
 
-def read_plan(
-	connection: psycopg.Connection[TupleRow], sound: int, bank: int | None, defects: Crossfades
-) -> Plan | None:
-	"""Le plan d'un fichier tel que la diffusion le joue, fourni par cette banque ou sans banque (None) : ses silences
-	retirés si le sonore ou la banque active la détection, ses crossfades selon les règles de la banque ; None pour un
-	stream, un fichier sans durée, ou un sonore qui n'est plus en base (https://github.com/dascritch/machincast/issues/230)."""
-	with connection.transaction():
-		line = queries.plan_row(connection, bank, sound)
-	if line is None:
-		return None
-	category, duration, start, end, detection, cd, cf, audited, *rules = line
-	start_rule, start_bank, end_rule, end_bank, properties, bank_properties, edited = rules
-	if (category != "file") or (not isinstance(duration, timedelta)):
-		return None
+def plan_of(stored: StoredPlan, defects: Crossfades) -> Plan:
+	"""Le plan d'un fichier tel que la diffusion le joue : ses silences retirés si le sonore ou la banque active la
+	détection, ses crossfades selon les règles de la banque (https://github.com/dascritch/machincast/issues/230)."""
 	return sound_plan(
-		duration,
-		_interval(start),
-		_interval(end),
-		detection_silences=bool(detection),
-		start_crossfade=_interval(cd),
-		end_crossfade=_interval(cf),
+		stored.duration,
+		stored.detected_start,
+		stored.detected_end,
+		detection_silences=stored.silence_detection,
+		start_crossfade=stored.crossfade_start,
+		end_crossfade=stored.crossfade_end,
 		defects=defects,
-		audited=bool(audited),
-		properties=(properties, bank_properties),
-		manual=("detected_start" in ((edited) or ([])), "detected_end" in ((edited) or ([]))),
+		audited=stored.audited,
+		properties=(stored.properties, stored.bank_properties),
+		manual=("detected_start" in stored.edited_fields, "detected_end" in stored.edited_fields),
 		bank=(
-			BankRule(_text(start_rule), _interval(start_bank)),
-			BankRule(_text(end_rule), _interval(end_bank)),
+			BankRule(stored.bank_start_rule, stored.bank_start),
+			BankRule(stored.bank_end_rule, stored.bank_end),
 		),
 	)
 
@@ -493,18 +480,6 @@ def _own_positions(defects: Crossfades, properties: Mapping[str, Any] | None) ->
 	(https://github.com/dascritch/machincast/issues/823)."""
 	entry, output = chosen(properties, defects.entry, defects.output)
 	return dataclasses.replace(defects, entry=entry, output=output)
-
-
-def _interval(value: object) -> timedelta | None:
-	if isinstance(value, timedelta):
-		return value
-	return None
-
-
-def _text(value: object) -> str | None:
-	if value is None:
-		return None
-	return str(value)
 
 
 PEAK_OPACITY, MEAN_OPACITY = 90, 90

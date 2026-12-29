@@ -1,5 +1,5 @@
 """Scénarios de la frise d'un sonore lue en base (https://github.com/dascritch/machincast/issues/823,
-machincast.interface.timeline.read_plan)."""
+machincast.interface.timeline.plan_of)."""
 
 import json
 from dataclasses import dataclass
@@ -10,7 +10,8 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.configuration import Crossfades
-from machincast.interface.timeline import Plan, read_plan
+from machincast.interface.on_air_postgres import PostgresOnAir
+from machincast.interface.timeline import Plan, plan_of
 from tests.interface_steps import Connection
 
 scenarios("timeline_position.feature")
@@ -72,7 +73,9 @@ def own_position(trial: Trial, empty_database: Connection, side: str, position: 
 )
 def read(trial: Trial, empty_database: Connection, entry: str, output: str) -> None:
 	defects = Crossfades(entry=entry, output=output)  # type: ignore[arg-type]
-	trial.plan = read_plan(empty_database, trial.sound, trial.bank, defects)
+	stored = PostgresOnAir(empty_database).stored_plan(trial.sound, trial.bank)
+	assert stored is not None
+	trial.plan = plan_of(stored, defects)
 
 
 @then(parsers.parse("la frise montre le fade-in de {a:d} à {b:d} s et le fade-out de {c:d} à {d:d} s"))

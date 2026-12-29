@@ -52,6 +52,7 @@ from machincast.configuration import Crossfades
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
 from machincast.interface import choice, expandable, scrolling, sections, table_height
+from machincast.interface.accounts_postgres import PostgresAccounts
 from machincast.interface.api_tab import ApiUserDialog
 from machincast.interface.calendar import Title
 from machincast.interface.default_screen import UPCOMING_LINES_AT_LEAST
@@ -399,7 +400,7 @@ class Tour:
 		)
 		self.visit("Éléments supprimés", DeletedElementsWindow(PostgresMaintenance(connection), window))
 		self.visit("Statut des indexations", StatusWindow(PostgresMaintenance(connection), window))
-		self.visit("Compte de l'intranet", ApiUserDialog(window, connection, None))
+		self.visit("Compte de l'intranet", ApiUserDialog(window, PostgresAccounts(connection).name_taken, None))
 		for title, source in window._tabs():
 			self.visit(f"Choix, {title}", choice.Choice(source, connection, "", window))
 		configuration = load_configuration(self.opened.configuration)
