@@ -26,6 +26,7 @@ from pytestqt.qtbot import QtBot
 from machincast.database import Role, open_connection
 from machincast.interface.bank_card import SOUND, BankCard
 from machincast.interface.choice import Choice
+from machincast.interface.choice_postgres import choice_of
 from machincast.interface.lists import IDENTIFIER, SOUNDS
 from tests.database_fixtures import sample_connection, sample_database_parameters
 from tests.interface_steps import (
@@ -240,7 +241,7 @@ def open_choice(choice: list[Choice], as_interface: Connection, qtbot: QtBot) ->
 
 @when("j'ouvre le choix des sonores, sans attendre sa liste")
 def start_choice(choice: list[Choice], as_interface: Connection, qtbot: QtBot) -> None:
-	opened = Choice(SOUNDS, as_interface)
+	opened = choice_of(as_interface, SOUNDS)
 	choice.append(opened)
 	qtbot.addWidget(opened)
 	opened.show()

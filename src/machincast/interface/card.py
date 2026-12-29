@@ -50,13 +50,11 @@ interface.save_<genre>.
 
 import logging
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
 	QAbstractButton,
@@ -76,14 +74,14 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast import plugins
 from machincast.clock import Clock
 from machincast.i18n import _
 from machincast.interface import deletion, dialogs, intents, key_hints, preferences, scrolling
+from machincast.interface.card_ports import CardPorts
 from machincast.interface.dialogs import Closing
 from machincast.interface.error_frame import error_frame
 from machincast.interface.progress import SavingProgress
-from machincast.interface.queries import cards as queries
+from machincast.plugins.repository import Unreachable
 from machincast.protection import is_sound_file
 
 log = logging.getLogger(__name__)
@@ -112,8 +110,6 @@ ADDING_FILES = _("Adding the files to the database…")
 CHECKING = _("Checking the card…")
 READING_AGAIN = _("Reading the card again…")
 """Les traitements qu'un enregistrement long annonce, avec ceux de chaque fiche (https://github.com/dascritch/machincast/issues/780)."""
-
-Connection = psycopg.Connection[TupleRow]
 NAME_LENGTH = 255
 """Longueur maximale d'un nom interne en base (varchar)."""
 
@@ -139,16 +135,16 @@ def sound_files(paths: list[Path]) -> tuple[list[str], list[Path]]:
 	return sounds, others
 
 
-def copy_name(connection: Connection, table: str, name: str) -> str:
-	"""« Nom (copie) », ou « Nom (copie 2) », « Nom (copie 3) »… s'il est pris dans la table ; le nom est raccourci
-	pour que la copie tienne en base. À appeler dans une transaction."""
+def copy_name(taken: Callable[[str], bool], name: str) -> str:
+	"""« Nom (copie) », ou « Nom (copie 2) », « Nom (copie 3) »… s'il est pris ; le nom est raccourci pour que la copie
+	tienne en base."""
 	number = 1
 	while True:
 		suffix = " (copie)"
 		if number > 1:
 			suffix = f" (copie {number})"
 		candidate = f"{name[: NAME_LENGTH - len(suffix)]}{suffix}"
-		if not queries.name_in_use(connection, table, candidate):
+		if not taken(candidate):
 			return candidate
 		number += 1
 
@@ -282,11 +278,9 @@ class Card(QWidget):
 	button_duplicate: QPushButton | None = None
 	"""Seules les fiches d'un événement, d'une séquence et d'une banque en ont un."""
 
-	def __init__(
-		self, connection: Connection, identifier: int | None, clock: Clock, parent: QWidget | None = None
-	) -> None:
+	def __init__(self, ports: CardPorts, identifier: int | None, clock: Clock, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
-		self.connection = connection
+		self.ports = ports
 		self.identifier = identifier
 		self.clock = clock
 		self.modified = False
@@ -378,18 +372,18 @@ class Card(QWidget):
 	def load(self) -> None:
 		"""Lit l'élément en base et le montre ; la fiche n'est plus modifiée, même si la lecture a changé ses champs.
 		Une copie reste modifiée : elle n'est pas en base. Une copie dont l'original a été effacé reste telle quelle."""
-		if (self.is_copy()) and (not self._in_database(self.model)):
+		if (self.model is not None) and (not self.ports.card.exists(self.model)):
 			self.message.setText(_("The original is no longer in the database: the copy stays as it is."))
 			return
 		if not self._sections_asked:
 			self._sections_asked = True
 			self.sections = self._plugin_sections()
 		self._read()
-		with self.connection.transaction():
+		with self.ports.card.together():
 			for section in self.sections:
 				section.read(self.lu())
 		self._show_warnings()
-		plugins.active().points.notify(
+		self.ports.tell_plugins(
 			load_point(self.category), {"category": self.category, "identifier": self.lu(), "copy": self.is_copy()}
 		)
 		self._mark(modified=self.is_copy())
@@ -403,8 +397,7 @@ class Card(QWidget):
 		"""La fiche d'un élément supprimé le dit, et se fige ; restauré, elle se modifie de nouveau."""
 		self.deleted_at = None
 		if self.identifier is not None:
-			with self.connection.transaction():
-				self.deleted_at = deletion.deleted_at(self.connection, self.category, self.identifier)
+			self.deleted_at = self.ports.deletion.deleted_at(self.identifier)
 		if self.deleted_at is None:
 			for input_ in self._frozen:
 				input_.setEnabled(True)
@@ -442,7 +435,7 @@ class Card(QWidget):
 	def _save(self) -> bool:
 		self.added_files, self.reenabled = [], []
 		try:
-			with self.connection.transaction():
+			with self.ports.card.together():
 				identifier = self._write()
 				self.progress.follow(CHECKING)
 				for section in self.writing_sections():
@@ -452,16 +445,15 @@ class Card(QWidget):
 		except Refusal as refusal:
 			self.flag_error(str(refusal), refusal.fields)
 			return False
-		except psycopg.Error as error:
+		except Unreachable as error:
 			log.error(_("{self_}: saving impossible: {error}").format(self_=self.title(), error=error))
 			self.flag_error(_("Saving impossible: {error}").format(error=error))
 			return False
 		self.identifier = identifier
 		self.model = None
-		if row is not None:
-			plugins.active().points.notify(
-				save_point(self.category), {"category": self.category, "identifier": identifier, "row": row}
-			)
+		self.ports.tell_plugins(
+			save_point(self.category), {"category": self.category, "identifier": identifier, "row": row}
+		)
 		self.progress.follow(READING_AGAIN)
 		self.load()
 		self.saved.emit(identifier)
@@ -473,8 +465,8 @@ class Card(QWidget):
 		"""Les sections des plugins abonnés au point de la fiche ; une réponse d'un autre type est consignée, et
 		laissée."""
 		found = []
-		data = {"card": self, "parent": self}
-		for plugin, answer in plugins.active().points.collect(card_point(self.category), data, self.connection):
+		data: dict[str, object] = {"card": self, "parent": self}
+		for plugin, answer in self.ports.ask_plugins(card_point(self.category), data):
 			if not isinstance(answer, CardSection):
 				log.warning(_("plugin “{plugin}”: a section of the card is expected").format(plugin=plugin))
 			else:
@@ -490,21 +482,12 @@ class Card(QWidget):
 		"""Sous le reste de la fiche, au-dessus de ses boutons."""
 		self.section_area.addWidget(section)
 
-	def _presave(self, identifier: int) -> dict[str, object] | None:
+	def _presave(self, identifier: int) -> dict[str, object]:
 		"""La ligne de l'élément écrit, dans la transaction de l'enregistrement, demandée aux plugins avant qu'elle ne
-		soit validée : la première raison qu'un plugin donne la refuse. None : aucun plugin ne s'y intéresse."""
-		points = plugins.active().points
-		presave = presave_point(self.category)
-		if (points.subscribers(presave) == []) and (points.subscribers(save_point(self.category)) == []):
-			return None
-		row = queries.row(self.connection, deletion.CATEGORIES[self.category].table, identifier)
-		data = {
-			"category": self.category,
-			"identifier": identifier,
-			"row": row,
-			"card": self,
-		}
-		for plugin, answer in points.collect(presave, data, self.connection):
+		soit validée : la première raison qu'un plugin donne la refuse."""
+		row = self.ports.card.row(identifier)
+		data: dict[str, object] = {"category": self.category, "identifier": identifier, "row": row, "card": self}
+		for plugin, answer in self.ports.ask_plugins(presave_point(self.category), data):
 			if (isinstance(answer, str)) and (answer != ""):
 				log.info(_("plugin “{plugin}” refused the saving: {reason}").format(plugin=plugin, reason=answer))
 				raise Refusal(answer)
@@ -521,12 +504,12 @@ class Card(QWidget):
 		if self.identifier is None:
 			return
 		try:
-			with self.connection.transaction():
+			with self.ports.card.together():
 				self._put_back(self.identifier)
 		except deletion.Prevented as prevented:
 			self.flag_error(str(prevented))
 			return
-		except psycopg.Error as error:
+		except Unreachable as error:
 			log.error(_("{self_}: restoring impossible: {error}").format(self_=self.title(), error=error))
 			self.flag_error(_("Restoring impossible: {error}").format(error=error))
 			return
@@ -535,36 +518,27 @@ class Card(QWidget):
 
 	def _put_back(self, identifier: int) -> None:
 		"""Remet l'élément en service, dans la transaction en cours ; lève deletion.Prevented s'il ne le peut pas."""
-		deletion.restore(self.connection, self.category, identifier)
+		deletion.refuse_taken(self.category, self.ports.deletion.taken_by(identifier))
+		self.ports.deletion.restore(identifier)
 
 	def delete(self) -> None:
 		"""Supprime l'élément, après confirmation ; un élément déjà effacé de la base ferme simplement la fiche."""
 		if self.identifier is None:
 			return
 		try:
-			with self.connection.transaction():
-				question = deletion.question(self.connection, self.category, self.identifier)
+			stored = self.ports.deletion.stored(self.identifier)
+			if stored is not None:
+				if not dialogs.confirm_deletion(self, *deletion.question(self.category, stored)):
+					return
+				self.ports.deletion.delete(self.identifier, self.clock.now())
 		except deletion.Prevented as prevented:
 			self.flag_error(str(prevented))
 			return
-		except psycopg.Error as error:
-			self._flag_impossible_deletion(error)
-			return
-		try:
-			if question is not None:
-				title, text = question
-				if not dialogs.confirm_deletion(self, title, text):
-					return
-				with self.connection.transaction():
-					deletion.delete(self.connection, self.category, self.identifier, self.clock.now())
-		except psycopg.Error as error:
-			self._flag_impossible_deletion(error)
+		except Unreachable as error:
+			log.error(_("{self_}: deletion impossible: {error}").format(self_=self.title(), error=error))
+			self.flag_error(_("Deletion impossible: {error}").format(error=error))
 			return
 		self.deleted.emit()
-
-	def _flag_impossible_deletion(self, error: psycopg.Error) -> None:
-		log.error(_("{self_}: deletion impossible: {error}").format(self_=self.title(), error=error))
-		self.flag_error(_("Deletion impossible: {error}").format(error=error))
 
 	def _reported(self, label: QWidget) -> bool:
 		"""Le libellé signale déjà une erreur."""
@@ -652,7 +626,7 @@ class Card(QWidget):
 
 	def refresh(self) -> Refreshed:
 		"""Relit la fiche ; une fiche modifiée demande d'abord quoi faire de ses modifications."""
-		if (self.identifier is not None) and (not self._in_database(self.identifier)):
+		if (self.identifier is not None) and (not self.ports.card.exists(self.identifier)):
 			return Refreshed.ERASED
 		if self.modified:
 			response = dialogs.confirm_closing(self, self.title(), _("refresh the card"))
@@ -666,16 +640,9 @@ class Card(QWidget):
 		self.load()
 		return Refreshed.REREAD
 
-	def _in_database(self, identifier: int | None) -> bool:
-		table = deletion.CATEGORIES[self.category].table
-		with self.connection.transaction():
-			return queries.exists(self.connection, table, identifier)
-
 	def name_of_copy(self, name: str) -> str:
 		"""Le nom interne d'une copie de l'élément nommé ainsi."""
-		table = deletion.CATEGORIES[self.category].table
-		with self.connection.transaction():
-			return copy_name(self.connection, table, name)
+		return copy_name(self.ports.card.name_taken, name)
 
 	def _duplicate(self) -> None:
 		# Le bouton n'est actif que pour un élément enregistré, et une fiche non modifiée (_marquer).
@@ -687,9 +654,9 @@ class Card(QWidget):
 		vérifier (added_files), ou repris, si le fichier a été enregistré entre-temps."""
 		sounds: dict[str, int] = {}
 		for some in self.progress.slices(ADDING_FILES, list(dict.fromkeys(files))):
-			known = queries.sounds_of_files(self.connection, some)
+			known = self.ports.card.sounds_of_files(some)
 			new = [file for file in some if file not in known]
-			created = queries.create_preview_sounds(self.connection, new)
+			created = self.ports.card.add_sounds(new)
 			self.added_files += created.values()
 			sounds |= known | created
 		return sounds

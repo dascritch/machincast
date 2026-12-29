@@ -59,7 +59,7 @@ from machincast.configuration import (
 )
 from machincast.database import Role, open_connection
 from machincast.i18n import date_and_hour
-from machincast.interface import dialogs, indexer, version
+from machincast.interface import choice_postgres, dialogs, indexer, version
 from machincast.interface.card import DELETE, REPORTED, Card
 from machincast.interface.check import Checker
 from machincast.interface.dialogs import Closing, Removal
@@ -401,30 +401,23 @@ def _replace_choices(interface: Context) -> None:
 	def directory(_parent: QWidget, *_title_and_departure: str) -> str | None:
 		return interface.chosen_directories.pop(0)
 
-	def sounds(_parent: QWidget, _connection: Connection, remark: str = "") -> list[int]:
+	def choose(
+		_connection: Connection, _parent: QWidget, category: str, remark: str = "", among: list[int] | None = None
+	) -> list[int]:
 		interface.remarks.append(remark)
-		return interface.chosen_sounds
+		if category == "bank":
+			interface.offered_banks.append(among)
+		return {
+			"sound": interface.chosen_sounds,
+			"bank": interface.chosen_banks,
+			"sequence": interface.chosen_sequences,
+			"feed": interface.chosen_feeds,
+		}[category]
 
-	def banks(_parent: QWidget, _connection: Connection, remark: str = "", among: list[int] | None = None) -> list[int]:
-		interface.remarks.append(remark)
-		interface.offered_banks.append(among)
-		return interface.chosen_banks
+	monkeypatch.setattr(choice_postgres, "choose", choose)
 
 	monkeypatch.setattr(dialogs, "choose_directory", directory)
 	monkeypatch.setattr(dialogs, "choose_files", lambda _parent: interface.chosen_files)
-	monkeypatch.setattr(dialogs, "choose_sounds", sounds)
-
-	def sequences(_parent: QWidget, _connection: Connection, remark: str = "") -> list[int]:
-		interface.remarks.append(remark)
-		return interface.chosen_sequences
-
-	def feeds(_parent: QWidget, _connection: Connection, remark: str = "") -> list[int]:
-		interface.remarks.append(remark)
-		return interface.chosen_feeds
-
-	monkeypatch.setattr(dialogs, "choose_banks", banks)
-	monkeypatch.setattr(dialogs, "choose_sequences", sequences)
-	monkeypatch.setattr(dialogs, "choose_feeds", feeds)
 	monkeypatch.setattr(dialogs, "open_folder", interface.opened_folders.append)
 	monkeypatch.setattr(dialogs, "open_page", interface.opened_pages.append)
 

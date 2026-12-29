@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from machincast.configuration import AudioInput
 from machincast.devices import input_device
 from machincast.i18n import _
-from machincast.interface.card import Connection
+from machincast.interface.card_ports_postgres import Connection
 from machincast.interface.queries import feeds as queries
 
 NAME_TAKEN = _("Audio input “{name}” has no feed: another feed already has this name.")

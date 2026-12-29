@@ -14,3 +14,7 @@ def asking(connection: psycopg.Connection[TupleRow]) -> AskPlugins:
 		return plugins.active().points.collect(point, data, connection)
 
 	return ask
+
+
+def tell(point: str, data: dict[str, object]) -> None:
+	plugins.active().points.notify(point, data)

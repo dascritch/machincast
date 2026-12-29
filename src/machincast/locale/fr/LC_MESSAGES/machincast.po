@@ -3127,16 +3127,6 @@ msgstr "rafraîchir la fiche"
 
 #: machincast/interface/card.py
 #, python-brace-format
-msgid "{self_}: deletion impossible: {error}"
-msgstr "{self_} : suppression impossible : {error}"
-
-#: machincast/interface/card.py
-#, python-brace-format
-msgid "Deletion impossible: {error}"
-msgstr "Suppression impossible : {error}"
-
-#: machincast/interface/card.py
-#, python-brace-format
 msgid "Ignored, {reason}: {list}.{advice}"
 msgstr "Ignorés, {reason} : {list}.{advice}"
 
@@ -3169,6 +3159,16 @@ msgstr "{self_} : restauration impossible : {error}"
 #, python-brace-format
 msgid "Restoring impossible: {error}"
 msgstr "Restauration impossible : {error}"
+
+#: machincast/interface/card.py
+#, python-brace-format
+msgid "{self_}: deletion impossible: {error}"
+msgstr "{self_} : suppression impossible : {error}"
+
+#: machincast/interface/card.py
+#, python-brace-format
+msgid "Deletion impossible: {error}"
+msgstr "Suppression impossible : {error}"
 
 #: machincast/interface/check.py
 msgid "the next indexing will check these files."
@@ -3825,8 +3825,8 @@ msgstr ""
 
 #: machincast/interface/deletion.py
 #, python-brace-format
-msgid "another sound is already called “{name}”"
-msgstr "un autre sonore s'appelle déjà « {name} »"
+msgid "another sound already has this file, {name}"
+msgstr "un autre sonore a déjà ce fichier, {name}"
 
 #: machincast/interface/deletion.py
 msgid "It is in no bank, no sequence and no event."
@@ -3990,6 +3990,10 @@ msgid "which will no longer have anything to play"
 msgstr "qui n'aura plus rien à jouer"
 
 #: machincast/interface/deletion.py
+msgid "Its sounds stay in the database."
+msgstr "Ses sonores restent en base."
+
+#: machincast/interface/deletion.py
 msgid ""
 "It no longer plays; its play list stays with it. Its sounds, banks and "
 "sequences stay in the database."
@@ -4003,10 +4007,6 @@ msgid "Its file stays in place, intact: {file}."
 msgstr "Son fichier reste à sa place, intact : {file}."
 
 #: machincast/interface/deletion.py
-msgid "Its sounds and its banks stay in the database."
-msgstr "Ses sonores et ses banques restent en base."
-
-#: machincast/interface/deletion.py
 #, python-brace-format
 msgid "of bank “{banks}”"
 msgstr "de la banque « {banks} »"
@@ -4014,21 +4014,11 @@ msgstr "de la banque « {banks} »"
 #: machincast/interface/deletion.py
 #, python-brace-format
 msgid ""
-"{text} It is in a directory {which}: the next indexing will record it "
-"again, as a new sound."
+"Its directories stay in place, with their files, intact: {paths}. Its "
+"sounds stay in the database."
 msgstr ""
-"{text} Il est dans un répertoire {which} : la prochaine indexation "
-"l'enregistrera de nouveau, comme un nouveau sonore."
-
-#: machincast/interface/deletion.py
-msgid "Its sounds stay in the database."
-msgstr "Ses sonores restent en base."
-
-#: machincast/interface/deletion.py
-#: machincast/player/interruptions.py
-#, python-brace-format
-msgid "“{line}”"
-msgstr "« {line} »"
+"Ses répertoires restent à leur place, avec leurs fichiers, intacts : "
+"{paths}. Ses sonores restent en base."
 
 #: machincast/interface/deletion.py
 #, python-brace-format
@@ -4043,17 +4033,44 @@ msgstr "des banques {list}"
 #: machincast/interface/deletion.py
 #, python-brace-format
 msgid ""
-"Its directories stay in place, with their files, intact: {paths}. Its "
-"sounds stay in the database."
+"{text} It is in a directory {which}: the next indexing will record it "
+"again, as a new sound."
 msgstr ""
-"Ses répertoires restent à leur place, avec leurs fichiers, intacts : "
-"{paths}. Ses sonores restent en base."
+"{text} Il est dans un répertoire {which} : la prochaine indexation "
+"l'enregistrera de nouveau, comme un nouveau sonore."
+
+#: machincast/interface/deletion.py
+msgid "Its sounds and its banks stay in the database."
+msgstr "Ses sonores et ses banques restent en base."
+
+#: machincast/interface/deletion.py
+#, python-brace-format
+msgid "Restoring impossible: {who}."
+msgstr "Restauration impossible : {who}."
+
+#: machincast/interface/deletion.py
+#: machincast/player/interruptions.py
+#, python-brace-format
+msgid "“{line}”"
+msgstr "« {line} »"
+
+#: machincast/interface/deletion.py
+#, python-brace-format
+msgid "{line}, {empty}"
+msgstr "{line}, {empty}"
 
 #: machincast/interface/deletion.py
 #, python-brace-format
 msgid ""
 "It is the fallback event of stream {names}, which will have none any more."
 msgstr "Il est l'événement de secours du stream {names}, qui n'en aura plus."
+
+#: machincast/interface/deletion.py
+#, python-brace-format
+msgid ""
+"It is the fallback event of streams {names}, which will have none any more."
+msgstr ""
+"Il est l'événement de secours des streams {names}, qui n'en auront plus."
 
 #: machincast/interface/deletion.py
 #, python-brace-format
@@ -4066,18 +4083,13 @@ msgstr ""
 
 #: machincast/interface/deletion.py
 #, python-brace-format
+msgid "{removal};"
+msgstr "{removal} ;"
+
+#: machincast/interface/deletion.py
+#, python-brace-format
 msgid "{removal}."
 msgstr "{removal}."
-
-#: machincast/interface/deletion.py
-#, python-brace-format
-msgid "another sound already has this file, {taken}"
-msgstr "un autre sonore a déjà ce fichier, {taken}"
-
-#: machincast/interface/deletion.py
-#, python-brace-format
-msgid "Restoring impossible: {who}."
-msgstr "Restauration impossible : {who}."
 
 #: machincast/interface/deletion.py
 #, python-brace-format
@@ -4087,23 +4099,6 @@ msgid ""
 msgstr ""
 "Restauration impossible : il chevauche l'événement « {name} », de même "
 "priorité, le {date}."
-
-#: machincast/interface/deletion.py
-#, python-brace-format
-msgid "{line}, {empty}"
-msgstr "{line}, {empty}"
-
-#: machincast/interface/deletion.py
-#, python-brace-format
-msgid ""
-"It is the fallback event of streams {names}, which will have none any more."
-msgstr ""
-"Il est l'événement de secours des streams {names}, qui n'en auront plus."
-
-#: machincast/interface/deletion.py
-#, python-brace-format
-msgid "{removal};"
-msgstr "{removal} ;"
 
 #: machincast/interface/deletion.py
 #, python-brace-format

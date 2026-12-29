@@ -6,30 +6,18 @@ ouvrir une ligne (double-clic ou Entrée) la choisit et valide. L'ajout de nouve
 https://github.com/dascritch/machincast/issues/30.
 """
 
-from collections.abc import Sequence
-
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtWidgets import QAbstractItemView, QDialog, QDialogButtonBox, QWidget
 
 from machincast.i18n import _
 from machincast.interface.intents import ADD, label
-from machincast.interface.lists import Source, view_name
-from machincast.interface.lists_postgres import create
+from machincast.interface.lists import List, Source
 from machincast.interface.ui.choice import Ui_Choice
 
 
 class Choice(QDialog):
-	def __init__(
-		self,
-		source: Source,
-		connection: psycopg.Connection[TupleRow],
-		remark: str = "",
-		parent: QWidget | None = None,
-		among: Sequence[int] | None = None,
-	) -> None:
-		"""remarque : ce que la fiche fait d'un élément qu'elle a déjà, à la suite de l'explication. among : les seuls
-		éléments proposés ; None, tous."""
+	def __init__(self, source: Source, list_: List, remark: str = "", parent: QWidget | None = None) -> None:
+		"""list_ : la liste des éléments proposés, sans ses actions (machincast.interface.choice_postgres). remarque : ce
+		que la fiche fait d'un élément qu'elle a déjà, à la suite de l'explication."""
 		super().__init__(parent)
 		self.ui = Ui_Choice()
 		self.ui.setupUi(self)
@@ -38,8 +26,7 @@ class Choice(QDialog):
 			plural=source.plural
 		)
 		self.ui.explanation.setText(f"{explanation} {remark}".strip())
-		view = f"choix-{view_name(source.views)}"
-		self.list_ = create(source, connection, self, actions=False, view=view, among=among)
+		self.list_ = list_
 		self.list_.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 		self.ui.arrangement.insertWidget(1, self.list_)
 		self.ui.buttons.button(QDialogButtonBox.StandardButton.Ok).setText(label(ADD, _("Add")))

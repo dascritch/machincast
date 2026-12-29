@@ -28,6 +28,7 @@ from machincast.interface.card import Card
 from machincast.interface.lists import List
 from machincast.interface.search import SearchScreen
 from machincast.interface.simulation import SimulationScreen
+from machincast.plugins.repository import Unreachable
 
 log = logging.getLogger(__name__)
 
@@ -290,7 +291,7 @@ class TabManager:
 		for key in retained:
 			try:
 				self.reopen_screen(current_tab_key(str(key)))
-			except psycopg.Error as error:
+			except (psycopg.Error, Unreachable) as error:
 				log.error(_("tab “{key}” not reopened: {error}").format(key=key, error=error))
 		key_list = []
 		for key in retained:
@@ -596,7 +597,7 @@ class TabManager:
 		self._forget(key)
 		try:
 			self.reopen_screen(key)
-		except psycopg.Error as error:
+		except (psycopg.Error, Unreachable) as error:
 			log.error(_("tab “{key}” not reopened: {error}").format(key=key, error=error))
 
 	def _forget(self, key: str | None) -> None:

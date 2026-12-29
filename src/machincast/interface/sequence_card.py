@@ -27,7 +27,8 @@ from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _
 from machincast.interface import preferences, public_title, scrolling
-from machincast.interface.card import Card, Connection, Refusal, rank_of
+from machincast.interface.card import Card, Refusal, rank_of
+from machincast.interface.card_ports_postgres import Connection, card_ports
 from machincast.interface.items import Buttons, ItemList
 from machincast.interface.lists import EMPTY_SEQUENCE
 from machincast.interface.queries import sequences as queries
@@ -62,7 +63,8 @@ class SequenceCard(Card):
 		*,
 		offered: frozenset[str] = frozenset(),
 	) -> None:
-		super().__init__(connection, identifier, clock, parent)
+		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
+		self.connection = connection
 		self.ui = Ui_SequenceCard()
 		self.ui.setupUi(self)
 		public_title.conceal(offered, self.ui.form, self.ui.public_name, self.ui.hiding)
@@ -73,7 +75,9 @@ class SequenceCard(Card):
 		self._name = ""
 		ui = self.ui
 		buttons = Buttons({"sound": ui.add_sounds, "bank": ui.add_banks}, ui.remove_item, ui.raise_, ui.go_down)
-		self.items = ItemList(self, ui.items, buttons, "sequence_items", "sequence_id", REPETITION, ui.item_group)
+		self.items = ItemList(
+			self, self.connection, ui.items, buttons, "sequence_items", "sequence_id", REPETITION, ui.item_group
+		)
 		self.items.changed.connect(self._modify)
 		self.items.changed.connect(self._warn)
 		self.items.loaded.connect(self._warn)

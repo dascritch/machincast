@@ -80,6 +80,7 @@ from machincast.i18n import _, counted
 from machincast.installation import hidden_nodes
 from machincast.interface import (
 	broadcast_status,
+	choice_postgres,
 	columns,
 	control,
 	deleted_elements,
@@ -1392,11 +1393,11 @@ class MainWindow(QMainWindow):
 		banks: list[int] = []
 		match action.choice:
 			case "toutes":
-				banks = dialogs.choose_banks(self, self.connection, ADDITION_TO_BANKS)
+				banks = choice_postgres.choose(self.connection, self, "bank", ADDITION_TO_BANKS)
 			case "leurs":
 				with self.connection.transaction():
 					among = groups.sound_banks(self.connection, items)
-				banks = dialogs.choose_banks(self, self.connection, BANK_REMOVAL, among)
+				banks = choice_postgres.choose(self.connection, self, "bank", BANK_REMOVAL, among)
 		if (action.choice != "") and (banks == []):
 			return None
 		with self.connection.transaction():

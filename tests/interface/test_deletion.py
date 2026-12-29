@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QLineEdit, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.interface.choice import Choice
+from machincast.interface.choice_postgres import choice_of
 from machincast.interface.deleted_elements import DeletedElementsWindow
 from machincast.interface.lists import SOUNDS
 from machincast.interface.search_repository import Criteria, FoundPage
@@ -188,7 +188,7 @@ def empty_search(interface: Context, text: str) -> None:
 @then(parsers.parse("le choix des sonores d'une banque ne propose pas « {title} »"))
 def choice_without(interface: Context, qtbot: QtBot, title: str) -> None:
 	assert interface.connection is not None
-	choice = Choice(SOUNDS, interface.connection)
+	choice = choice_of(interface.connection, SOUNDS)
 	qtbot.addWidget(choice)
 	searched(choice)
 	model = choice.list_.table.model()

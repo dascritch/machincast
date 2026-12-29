@@ -13,8 +13,6 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QDate, QDateTime, Qt, QTime, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
@@ -34,9 +32,7 @@ from PySide6.QtWidgets import (
 from machincast.configuration import ICON_EXTENSIONS, AudioOutput
 from machincast.i18n import _, date_and_hour, ngettext, short_date
 from machincast.interface import intents
-from machincast.interface.choice import Choice
 from machincast.interface.intents import label
-from machincast.interface.lists import BANKS, FEEDS, SEQUENCES, SOUNDS
 from machincast.interface.plugins_page import Offered
 from machincast.interface.preferences import SERVICE, Kind, PreferencesWindow, Settings
 from machincast.interface.sound_ports import SoundPorts
@@ -450,39 +446,6 @@ def choose_document(parent: QWidget, departure: str) -> Path | None:
 	if path == "":
 		return None
 	return Path(path)
-
-
-def choose_sounds(parent: QWidget, connection: psycopg.Connection[TupleRow], remark: str = "") -> list[int]:
-	"""Les sonores choisis dans la liste des sonores en base ; aucun si le choix est abandonné."""
-	return _choose(Choice(SOUNDS, connection, remark, parent))
-
-
-def choose_banks(
-	parent: QWidget,
-	connection: psycopg.Connection[TupleRow],
-	remark: str = "",
-	among: Sequence[int] | None = None,
-) -> list[int]:
-	"""Les banques choisies dans la liste des banques en base, ou parmi celles-ci seulement ; aucune si le choix est
-	abandonné."""
-	return _choose(Choice(BANKS, connection, remark, parent, among))
-
-
-def choose_sequences(parent: QWidget, connection: psycopg.Connection[TupleRow], remark: str = "") -> list[int]:
-	"""Les séquences choisies dans la liste des séquences en base ; aucune si le choix est abandonné."""
-	return _choose(Choice(SEQUENCES, connection, remark, parent))
-
-
-def choose_feeds(parent: QWidget, connection: psycopg.Connection[TupleRow], remark: str = "") -> list[int]:
-	"""Les feeds choisis dans la liste des feeds en base ; aucun si le choix est abandonné
-	(https://github.com/dascritch/machincast/issues/167)."""
-	return _choose(Choice(FEEDS, connection, remark, parent))
-
-
-def _choose(choice: Choice) -> list[int]:
-	if choice.exec() != QDialog.DialogCode.Accepted:
-		return []
-	return choice.selection()
 
 
 def set_preferences(

@@ -51,10 +51,11 @@ from machincast.clock import FixedClock
 from machincast.configuration import Crossfades
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
-from machincast.interface import choice, expandable, scrolling, sections, table_height
+from machincast.interface import expandable, scrolling, sections, table_height
 from machincast.interface.accounts_postgres import PostgresAccounts
 from machincast.interface.api_tab import ApiUserDialog
 from machincast.interface.calendar import Title
+from machincast.interface.choice_postgres import choice_of
 from machincast.interface.default_screen import UPCOMING_LINES_AT_LEAST
 from machincast.interface.deleted_elements import DeletedElementsWindow
 from machincast.interface.disk_space import DiskSpaceWindow
@@ -402,7 +403,7 @@ class Tour:
 		self.visit("Statut des indexations", StatusWindow(PostgresMaintenance(connection), window))
 		self.visit("Compte de l'intranet", ApiUserDialog(window, PostgresAccounts(connection).name_taken, None))
 		for title, source in window._tabs():
-			self.visit(f"Choix, {title}", choice.Choice(source, connection, "", window))
+			self.visit(f"Choix, {title}", choice_of(connection, source, "", window))
 		configuration = load_configuration(self.opened.configuration)
 		for plugin in window._offered_plugins():
 			if plugin.name in self.plugins:
