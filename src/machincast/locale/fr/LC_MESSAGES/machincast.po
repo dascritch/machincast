@@ -6476,6 +6476,18 @@ msgstr "PipeWire du service de diffusion, {name}"
 msgid "PipeWire, {name}"
 msgstr "PipeWire, {name}"
 
+#: machincast/interface/next_broadcast.py
+msgid "No broadcast within eight weeks"
+msgstr "Aucune diffusion dans les huit semaines"
+
+#: machincast/interface/next_broadcast.py
+msgid "A permanent background programming has no session to move"
+msgstr "Un fil musical permanent n'a pas de session à décaler"
+
+#: machincast/interface/next_broadcast.py
+msgid "Already on air"
+msgstr "Déjà à l'antenne"
+
 #: machincast/interface/only_window.py
 msgid "the interface already open does not answer: another one opens"
 msgstr "l'interface déjà ouverte ne répond pas : une autre s'ouvre"
@@ -7939,18 +7951,6 @@ msgid "Reschedule the next broadcast…"
 msgstr "Reprogrammer la prochaine diffusion…"
 
 #: machincast/interface/window.py
-msgid "No broadcast within eight weeks"
-msgstr "Aucune diffusion dans les huit semaines"
-
-#: machincast/interface/window.py
-msgid "A permanent background programming has no session to move"
-msgstr "Un fil musical permanent n'a pas de session à décaler"
-
-#: machincast/interface/window.py
-msgid "Already on air"
-msgstr "Déjà à l'antenne"
-
-#: machincast/interface/window.py
 msgid "Non-final installation: broadcast without a service"
 msgstr "Installation non définitive : diffusion sans service"
 
@@ -8139,6 +8139,10 @@ msgid "&Help"
 msgstr "&Aide"
 
 #: machincast/interface/window.py
+msgid "accounts"
+msgstr "comptes"
+
+#: machincast/interface/window.py
 msgid "Silence threshold changed: full audit launched, in its own window."
 msgstr ""
 "Seuil de silence changé : audit complet lancé, dans sa propre fenêtre."
@@ -8220,6 +8224,14 @@ msgstr "{text} Fiches laissées telles quelles : {titles}."
 msgid ""
 "{text} Cards closed, their element is no longer in the database: {titles}."
 msgstr "{text} Fiches fermées, leur élément n'est plus en base : {titles}."
+
+#: machincast/interface/window.py
+#, python-brace-format
+msgid ""
+"card {card_type} {identifier} forgotten: the element is no longer in the "
+"database"
+msgstr ""
+"fiche {card_type} {identifier} oubliée : l'élément n'est plus en base"
 
 #: machincast/interface/window.py
 #, python-brace-format
@@ -8333,21 +8345,9 @@ msgid "Feeds of the audio inputs not saved: {error}"
 msgstr "Feeds des entrées audio non enregistrés : {error}"
 
 #: machincast/interface/window.py
-msgid "accounts"
-msgstr "comptes"
-
-#: machincast/interface/window.py
 #, python-brace-format
 msgid "plugin “{plugin}”: a menu or an action is expected"
 msgstr "plugin « {plugin} » : un menu ou une action est attendu"
-
-#: machincast/interface/window.py
-#, python-brace-format
-msgid ""
-"card {card_type} {identifier} forgotten: the element is no longer in the "
-"database"
-msgstr ""
-"fiche {card_type} {identifier} oubliée : l'élément n'est plus en base"
 
 #: machincast/listening/level_gstreamer.py
 msgid "Unavailable: the monitoring port does not open."

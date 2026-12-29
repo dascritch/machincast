@@ -15,14 +15,11 @@ Reprogrammer la prochaine diffusion la décale, comme « Décaler cette session�
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-import psycopg
-from psycopg.rows import TupleRow
-
+from machincast.i18n import _
 from machincast.interface.sessions import Session
 from machincast.shared.grid import plan, wall_hour
 from machincast.shared.grid_repository import GridRepository
 
-Connection = psycopg.Connection[TupleRow]
 WEEK = timedelta(weeks=1)
 HORIZON = 8
 """Les semaines où chercher la prochaine diffusion : une alternance mensuelle y passe deux fois."""
@@ -60,6 +57,12 @@ def next_broadcasts(repository: GridRepository, now: datetime) -> dict[int, Broa
 	return found
 
 
-def movable(broadcast: Broadcast) -> bool:
-	"""Une session datée se décale ; un fil musical permanent n'a pas de session."""
-	return broadcast.session.event.start is not None
+def refusal(broadcast: Broadcast | None, now: datetime) -> str:
+	"""Pourquoi cette prochaine diffusion ne se décale pas ; vide, elle se décale."""
+	if broadcast is None:
+		return _("No broadcast within eight weeks")
+	if broadcast.session.event.start is None:
+		return _("A permanent background programming has no session to move")
+	if broadcast.on_air(now):
+		return _("Already on air")
+	return ""

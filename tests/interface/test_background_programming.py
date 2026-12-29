@@ -5,7 +5,7 @@ Les étapes de la fenêtre, des listes, des fiches et de la suppression sont dan
 
 from pytest_bdd import parsers, scenarios, then, when
 
-from tests.interface_steps import NAME, Connection
+from tests.interface_steps import NAME, Connection, Context, window
 
 scenarios("background_programming.feature")
 
@@ -13,6 +13,11 @@ scenarios("background_programming.feature")
 @when("la base perd son dernier fil musical")
 def lose(empty_database: Connection) -> None:
 	empty_database.execute("DELETE FROM events WHERE priority = 'background_programming'")
+
+
+@when("l'interface vérifie de nouveau le fil musical")
+def check_again(interface: Context) -> None:
+	window(interface).offer_to_launching()
 
 
 @then(parsers.parse("le fil musical « {name} » est en base, permanent et sans élément"))

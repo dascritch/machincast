@@ -121,7 +121,9 @@ from machincast.interface.api_tab import ISSUER, ApiScreen
 from machincast.interface.application import identify
 from machincast.interface.audio_inputs import InputReservation
 from machincast.interface.authenticators_postgres import PostgresAuthenticators
+from machincast.interface.background_postgres import PostgresBackground
 from machincast.interface.background_programming import guarantee
+from machincast.interface.background_repository import BackgroundRepository
 from machincast.interface.bank_card import BankCard
 from machincast.interface.bank_ports_postgres import bank_ports
 from machincast.interface.broadcast_control import (
@@ -132,6 +134,7 @@ from machincast.interface.broadcast_control import (
 from machincast.interface.calendar import ONE_HOUR, Calendar, long_date, move_session
 from machincast.interface.calendar_postgres import calendar_ports
 from machincast.interface.card import Card, Refreshed
+from machincast.interface.card_ports_postgres import card_ports
 from machincast.interface.check import Checker, FullCheck
 from machincast.interface.cuts_postgres import PostgresCuts
 from machincast.interface.default_screen import DefaultScreen
@@ -146,24 +149,24 @@ from machincast.interface.group_ports_postgres import group_ports
 from machincast.interface.incidents import IncidentScreen
 from machincast.interface.incidents_postgres import PostgresIncidents
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
+from machincast.interface.input_feeds_postgres import PostgresInputFeeds
+from machincast.interface.input_feeds_repository import InputFeedsRepository
 from machincast.interface.insertions_postgres import PostgresInsertions
 from machincast.interface.intranet_switch import IntranetSwitch, reachable_at
 from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.lost_database import LostDatabase
 from machincast.interface.maintenance_postgres import PostgresMaintenance
-from machincast.interface.next_broadcast import Broadcast, movable, next_broadcasts
+from machincast.interface.next_broadcast import Broadcast, next_broadcasts, refusal
 from machincast.interface.on_air_postgres import on_air_ports
 from machincast.interface.plays_postgres import PostgresPlays
 from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.plugin_questions_postgres import asking
+from machincast.interface.presence_postgres import PostgresPresence
+from machincast.interface.presence_repository import EventPresence, PresenceRepository
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview import Source as PreviewSource
 from machincast.interface.preview_postgres import PostgresPreview
-from machincast.interface.queries import api_users as api_queries
-from machincast.interface.queries import cards as cards_queries
-from machincast.interface.queries import events as event_queries
-from machincast.interface.queries import feeds as feed_queries
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.remote_connections_postgres import PostgresRemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
@@ -197,35 +200,17 @@ TABS = (
 	(_("Feeds"), FEEDS),
 )
 
-
-def _by_category(cards: tuple[type[Card], ...]) -> dict[str, type[Card]]:
-	cards_by_category = {}
-	for card in cards:
-		cards_by_category[card.category] = card
-	return cards_by_category
-
-
-CARDS = _by_category((EventCard, SequenceCard, BankCard, SoundCard, FeedCard))
+CARDS: dict[str, type[Card]] = {
+	card.category: card for card in (EventCard, SequenceCard, BankCard, SoundCard, FeedCard)
+}
 """Écrans de détail : les fiches, par genre."""
 INDEXING_TRACKING = 1000
 """Millisecondes entre deux regards sur le processus de l'indexation lancée depuis le menu."""
 TICKETS = "https://github.com/dascritch/machincast/issues"
 """Les tickets de MachinCast, qu'ouvre « Signaler un problème… » ; comme dans pyproject.toml."""
-CARD_TABLES = {
-	"sound": "sounds",
-	"bank": "banks",
-	"sequence": "sequences",
-	"event": "events",
-	"feed": "feeds",
-}
-DELETABLE = frozenset({"sounds", "banks", "sequences", "events"})
-"""Les tables dont un élément peut être supprimé sans être effacé de la base (deleted_at)."""
 """L'onglet de l'écran par défaut, l'onglet Antenne, qui suit l'antenne (https://github.com/dascritch/machincast/issues/322)."""
 STOPPED_BROADCAST = _("🔇 Broadcast stopped")
 RESCHEDULE = _("Reschedule the next broadcast…")
-NO_NEXT_BROADCAST = _("No broadcast within eight weeks")
-PERMANENT = _("A permanent background programming has no session to move")
-ALREADY_ON_AIR = _("Already on air")
 REDUCED_CALENDAR = QSize(720, 360)
 """La taille, au moins, du calendrier réduit de la reprogrammation (https://github.com/dascritch/machincast/issues/670)."""
 WITHOUT_SERVICE = _("Non-final installation: broadcast without a service")
@@ -262,6 +247,15 @@ ADDITION_TO_BANKS = _("The chosen sounds are added at the end of each bank.")
 """Remarque du choix des banques où ajouter des sonores (https://github.com/dascritch/machincast/issues/114)."""
 BANK_REMOVAL = _("Only the banks containing one of the chosen sounds are offered.")
 """Remarque du choix des banques d'où retirer des sonores."""
+
+
+def _read_or[Found](unreadable: Found, read: Callable[[], Found], plural: str) -> Found:
+	"""Ce que lit read ; unreadable si la base ne répond pas, ce que dit le journal avec plural, ce qui devait se lire."""
+	try:
+		return read()
+	except Unreachable as error:
+		log.error(_("unreadable list of {plural}: {error}").format(plural=plural, error=error))
+		return unreadable
 
 
 class MainWindow(QMainWindow):
@@ -367,6 +361,10 @@ class MainWindow(QMainWindow):
 		self.connection = connection
 		self.group_ports = group_ports(connection)
 		"""Ceux des actions sur une sélection, et de l'ajout de fichiers."""
+		self.card_ports = {category: card_ports(connection, category) for category in CARDS}
+		self.background: BackgroundRepository = PostgresBackground(connection)
+		self.input_feeds: InputFeedsRepository = PostgresInputFeeds(connection)
+		self.presence: PresenceRepository = PostgresPresence(connection)
 		self.searches = search_postgres.in_database_of(connection, lists.WORDS)
 		"""La recherche des onglets Recherche, hors du fil de l'interface (https://github.com/dascritch/machincast/issues/1005) ;
 		chaque liste a la sienne."""
@@ -967,21 +965,20 @@ class MainWindow(QMainWindow):
 				self._open_api()
 			case "card":
 				card_type, _separator, identifier = rest.partition(":")
-				if (card_type in CARD_TABLES) and (identifier.isascii()) and (identifier.isdecimal()):
-					if self._in_database(card_type, int(identifier)):
-						self._open_card(card_type, int(identifier))
-					else:
-						log.info(
-							_(
-								"card {card_type} {identifier} forgotten: the element is no longer in the database"
-							).format(card_type=card_type, identifier=identifier)
-						)
+				if (card_type in CARDS) and (identifier.isascii()) and (identifier.isdecimal()):
+					self._reopen_card(card_type, int(identifier))
 
-	def _in_database(self, category: str, identifier: int) -> bool:
-		"""L'élément est en base, et n'est pas supprimé."""
-		table = CARD_TABLES[category]
-		with self.connection.transaction():
-			return cards_queries.exists(self.connection, table, identifier, not_deleted=table in DELETABLE)
+	def _reopen_card(self, category: str, identifier: int) -> None:
+		"""Seulement si l'élément est en base, et n'est pas supprimé."""
+		ports = self.card_ports[category]
+		if (ports.card.exists(identifier)) and (ports.deletion.deleted_at(identifier) is None):
+			self._open_card(category, identifier)
+			return
+		log.info(
+			_("card {card_type} {identifier} forgotten: the element is no longer in the database").format(
+				card_type=category, identifier=identifier
+			)
+		)
 
 	def _open_card(self, category: str, identifier: int | None) -> None:
 		"""Ouvre la fiche d'un élément, ou ramène au premier plan celle déjà ouverte ; None pour un nouvel élément."""
@@ -1182,17 +1179,11 @@ class MainWindow(QMainWindow):
 		"""Au clic droit sur la prochaine diffusion d'un événement, « Reprogrammer la prochaine diffusion… », inactive
 		sans session à décaler, ou pour un événement déjà à l'antenne (https://github.com/dascritch/machincast/issues/670)."""
 		now = self.clock.now()
-		with self.connection.transaction():
-			broadcast = next_broadcasts(self.repository, now).get(identifier)
+		with self.calendar_ports.sessions.together():
+			broadcast = next_broadcasts(self.calendar_ports.grid, now).get(identifier)
+		reason = refusal(broadcast, now)
 		entry = menu.addAction(RESCHEDULE)
 		menu.setToolTipsVisible(True)
-		reason = ""
-		if broadcast is None:
-			reason = NO_NEXT_BROADCAST
-		if (broadcast is not None) and (not movable(broadcast)):
-			reason = PERMANENT
-		if (broadcast is not None) and (movable(broadcast)) and (broadcast.on_air(now)):
-			reason = ALREADY_ON_AIR
 		entry.setEnabled(reason == "")
 		entry.setToolTip(reason)
 		if broadcast is not None:
@@ -1222,7 +1213,7 @@ class MainWindow(QMainWindow):
 		self._calendar_requested = True
 		self.tab_manager.show_calendar(self.calendar, _("Calendar"), shown=True)
 		self.ui.tabs.setCurrentWidget(self.calendar)
-		if not self._presence()[1]:
+		if not self._events().bounded:
 			dialogs.inform(
 				self,
 				_("Calendar"),
@@ -1233,21 +1224,19 @@ class MainWindow(QMainWindow):
 		"""L'onglet Antenne montre son invitation sans aucun événement, et l'onglet Calendrier n'existe qu'avec un
 		événement borné dans le temps, ou une fois appelé par le menu « Affichage »
 		(https://github.com/dascritch/machincast/issues/882)."""
-		exists, bounded = self._presence()
+		events = self._events()
 		shown = kinds.read(PostgresKinds(self.connection))
 		self.home.show_kinds(shown)
 		self.on_air_menu.show_kinds(shown)
-		self.home.show_empty(empty=not exists)
-		self.tab_manager.show_calendar(self.calendar, _("Calendar"), shown=(bounded) or (self._calendar_requested))
+		self.home.show_empty(empty=not events.exist)
+		self.tab_manager.show_calendar(
+			self.calendar, _("Calendar"), shown=(events.bounded) or (self._calendar_requested)
+		)
 
-	def _presence(self) -> tuple[bool, bool]:
-		"""Des événements existent, et l'un est borné dans le temps ; une base injoignable laisse les écrans tels qu'ils
-		seraient avec des événements (https://github.com/dascritch/machincast/issues/882)."""
-		try:
-			return event_queries.presence(self.connection)
-		except psycopg.Error as error:
-			log.error(_("unreadable list of {plural}: {error}").format(plural=_("events"), error=error))
-			return (True, True)
+	def _events(self) -> EventPresence:
+		"""Une base injoignable laisse les écrans tels qu'ils seraient avec des événements
+		(https://github.com/dascritch/machincast/issues/882)."""
+		return _read_or(EventPresence(exist=True, bounded=True), self.presence.events, _("events"))
 
 	def _create_first(self, category: str, preset: str) -> None:
 		"""Le bouton d'une invitation ouvre la fiche du premier élément, préremplie pour un événement
@@ -1499,8 +1488,8 @@ class MainWindow(QMainWindow):
 	def _guarantee_background_programming(self) -> None:
 		"""Sans fil musical en base, en crée un, permanent et vide, et le dit (spec § 8.10)."""
 		try:
-			created = guarantee(self.connection)
-		except psycopg.Error as error:
+			created = guarantee(self.background)
+		except Unreachable as error:
 			log.error(_("check of the background programming impossible: {error}").format(error=error))
 			return
 		if created is None:
@@ -1738,8 +1727,8 @@ class MainWindow(QMainWindow):
 		"""Chaque entrée nouvelle a son feed et son stream, une entrée renommée renomme son feed
 		(https://github.com/dascritch/machincast/issues/623) ; ce que la barre d'état en dira."""
 		try:
-			said = input_feeds.synchronise(self.connection, inputs)
-		except psycopg.Error as error:
+			said = input_feeds.synchronise(self.input_feeds, inputs)
+		except Unreachable as error:
 			return [_("Feeds of the audio inputs not saved: {error}").format(error=error)]
 		self.broadcast.modified_grid()
 		return said
@@ -1756,25 +1745,13 @@ class MainWindow(QMainWindow):
 
 	def _feeds_offered(self) -> bool:
 		"""Un plugin active les feeds, ou un feed existe déjà : une base qui ne répond pas les offre."""
-		if "feeds" in self.offered:
-			return True
-		try:
-			with self.connection.transaction():
-				return feed_queries.exist(self.connection)
-		except psycopg.Error as error:
-			log.error(_("unreadable list of {plural}: {error}").format(plural=_("feeds"), error=error))
-			return True
+		return ("feeds" in self.offered) or (_read_or(True, self.presence.feeds, _("feeds")))
 
 	def _api_offered(self) -> bool:
-		"""Un plugin active l'API, un compte existe ou l'intranet est déjà allumé."""
+		"""Un plugin active l'API, l'intranet est déjà allumé ou un compte existe : une base qui ne répond pas l'offre."""
 		if ("api" in self.offered) or (self._intranet_on()):
 			return True
-		try:
-			with self.connection.transaction():
-				return api_queries.exist(self.connection)
-		except psycopg.Error as error:
-			log.error(_("unreadable list of {plural}: {error}").format(plural=_("accounts"), error=error))
-			return True
+		return _read_or(True, self.presence.accounts, _("accounts"))
 
 	def _intranet_on(self) -> bool:
 		return (self.configuration is not None) and (preferences.intranet(self.configuration).enabled)

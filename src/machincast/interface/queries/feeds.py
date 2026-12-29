@@ -89,25 +89,25 @@ def stream(connection: Connection, feed: int) -> FeedStream:
 # Leur adresse est « input: » suivi du périphérique de l'entrée (machincast.devices.INPUT_ADDRESS).
 
 
-def input_feeds(connection: Connection) -> list[TupleRow]:
-	"""Les feeds d'entrée audio : identifiant, nom et adresse."""
-	return connection.execute(
-		"SELECT id, name, url FROM feeds WHERE starts_with(url, %s) ORDER BY id", (INPUT_ADDRESS,)
-	).fetchall()
-
-
-def insert_input(connection: Connection, name: str, device: str) -> int:
-	"""Le feed d'une entrée audio, à son adresse, et un stream actif qui le suit, du nom de l'entrée."""
-	created = connection.execute(
-		"INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id", (name, INPUT_ADDRESS + device)
-	).fetchone()
-	assert created is not None
-	feed = int(str(created[0]))
-	connection.execute(
-		"INSERT INTO sounds (type, feed_id, title, state) VALUES ('stream', %s, %s, 'active')", (feed, name)
+def input_feeds(connection: Connection) -> dict[str, int]:
+	"""Les feeds d'entrée audio, chacun par son périphérique."""
+	return dict(
+		connection.execute(
+			"SELECT substr(url, length(%s) + 1), id FROM feeds WHERE starts_with(url, %s) ORDER BY id",
+			(INPUT_ADDRESS, INPUT_ADDRESS),
+		).fetchall()
 	)
-	return feed
+
+
+def insert_input(connection: Connection, name: str, device: str) -> None:
+	"""Le feed d'une entrée audio, à son adresse, et un stream actif qui le suit, du nom de l'entrée."""
+	connection.execute(
+		"WITH feed AS (INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id, name)"
+		" INSERT INTO sounds (type, feed_id, title, state) SELECT 'stream', id, name, 'active' FROM feed",
+		(name, INPUT_ADDRESS + device),
+	)
 
 
 def give_name(connection: Connection, identifier: int, name: str) -> None:
-	connection.execute("UPDATE feeds SET name = %s WHERE id = %s", (name, identifier))
+	"""Sans rien écrire s'il porte déjà ce nom."""
+	connection.execute("UPDATE feeds SET name = %s WHERE id = %s AND name <> %s", (name, identifier, name))

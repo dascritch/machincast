@@ -54,6 +54,13 @@ Fonctionnalité: Un fil musical existe toujours
 			| Fil musical | Fil musical 2  | Fil musical 3 |
 			| Fil musical | Fil musical 3  | Fil musical 2 |
 
+	Scénario: Une base injoignable n'arrête pas l'interface, et le journal le dit
+		https://github.com/dascritch/machincast/issues/1159
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base devient injoignable pour l'interface
+		Et l'interface vérifie de nouveau le fil musical
+		Alors le journal dit « vérification du fil musical impossible : the connection is closed »
+
 	Scénario: Supprimer le dernier fil musical en crée un autre
 		Étant donné les événements :
 			| name     | public_name | priority               | starts_at | ends_at | days |
