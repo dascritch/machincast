@@ -393,7 +393,7 @@ class Tour:
 			"Vérifier la grille",
 			GridCheckWindow(
 				PostgresGridCheck(connection),
-				window.repository,
+				window.ports.tabs.calendar.grid,
 				asking(connection),
 				FixedClock(screenshots.NOW),
 				window,

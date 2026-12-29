@@ -39,9 +39,9 @@ def choose(
 
 
 def choosing(connection: Connection) -> ChooseElements:
-	"""De quoi faire choisir des éléments à une fiche, qui ne voit pas cette connexion."""
+	"""De quoi faire choisir des éléments à un écran, qui ne voit pas cette connexion."""
 
-	def ask(parent: QWidget, category: str, remark: str) -> list[int]:
-		return choose(connection, parent, category, remark)
+	def ask(parent: QWidget, category: str, remark: str, among: Sequence[int] | None = None) -> list[int]:
+		return choose(connection, parent, category, remark, among)
 
 	return ask

@@ -14,7 +14,6 @@ import logging
 import traceback
 from collections.abc import Callable
 
-import psycopg
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QAction, QKeyEvent, QKeySequence, QMouseEvent, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QTabBar, QTabWidget, QWidget
@@ -291,7 +290,7 @@ class TabManager:
 		for key in retained:
 			try:
 				self.reopen_screen(current_tab_key(str(key)))
-			except (psycopg.Error, Unreachable) as error:
+			except Unreachable as error:
 				log.error(_("tab “{key}” not reopened: {error}").format(key=key, error=error))
 		key_list = []
 		for key in retained:
@@ -597,7 +596,7 @@ class TabManager:
 		self._forget(key)
 		try:
 			self.reopen_screen(key)
-		except (psycopg.Error, Unreachable) as error:
+		except Unreachable as error:
 			log.error(_("tab “{key}” not reopened: {error}").format(key=key, error=error))
 
 	def _forget(self, key: str | None) -> None:
