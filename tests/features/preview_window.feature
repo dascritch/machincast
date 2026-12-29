@@ -43,3 +43,56 @@ Fonctionnalité: Fenêtre de pré-écoute et ses paramètres fins, sans base de 
 		Quand la fenêtre pré-écoute « Neige »
 		Et je demande les valeurs automatiques de la lecture
 		Alors le début joué de « Neige » n'est plus saisi à la main, et son audit est demandé
+
+	# ─── Pré-écouter ne règle rien (https://github.com/dascritch/machincast/issues/1222) ───
+
+	Plan du scénario: Pré-écouter un sonore sans toucher à ses paramètres fins n'enregistre rien
+		Étant donné « Neige » a un fondu de début <fondu> et un silence de début <silence>
+		Et le fondu par défaut des paramètres du service est <défaut>
+		Quand la fenêtre pré-écoute « Neige »
+		Et <geste>
+		Alors rien n'est enregistré pour « Neige »
+
+		Exemples:
+			| fondu     | silence   | défaut    | geste                              |
+			| non réglé | de 1 s    | non réglé | je ferme la fenêtre de pré-écoute  |
+			| non réglé | de 1 s    | non réglé | la fenêtre passe à un autre sonore |
+			| non réglé | de 1 s    | de 2 s    | je ferme la fenêtre de pré-écoute  |
+			| de 0 s    | de 1 s    | de 2 s    | je ferme la fenêtre de pré-écoute  |
+			| de 3 s    | de 0 s    | non réglé | je ferme la fenêtre de pré-écoute  |
+			| de 3 s    | de 0,04 s | non réglé | je ferme la fenêtre de pré-écoute  |
+			| de 3 s    | non réglé | non réglé | je ferme la fenêtre de pré-écoute  |
+
+	Plan du scénario: Décocher un fondu l'enregistre à zéro, qu'il soit réglé ou non
+		Étant donné « Neige » a un fondu de début <fondu> et un silence de début de 1 s
+		Et le fondu par défaut des paramètres du service est de 2 s
+		Quand la fenêtre pré-écoute « Neige »
+		Et je clique sur la case du fondu de début
+		Et je ferme la fenêtre de pré-écoute
+		Alors le fondu de début de « Neige » est enregistré de 0 s, saisi à la main
+
+		Exemples:
+			| fondu     |
+			| non réglé |
+			| de 3 s    |
+
+	Scénario: Cocher un fondu nul et non réglé ouvre aussitôt sa durée à la saisie
+		Étant donné « Neige » a un fondu de début non réglé et un silence de début de 1 s
+		Et le fondu par défaut des paramètres du service est non réglé
+		Quand la fenêtre pré-écoute « Neige »
+		Et je clique sur la case du fondu de début
+		Alors la durée du fondu de début est ouverte à la saisie
+
+	Plan du scénario: « Valeurs défaut » rend les fondus à la banque et à la configuration
+		Étant donné « Neige » a un fondu de début <fondu> et un silence de début de 1 s
+		Et le fondu par défaut des paramètres du service est de 2 s
+		Quand la fenêtre pré-écoute « Neige »
+		Et je demande les durées par défaut des fondus
+		Alors le tableau montre un fondu de début de 2 s, en auto
+		Quand je ferme la fenêtre de pré-écoute
+		Alors le fondu de début de « Neige » n'est plus réglé
+
+		Exemples:
+			| fondu  |
+			| de 0 s |
+			| de 3 s |
