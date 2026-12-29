@@ -1,11 +1,13 @@
 """Requêtes des banques et de leurs sonores, pour la fiche d'une banque (https://github.com/dascritch/machincast/issues/442)."""
 
+from dataclasses import astuple
 from pathlib import Path
 
 import psycopg
-from psycopg.rows import TupleRow
-from psycopg.types.json import Jsonb
+from psycopg.rows import TupleRow, args_row, scalar_row
 
+from machincast.interface.bank_sounds_repository import BankPage, BankSound
+from machincast.interface.banks_repository import StoredBank
 from machincast.interface.maintenance_repository import IndexedDirectory
 from machincast.shared.crossfade_peak import ENTRY_RULE_KEY, OUTPUT_RULE_KEY
 
@@ -15,15 +17,18 @@ SOUND = "s.id, s.artist, s.title, s.duration, s.location, s.address, s.state::te
 FETCHED_SOUNDS = f"SELECT {SOUND} FROM located_sounds s"
 PAGE = (
 	f"SELECT {SOUND}, bs.position FROM bank_sounds bs JOIN located_sounds s ON s.id = bs.sound_id"
-	" WHERE bs.bank_id = %s AND bs.position > %s ORDER BY bs.position LIMIT %s"
+	" WHERE bs.bank_id = %s AND bs.position > %s ORDER BY bs.position LIMIT %s::int + 1"
 )
-"""Les sonores de la banque qui suivent une position, dans l'ordre de la banque, au plus un nombre : la fiche les lit
-par pages (https://github.com/dascritch/machincast/issues/383)."""
+"""Les sonores de la banque qui suivent une position, dans l'ordre de la banque, au plus un nombre, et un de plus, qui dit
+qu'il en reste : la fiche les lit par pages (https://github.com/dascritch/machincast/issues/383)."""
 TAIL_STATES = (
 	"SELECT s.state::text, count(*) FROM bank_sounds bs JOIN sounds s ON s.id = bs.sound_id"
 	" WHERE bs.bank_id = %s AND bs.position > %s GROUP BY 1"
 )
 """Les états des sonores de la banque qui ne sont pas encore lus, et leur nombre, pour l'avertissement de la fiche."""
+FADE_RULES = f"jsonb_strip_nulls(jsonb_build_object('{ENTRY_RULE_KEY}', %s::text, '{OUTPUT_RULE_KEY}', %s::text))"
+"""Les règles d'une banque pour son fade-in et son fade-out près d'une crête, dans sa colonne properties
+(https://github.com/dascritch/machincast/issues/823) ; une règle absente n'y est pas."""
 
 
 def all_directories(connection: Connection) -> list[IndexedDirectory]:
@@ -33,55 +38,26 @@ def all_directories(connection: Connection) -> list[IndexedDirectory]:
 	return [IndexedDirectory(Path(directory), bank) for directory, bank in lines.fetchall()]
 
 
-def read_bank(connection: Connection, bank: int) -> TupleRow | None:
-	"""Les champs de la banque, dans l'ordre de la fiche ; None si elle est absente."""
-	return connection.execute(
-		"SELECT internal_name, public_name, mode::text, hide_metadata, no_repeat,"
-		" crossfade_start_rule::text, crossfade_start, crossfade_end_rule::text, crossfade_end,"
-		" min_duration, max_duration, silence_detection FROM banks WHERE id = %s",
-		(bank,),
+def read_bank(connection: Connection, bank: int) -> StoredBank | None:
+	"""Les colonnes suivent l'ordre des champs de StoredBank."""
+	rows = connection.cursor(row_factory=args_row(StoredBank))
+	return rows.execute(
+		"SELECT b.internal_name, b.public_name, b.mode::text, b.hide_metadata, b.no_repeat,"
+		" b.crossfade_start_rule::text, b.crossfade_start, b.crossfade_end_rule::text, b.crossfade_end,"
+		" b.min_duration, b.max_duration, b.silence_detection, b.properties ->> %s, b.properties ->> %s,"
+		" ARRAY(SELECT d.directory FROM bank_directories d WHERE d.bank_id = b.id) FROM banks b WHERE b.id = %s",
+		(ENTRY_RULE_KEY, OUTPUT_RULE_KEY, bank),
 	).fetchone()
 
 
-def fade_rules(connection: Connection, bank: int) -> tuple[str | None, str | None]:
-	"""Les règles de la banque pour son fade-in et son fade-out près d'une crête
-	(https://github.com/dascritch/machincast/issues/823), dans sa colonne properties ; None : sans règle."""
-	line = connection.execute(
-		"SELECT properties ->> %s, properties ->> %s FROM banks WHERE id = %s", (ENTRY_RULE_KEY, OUTPUT_RULE_KEY, bank)
-	).fetchone()
-	if line is None:
-		return None, None
-	return line[0], line[1]
-
-
-def write_fade_rules(connection: Connection, bank: int, entry: str | None, output: str | None) -> None:
-	"""Écrit les règles de la banque, ou en retire la clé d'une règle sans valeur ; ses autres propriétés sont gardées."""
-	given = {key: rule for key, rule in ((ENTRY_RULE_KEY, entry), (OUTPUT_RULE_KEY, output)) if rule is not None}
-	connection.execute(
-		"UPDATE banks SET properties = (properties - %s::text[]) || %s::jsonb WHERE id = %s",
-		([ENTRY_RULE_KEY, OUTPUT_RULE_KEY], Jsonb(given), bank),
-	)
-
-
-def directories(connection: Connection, bank: int) -> list[str]:
-	"""Les répertoires indexés de la banque."""
-	found = []
-	for (directory,) in connection.execute("SELECT directory FROM bank_directories WHERE bank_id = %s", (bank,)):
-		found.append(str(directory))
-	return found
-
-
-def page(connection: Connection, bank: int, after: int, limit: int | None) -> list[TupleRow]:
-	"""Les sonores de la banque après cette position, au plus limit ; la dernière colonne est leur position."""
-	return connection.execute(PAGE, (bank, after, limit)).fetchall()
-
-
-def tail_states(connection: Connection, bank: int, after: int) -> dict[str, int]:
-	"""Les états des sonores qui restent après cette position, et leur nombre."""
-	counts = {}
-	for state, count in connection.execute(TAIL_STATES, (bank, after)):
-		counts[str(state)] = int(str(count))
-	return counts
+def page(connection: Connection, bank: int, after: int, limit: int | None) -> BankPage:
+	"""Les sonores de la banque après cette position, au plus limit, et les états de ceux qui restent."""
+	lines = connection.execute(PAGE, (bank, after, limit)).fetchall()
+	sounds = [BankSound(*line) for *line, _position in lines[:limit]]
+	if len(lines) == len(sounds):
+		return BankPage(sounds)
+	last = lines[len(sounds) - 1][-1]
+	return BankPage(sounds, last, dict(connection.execute(TAIL_STATES, (bank, last)).fetchall()))
 
 
 def name_taken(connection: Connection, name: str, identifier: int | None) -> bool:
@@ -93,24 +69,27 @@ def name_taken(connection: Connection, name: str, identifier: int | None) -> boo
 	return taken is not None
 
 
-def insert(connection: Connection, values: list[object]) -> int:
-	"""Crée la banque de ces douze valeurs, dans l'ordre de la fiche ; son identifiant."""
+def insert(connection: Connection, bank: StoredBank) -> int:
+	"""L'identifiant de la nouvelle banque, sans ses répertoires ; les valeurs suivent l'ordre des champs de StoredBank."""
 	created = connection.execute(
 		"INSERT INTO banks (internal_name, public_name, mode, hide_metadata, no_repeat,"
 		" crossfade_start_rule, crossfade_start, crossfade_end_rule, crossfade_end, min_duration, max_duration,"
-		" silence_detection) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-		values,
+		" silence_detection, properties)"
+		f" VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, {FADE_RULES}) RETURNING id",
+		astuple(bank)[:-1],
 	).fetchone()
 	assert created is not None
 	return int(str(created[0]))
 
 
-def update(connection: Connection, identifier: int, values: list[object]) -> None:
+def update(connection: Connection, identifier: int, bank: StoredBank) -> None:
+	"""La banque, sans ses répertoires ; ses autres propriétés sont gardées."""
 	connection.execute(
 		"UPDATE banks SET internal_name = %s, public_name = %s, mode = %s, hide_metadata = %s,"
 		" no_repeat = %s, crossfade_start_rule = %s, crossfade_start = %s, crossfade_end_rule = %s,"
-		" crossfade_end = %s, min_duration = %s, max_duration = %s, silence_detection = %s WHERE id = %s",
-		(*values, identifier),
+		" crossfade_end = %s, min_duration = %s, max_duration = %s, silence_detection = %s,"
+		f" properties = (properties - '{ENTRY_RULE_KEY}' - '{OUTPUT_RULE_KEY}') || {FADE_RULES} WHERE id = %s",
+		(*astuple(bank)[:-1], identifier),
 	)
 
 
@@ -123,16 +102,16 @@ def replace_directories(connection: Connection, bank: int, directories: list[str
 
 def locked_sounds(connection: Connection, bank: int) -> list[int]:
 	"""Les sonores de la banque, dans son ordre, verrouillés pour la réécriture de la liste."""
-	lines = connection.execute(
+	rows = connection.cursor(row_factory=scalar_row)
+	return rows.execute(
 		"SELECT sound_id FROM bank_sounds WHERE bank_id = %s ORDER BY position FOR UPDATE", (bank,)
 	).fetchall()
-	return [int(str(sound)) for (sound,) in lines]
 
 
 def existing_sounds(connection: Connection, sounds: list[int]) -> set[int]:
 	"""Ceux de ces sonores qui sont en base."""
-	lines = connection.execute("SELECT id FROM sounds WHERE id = ANY(%s)", (sounds,)).fetchall()
-	return {int(str(sound)) for (sound,) in lines}
+	rows = connection.cursor(row_factory=scalar_row)
+	return set(rows.execute("SELECT id FROM sounds WHERE id = ANY(%s)", (sounds,)))
 
 
 def keep_sounds(connection: Connection, bank: int, sounds: list[int]) -> None:
@@ -155,9 +134,11 @@ def place_sounds(connection: Connection, bank: int, sounds: list[int], after: in
 	)
 
 
-def sounds_by_location(connection: Connection, files: list[str]) -> list[TupleRow]:
-	return connection.execute(f"{FETCHED_SOUNDS} WHERE s.location = ANY(%s)", (files,)).fetchall()
+def sounds_by_location(connection: Connection, files: list[str]) -> list[BankSound]:
+	rows = connection.cursor(row_factory=args_row(BankSound))
+	return rows.execute(f"{FETCHED_SOUNDS} WHERE s.location = ANY(%s)", (files,)).fetchall()
 
 
-def sounds_by_identifier(connection: Connection, sounds: list[int]) -> list[TupleRow]:
-	return connection.execute(f"{FETCHED_SOUNDS} WHERE s.id = ANY(%s)", (sounds,)).fetchall()
+def sounds_by_identifier(connection: Connection, sounds: list[int]) -> list[BankSound]:
+	rows = connection.cursor(row_factory=args_row(BankSound))
+	return rows.execute(f"{FETCHED_SOUNDS} WHERE s.id = ANY(%s)", (sounds,)).fetchall()

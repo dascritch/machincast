@@ -27,6 +27,7 @@ from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface.bank_card import BankCard
+from machincast.interface.bank_ports_postgres import bank_ports
 
 scenarios(str(PLUGIN / "tests" / "features" / "bank_as_an_emoji.feature"))
 
@@ -94,7 +95,7 @@ def deleted(empty_database: Connection, name: str) -> None:
 def _open(context: Context, qtbot: QtBot, identifier: int | None) -> BankCard:
 	socket, database = sample_database_parameters()
 	context.connection = open_connection(socket, database, Role.INTERFACE)
-	context.card = BankCard(context.connection, identifier, CLOCK)
+	context.card = BankCard(bank_ports(context.connection), identifier, CLOCK)
 	qtbot.addWidget(context.card)
 	context.card.show()
 	return context.card
