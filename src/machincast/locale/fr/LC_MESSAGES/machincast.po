@@ -2001,18 +2001,8 @@ msgstr[0] "{count} session terminée."
 msgstr[1] "{count} sessions terminées."
 
 #: machincast/interface/api_tab.py
-#, python-brace-format
-msgid "{name} enabled again."
-msgstr "{name} réactivé."
-
-#: machincast/interface/api_tab.py
 msgid "Cancel the new password"
 msgstr "Annuler le nouveau mot de passe"
-
-#: machincast/interface/api_tab.py
-#, python-brace-format
-msgid "{name} disabled: it can no longer connect."
-msgstr "{name} désactivé : il ne peut plus se connecter."
 
 #: machincast/interface/api_tab.py
 #, python-brace-format
@@ -2116,8 +2106,23 @@ msgstr "Mot de passe de {name} changé."
 
 #: machincast/interface/api_tab.py
 #, python-brace-format
+msgid "{name} enabled again."
+msgstr "{name} réactivé."
+
+#: machincast/interface/api_tab.py
+#, python-brace-format
+msgid "{name} disabled: it can no longer connect."
+msgstr "{name} désactivé : il ne peut plus se connecter."
+
+#: machincast/interface/api_tab.py
+#, python-brace-format
 msgid "unreadable intranet users: {error}"
 msgstr "comptes de l'intranet illisibles : {error}"
+
+#: machincast/interface/api_tab.py
+#, python-brace-format
+msgid "unreadable intranet sessions: {error}"
+msgstr "sessions de l'intranet illisibles : {error}"
 
 #: machincast/interface/audio_inputs.py
 msgid "Audio inputs"

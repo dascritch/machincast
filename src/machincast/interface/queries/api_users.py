@@ -5,31 +5,16 @@ Le mot de passe n'arrive ici que par son empreinte (machincast.shared.passwords)
 """
 
 from datetime import datetime
-from typing import NamedTuple
 
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.interface.account_sessions_repository import Opened
+from machincast.interface.accounts_repository import User
 from machincast.interface.remote_connections_repository import Pending
 from machincast.shared.sealed import seal
 
 Connection = psycopg.Connection[TupleRow]
-ROLES = ("consult", "actions")
-"""Les rôles d'un compte, dans l'ordre du type api_role."""
-
-
-class User(NamedTuple):
-	"""Un compte, tel que le montre l'onglet."""
-
-	identifier: int
-	name: str
-	role: str
-	disabled_at: datetime | None
-	created_at: datetime
-	authenticator: bool = False
-	"""Son application d'authentification est réglée (https://github.com/dascritch/machincast/issues/601)."""
-	browsers: int = 0
-	"""Ses navigateurs connus (https://github.com/dascritch/machincast/issues/601)."""
 
 
 def exist(connection: Connection) -> bool:
@@ -113,17 +98,18 @@ def set_password(connection: Connection, identifier: int, password_hash: str) ->
 	return end_sessions(connection, identifier)
 
 
-def set_disabled(connection: Connection, identifier: int, *, disabled: bool) -> int:
-	"""Désactive le compte, à l'heure de la base, et met fin à ses sessions : le réactiver n'en fait revivre aucune
-	(https://github.com/dascritch/machincast/issues/548) ; ou le réactive. Le nombre de sessions terminées."""
-	if disabled:
-		connection.execute(
-			"UPDATE api_users SET disabled_at = clock_timestamp() WHERE id = %s AND disabled_at IS NULL", (identifier,)
-		)
-		forget_browsers(connection, identifier)
-		return end_sessions(connection, identifier)
+def disable(connection: Connection, identifier: int) -> int:
+	"""Désactive le compte, à l'heure de la base, et met fin à ses sessions
+	(https://github.com/dascritch/machincast/issues/548). Le nombre de sessions terminées."""
+	connection.execute(
+		"UPDATE api_users SET disabled_at = clock_timestamp() WHERE id = %s AND disabled_at IS NULL", (identifier,)
+	)
+	forget_browsers(connection, identifier)
+	return end_sessions(connection, identifier)
+
+
+def enable(connection: Connection, identifier: int) -> None:
 	connection.execute("UPDATE api_users SET disabled_at = NULL WHERE id = %s", (identifier,))
-	return 0
 
 
 def delete(connection: Connection, identifier: int) -> None:
@@ -131,18 +117,6 @@ def delete(connection: Connection, identifier: int) -> None:
 
 
 # ─── Sessions (https://github.com/dascritch/machincast/issues/539) ───
-
-
-class Opened(NamedTuple):
-	"""Une session d'un compte, telle que la montre l'onglet."""
-
-	identifier: int
-	state: str
-	origin: str
-	created_at: datetime
-	limit: datetime | None
-	address: str
-	user_agent: str
 
 
 def _expire(connection: Connection) -> None:

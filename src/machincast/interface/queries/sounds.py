@@ -10,6 +10,7 @@ from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
 
 from machincast.interface.fine_settings_repository import StoredSettings
+from machincast.interface.on_air_repository import StoredPlan
 from machincast.interface.sound_checks_repository import CheckedSound
 
 Connection = psycopg.Connection[TupleRow]
@@ -191,17 +192,21 @@ def checked(connection: Connection, identifiers: Sequence[int]) -> list[CheckedS
 	return [CheckedSound(*line) for line in lines]
 
 
-def plan_row(connection: Connection, bank: int | None, sound: int) -> TupleRow | None:
-	"""Ce qui place un fichier comme la diffusion le joue, fourni par cette banque ou sans banque ; None si le sonore
-	est absent (https://github.com/dascritch/machincast/issues/230)."""
-	return connection.execute(
-		"SELECT s.type::text, s.duration, s.detected_start, s.detected_end,"
+def stored_plan(connection: Connection, bank: int | None, sound: int) -> StoredPlan | None:
+	"""Ce qui place un fichier de durée connue comme la diffusion le joue, fourni par cette banque ou sans banque
+	(https://github.com/dascritch/machincast/issues/230)."""
+	line = connection.execute(
+		"SELECT s.duration, s.detected_start, s.detected_end,"
 		" s.silence_detection OR coalesce(b.silence_detection, false), s.crossfade_start, s.crossfade_end,"
-		" s.audited_at IS NOT NULL, b.crossfade_start_rule::text, b.crossfade_start, b.crossfade_end_rule::text,"
-		" b.crossfade_end, s.properties, b.properties, s.edited_fields"
-		" FROM sounds s LEFT JOIN banks b ON b.id = %s WHERE s.id = %s",
+		" s.audited_at IS NOT NULL, s.properties, s.edited_fields, b.crossfade_start_rule::text, b.crossfade_start,"
+		" b.crossfade_end_rule::text, b.crossfade_end, b.properties"
+		" FROM sounds s LEFT JOIN banks b ON b.id = %s"
+		" WHERE s.id = %s AND s.type = 'file' AND s.duration IS NOT NULL",
 		(bank, sound),
 	).fetchone()
+	if line is None:
+		return None
+	return StoredPlan(*line)
 
 
 def fine_settings(connection: Connection, sound: int) -> StoredSettings | None:

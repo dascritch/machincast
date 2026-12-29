@@ -12,6 +12,7 @@ from tests.intranet_steps import ROLES, screen
 from tests.modals import when_modal
 
 from machincast.interface import api_tab
+from machincast.interface.accounts_postgres import PostgresAccounts
 from machincast.interface.api_tab import Account, ApiUserDialog
 from machincast.shared import passwords
 from machincast.shared.result import Ok
@@ -24,7 +25,7 @@ scenarios(str(PLUGIN / "tests" / "features" / "api_users.feature"))
 
 
 def _answer(interface: Context, account: Account | None) -> None:
-	interface.monkeypatch.setattr(api_tab, "ask_account", lambda _parent, _connection, _name: account)
+	interface.monkeypatch.setattr(api_tab, "ask_account", lambda _parent, _name_taken, _name: account)
 
 
 @when(parsers.parse("je crée le compte « {name} », mot de passe « {password} », rôle « {role} »"))
@@ -62,7 +63,7 @@ def delete(interface: Context, response: str) -> None:
 )
 def fill(interface: Context, qtbot: QtBot, name: str, password: str, confirmation: str) -> None:
 	assert interface.connection is not None
-	dialog = ApiUserDialog(window(interface), interface.connection, None)
+	dialog = ApiUserDialog(window(interface), PostgresAccounts(interface.connection).name_taken, None)
 	qtbot.addWidget(dialog)
 	dialog.ui.name.setText(name)
 	dialog.ui.password.setText(password)
@@ -75,7 +76,7 @@ def fill(interface: Context, qtbot: QtBot, name: str, password: str, confirmatio
 
 def _account_cancel(interface: Context, qtbot: QtBot, name: str | None) -> str:
 	assert interface.connection is not None
-	dialog = ApiUserDialog(window(interface), interface.connection, name)
+	dialog = ApiUserDialog(window(interface), PostgresAccounts(interface.connection).name_taken, name)
 	qtbot.addWidget(dialog)
 	return dialog.ui.buttons.button(QDialogButtonBox.StandardButton.Cancel).text()
 

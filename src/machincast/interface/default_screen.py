@@ -35,8 +35,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import cast
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QAbstractItemModel, QModelIndex, QPersistentModelIndex, QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import (
 	QBrush,
@@ -60,11 +58,11 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.clock import Clock
-from machincast.configuration import NEXT_COUNTDOWN, Audio, Metadata
+from machincast.configuration import NEXT_COUNTDOWN, Audio
 from machincast.devices import input_device
 from machincast.i18n import _, decimal, pgettext
 from machincast.interface import dialogs, display, expandable, forms, icons, interruption, kinds, preferences
-from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, last_launch, read_airplay
+from machincast.interface.airplay import LAST_LIST
 from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
 from machincast.interface.buffer_gauge import BufferGauge
@@ -72,19 +70,18 @@ from machincast.interface.calendar import long_date
 from machincast.interface.card_level import CardLevel, service_card
 from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
-from machincast.interface.cuts_postgres import PostgresCuts
 from machincast.interface.empty_screen import ANTENNA, EmptyScreen
-from machincast.interface.insertions_postgres import PostgresInsertions
 from machincast.interface.monitor import Monitor, port_name
+from machincast.interface.on_air_ports import OnAirPorts
 from machincast.interface.plays_repository import DisplayedPlay
-from machincast.interface.plugin_questions_postgres import asking
 from machincast.interface.row_hover import RowHover
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
 from machincast.interface.stream_trial import StreamTrial, trial_result
-from machincast.interface.timeline import Plan, Timeline, WaveShape, read_plan
+from machincast.interface.timeline import Plan, Timeline, WaveShape, plan_of
 from machincast.interface.ui.default_screen import Ui_DefaultScreen
 from machincast.interface.vu_meter import VuMeter
+from machincast.plugins.repository import Unreachable
 from machincast.shared.colours import event_colour, readable_text
 
 log = logging.getLogger(__name__)
@@ -214,22 +211,19 @@ class DefaultScreen(QWidget):
 
 	def __init__(
 		self,
-		connection: psycopg.Connection[TupleRow],
+		ports: OnAirPorts,
 		state_socket: Path,
 		clock: Clock,
 		parent: QWidget | None = None,
 		audio: Audio | None = None,
-		metadata: Metadata = WITHOUT_METADATA,
 		*,
 		sound_ports: SoundPorts,
 	) -> None:
-		"""metadata : la configuration du masquage, pour le nom public diffusé des passages
-		(https://github.com/dascritch/machincast/issues/858). audio : la sortie et le périphérique de l'antenne, dont le VU-mètre lit le port de monitoring
+		"""audio : la sortie et le périphérique de l'antenne, dont le VU-mètre lit le port de monitoring
 		(https://github.com/dascritch/machincast/issues/24) ; sans elle, il est indisponible."""
 		super().__init__(parent)
-		self.connection = connection
+		self.ports = ports
 		self.clock = clock
-		self.metadata = metadata
 		self.ui = Ui_DefaultScreen()
 		self.ui.setupUi(self)
 		# Un seul tableau, dans l'ordre du temps : les sonores à venir, ceux à l'antenne, puis les derniers passés
@@ -726,10 +720,13 @@ class DefaultScreen(QWidget):
 		key = (sound.sound, sound.id_bank)
 		if key not in self._plans:
 			try:
-				self._plans[key] = read_plan(self.connection, sound.sound, sound.id_bank, preferences.crossfades())
-			except psycopg.Error as error:
+				stored = self.ports.on_air.stored_plan(sound.sound, sound.id_bank)
+			except Unreachable as error:
 				log.error(_("unreadable plan of sound {sound}: {error}").format(sound=sound.sound, error=error))
 				return None
+			self._plans[key] = None
+			if stored is not None:
+				self._plans[key] = plan_of(stored, preferences.crossfades())
 		return self._plans[key]
 
 	def _shape(self, sound: DisplayedSound) -> WaveShape:
@@ -905,8 +902,8 @@ class DefaultScreen(QWidget):
 		« Diffusion » (https://github.com/dascritch/machincast/issues/530)."""
 		on_air = interruption.OnAirMenu(
 			menu,
-			PostgresInsertions(self.connection),
-			asking(self.connection),
+			self.ports.insertions,
+			self.ports.ask_plugins,
 			interruption.Requests(
 				self.requested_interruption.emit,
 				self.requested_fallback.emit,
@@ -918,7 +915,7 @@ class DefaultScreen(QWidget):
 			menu,
 		)
 		on_air.kinds = self.kinds
-		on_air.offer(self.state, interruption.read_fallback(PostgresCuts(self.connection)))
+		on_air.offer(self.state, interruption.read_fallback(self.ports.cuts))
 		return on_air
 
 	def _ongoing_menu(self, position: QPoint) -> None:
@@ -996,9 +993,8 @@ class DefaultScreen(QWidget):
 		(https://github.com/dascritch/machincast/issues/674) ; une base injoignable laisse le tableau tel qu'il était.
 		reread_airplay le dit, pour l'onglet Airplay."""
 		try:
-			since = last_launch(self.connection)
-			plays = read_airplay(self.connection, since=since, count=LAST_LIST + ON_AIR_AT_MOST, metadata=self.metadata)
-		except psycopg.Error as error:
+			plays = self.ports.on_air.latest_plays(LAST_LIST + ON_AIR_AT_MOST)
+		except Unreachable as error:
 			log.error(_("unreadable airplay: {error}").format(error=error))
 			return []
 		self._plays = plays
