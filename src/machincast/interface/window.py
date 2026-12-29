@@ -172,6 +172,7 @@ from machincast.interface.sequence_ports_postgres import sequence_ports
 from machincast.interface.simulated_events_postgres import PostgresSimulatedEvents
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.sound_card import SoundCard
+from machincast.interface.sound_card_ports_postgres import sound_card_ports
 from machincast.interface.sound_checks_postgres import PostgresSoundChecks
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, PlaybackState
@@ -315,7 +316,9 @@ class MainWindow(QMainWindow):
 				sequence_ports(connection), identifier, clock, offered=offered
 			),
 			"bank": partial(BankCard, offered=offered),
-			"sound": partial(SoundCard, sound_ports=sound_ports, offered=offered),
+			"sound": lambda connection, identifier, clock: SoundCard(
+				sound_card_ports(connection, sound_ports), identifier, clock, offered=offered
+			),
 			"feed": lambda connection, identifier, clock: FeedCard(
 				feed_ports(connection, secrets_key), identifier, clock
 			),

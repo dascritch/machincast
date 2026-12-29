@@ -54,6 +54,7 @@ from machincast.database import Role, open_connection
 from machincast.interface import expandable
 from machincast.interface.bank_card import BankCard
 from machincast.interface.sound_card import SoundCard
+from machincast.interface.sound_card_ports_postgres import sound_card_ports
 from machincast.interface.sound_ports import SoundPorts
 from machincast.plugins.on_air import SoundToPlay
 from machincast.plugins.points import Points
@@ -373,10 +374,9 @@ def _notify(context: Context, sound: int, location: str) -> None:
 def open_card(sound_ports: SoundPorts, context: Context, qtbot: QtBot) -> None:
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
 	context.card = SoundCard(
-		context.connection,
+		sound_card_ports(context.connection, sound_ports),
 		context.sound,
 		FixedClock(datetime(2026, 10, 14, 20, tzinfo=UTC)),
-		sound_ports=sound_ports,
 	)
 	qtbot.addWidget(context.card)
 	context.card.load()

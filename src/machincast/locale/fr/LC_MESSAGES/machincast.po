@@ -7361,6 +7361,11 @@ msgstr "Ce sonore n'est plus en base."
 
 #: machincast/interface/sound_card.py
 #, python-brace-format
+msgid "{key}: {value}"
+msgstr "{key} : {value}"
+
+#: machincast/interface/sound_card.py
+#, python-brace-format
 msgid "Entered by hand, no longer changed by the indexer: {list}."
 msgstr "Saisis à la main, que l'indexeur ne modifie plus : {list}."
 
@@ -7370,11 +7375,6 @@ msgid "Played without its detected silences by the bank {names}."
 msgid_plural "Played without its detected silences by the banks {names}."
 msgstr[0] "Joué sans ses silences détectés par la banque {names}."
 msgstr[1] "Joué sans ses silences détectés par les banques {names}."
-
-#: machincast/interface/sound_card.py
-#, python-brace-format
-msgid "{key}: {value}"
-msgstr "{key} : {value}"
 
 #: machincast/interface/sound_card.py
 #, python-brace-format
