@@ -45,8 +45,6 @@ from machincast.webserver.catalogue_repository import (
 	MAXIMUM_LIMIT,
 	Card,
 	CatalogueRepository,
-	SoundCard,
-	SoundSummary,
 	Summary,
 )
 from machincast.webserver.portal import GridOf, Portal
@@ -190,9 +188,7 @@ class ApiV1:
 		found = await asyncio.to_thread(self._card_of, kind, identifier)
 		if found is None:
 			return error(404, _("No such element."))
-		if isinstance(found, SoundCard):
-			return answer(200, asdict(api_dto.sound_card(found)))
-		return answer(200, asdict(found))
+		return answer(200, asdict(api_dto.card(found)))
 
 	def _page_of(self, kind: str, after: int, limit: int) -> Sequence[Summary]:
 		match kind:
@@ -224,8 +220,5 @@ class ApiV1:
 			following = rows[-1].id
 		listed = []
 		for row in rows:
-			if isinstance(row, SoundSummary):
-				listed.append(asdict(api_dto.sound_summary(row)))
-			else:
-				listed.append(asdict(row))
+			listed.append(asdict(api_dto.summary(row)))
 		return answer(200, {kind: listed, "next": following})

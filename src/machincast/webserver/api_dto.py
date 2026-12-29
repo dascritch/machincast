@@ -14,7 +14,22 @@ from datetime import date, datetime, timedelta
 from types import NoneType, UnionType
 from typing import Any, Union, get_args, get_origin, get_type_hints
 
-from machincast.webserver.catalogue_repository import SoundCard, SoundSummary
+from machincast.webserver.catalogue_repository import (
+	BankCard,
+	BankItem,
+	BankSummary,
+	Card,
+	Directory,
+	EventCard,
+	EventItem,
+	EventSummary,
+	SequenceCard,
+	SequenceItem,
+	SequenceSummary,
+	SoundCard,
+	SoundSummary,
+	Summary,
+)
 
 
 @dataclass(frozen=True)
@@ -104,6 +119,281 @@ def sound_card(card: SoundCard) -> SoundCardDTO:
 		deleted_at=card.deleted_at,
 		missing_at=card.missing_at,
 	)
+
+
+@dataclass(frozen=True)
+class BankSummaryDTO:
+	"""Une banque dans la liste `/api/v1/banks`."""
+
+	id: int
+	internal_name: str
+	public_name: str | None
+	mode: str
+	no_repeat: bool
+	modified_at: datetime
+
+
+@dataclass(frozen=True)
+class BankItemDTO:
+	"""Un sonore d'une banque, dans sa fiche."""
+
+	position: int
+	sound_id: int | None
+	name: str | None
+	state: str
+
+
+@dataclass(frozen=True)
+class DirectoryDTO:
+	"""Un répertoire indexé par une banque, dans sa fiche."""
+
+	directory: str
+	scanned_at: datetime | None
+
+
+@dataclass(frozen=True)
+class BankCardDTO:
+	"""La fiche d'une banque dans `/api/v1/banks/<id>`. `properties` en sort."""
+
+	id: int
+	internal_name: str
+	public_name: str | None
+	mode: str
+	hide_metadata: bool | None
+	no_repeat: bool
+	modified_at: datetime
+	crossfade_start_rule: str
+	crossfade_start: timedelta
+	crossfade_end_rule: str
+	crossfade_end: timedelta
+	min_duration: timedelta | None
+	max_duration: timedelta | None
+	silence_detection: bool
+	deleted_at: datetime | None
+	items: list[BankItemDTO]
+	directories: list[DirectoryDTO]
+
+
+@dataclass(frozen=True)
+class SequenceSummaryDTO:
+	"""Une séquence dans la liste `/api/v1/sequences`."""
+
+	id: int
+	internal_name: str
+	public_name: str | None
+	modified_at: datetime
+
+
+@dataclass(frozen=True)
+class SequenceItemDTO:
+	"""Un élément d'une séquence, dans sa fiche."""
+
+	position: int
+	sound_id: int | None
+	bank_id: int | None
+	name: str | None
+
+
+@dataclass(frozen=True)
+class SequenceCardDTO:
+	"""La fiche d'une séquence dans `/api/v1/sequences/<id>`. `properties` en sort."""
+
+	id: int
+	internal_name: str
+	public_name: str | None
+	hide_metadata: bool | None
+	modified_at: datetime
+	deleted_at: datetime | None
+	items: list[SequenceItemDTO]
+
+
+@dataclass(frozen=True)
+class EventSummaryDTO:
+	"""Un événement dans la liste `/api/v1/events`."""
+
+	id: int
+	internal_name: str
+	public_name: str | None
+	priority: str
+	starts_at: datetime | None
+	ends_at: datetime | None
+	recurrence_days: tuple[str, ...]
+	modified_at: datetime
+
+
+@dataclass(frozen=True)
+class EventItemDTO:
+	"""Un élément d'un événement, dans sa fiche."""
+
+	position: int
+	sound_id: int | None
+	bank_id: int | None
+	sequence_id: int | None
+	name: str | None
+
+
+@dataclass(frozen=True)
+class EventCardDTO:
+	"""La fiche d'un événement dans `/api/v1/events/<id>`. `properties` en sort."""
+
+	id: int
+	internal_name: str
+	public_name: str | None
+	priority: str
+	starts_at: datetime | None
+	ends_at: datetime | None
+	recurrence_days: tuple[str, ...]
+	hide_metadata: bool | None
+	modified_at: datetime
+	deleted_at: datetime | None
+	end_of_list: str
+	end_fallback_event_id: int | None
+	stream_fallback_event_id: int | None
+	items: list[EventItemDTO]
+
+
+def bank_summary(row: BankSummary) -> BankSummaryDTO:
+	"""Le DTO d'une banque de la liste, champ par champ depuis l'objet du port."""
+	return BankSummaryDTO(
+		id=row.id,
+		internal_name=row.internal_name,
+		public_name=row.public_name,
+		mode=row.mode,
+		no_repeat=row.no_repeat,
+		modified_at=row.modified_at,
+	)
+
+
+def bank_item(item: BankItem) -> BankItemDTO:
+	"""Le DTO d'un sonore de banque, champ par champ depuis l'objet du port."""
+	return BankItemDTO(position=item.position, sound_id=item.sound_id, name=item.name, state=item.state)
+
+
+def directory(row: Directory) -> DirectoryDTO:
+	"""Le DTO d'un répertoire de banque, champ par champ depuis l'objet du port."""
+	return DirectoryDTO(directory=row.directory, scanned_at=row.scanned_at)
+
+
+def bank_card(card: BankCard) -> BankCardDTO:
+	"""Le DTO de la fiche d'une banque, champ par champ depuis l'objet du port."""
+	return BankCardDTO(
+		id=card.id,
+		internal_name=card.internal_name,
+		public_name=card.public_name,
+		mode=card.mode,
+		hide_metadata=card.hide_metadata,
+		no_repeat=card.no_repeat,
+		modified_at=card.modified_at,
+		crossfade_start_rule=card.crossfade_start_rule,
+		crossfade_start=card.crossfade_start,
+		crossfade_end_rule=card.crossfade_end_rule,
+		crossfade_end=card.crossfade_end,
+		min_duration=card.min_duration,
+		max_duration=card.max_duration,
+		silence_detection=card.silence_detection,
+		deleted_at=card.deleted_at,
+		items=[bank_item(item) for item in card.items],
+		directories=[directory(row) for row in card.directories],
+	)
+
+
+def sequence_summary(row: SequenceSummary) -> SequenceSummaryDTO:
+	"""Le DTO d'une séquence de la liste, champ par champ depuis l'objet du port."""
+	return SequenceSummaryDTO(
+		id=row.id,
+		internal_name=row.internal_name,
+		public_name=row.public_name,
+		modified_at=row.modified_at,
+	)
+
+
+def sequence_item(item: SequenceItem) -> SequenceItemDTO:
+	"""Le DTO d'un élément de séquence, champ par champ depuis l'objet du port."""
+	return SequenceItemDTO(position=item.position, sound_id=item.sound_id, bank_id=item.bank_id, name=item.name)
+
+
+def sequence_card(card: SequenceCard) -> SequenceCardDTO:
+	"""Le DTO de la fiche d'une séquence, champ par champ depuis l'objet du port."""
+	return SequenceCardDTO(
+		id=card.id,
+		internal_name=card.internal_name,
+		public_name=card.public_name,
+		hide_metadata=card.hide_metadata,
+		modified_at=card.modified_at,
+		deleted_at=card.deleted_at,
+		items=[sequence_item(item) for item in card.items],
+	)
+
+
+def event_summary(row: EventSummary) -> EventSummaryDTO:
+	"""Le DTO d'un événement de la liste, champ par champ depuis l'objet du port."""
+	return EventSummaryDTO(
+		id=row.id,
+		internal_name=row.internal_name,
+		public_name=row.public_name,
+		priority=row.priority,
+		starts_at=row.starts_at,
+		ends_at=row.ends_at,
+		recurrence_days=row.recurrence_days,
+		modified_at=row.modified_at,
+	)
+
+
+def event_item(item: EventItem) -> EventItemDTO:
+	"""Le DTO d'un élément d'événement, champ par champ depuis l'objet du port."""
+	return EventItemDTO(
+		position=item.position,
+		sound_id=item.sound_id,
+		bank_id=item.bank_id,
+		sequence_id=item.sequence_id,
+		name=item.name,
+	)
+
+
+def event_card(card: EventCard) -> EventCardDTO:
+	"""Le DTO de la fiche d'un événement, champ par champ depuis l'objet du port."""
+	return EventCardDTO(
+		id=card.id,
+		internal_name=card.internal_name,
+		public_name=card.public_name,
+		priority=card.priority,
+		starts_at=card.starts_at,
+		ends_at=card.ends_at,
+		recurrence_days=card.recurrence_days,
+		hide_metadata=card.hide_metadata,
+		modified_at=card.modified_at,
+		deleted_at=card.deleted_at,
+		end_of_list=card.end_of_list,
+		end_fallback_event_id=card.end_fallback_event_id,
+		stream_fallback_event_id=card.stream_fallback_event_id,
+		items=[event_item(item) for item in card.items],
+	)
+
+
+def card(found: Card) -> SoundCardDTO | BankCardDTO | SequenceCardDTO | EventCardDTO:
+	"""Le DTO de la fiche, selon le genre de l'objet du port."""
+	if isinstance(found, SoundCard):
+		return sound_card(found)
+	if isinstance(found, BankCard):
+		return bank_card(found)
+	if isinstance(found, SequenceCard):
+		return sequence_card(found)
+	if isinstance(found, EventCard):
+		return event_card(found)
+	raise TypeError(type(found).__name__)
+
+
+def summary(row: Summary) -> SoundSummaryDTO | BankSummaryDTO | SequenceSummaryDTO | EventSummaryDTO:
+	"""Le DTO du résumé, selon le genre de l'objet du port."""
+	if isinstance(row, SoundSummary):
+		return sound_summary(row)
+	if isinstance(row, BankSummary):
+		return bank_summary(row)
+	if isinstance(row, SequenceSummary):
+		return sequence_summary(row)
+	if isinstance(row, EventSummary):
+		return event_summary(row)
+	raise TypeError(type(row).__name__)
 
 
 def _is_union(hint: Any) -> bool:

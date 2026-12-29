@@ -20,7 +20,20 @@ from machincast.shared.grid_repository import GridRepository
 from machincast.webserver import api_dto
 from machincast.webserver.api import ApiV1, dumps
 from machincast.webserver.app import Intranet
-from machincast.webserver.catalogue_repository import SoundCard, SoundSummary
+from machincast.webserver.catalogue_repository import (
+	BankCard,
+	BankItem,
+	BankSummary,
+	Directory,
+	EventCard,
+	EventItem,
+	EventSummary,
+	SequenceCard,
+	SequenceItem,
+	SequenceSummary,
+	SoundCard,
+	SoundSummary,
+)
 from machincast.webserver.portal import Portal
 from tests.api_validation import faults_of
 from tests.asgi_client import Answer, call
@@ -88,6 +101,65 @@ def sample_summary() -> SoundSummary:
 	)
 
 
+def sample_bank_card() -> BankCard:
+	"""Une fiche de banque dont `properties` porte une valeur technique repérable."""
+	return BankCard(
+		id=2,
+		internal_name="Rotation",
+		public_name=None,
+		mode="random",
+		hide_metadata=None,
+		no_repeat=False,
+		modified_at=MOMENT,
+		crossfade_start_rule="none",
+		crossfade_start=timedelta(0),
+		crossfade_end_rule="none",
+		crossfade_end=timedelta(0),
+		min_duration=None,
+		max_duration=None,
+		silence_detection=False,
+		deleted_at=None,
+		properties={"extension": "valeur technique"},
+		items=[BankItem(1, 1, "Les Gaufres – Café à minuit", "active")],
+		directories=[Directory("/srv/musique", MOMENT)],
+	)
+
+
+def sample_sequence_card() -> SequenceCard:
+	"""Une fiche de séquence dont `properties` porte une valeur technique repérable."""
+	return SequenceCard(
+		id=3,
+		internal_name="Passage pub",
+		public_name=None,
+		hide_metadata=None,
+		modified_at=MOMENT,
+		deleted_at=None,
+		properties={"extension": "valeur technique"},
+		items=[SequenceItem(1, 1, None, "Café à minuit")],
+	)
+
+
+def sample_event_card() -> EventCard:
+	"""Une fiche d'événement dont `properties` porte une valeur technique repérable."""
+	return EventCard(
+		id=4,
+		internal_name="Fil de jour",
+		public_name=None,
+		priority="background_programming",
+		starts_at=None,
+		ends_at=None,
+		recurrence_days=(),
+		hide_metadata=None,
+		modified_at=MOMENT,
+		deleted_at=None,
+		end_of_list="stop",
+		properties={"extension": "valeur technique"},
+		end_fallback_event_id=3,
+		stream_fallback_event_id=None,
+		items=[EventItem(1, None, 2, None, "Rotation")],
+	)
+
+
 def payload_of(dto: Any) -> dict[str, Any]:
 	"""Le DTO sérialisé comme le fait l'API, puis relu : dates en ISO 8601, durées en secondes."""
 	return json.loads(dumps(asdict(dto)))
@@ -113,6 +185,54 @@ def translate_summary(sound_summary: SoundSummary) -> dict[str, Any]:
 	return payload_of(api_dto.sound_summary(sound_summary))
 
 
+@given("une fiche de banque du port catalogue", target_fixture="bank_card")
+def bank_card_fixture() -> BankCard:
+	return sample_bank_card()
+
+
+@given("une fiche de séquence du port catalogue", target_fixture="sequence_card")
+def sequence_card_fixture() -> SequenceCard:
+	return sample_sequence_card()
+
+
+@given("une fiche d'événement du port catalogue", target_fixture="event_card")
+def event_card_fixture() -> EventCard:
+	return sample_event_card()
+
+
+@given("les résumés du port catalogue", target_fixture="summaries")
+def summaries_fixture() -> dict[str, Any]:
+	return {
+		"banks": BankSummary(2, "Rotation", None, "random", False, MOMENT),
+		"sequences": SequenceSummary(3, "Passage pub", None, MOMENT),
+		"events": EventSummary(4, "Fil de jour", None, "background_programming", None, None, (), MOMENT),
+	}
+
+
+@when("je traduis la fiche de banque en DTO", target_fixture="payload")
+def translate_bank_card(bank_card: BankCard) -> dict[str, Any]:
+	return payload_of(api_dto.bank_card(bank_card))
+
+
+@when("je traduis la fiche de séquence en DTO", target_fixture="payload")
+def translate_sequence_card(sequence_card: SequenceCard) -> dict[str, Any]:
+	return payload_of(api_dto.sequence_card(sequence_card))
+
+
+@when("je traduis la fiche d'événement en DTO", target_fixture="payload")
+def translate_event_card(event_card: EventCard) -> dict[str, Any]:
+	return payload_of(api_dto.event_card(event_card))
+
+
+@when("je traduis les résumés en DTO", target_fixture="payloads")
+def translate_summaries(summaries: dict[str, Any]) -> dict[str, Any]:
+	return {
+		"banks": payload_of(api_dto.bank_summary(summaries["banks"])),
+		"sequences": payload_of(api_dto.sequence_summary(summaries["sequences"])),
+		"events": payload_of(api_dto.event_summary(summaries["events"])),
+	}
+
+
 @then(parsers.parse("les clés du DTO sont {keys}"))
 def dto_keys(payload: dict[str, Any], keys: str) -> None:
 	assert set(payload) == set(re.findall(r"« ([^»]+) »", keys)), sorted(payload)
@@ -120,7 +240,7 @@ def dto_keys(payload: dict[str, Any], keys: str) -> None:
 
 @then(parsers.parse("le DTO dit « {name} » « {value} »"))
 def dto_says(payload: dict[str, Any], name: str, value: str) -> None:
-	assert payload[name] == value
+	assert str(payload[name]) == value
 
 
 @then(parsers.re(r"le DTO ne dit ni(?P<names>(?: « [^»]+ »|(?: ni)?)+)$"))
@@ -129,20 +249,32 @@ def dto_omits(payload: dict[str, Any], names: str) -> None:
 		assert name not in payload, name
 
 
+@then(parsers.parse("le premier élément du DTO dit « {name} » « {value} »"))
+def first_item_says(payload: dict[str, Any], name: str, value: str) -> None:
+	assert str(payload["items"][0][name]) == value
+
+
+@then(parsers.parse("le premier répertoire du DTO dit « {name} » « {value} »"))
+def first_directory_says(payload: dict[str, Any], name: str, value: str) -> None:
+	assert str(payload["directories"][0][name]) == value
+
+
+@then(parsers.parse("les clés du DTO « {kind} » sont {keys}"))
+def kind_dto_keys(payloads: dict[str, Any], kind: str, keys: str) -> None:
+	assert set(payloads[kind]) == set(re.findall(r"« ([^»]+) »", keys)), sorted(payloads[kind])
+
+
 @dataclass
 class NoDatabaseApi:
 	application: Intranet
 	answer: Answer | None = None
 
 
-@given("l'API de l'intranet sur les doublures, avec une fiche de sonore", target_fixture="api")
-def no_database_api() -> NoDatabaseApi:
+def build_api(catalogue: InMemoryCatalogue) -> NoDatabaseApi:
+	"""L'API de l'intranet construite sur les doublures données, sans base."""
 	sessions = InMemorySessions()
 	identifier = sessions.add_account("regie", "tisane-au-micro")
 	sessions.open_valid(identifier, TOKEN, 12, ("Navigateur", "10.0.0.31"))
-	catalogue = InMemoryCatalogue()
-	catalogue.listed_sounds.append(sample_summary())
-	catalogue.sound_cards[1] = sample_card()
 	antenna = InMemoryAntenna()
 
 	def grid_of() -> AbstractContextManager[GridRepository]:
@@ -152,6 +284,28 @@ def no_database_api() -> NoDatabaseApi:
 	portal = Portal(Settings(enabled=True), sessions)
 	api = ApiV1(portal, catalogue, antenna, Path("/absent/lecture.sock"), clock, grid_of=grid_of)
 	return NoDatabaseApi(Intranet({**portal.routes(), **api.routes()}))
+
+
+@given("l'API de l'intranet sur les doublures, avec une fiche de sonore", target_fixture="api")
+def no_database_api() -> NoDatabaseApi:
+	catalogue = InMemoryCatalogue()
+	catalogue.listed_sounds.append(sample_summary())
+	catalogue.sound_cards[1] = sample_card()
+	return build_api(catalogue)
+
+
+@given("l'API de l'intranet sur les doublures, avec le catalogue", target_fixture="api")
+def catalogue_api() -> NoDatabaseApi:
+	catalogue = InMemoryCatalogue()
+	catalogue.listed_banks.append(BankSummary(2, "Rotation", None, "random", False, MOMENT))
+	catalogue.bank_cards[2] = sample_bank_card()
+	catalogue.listed_sequences.append(SequenceSummary(3, "Passage pub", None, MOMENT))
+	catalogue.sequence_cards[3] = sample_sequence_card()
+	catalogue.listed_events.append(
+		EventSummary(4, "Fil de jour", None, "background_programming", None, None, (), MOMENT)
+	)
+	catalogue.event_cards[4] = sample_event_card()
+	return build_api(catalogue)
 
 
 @when(parsers.parse("je demande à l'API sans base « {request} », avec le jeton « {value} »"))

@@ -131,6 +131,9 @@ Les réponses sont en JSON, en UTF-8 (`api.dumps`) : dates en ISO 8601, durées 
 - La liste et la fiche des sonores passent par des DTO propres à l'API (`machincast.webserver.api_dto`, [#1176](https://github.com/dascritch/machincast/issues/1176)) : `SoundSummaryDTO` pour la liste, `SoundCardDTO` pour la fiche, construits champ par champ depuis les objets du port catalogue.
 - `location` reste dans les deux DTO : le chemin du fichier sur le poste de diffusion.
 - La fiche d'un sonore laisse `properties` et les champs techniques d'indexation et d'audit (`indexed_at`, `checked_at`, `file_modified_at`, `file_size`, `detected_start`, `detected_end`, `silence_detection`, `audit_requested`, `audited_at`, `audit_threshold`).
+- La liste et la fiche des banques, des séquences et des événements passent par leurs DTO (`BankSummaryDTO` et `BankCardDTO`, `SequenceSummaryDTO` et `SequenceCardDTO`, `EventSummaryDTO` et `EventCardDTO`), construits champ par champ depuis les objets du port catalogue.
+- Les fiches de banque, de séquence et d'événement laissent `properties`.
+- Une fiche de banque garde ses sonores (`items`) et ses répertoires (`directories`) ; une fiche de séquence ou d'événement garde ses `items` ; la fiche d'un événement garde `end_fallback_event_id` et `stream_fallback_event_id`, les identifiants de ses événements de secours.
 - Les sonores en cours et à venir viennent de la socket d'état de Machin player ([§ 5.4](5-binaire-lecture.md#54-socket-détat)), que le compte de MachinCast lit ; sans Machin player, `state` vaut `stopped`, sans sonore.
 - Les événements viennent de la grille (`shared.grid.plan`), sur la semaine d'avant et la semaine d'après : un événement avancé ou terminé à la main, que seul Machin player connaît, ne l'est pas ici ; une heure hors de cette période vaut `null`.
 - Les sessions de rôle `consult` et `actions` lisent toutes l'API ; les actions viendront dans une version suivante.

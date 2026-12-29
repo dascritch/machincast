@@ -9,7 +9,17 @@ from typing import Any
 
 from machincast import __version__
 from machincast.i18n import _
-from machincast.webserver.api_dto import SoundCardDTO, SoundSummaryDTO, schema_of
+from machincast.webserver.api_dto import (
+	BankCardDTO,
+	BankSummaryDTO,
+	EventCardDTO,
+	EventSummaryDTO,
+	SequenceCardDTO,
+	SequenceSummaryDTO,
+	SoundCardDTO,
+	SoundSummaryDTO,
+	schema_of,
+)
 from machincast.webserver.sessions import COOKIE
 
 VERSION = "3.1.0"
@@ -17,6 +27,13 @@ TITLE = "MachinCast API"
 JSON_CONTENT = "application/json"
 KINDS = ("events", "sequences", "banks", "sounds")
 """Les éléments que l'API liste par pages, et dont elle donne la fiche."""
+CATALOGUE_DTOS = {
+	"sounds": (SoundSummaryDTO, SoundCardDTO),
+	"banks": (BankSummaryDTO, BankCardDTO),
+	"sequences": (SequenceSummaryDTO, SequenceCardDTO),
+	"events": (EventSummaryDTO, EventCardDTO),
+}
+"""Les DTO de liste et de fiche de chaque genre du catalogue."""
 
 
 def _object(description: str, schema: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -73,11 +90,9 @@ def _page_schema(kind: str, item: dict[str, Any]) -> dict[str, Any]:
 def _cards(paths: dict[str, Any]) -> None:
 	"""Chaque liste par pages, et la fiche de chacun de ses éléments."""
 	for kind in KINDS:
-		page_schema: dict[str, Any] | None = None
-		card_schema: dict[str, Any] | None = None
-		if kind == "sounds":
-			page_schema = _page_schema(kind, schema_of(SoundSummaryDTO))
-			card_schema = schema_of(SoundCardDTO)
+		summary_type, card_type = CATALOGUE_DTOS[kind]
+		page_schema = _page_schema(kind, schema_of(summary_type))
+		card_schema = schema_of(card_type)
 		paths[f"/api/v1/{kind}"] = {
 			"get": _operation(
 				_("A page of the list of {kind}").format(kind=kind),
