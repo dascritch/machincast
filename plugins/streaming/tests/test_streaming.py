@@ -271,15 +271,14 @@ def quick_silence(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @when("la capture du son se bloque, sans erreur")
-def stuck_capture(monkeypatch: pytest.MonkeyPatch) -> None:
+def stuck_capture(context: Context, monkeypatch: pytest.MonkeyPatch) -> None:
 	"""L'encodage en cours ne donne plus rien ; celui qui le remplace marche."""
+	assert context.station is not None
 	pull = Encoding.pull
-	stuck: list[Encoding] = []
+	stuck = [found.encoding for found in context.station.streamers.values()]
 
 	def pull_or_nothing(encoding: Encoding, timeout: float) -> bytes:
-		if stuck == []:
-			stuck.append(encoding)
-		if encoding is stuck[0]:
+		if encoding in stuck:
 			time.sleep(0.05)
 			return b""
 		return pull(encoding, timeout)
@@ -509,21 +508,29 @@ def player_gone(context: Context) -> None:
 	context.present = False
 
 
-@when("Machin player s'absente plus d'une seconde")
-def player_gone_longer(context: Context) -> None:
-	context.present = False
-	quiet(None, 1500, reason="un incident est noté, ou le flux se ferme")
-
-
 @then("le relais reçoit de nouveau du son, sur la même connexion")
+@then("le relais reçoit de nouveau du son en moins de 2 secondes, sur la même connexion")
 def sound_again(context: Context) -> None:
 	(source,) = _relay(context).sources
 	received = len(source.data)
-	assert _soon(lambda: len(source.data) > received)
+	assert _soon(lambda: len(source.data) > received + 8000, 2.0)
 	assert [source.open for source in _relay(context).sources] == [True]
 
 
+@then(parsers.re("le flux capte bientôt (?P<what>un blanc|l'antenne)"))
+def captured(context: Context, what: str) -> None:
+	assert context.station is not None
+	(found,) = context.station.streamers.values()
+
+	def expected() -> bool:
+		encoding = found.encoding
+		return (encoding is not None) and ((encoding.audio is None) == (what == "un blanc"))
+
+	assert _soon(expected)
+
+
 @when("Machin player revient")
+@when("Machin player revient aussitôt")
 def player_back(context: Context) -> None:
 	assert context.station is not None
 	context.present = True

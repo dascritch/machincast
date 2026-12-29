@@ -9,12 +9,15 @@ qu'il existe : une panne d'un envoi ne peut pas l'atteindre. L'interface lui don
 import logging
 import socket
 import threading
+from dataclasses import replace
+from pathlib import Path
 
+from machincast.blank_cards import BlankCards
 from machincast.cast import link, orders
 from machincast.cast.antenna import Antenna
 from machincast.cast.silence import Silence
 from machincast.clock import SystemClock
-from machincast.configuration import Configuration
+from machincast.configuration import DUMMY, Backup, Configuration, Crossfades, Interface, Intranet, Silences, load
 from machincast.i18n import _
 from machincast.plugins import Live
 from machincast.plugins.points import Points
@@ -26,6 +29,23 @@ CLOSING = 2.0
 """Secondes laissées à la surveillance de l'antenne pour fermer son écoute."""
 
 
+def concerning(path: Path) -> Configuration:
+	"""Les réglages du fichier, sans ceux que ni Machin cast ni ses plugins ne lisent : les entrées audio, la pré-écoute,
+	l'interface, ses fiches vierges, l'intranet, les sauvegardes, et ce que Machin indexer mesure."""
+	found = load(path)
+	audio = replace(found.audio, preview=DUMMY, inputs=())
+	return replace(
+		found,
+		audio=audio,
+		crossfades=Crossfades(),
+		silences=Silences(),
+		interface=Interface(),
+		intranet=Intranet(),
+		backup=Backup(),
+		blank_cards=BlankCards(),
+	)
+
+
 def follow(
 	configuration: Configuration,
 	points: Points,
@@ -35,13 +55,14 @@ def follow(
 	silence: Silence,
 ) -> int:
 	"""Suit l'antenne jusqu'à stopping ; le code de sortie. live garde le dernier état, que lisent les plugins ; None sans
-	Machin player. Au retour de Machin player, qui relit alors sa configuration, un fichier de configuration changé
-	arrête aussi Machin cast, et outdated demande de le relancer (https://github.com/dascritch/machincast/issues/1122).
+	Machin player. Au retour de Machin player, qui relit alors sa configuration, un réglage changé qui le concerne arrête
+	aussi Machin cast, et outdated demande de le relancer (https://github.com/dascritch/machincast/issues/1122) ; un
+	autre laisse les streams ouverts (https://github.com/dascritch/machincast/issues/1254).
 	silence écoute l'antenne dans son propre fil (https://github.com/dascritch/machincast/issues/1133)."""
 	path = configuration.player.state_socket
 	clock = SystemClock()
 	antenna = Antenna(points.notify)
-	settings = configuration.path.read_bytes()
+	settings = concerning(configuration.path)
 	watch = threading.Thread(target=silence.run, args=(stopping,), name="blanc", daemon=True)
 	with socket.socket(socket.AF_UNIX) as place:
 		try:
@@ -57,7 +78,7 @@ def follow(
 				live.set(state)
 				silence.follow(state)
 				back = (state is not None) and (antenna.left is not None)
-				if (back) and (configuration.path.read_bytes() != settings):
+				if (back) and (concerning(configuration.path) != settings):
 					log.info(_("the configuration has changed: Machin cast starts again"))
 					outdated.set()
 					break

@@ -167,9 +167,11 @@ class Encoding:
 	"""Le son de l'antenne, capté en direct, puis encodé à part pour une destination."""
 
 	def __init__(self, destination: Destination, audio: Audio | None) -> None:
-		"""Sans audio, un blanc : le test de diffusion (https://github.com/dascritch/machincast/issues/822)."""
+		"""Sans audio, un blanc : le test de diffusion (https://github.com/dascritch/machincast/issues/822), ou l'absence de
+		Machin player (https://github.com/dascritch/machincast/issues/1254)."""
 		Gst.init(None)
 		self.destination = destination
+		self.audio = audio
 		self.chained = destination.format not in (MP3, AAC)
 		"""Ogg : le titre est dans le flux, et chaque titre commence un flux chaîné."""
 		self.leftover = b""

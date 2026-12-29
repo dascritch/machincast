@@ -92,12 +92,9 @@ MachinCast réessaie, sans qu'il faille le relancer :
 	Dix secondes sans aucun son capté sont une panne aussi, « « principal » : plus aucun son capté depuis 10 secondes » : la capture de l'antenne repart ; un silence à l'antenne n'en est pas une.
 	Une capture qui perd une partie du son, et ferait entendre un stream haché, repart d'elle-même, sans déconnecter les auditeurs ; si cela ne suffit pas après trois fois, un incident le dit.
 
-Quand la diffusion s'arrête, le stream ne se ferme pas aussitôt : il attend qu'elle redémarre, après un plantage par exemple.
-
-- **Sur une carte son**, il envoie du silence pendant 30 secondes.
-- **Sur la sortie virtuelle**, qui disparaît avec la diffusion, il n'a rien à envoyer, et se ferme au bout de 10 secondes.
-
+Quand la diffusion s'arrête, le stream ne se ferme pas aussitôt : il envoie du silence pendant 30 secondes, le temps qu'elle redémarre, après un plantage ou un changement de paramètres.
 Si elle redémarre avant, les auditeurs restent connectés ; si elle redémarre après, le stream se reconnecte aussitôt.
+Quelques changements des **Paramètres du service…** coupent quand même le stream quelques secondes, parce qu'ils le concernent : la carte de l'antenne, les plugins activés, le blanc à l'antenne, le texte public, la langue du service.
 Un arrêt de la diffusion n'est pas un incident du stream.
 
 Ces valeurs se règlent dans la fiche de la destination.

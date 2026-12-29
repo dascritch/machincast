@@ -23,8 +23,10 @@ passe. La station relit les destinations toutes les RELOAD secondes : une destin
 plugin repart avec ses nouveaux réglages, une destination retirée ou désactivée s'arrête, une nouvelle démarre.
 
 Machin player relancé avant la fin de l'antenne (« cast.air_back », https://github.com/dascritch/machincast/issues/1123) :
-un flux qui attend son prochain essai, ou qui y a renoncé, repart aussitôt ; un flux ouvert garde sa connexion, et capte de nouveau l'antenne si la sortie
-virtuelle a disparu avec Machin player. Sans Machin player, un flux qui échoue attend son retour, sans incident.
+un flux qui attend son prochain essai, ou qui y a renoncé, repart aussitôt ; un flux ouvert garde sa connexion. Si la
+sortie virtuelle a disparu avec Machin player, il envoie un blanc jusqu'à son retour
+(https://github.com/dascritch/machincast/issues/1254) : le relais couperait une source muette. Il capte ensuite de nouveau
+l'antenne. Sans Machin player, un flux qui échoue attend son retour, sans incident.
 """
 
 import logging
@@ -52,7 +54,7 @@ RELOAD = 30.0
 WITHOUT_SOUND = 10.0
 """Secondes sans rien de capté qui font un échec ; un silence à l'antenne donne des données à chaque demi-seconde."""
 LOST = 1.0
-"""Secondes sans rien de capté qui font une capture perdue, au retour de Machin player."""
+"""Secondes sans rien de capté qui font une capture perdue, sans Machin player."""
 WINDOW = 10.0
 """Secondes de capture sur lesquelles son débit se mesure."""
 ENOUGH = 0.8
@@ -153,11 +155,10 @@ class Streamer(threading.Thread):
 
 	def resume(self) -> None:
 		"""Machin player est revenu : un flux qui n'est pas ouvert réessaie aussitôt, avec toutes ses tentatives ; un flux
-		ouvert qui ne capte plus rien, sa sortie virtuelle disparue, capte la nouvelle."""
-		if (not self.sending) or (time.monotonic() - self.heard > LOST):
-			self.attempt = 0
-			self.refusals = 0
-			self.waking.set()
+		ouvert capte de nouveau l'antenne, dont la sortie virtuelle est une autre."""
+		self.attempt = 0
+		self.refusals = 0
+		self.waking.set()
 
 	def _pause(self, delay: float | None) -> None:
 		"""Attend delay secondes, ou sans limite, sauf si on l'écourte."""
@@ -227,10 +228,16 @@ class Streamer(threading.Thread):
 		self._release()
 		self.publish(states.STOPPED)
 
+	def _to_recapture(self) -> bool:
+		"""On le demande, ou Machin player est parti, et sa sortie virtuelle avec lui."""
+		silent = time.monotonic() - self.heard > LOST
+		return any([self.waking.is_set(), all([silent, not self.shared.on_air()])])
+
 	def _capture(self) -> Encoding:
-		"""L'encodage en cours, ou un nouveau, sur la carte de l'antenne telle qu'elle est."""
+		"""L'encodage en cours, ou un nouveau, sur la carte de l'antenne telle qu'elle est ; un blanc sans Machin player."""
 		if self.encoding is None:
-			self.encoding = Encoding(self.destination, self.shared.audio())
+			audio = {True: self.shared.audio(), False: None}[self.shared.on_air()]
+			self.encoding = Encoding(self.destination, audio)
 		return self.encoding
 
 	def _release(self) -> None:
@@ -318,7 +325,7 @@ class Streamer(threading.Thread):
 			encoding.rechain(title)
 			self.heard = time.monotonic()
 			while not self.stopping.is_set():
-				if self.waking.is_set():
+				if self._to_recapture():
 					encoding = self._recapture()
 				self._follow_title(encoding)
 				if time.monotonic() - self.heard > WITHOUT_SOUND:

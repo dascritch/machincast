@@ -295,23 +295,42 @@ Fonctionnalité: Les règles de la diffusion en stream, sans base
 		Et les délais de la destination
 		Quand la diffusion démarre
 		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
-		Quand la capture du son se bloque, sans erreur
-		Et Machin player s'absente plus d'une seconde
-		Et Machin player revient
-		Alors le relais reçoit de nouveau du son, sur la même connexion
+		Quand Machin player s'absente
+		Et la capture du son se bloque, sans erreur
+		Et Machin player revient aussitôt
+		Alors le relais reçoit de nouveau du son en moins de 2 secondes, sur la même connexion
 		Et le log n'a aucun incident « stream failed »
 
-	Scénario: Sans Machin player, un flux sans son se ferme sans incident, et repart à son retour
-		L'arrêt de la diffusion, voulu, n'est pas une panne du stream.
-		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+	Plan du scénario: Sans Machin player, un flux sans son envoie un blanc, sur la même connexion, puis reprend l'antenne à son retour
+		https://github.com/dascritch/machincast/issues/1254 : la sortie virtuelle disparaît avec Machin player. Le relais
+		couperait une source muette, et ses auditeurs avec elle.
+		Étant donné la destination « principal », <format>, en CBR à 128 kb/s, vers le point « /radio » du relais
 		Et les délais de la destination
-		Et un flux sans aucun son est en échec après une demi-seconde
 		Quand la diffusion démarre
 		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
 		Quand Machin player s'absente
 		Et la capture du son se bloque, sans erreur
+		Alors le flux capte bientôt un blanc
+		Et le relais reçoit de nouveau du son, sur la même connexion
+		Quand Machin player revient
+		Alors le flux capte bientôt l'antenne
+		Et le relais reçoit de nouveau du son, sur la même connexion
+		Et le log n'a aucun incident « stream failed »
+
+		Exemples:
+			| format     |
+			| MP3        |
+			| Ogg Vorbis |
+
+	Scénario: Sans Machin player, un flux que le relais coupe attend son retour, sans incident
+		L'arrêt de la diffusion, voulu, n'est pas une panne du stream.
+		Étant donné la destination « principal », MP3, en CBR à 128 kb/s, vers le point « /radio.mp3 » du relais
+		Et les délais de la destination
+		Quand la diffusion démarre
+		Alors l'état du flux « principal » est bientôt « live », à la tentative 0 sur 3
+		Quand Machin player s'absente
+		Et le relais coupe le flux « principal », en cours depuis 50 secondes
 		Alors l'état du flux « principal » est bientôt « stopped », à la tentative 0 sur 3
-		Et le relais n'a plus de source
 		Quand Machin player revient
 		Alors le relais reçoit bientôt une 2e source sur « /radio.mp3 »
 		Et le log n'a aucun incident « stream failed »
