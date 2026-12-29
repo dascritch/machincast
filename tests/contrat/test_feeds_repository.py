@@ -22,7 +22,8 @@ from tests.doubles.feeds import InMemoryFeeds
 FEED, OTHER, ABSENT = 900_001, 900_002, 900_009
 URL = "https://machin.exemple/live"
 STORED = StoredFeed("Radio Machin", URL, timedelta(seconds=2))
-STREAMS = [Named(900_004, "Machin nuit"), Named(900_003, "Machin soir"), Named(900_005, URL)]
+STREAMS = [Named(900_004, "direct"), Named(900_005, URL), Named(900_003, "nuit")]
+"""Tout en minuscules : leur ordre ne dépend pas de la langue de la base."""
 KEY, OTHER_KEY = "une clé de test", "une autre clé"
 SECRET = "hackme"
 ACCOUNT = Authentication(BASIC, user="radio", secret=SECRET)
@@ -60,8 +61,8 @@ def owner(connect: Connect) -> Iterator[Connection]:
 		connection.execute(
 			"INSERT INTO sounds (id, type, feed_id, title, state, deleted_at) OVERRIDING SYSTEM VALUE"
 			" SELECT v.id, 'stream', %s, v.title, 'active', v.deleted_at FROM (VALUES"
-			" (900003, 'Machin soir', NULL::timestamptz), (900004, 'Machin nuit', NULL), (900005, NULL, NULL),"
-			" (900006, 'Machin aube', now())) AS v (id, title, deleted_at)",
+			" (900003, 'nuit', NULL::timestamptz), (900004, 'direct', NULL), (900005, NULL, NULL),"
+			" (900006, 'aube', now())) AS v (id, title, deleted_at)",
 			(FEED,),
 		)
 		yield connection
@@ -79,7 +80,7 @@ def postgresql(connect: Connect, owner: Connection) -> Iterator[Case]:
 def memory() -> Case:
 	feeds = InMemoryFeeds(KEY)
 	feeds.feeds = {FEED: STORED, OTHER: replace(STORED, name="Radio Bidule")}
-	feeds.following = {FEED: [(900_003, "Machin soir"), (900_004, "Machin nuit"), (900_005, None)]}
+	feeds.following = {FEED: [(900_003, "nuit"), (900_004, "direct"), (900_005, None)]}
 
 	def lose() -> None:
 		feeds.error = "connexion perdue"
