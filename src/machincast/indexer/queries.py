@@ -18,6 +18,7 @@ from psycopg.types.json import Jsonb
 from machincast import blank_cards
 from machincast.blank_cards import BlankCards
 from machincast.conversion import list_or_none
+from machincast.shared.fades import ENTRY_KEY, OUTPUT_KEY, POINT_ENTRY_KEY, POINT_OUTPUT_KEY
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -254,3 +255,22 @@ def write_check(connection: Connection, sound: object, verdict: Verdict) -> None
 			sound,
 		),
 	)
+
+
+# ─── Fondus ───
+
+FADE_KEYS = [POINT_ENTRY_KEY, POINT_OUTPUT_KEY, ENTRY_KEY, OUTPUT_KEY]
+"""Les points et les positions des fondus, dans les propriétés d'un sonore."""
+
+
+def reset_fades(connection: Connection, sound: int | None) -> int:
+	"""Efface la durée, le point et la position des fondus réglés sur les sonores, ou sur un seul ; le nombre de sonores
+	changés (https://github.com/dascritch/machincast/issues/1225)."""
+	return connection.execute(
+		"UPDATE sounds SET crossfade_start = NULL, crossfade_end = NULL,"
+		" edited_fields = array_remove(array_remove(edited_fields, 'crossfade_start'), 'crossfade_end'),"
+		" properties = properties - %s::text[]"
+		" WHERE (%s::bigint IS NULL OR id = %s::bigint)"
+		" AND (num_nonnulls(crossfade_start, crossfade_end) > 0 OR properties ?| %s::text[])",
+		(FADE_KEYS, sound, sound, FADE_KEYS),
+	).rowcount

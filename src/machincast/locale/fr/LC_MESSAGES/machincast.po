@@ -1105,12 +1105,32 @@ msgstr ""
 "déjà été audité, inchangé, au même seuil"
 
 #: machincast/indexer/__main__.py
+msgid ""
+"indexes nothing: erases the fades set on the sounds, or only on sound N "
+"with --sound, which then follow their bank and the service settings"
+msgstr ""
+"n'indexe rien : efface les fondus réglés sur les sonores, ou sur le seul "
+"sonore N avec --sound, qui suivent alors leur banque et les paramètres du "
+"service"
+
+#: machincast/indexer/__main__.py
 msgid "--sound is not used with --window"
 msgstr "--sound ne s'emploie pas avec --window"
 
 #: machincast/indexer/__main__.py
 msgid "--force is only used with --full-audit"
 msgstr "--force ne s'emploie qu'avec --full-audit"
+
+#: machincast/indexer/__main__.py
+msgid "--reset-fades is only used alone, or with --sound"
+msgstr "--reset-fades ne s'emploie que seul, ou avec --sound"
+
+#: machincast/indexer/__main__.py
+#, python-brace-format
+msgid "fades erased on {count} sound"
+msgid_plural "fades erased on {count} sounds"
+msgstr[0] "fondus effacés sur {count} sonore"
+msgstr[1] "fondus effacés sur {count} sonores"
 
 #: machincast/indexer/__main__.py
 msgid ""

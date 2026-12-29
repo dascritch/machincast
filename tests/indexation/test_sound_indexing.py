@@ -45,7 +45,7 @@ def launch(
 	caplog.clear()
 	start = now_in_database(database)
 	with caplog.at_level(logging.INFO, logger="machincast"):
-		options = argparse.Namespace(full_audit=full_audit, window=window, sound=sound, force=False)
+		options = argparse.Namespace(full_audit=full_audit, window=window, sound=sound, force=False, reset_fades=False)
 		code = run(on_test_database, options)
 	messages = []
 	for _level, message in per_file(caplog.records):

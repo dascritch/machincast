@@ -35,6 +35,7 @@ Comportement complet : [spec § 6](../spec/6-binaire-indexation.md).
 - Fichier dont la date de modification ou la taille a changé : revérifier, mettre à jour durée et tags, en indexation rapide comme en audit complet ([#10](https://github.com/dascritch/machincast/issues/10)).
 	Un sonore sans date enregistrée n'est jamais dit modifié.
 - **Ne jamais modifier un champ listé dans `sounds.edited_fields`** : l'édition manuelle prime.
+	Seule exception, demandée par l'administrateur : `--reset-fades` efface les fondus réglés à la main ([#1225](https://github.com/dascritch/machincast/issues/1225)).
 	Une clé des métadonnées musicales y figure sous la forme `music_metadata.<clé>`.
 - Silences ([#146](https://github.com/dascritch/machincast/issues/146)) : mesurés pendant le décodage de l'**audit complet** seulement, jamais en indexation rapide, au seuil reçu par `check_sounds(…, silence_threshold=…)` (`silences.threshold` de la configuration, `machincast.configuration.SILENCE_THRESHOLD` sans elle).
 	`check_file(…, silence_threshold=…)` ajoute alors un élément `level` au pipeline, et ses messages se lisent dans la même attente que les autres : aucune seconde lecture du fichier.
