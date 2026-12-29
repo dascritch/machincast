@@ -8107,10 +8107,6 @@ msgid "Open the Time grid tab"
 msgstr "Ouvrir l'onglet Grille horaire"
 
 #: machincast/interface/window.py
-msgid "Open the Airplay tab"
-msgstr "Ouvrir l'onglet Airplay"
-
-#: machincast/interface/window.py
 msgid "&Tabs"
 msgstr "&Onglets"
 
@@ -8149,20 +8145,24 @@ msgid " Icon updated {places}."
 msgstr " Icône mise à jour {places}."
 
 #: machincast/interface/window.py
-msgid "Open the Simulation tab"
-msgstr "Ouvrir l'onglet Simulation"
-
-#: machincast/interface/window.py
-msgid "Open the API tab"
-msgstr "Ouvrir l'onglet API"
-
-#: machincast/interface/window.py
 msgid "Ta&ble"
 msgstr "Ta&bleau"
 
 #: machincast/interface/window.py
 msgid "Output monitor…"
 msgstr "Moniteur de la sortie…"
+
+#: machincast/interface/window.py
+msgid "Open the Simulation tab"
+msgstr "Ouvrir l'onglet Simulation"
+
+#: machincast/interface/window.py
+msgid "Open the Airplay tab"
+msgstr "Ouvrir l'onglet Airplay"
+
+#: machincast/interface/window.py
+msgid "Open the API tab"
+msgstr "Ouvrir l'onglet API"
 
 #: machincast/interface/window.py
 msgid ""

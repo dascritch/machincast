@@ -495,27 +495,14 @@ class MainWindow(QMainWindow):
 		# Le signal donne son booléen « coché » : il ne doit pas tenir lieu du texte d'une recherche rouverte.
 		look_up.triggered.connect(lambda _ticked=False: self._open_search())
 
-		def add_open_action(source: Source, title: str) -> None:
-			if source.category not in ON_DEMAND:
-				return
-			open_ = display_menu.addAction(
-				icons.icon_of(source.category), _("Open the {title} tab").format(title=title)
-			)
+		on_demand = [(title, source.category) for title, source in self._tabs() if source.category in ON_DEMAND]
+		for title, category in on_demand:
+			open_ = display_menu.addAction(icons.icon_of(category), _("Open the {title} tab").format(title=title))
 			open_.triggered.connect(lambda _ticked=False, title=title: self.tab_manager.open_list(title))
-
-		for title, source in self._tabs():
-			add_open_action(source, title)
 		grid = display_menu.addAction(icons.icon("grid"), _("Open the Time grid tab"))
 		grid.triggered.connect(self._open_calendar)
-		if "simulation" in self.offered:
-			simulation = display_menu.addAction(icons.icon("simulation"), _("Open the Simulation tab"))
-			simulation.triggered.connect(self._open_simulation)
-		airplay = display_menu.addAction(icons.icon("airplay"), _("Open the Airplay tab"))
-		airplay.triggered.connect(self._open_airplay)
-		# Les comptes de l'intranet et de l'API (https://github.com/dascritch/machincast/issues/537).
-		if self.api_offered:
-			api = display_menu.addAction(icons.icon("api"), _("Open the API tab"))
-			api.triggered.connect(self._open_api)
+		for category, (text, open_tab) in self._single_tabs().items():
+			display_menu.addAction(icons.icon(category), text).triggered.connect(open_tab)
 		self.preview_action = display_menu.addAction(icons.icon("preview"), _("Pre-listen…"))
 		self.preview_action.triggered.connect(lambda: self._preview(None))
 		display_menu.addSeparator()
@@ -838,9 +825,8 @@ class MainWindow(QMainWindow):
 		self.contextual_help.release()
 		self.tab_manager.watched = False
 		self.tab_manager.retain_tabs()
-		for card in self.cards():
-			card.shut_down()
-		screens: list[List | SearchScreen | SimulationScreen] = [
+		screens: list[Card | List | SearchScreen | SimulationScreen] = [
+			*self.cards(),
 			*self._screens(List),
 			*self._screens(SearchScreen),
 			*self._screens(SimulationScreen),
@@ -864,16 +850,23 @@ class MainWindow(QMainWindow):
 				self.tab_manager.open_list(rest)
 			case "search":
 				self._open_search(rest)
-			case "simulation" if "simulation" in self.offered:
-				self._open_simulation()
-			case "airplay":
-				self._open_airplay()
-			case "api" if self.api_offered:
-				self._open_api()
 			case "card":
 				card_type, _separator, identifier = rest.partition(":")
 				if (card_type in self._cards) and (identifier.isascii()) and (identifier.isdecimal()):
 					self._reopen_card(card_type, int(identifier))
+			case _ if category in self._single_tabs():
+				_text, open_tab = self._single_tabs()[category]
+				open_tab()
+
+	def _single_tabs(self) -> dict[str, tuple[str, Callable[[], None]]]:
+		"""Les onglets offerts qui ne s'ouvrent qu'à la demande, un seul à la fois : l'entrée du menu, et de quoi les
+		ouvrir. L'API est celle des comptes de l'intranet (https://github.com/dascritch/machincast/issues/537)."""
+		tabs = (
+			("simulation" in self.offered, "simulation", _("Open the Simulation tab"), self._open_simulation),
+			(True, "airplay", _("Open the Airplay tab"), self._open_airplay),
+			(self.api_offered, "api", _("Open the API tab"), self._open_api),
+		)
+		return {category: (text, open_tab) for offered, category, text, open_tab in tabs if offered}
 
 	def _reopen_card(self, category: str, identifier: int) -> None:
 		"""Seulement si l'élément est en base, et n'est pas supprimé."""
@@ -890,7 +883,7 @@ class MainWindow(QMainWindow):
 	def _open_card(self, category: str, identifier: int | None) -> None:
 		"""Ouvre la fiche d'un élément, ou ramène au premier plan celle déjà ouverte ; None pour un nouvel élément."""
 		for opened in self.cards():
-			if (identifier is not None) and (opened.category == category) and (opened.identifier == identifier):
+			if (identifier is not None) and ((opened.category, opened.identifier) == (category, identifier)):
 				self.ui.tabs.setCurrentWidget(opened)
 				return
 		card = self._cards[category](identifier)
@@ -901,21 +894,24 @@ class MainWindow(QMainWindow):
 		card.finished.connect(lambda: self._remove(card))
 		card.requested_duplication.connect(self._duplicate)
 		card.requested_preview.connect(self._preview)
-		if isinstance(card, FeedCard):
-			# Le flux tel que la fiche le règle (https://github.com/dascritch/machincast/issues/803).
-			card.requested_source.connect(self._preview_source)
-			# Une entrée retirée des Paramètres du service garde son feed, que la fiche signale
-			# (https://github.com/dascritch/machincast/issues/623).
-			card.show_inputs([audio_input.device for audio_input in self.audio.inputs])
-		if isinstance(card, SoundCard):
-			card.requested_check.connect(lambda sound, force, card=card: self._check_fully(card, sound, force=force))
-		if isinstance(card, EventCard):
-			card.deleted.connect(self._guarantee_background_programming)
-			card.saved.connect(self._guarantee_background_programming)
-			# Une session rétablie depuis la fiche (https://github.com/dascritch/machincast/issues/295), comme depuis le
-			# calendrier : la barre d'état l'annonce, et Machin player relit la grille.
-			card.restored_session.connect(self.ui.state_bar.showMessage)
-			card.restored_session.connect(self.broadcast.modified_grid)
+		match card:
+			case FeedCard():
+				# Le flux tel que la fiche le règle (https://github.com/dascritch/machincast/issues/803).
+				card.requested_source.connect(self._preview_source)
+				# Une entrée retirée des Paramètres du service garde son feed, que la fiche signale
+				# (https://github.com/dascritch/machincast/issues/623).
+				card.show_inputs([audio_input.device for audio_input in self.audio.inputs])
+			case SoundCard():
+				card.requested_check.connect(
+					lambda sound, force, card=card: self._check_fully(card, sound, force=force)
+				)
+			case EventCard():
+				card.deleted.connect(self._guarantee_background_programming)
+				card.saved.connect(self._guarantee_background_programming)
+				# Une session rétablie depuis la fiche (https://github.com/dascritch/machincast/issues/295), comme depuis
+				# le calendrier : la barre d'état l'annonce, et Machin player relit la grille.
+				card.restored_session.connect(self.ui.state_bar.showMessage)
+				card.restored_session.connect(self.broadcast.modified_grid)
 		# Une fiche enregistrée, supprimée ou restaurée vaut aussitôt à l'antenne
 		# (https://github.com/dascritch/machincast/issues/266) : Machin player relit la grille, et ne recalcule que si
 		# ce qui règle l'antenne a changé. Un sonore ou une banque supprimé quitte les listes des événements.
