@@ -6,21 +6,26 @@
 Le code se lit par ast, sans l'exécuter. Chaque règle vérifiable a un numéro, celui de la page, et une fonction qui
 rend ses écarts. Une règle bloquante n'en a plus, et n'en accepte plus ; les autres avertissent, et leur liste est ce
 qui reste à refactoriser. tests/socle/test_architecture.py les joue toutes.
+
+RULES lit chaque fichier seul ; IMPORT_RULES suit les imports de proche en proche, et demande grimp
+(https://github.com/dascritch/machincast/issues/1199).
 """
 
 import argparse
 import ast
 import functools
+import itertools
 import re
 import sys
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from harness.dependencies import Import, Imports, Told, loops, module_of, package_of, passing_by, repository, told
 from harness.player_plugins import module_state, played_modules, player_internals, started_threads
-from harness.source_code import CORE, GENERATED, ROOT, Gap, Source, calls, functions, imported
+from harness.source_code import CORE, ROOT, Gap, Source, calls, functions, imported, source_paths
 
-BINARIES = ("player", "indexer", "webserver", "interface")
+BINARIES = ("player", "cast", "indexer", "webserver", "interface")
 """Les paquets qui sont chacun un programme : ils ne s'importent pas entre eux."""
 SCREENS = ("interface", "prepare")
 """Les paquets qui ont des écrans, donc Qt."""
@@ -49,6 +54,21 @@ class Rule:
 			for source in sources:
 				found.extend(find(source))
 		return found
+
+
+@dataclass(frozen=True)
+class ImportRule:
+	"""Une règle lue dans tous les imports à la fois : une chaîne d'imports est l'écart du module qui la commence."""
+
+	key: str
+	number: int
+	text: str
+	find: Callable[[Sequence[Import]], list[Told]]
+	blocking: bool = False
+
+	def gaps(self, sources: Sequence[Source]) -> list[Gap]:
+		paths = {module_of(source.path): source.path for source in sources}
+		return [Gap(paths[one.module], one.line, one.text) for one in self.find(repository())]
 
 
 def _touches_base(name: str) -> bool:
@@ -170,9 +190,12 @@ def qt_outside_screens(source: Source) -> Iterator[Gap]:
 			yield Gap(source.path, line, f"importe {name}")
 
 
+def _is_business_rule(module: str) -> bool:
+	return (module.endswith(".rule")) or (module.endswith("_rules"))
+
+
 def sound_in_rules(source: Source) -> Iterator[Gap]:
-	name = PurePosixPath(source.path).name
-	if (name != "rule.py") and (not name.endswith("_rules.py")):
+	if not _is_business_rule(module_of(source.path)):
 		return
 	for line, module in imported(source.tree):
 		if module.split(".")[0] in ("gi", "PySide6"):
@@ -222,6 +245,43 @@ def incomplete_ports(source: Source, root: Path = ROOT) -> Iterator[Gap]:
 	for piece, present in _pieces(source.path, root).items():
 		if not present:
 			yield Gap(source.path, 1, f"port sans {piece}")
+
+
+def module_loops(direct: Sequence[Import]) -> list[Told]:
+	imports = Imports(direct)
+	return [told(imports, chain) for chain in loops(imports)]
+
+
+def package_loops(direct: Sequence[Import]) -> list[Told]:
+	imports = Imports(direct, package_of)
+	return [told(imports, chain) for chain in loops(imports)]
+
+
+def _passing_by(direct: Sequence[Import], importers: Iterable[str], forbidden: Sequence[str]) -> list[Told]:
+	"""Ce que ces modules ou ces paquets importent d'interdit par un autre module ; un import direct a déjà sa règle."""
+	imports = Imports(direct)
+	pairs = [pair for pair in itertools.product(sorted(importers), forbidden) if pair[0] != pair[1]]
+	return [told(imports, chain) for chain in passing_by(imports, pairs)]
+
+
+def qt_behind_a_module(direct: Sequence[Import]) -> list[Told]:
+	packages = {package_of(one.importer) for one in direct if one.importer.startswith("machincast.")}
+	return _passing_by(direct, packages.difference(f"machincast.{name}" for name in SCREENS), ["PySide6"])
+
+
+def sound_behind_a_rule(direct: Sequence[Import]) -> list[Told]:
+	return _passing_by(direct, {one.importer for one in direct if _is_business_rule(one.importer)}, ["gi", "PySide6"])
+
+
+BINARY_PACKAGES = [f"machincast.{name}" for name in BINARIES]
+
+
+def binaries_behind_a_module(direct: Sequence[Import]) -> list[Told]:
+	return _passing_by(direct, BINARY_PACKAGES, BINARY_PACKAGES)
+
+
+def binaries_behind_shared(direct: Sequence[Import]) -> list[Told]:
+	return _passing_by(direct, ["machincast.shared"], BINARY_PACKAGES)
 
 
 def in_played_plugins(find: Finder) -> Finder:
@@ -485,32 +545,66 @@ RULES = (
 	),
 )
 
+IMPORT_RULES = (
+	ImportRule("qt-indirect", 12, "aucun autre paquet que les écrans n'atteint Qt par un module", qt_behind_a_module),
+	ImportRule(
+		"regle-metier-indirecte",
+		12,
+		"une règle métier n'atteint ni Qt ni GStreamer par un module",
+		sound_behind_a_rule,
+		blocking=True,
+	),
+	ImportRule("binaires-indirect", 13, "un binaire n'en atteint pas un autre par un module", binaries_behind_a_module),
+	ImportRule(
+		"shared-indirect", 14, "shared/ n'atteint aucun binaire par un module", binaries_behind_shared, blocking=True
+	),
+	ImportRule("boucle", 19, "aucune dépendance en boucle entre modules", module_loops),
+	ImportRule("boucle-de-paquets", 19, "aucune dépendance en boucle entre paquets", package_loops),
+)
+
+EVERY_RULE: tuple[Rule | ImportRule, ...] = (*RULES, *IMPORT_RULES)
+
 
 @functools.cache
 def sources(root: Path = ROOT) -> tuple[Source, ...]:
 	"""Le code du cœur et des plugins, sans leurs tests ni le code généré."""
-	found = []
-	for pattern in ("src/machincast/**/*.py", "plugins/*/src/**/*.py"):
-		for path in sorted(root.glob(pattern)):
-			name = path.relative_to(root).as_posix()
-			if not any(part in name for part in GENERATED):
-				found.append(Source.from_text(name, path.read_text(encoding="utf-8")))
-	return tuple(found)
+	return tuple(
+		Source.from_text(path.relative_to(root).as_posix(), path.read_text(encoding="utf-8"))
+		for path in source_paths(root)
+	)
 
 
-def summary(rule: Rule, gaps: Sequence[Gap]) -> str:
+def summary(rule: Rule | ImportRule, gaps: Sequence[Gap]) -> str:
 	"""Une ligne par règle : son numéro, combien d'écarts, et dans combien de fichiers."""
 	files = {gap.path for gap in gaps}
 	return f"règle {rule.number}, {rule.text} : {len(gaps)} écarts, dans {len(files)} fichiers"
 
 
+def hotspots(count: int) -> str:
+	from harness.hotspots import ranked, revisions, table
+
+	gaps = [gap for rule in RULES for gap in rule.gaps(sources())]
+	return table(ranked(gaps, revisions(), sources()), count)
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
 	parser = argparse.ArgumentParser(prog="python -m harness.architecture", description=__doc__.splitlines()[0])
-	parser.add_argument("--rule", choices=[rule.key for rule in RULES], help="une seule règle, par son nom")
+	parser.add_argument("--rule", choices=[rule.key for rule in EVERY_RULE], help="une seule règle, par son nom")
 	parser.add_argument("--summary", action="store_true", help="une ligne par règle, sans la liste des écarts")
+	parser.add_argument(
+		"--hotspots",
+		type=int,
+		nargs="?",
+		const=10,
+		metavar="NOMBRE",
+		help="les fichiers à découpler en premier, par écarts × révisions : 10, ou le nombre demandé",
+	)
 	options = parser.parse_args(arguments)
+	if options.hotspots is not None:
+		sys.stdout.write(hotspots(options.hotspots))
+		return 0
 	refused = 0
-	for rule in RULES:
+	for rule in EVERY_RULE:
 		if options.rule in (None, rule.key):
 			gaps = rule.gaps(sources())
 			sys.stdout.write(f"{summary(rule, gaps)} ({rule.key})\n")

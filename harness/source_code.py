@@ -81,6 +81,15 @@ def functions(tree: ast.Module) -> Iterator[ast.FunctionDef | ast.AsyncFunctionD
 			yield node
 
 
+def source_paths(root: Path = ROOT) -> Iterator[Path]:
+	"""Les fichiers Python du cœur et des plugins, sans les tests ni le code généré."""
+	for pattern in ("src/machincast/**/*.py", "plugins/*/src/**/*.py"):
+		for path in sorted(root.glob(pattern)):
+			name = path.relative_to(root).as_posix()
+			if not any(part in name for part in GENERATED):
+				yield path
+
+
 def calls(tree: ast.Module) -> Iterator[tuple[ast.Call, str]]:
 	"""Chaque appel, et ce qu'il appelle : « plugins.active »."""
 	for node in ast.walk(tree):

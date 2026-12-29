@@ -40,11 +40,28 @@ Les modules posés directement dans `machincast/` n'ont pas de couche : ce sont 
 
 Le commentaire met en **gras** une couche dont D dépasse 0.3 : elle est stable et concrète, ou instable et abstraite.
 
+## Les fichiers à découpler en premier
+
+`python -m harness.architecture --hotspots` classe les fichiers par leurs écarts aux [règles d'architecture](../regles/architecture.md#où-sont-les-écarts), multipliés par leurs révisions des 6 derniers mois ([#1199](https://github.com/dascritch/machincast/issues/1199)).
+Un fichier plein d'écarts que personne ne touche peut attendre ; un fichier que chaque ticket modifie coûte à chaque fois.
+
+```
+Fichiers à découpler : 10 sur 113, 49 % des écarts × révisions sur 6 mois
+  poids  écarts  révisions  complexité  fichier
+    574      41         14           2  src/machincast/player/queries.py
+    324      54          6          33  src/machincast/player/history.py
+```
+
+- **Combien** : 10 fichiers ; `--hotspots 50` en montre 50.
+- **Écarts** : ceux des règles lues fichier par fichier. Une boucle ou une dépendance indirecte tient à plusieurs fichiers : `python -m harness.architecture --rule boucle` les donne.
+- **Révisions** : les commits qui ont touché le fichier, sans les merges. Un fichier renommé repart de zéro, et une copie du dépôt sans tout son historique en compte trop peu.
+- **Complexité** : la complexité cognitive du fichier. Elle ne compte pas dans le classement ; forte, elle dit que le découplage demandera plus de soin.
+
 ## Le lancer à la main
 
 ```bash
 # Dépendances du harnais, avec les versions du dépôt
-pip install -c constraints.txt tiktoken radon cognitive-complexity pytest ruff mypy
+pip install -c constraints.txt tiktoken radon cognitive-complexity grimp pytest ruff mypy grpcio-tools
 
 # Les mesures du périmètre, et le détail par classe en JSON
 python -m harness.metrics

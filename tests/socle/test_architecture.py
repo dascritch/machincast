@@ -23,8 +23,8 @@ class ArchitectureWarning(UserWarning):
 	"""Du code s'écarte d'une règle d'architecture."""
 
 
-def _rule(key: str) -> architecture.Rule:
-	(found,) = [rule for rule in architecture.RULES if rule.key == key]
+def _rule(key: str) -> architecture.Rule | architecture.ImportRule:
+	(found,) = [rule for rule in architecture.EVERY_RULE if rule.key == key]
 	return found
 
 
@@ -51,4 +51,4 @@ def warns(key: str) -> None:
 @then("les règles de cette page sont celles du harnais")
 def all_played() -> None:
 	played = re.findall(r"^\t\t\t\| ([a-z-]+) +\|$", FEATURE.read_text(encoding="utf-8"), re.MULTILINE)
-	assert sorted(played) == sorted(rule.key for rule in architecture.RULES)
+	assert sorted(played) == sorted(rule.key for rule in architecture.EVERY_RULE)

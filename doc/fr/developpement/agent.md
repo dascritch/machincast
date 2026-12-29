@@ -25,7 +25,7 @@ Règles d'architecture enfreintes, doc/fr/regles/architecture.md :
 src/machincast/player/rundown.py:1163 : lit plugins.active() (règle 9, Machin player reçoit les points des plugins de son point d'entrée)
 ```
 
-Le contrôle ne fait que lire. Il demande le `python3` du poste, sans venv. Claude Code demande une fois d'approuver le dépôt avant de le lancer ; `/hooks` le montre. Un autre agent de code ne lit pas ce réglage : la CI joue les mêmes règles à chaque PR.
+Le contrôle ne fait que lire. Il demande le `python3` du poste, sans venv. Il ne joue donc pas les règles qui suivent les imports d'un module à l'autre, qui demandent `grimp` ; la CI les joue. Claude Code demande une fois d'approuver le dépôt avant de le lancer ; `/hooks` le montre. Un autre agent de code ne lit pas ce réglage : la CI joue les mêmes règles à chaque PR.
 
 ## Ce qui reste sur chaque poste
 
