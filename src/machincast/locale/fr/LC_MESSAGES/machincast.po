@@ -3790,6 +3790,18 @@ msgstr "Supprimé le"
 msgid "Erased after"
 msgstr "Effacé après le"
 
+#: machincast/interface/deleted_elements.py
+#: machincast/interface/kinds.py
+#: machincast/interface/simulation.py
+#: machincast/interface/window.py
+#, python-brace-format
+msgid "unreadable list of {plural}: {error}"
+msgstr "liste des {plural} illisible : {error}"
+
+#: machincast/interface/deleted_elements.py
+msgid "deleted elements"
+msgstr "éléments supprimés"
+
 #: machincast/interface/deletion.py
 msgid "The broadcast history keeps its plays."
 msgstr "L'historique de diffusion garde ses passages."
@@ -6047,13 +6059,6 @@ msgstr ""
 #, python-brace-format
 msgid "{url}, new stream"
 msgstr "{url}, nouveau stream"
-
-#: machincast/interface/kinds.py
-#: machincast/interface/simulation.py
-#: machincast/interface/window.py
-#, python-brace-format
-msgid "unreadable list of {plural}: {error}"
-msgstr "liste des {plural} illisible : {error}"
 
 #: machincast/interface/kinds.py
 msgid "kinds of elements"

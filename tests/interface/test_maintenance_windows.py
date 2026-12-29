@@ -38,6 +38,7 @@ def deleted(bench: Bench, datatable: list[list[str]]) -> None:
 
 
 @given("une base qui ne répond pas")
+@when("la base ne répond plus")
 def lost(bench: Bench) -> None:
 	bench.repository.error = "connexion perdue"
 
@@ -60,6 +61,11 @@ def open_disk(bench: Bench, qtbot: QtBot) -> DiskSpaceWindow:
 @when("tous les éléments sont restaurés")
 def restored(bench: Bench) -> None:
 	bench.repository.deleted.clear()
+
+
+@when("la base répond de nouveau")
+def found_again(bench: Bench) -> None:
+	bench.repository.error = ""
 
 
 @when("la fenêtre se relit")
@@ -98,6 +104,11 @@ def shown(elements: DeletedElementsWindow, datatable: list[list[str]]) -> None:
 def said(elements: DeletedElementsWindow, text: str) -> None:
 	assert elements.table.topLevelItemCount() == 0
 	assert (elements.empty.text(), elements.empty.isHidden()) == (text, False)
+
+
+@then("elle ne montre aucun élément, sans dire qu'il n'y en a pas")
+def unknown(elements: DeletedElementsWindow) -> None:
+	assert (elements.table.topLevelItemCount(), elements.empty.isHidden()) == (0, True)
 
 
 @then(parsers.parse("la fiche demandée est celle de « {name} », du genre « {category} »"))
