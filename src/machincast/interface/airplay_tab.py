@@ -33,8 +33,6 @@ import logging
 from datetime import datetime, timedelta
 from typing import cast
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QDate, QDateTime, QModelIndex, Qt, QTime, Signal
 from PySide6.QtWidgets import (
 	QAbstractItemView,
@@ -56,7 +54,7 @@ from machincast.clock import Clock
 from machincast.configuration import Metadata
 from machincast.i18n import _, counted, ngettext
 from machincast.interface import columns, dialogs, kinds, preferences
-from machincast.interface.airplay import HOURS, WITHOUT_METADATA, read_airplay
+from machincast.interface.airplay import HOURS, WITHOUT_METADATA
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import (
 	ITEM,
@@ -65,10 +63,10 @@ from machincast.interface.default_screen import (
 	line_menu,
 )
 from machincast.interface.export_airplay import FORMATS, in_csv, in_html, in_m3u
-from machincast.interface.kinds_postgres import PostgresKinds
+from machincast.interface.plays_repository import PlaysRepository
 from machincast.interface.plays_table import PlaysTable
 from machincast.interface.simulation import with_extension
-from machincast.player.outputs import read_plays
+from machincast.plugins.repository import Unreachable
 from machincast.protection import check_writing
 
 log = logging.getLogger(__name__)
@@ -101,14 +99,14 @@ class AirplayScreen(QWidget):
 
 	def __init__(
 		self,
-		connection: psycopg.Connection[TupleRow],
+		repository: PlaysRepository,
 		clock: Clock,
 		metadata: Metadata = WITHOUT_METADATA,
 		parent: QWidget | None = None,
 	) -> None:
 		"""metadonnees : le masquage et le texte public de la configuration, pour le texte public des exports."""
 		super().__init__(parent)
-		self.connection = connection
+		self.repository = repository
 		self.clock = clock
 		self.metadata = metadata
 		self.hours = QSpinBox(self)
@@ -221,10 +219,10 @@ class AirplayScreen(QWidget):
 	def refresh(self) -> None:
 		"""Relit les passages ; une base injoignable laisse la table telle qu'elle était."""
 		since, until = self.period()
-		self.columns.absent(kinds.read(PostgresKinds(self.connection)).missing([key for key, _title in self.COLUMNS]))
+		self.columns.absent(kinds.read(self.repository).missing([key for key, _title in self.COLUMNS]))
 		try:
-			plays = read_airplay(self.connection, since, until=until, metadata=self.metadata)
-		except psycopg.Error as error:
+			plays = self.repository.displayed_plays(since, until)
+		except Unreachable as error:
 			log.error(_("unreadable airplay: {error}").format(error=error))
 			return
 		self.model.show(plays, dated=until is not None)
@@ -286,7 +284,7 @@ class AirplayScreen(QWidget):
 		extension = FORMATS[filter_]
 		destination = with_extension(path, extension)
 		try:
-			lines = read_plays(self.connection, None, since=since, until=until)
+			lines = self.repository.exported_plays(since, until)
 			contents = {
 				".csv": lambda: in_csv(lines, self.metadata),
 				".html": lambda: in_html(lines, self.metadata, title, now),
@@ -299,7 +297,7 @@ class AirplayScreen(QWidget):
 			if extension == ".csv":
 				encoding = "utf-8-sig"
 			created_files.write_text(destination, content, encoding=encoding, newline="")
-		except (OSError, psycopg.Error) as error:
+		except (OSError, Unreachable) as error:
 			self.announces.emit(_("Export impossible: {error}").format(error=error))
 			return
 		self.announces.emit(_("Airplay exported to {destination}.").format(destination=destination))

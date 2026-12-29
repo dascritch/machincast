@@ -1,6 +1,6 @@
 """Requêtes de la fiche d'un sonore (https://github.com/dascritch/machincast/issues/442)."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -8,6 +8,8 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import TupleRow
 from psycopg.types.json import Jsonb
+
+from machincast.interface.sound_checks_repository import CheckedSound
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -180,11 +182,12 @@ def plays(connection: Connection, sound: int, limit: int) -> list[TupleRow]:
 	).fetchall()
 
 
-def states(connection: Connection, identifiers: list[int]) -> list[TupleRow]:
-	"""Artiste, titre, emplacement et état de ces sonores, par identifiant."""
-	return connection.execute(
-		"SELECT artist, title, location, state::text FROM sounds WHERE id = ANY(%s) ORDER BY id", (identifiers,)
+def checked(connection: Connection, identifiers: Sequence[int]) -> list[CheckedSound]:
+	"""Ces sonores et leur état, par identifiant."""
+	lines = connection.execute(
+		"SELECT artist, title, location, state::text FROM sounds WHERE id = ANY(%s) ORDER BY id", (list(identifiers),)
 	).fetchall()
+	return [CheckedSound(*line) for line in lines]
 
 
 def plan_row(connection: Connection, bank: int | None, sound: int) -> TupleRow | None:

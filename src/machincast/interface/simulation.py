@@ -25,8 +25,6 @@ import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QDate, QDateTime, QProcess, Qt, QTime, Signal
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
@@ -48,11 +46,11 @@ from machincast.i18n import _, counted
 from machincast.interface import dialogs, kinds, scrolling
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
-from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.progress import ProgressFrame
-from machincast.interface.queries import events as queries
+from machincast.interface.simulated_events_repository import SimulatedEventsRepository
 from machincast.log import TIMESTAMP
 from machincast.player.simulation import default_name
+from machincast.plugins.repository import Unreachable
 from machincast.protection import check_writing
 
 log = logging.getLogger(__name__)
@@ -145,14 +143,14 @@ class SimulationScreen(QWidget):
 		self,
 		clock: Clock,
 		configuration: Path | None,
+		repository: SimulatedEventsRepository,
 		parent: QWidget | None = None,
-		connection: psycopg.Connection[TupleRow] | None = None,
 	) -> None:
-		"""connection : pour retrouver l'événement de chaque passage et lui donner sa couleur, si un plugin en donne
+		"""repository : pour retrouver l'événement de chaque passage et lui donner sa couleur, si un plugin en donne
 		une (https://github.com/dascritch/machincast/issues/858)."""
 		super().__init__(parent)
 		self.configuration = configuration
-		self.connection = connection
+		self.repository = repository
 		self.temporary = Path(tempfile.mkdtemp(prefix="machincast-simulation-"))
 		"""Répertoire des sorties de la simulation, effacé à la fermeture de l'onglet."""
 		self.process: QProcess | None = None
@@ -229,8 +227,7 @@ class SimulationScreen(QWidget):
 	def refresh(self) -> None:
 		"""Rien à relire : le résultat est celui de la dernière simulation, que seul « Simuler » relance ; seules les
 		colonnes d'un genre que la base ne justifie pas se cachent (kinds)."""
-		if self.connection is not None:
-			self.columns.absent(kinds.read(PostgresKinds(self.connection)).missing(FIELDS))
+		self.columns.absent(kinds.read(self.repository).missing(FIELDS))
 
 	def launch(self) -> None:
 		"""Lance Machin player en simulation sur la période choisie, dans un processus dont la sortie remplit l'écran."""
@@ -323,12 +320,12 @@ class SimulationScreen(QWidget):
 		self.export.setEnabled(True)
 
 	def _events(self) -> dict[str, int]:
-		"""Les identifiants des événements, par leur nom ; vide sans connexion."""
-		if self.connection is None:
+		"""Les identifiants des événements, par leur nom ; une base injoignable laisse les passages sans couleur."""
+		try:
+			return self.repository.events_by_name()
+		except Unreachable as error:
+			log.error(_("unreadable list of {plural}: {error}").format(plural=_("events"), error=error))
 			return {}
-		with self.connection.transaction():
-			events = queries.names_and_identifiers(self.connection)
-		return {str(name): int(str(identifier)) for name, identifier in events}
 
 	def _read(self, path: Path) -> int:
 		"""Les passages du CSV : l'artiste et le titre sont toujours les vrais, même masqués au public ; le nom public

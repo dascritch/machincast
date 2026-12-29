@@ -136,7 +136,7 @@ def insert_background_programming(connection: Connection, name: str, created_for
 	return int(str(created[0][0]))
 
 
-def names_and_identifiers(connection: Connection) -> list[TupleRow]:
-	"""Le nom et l'identifiant de chaque événement, pour retrouver celui d'un passage de la simulation
+def identifiers_by_name(connection: Connection) -> dict[str, int]:
+	"""L'identifiant de chaque événement, par son nom, pour retrouver celui d'un passage de la simulation
 	(https://github.com/dascritch/machincast/issues/858)."""
-	return connection.execute("SELECT internal_name, id FROM events").fetchall()
+	return dict(connection.execute("SELECT internal_name, id FROM events").fetchall())

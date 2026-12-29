@@ -19,7 +19,7 @@ from pytestqt.qtbot import QtBot
 
 from machincast.indexer import check as indexer_check
 from machincast.indexer.decoding import Check, UnavailableDecoder, check_file
-from machincast.interface import check
+from machincast.interface import check, sound_checks_postgres
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
 from machincast.interface.lists import List
@@ -72,7 +72,7 @@ def check_who_waiting(monkeypatch: pytest.MonkeyPatch, resumption: threading.Eve
 			with decodings.lock:
 				decodings.ongoing -= 1
 
-	monkeypatch.setattr(check, "check_file", decode)
+	monkeypatch.setattr(sound_checks_postgres, "check_file", decode)
 
 
 @given("un disque des banques qui ne répond plus")
@@ -138,7 +138,7 @@ def without_decoder(monkeypatch: pytest.MonkeyPatch) -> None:
 	def decode(_path: Path, *, silence_threshold: float | None = None) -> Check:
 		raise UnavailableDecoder("aucun décodeur pour ce format")
 
-	monkeypatch.setattr(check, "check_file", decode)
+	monkeypatch.setattr(sound_checks_postgres, "check_file", decode)
 
 
 # ─── Quand ─────────────────────────────────────────────────
