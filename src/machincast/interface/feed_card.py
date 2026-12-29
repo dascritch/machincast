@@ -19,8 +19,9 @@ Enregistrement, annulation et fermeture : machincast.interface.card.
   (machincast.interface.input_feeds). Une entrée retirée de ces paramètres garde son feed, et la fiche le signale.
 - L'authentification de son flux (https://github.com/dascritch/machincast/issues/804, machincast.shared.feed_access) :
   aucune, un compte et son mot de passe, ou un en-tête HTTP et sa valeur, « Authorization: Bearer … ». Le secret est
-  chiffré en base par la clé parameters.key de machincast.toml (secrets_key, que la fenêtre donne) ; le champ vide,
-  marqué « inchangé », garde celui en base, tant que la sorte ne change pas. L'œil à côté le révèle : le service
+  chiffré en base par la clé parameters.key de machincast.toml, que garde l'adaptateur
+  (machincast.interface.feeds_postgres) : la fiche sait seulement s'il y en a un. Le champ vide, marqué « inchangé »,
+  garde celui en base, tant que la sorte ne change pas. L'œil à côté le demande et le révèle : le service
   installé, une fenêtre explique qu'il faut le mot de passe de la session, puis polkit le demande
   (org.machincast.reveal-secret) ; sans le service, il se révèle sans rien demander.
 - Ses adresses de secours (https://github.com/dascritch/machincast/issues/805, machincast.shared.feed_access) : une
@@ -31,11 +32,9 @@ Enregistrement, annulation et fermeture : machincast.interface.card.
   supprime pas (machincast.interface.deletion) : la base le refuserait aussi.
 """
 
-import json
 from collections.abc import Sequence
 from datetime import timedelta
 
-import psycopg
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QLineEdit, QListWidgetItem, QWidget
@@ -48,30 +47,19 @@ from machincast.i18n import _
 from machincast.interface import dialogs, display, icons
 from machincast.interface.administrator import Administrator
 from machincast.interface.card import Card, Refusal
-from machincast.interface.card_ports_postgres import Connection, card_ports
+from machincast.interface.feed_ports import FeedPorts
+from machincast.interface.feeds_repository import EditedFeed, StoredFeed
+from machincast.interface.insertions_repository import Named
 from machincast.interface.preview import Source
-from machincast.interface.queries import feeds as queries
 from machincast.interface.ui.feed_card import Ui_FeedCard
+from machincast.plugins.repository import Unreachable
 from machincast.service import REVEAL_SECRET_ACTION
-from machincast.shared.feed_access import (
-	BASIC,
-	DEFAULT_HEADER,
-	HEADER,
-	NONE,
-	SCOPE,
-	Authentication,
-	Stored,
-	fallback_urls,
-	stored,
-	with_authentication,
-	with_fallback_urls,
-)
-from machincast.shared.parameters import MissingSecretKey, WrongSecretKey
-from machincast.shared.result import Err, Ok, Result
-from machincast.shared.sealed import unseal
+from machincast.shared.feed_access import BASIC, DEFAULT_HEADER, HEADER, NONE, Authentication
+from machincast.shared.parameters import MissingSecretKey
+from machincast.shared.result import Err, Ok
 
-DEFAULT_BUFFER = 2
-"""Secondes de mémoire tampon d'un nouveau feed, comme la valeur par défaut de feeds.buffer_duration."""
+BLANK = StoredFeed("", "", timedelta(seconds=2))
+"""Un nouveau feed : sa mémoire tampon est la valeur par défaut de feeds.buffer_duration."""
 SOUND = Qt.ItemDataRole.UserRole
 """Rôle qui porte l'identifiant d'un stream, dans la liste des streams."""
 INPUT_CAPTION = _("Audio input:")
@@ -108,11 +96,9 @@ class FeedCard(Card):
 	"""« Pré-écoute… » : la source à pré-écouter, une machincast.interface.preview.Source
 	(https://github.com/dascritch/machincast/issues/803)."""
 
-	def __init__(
-		self, connection: Connection, identifier: int | None, clock: Clock, parent: QWidget | None = None
-	) -> None:
-		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
-		self.connection = connection
+	def __init__(self, ports: FeedPorts, identifier: int | None, clock: Clock, parent: QWidget | None = None) -> None:
+		super().__init__(ports.card, identifier, clock, parent)
+		self.feeds = ports.feeds
 		self.ui = Ui_FeedCard()
 		self.ui.setupUi(self)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message)
@@ -121,11 +107,8 @@ class FeedCard(Card):
 		"""Le périphérique d'un feed d'entrée audio ; None pour un feed d'adresse."""
 		self.configured: tuple[str, ...] | None = None
 		"""Les périphériques des entrées des Paramètres du service, quand la fenêtre les donne (show_inputs)."""
-		self.secrets_key: str | None = None
-		"""La clé parameters.key de machincast.toml, que la fenêtre donne : elle chiffre et déchiffre le secret de
-		l'authentification (https://github.com/dascritch/machincast/issues/804)."""
-		self._stored = Stored()
-		"""L'authentification en base, son secret chiffré."""
+		self._stored = BLANK
+		"""Le feed tel que lu en base."""
 		ui = self.ui
 		for kind, label in KINDS:
 			ui.authentication.addItem(label, kind)
@@ -158,30 +141,28 @@ class FeedCard(Card):
 		return _("Feed: {name}").format(name=self._name)
 
 	def _read(self) -> None:
-		marks: tuple[object, ...] = ("", "", timedelta(seconds=DEFAULT_BUFFER), {})
-		streams: list[tuple[object, ...]] = []
-		with self.connection.transaction():
-			if self.identifier is not None:
-				line = queries.read_feed(self.connection, self.identifier)
-				assert line is not None, f"feed {self.identifier} absent"
-				marks = line
-				streams = queries.streams(self.connection, self.identifier, str(marks[1]))
-		name, url, buffer, properties = marks
-		self._show_stored(stored(properties))
-		self._show_fallbacks(fallback_urls(properties))
-		self._name = str(name)
-		self.device = input_device(url)
+		feed = BLANK
+		streams: list[Named] = []
+		if self.identifier is not None:
+			with self.ports.card.together():
+				found = self.feeds.feed(self.identifier)
+				assert found is not None, f"feed {self.identifier} absent"
+				feed, streams = found, self.feeds.streams(self.identifier)
+		self._stored = feed
+		self._show_stored((feed.authentication) or (Authentication(NONE)))
+		self._show_fallbacks(feed.fallback_urls)
+		self._name = feed.name
+		self.device = input_device(feed.url)
 		self.ui.name.setText(self._name)
-		self.ui.url.setText((self.device) or (str(url)))
+		self.ui.url.setText((self.device) or (feed.url))
 		self._show_kind()
-		if isinstance(buffer, timedelta):
-			self.ui.buffer.setValue(round(buffer.total_seconds()))
+		self.ui.buffer.setValue(round(feed.buffer.total_seconds()))
 		self._show_buffer()
 		self.follow_preview()
 		self.ui.streams.clear()
-		for identifier, title in streams:
-			item = QListWidgetItem(str(title))
-			item.setData(SOUND, int(str(identifier)))
+		for stream in streams:
+			item = QListWidgetItem(stream.name)
+			item.setData(SOUND, stream.identifier)
 			self.ui.streams.addItem(item)
 
 	def _show_kind(self) -> None:
@@ -223,7 +204,7 @@ class FeedCard(Card):
 		url = self.ui.url.text().strip()
 		if name == "":
 			raise Refusal(_("The name is required."), self.ui.name)
-		if queries.name_taken(self.connection, name, self.identifier):
+		if self.feeds.name_taken(name, self.identifier):
 			raise Refusal(_("Another feed is already called “{name}”.").format(name=name), self.ui.name)
 		if url == "":
 			raise Refusal(_("The address is required."), self.ui.url)
@@ -235,22 +216,21 @@ class FeedCard(Card):
 		for fallback in fallbacks:
 			if input_device(fallback) is not None:
 				raise Refusal(RESERVED_ADDRESS.format(prefix=INPUT_ADDRESS), self.ui.fallback_urls)
-		buffer = timedelta(seconds=self.ui.buffer.value())
-		feed = self.identifier
-		if feed is None:
-			feed = queries.insert(self.connection, name, url, buffer)
-		else:
-			queries.update(self.connection, feed, name, url, buffer)
-		self._write_properties(feed, wanted, fallbacks)
-		return feed
+		feed = EditedFeed(name, url, timedelta(seconds=self.ui.buffer.value()), wanted, fallbacks)
+		try:
+			if self.identifier is None:
+				return self.feeds.insert(feed)
+			self.feeds.update(self.identifier, feed)
+		except MissingSecretKey as error:
+			raise Refusal(str(error), self.ui.secret) from error
+		return self.identifier
 
 	def _show_buffer(self) -> None:
 		self.ui.buffer_value.setText(_("{seconds} s").format(seconds=self.ui.buffer.value()))
 
 	# ─── Authentification (https://github.com/dascritch/machincast/issues/804) ───
 
-	def _show_stored(self, found: Stored) -> None:
-		self._stored = found
+	def _show_stored(self, found: Authentication) -> None:
 		ui = self.ui
 		ui.authentication.setCurrentIndex(max(ui.authentication.findData(found.kind), 0))
 		ui.user.setText(found.user)
@@ -285,7 +265,8 @@ class FeedCard(Card):
 
 	def _kept_secret(self) -> bool:
 		"""Le champ du secret vide garde celui en base : il y en a un, de la même sorte."""
-		return (self._stored.sealed is not None) and (self._stored.kind == self.kind())
+		known = self._stored.authentication
+		return (self._stored.has_secret) and (known is not None) and (known.kind == self.kind())
 
 	def wanted_authentication(self) -> Authentication | None:
 		"""L'authentification telle que la fiche la règle, son secret tel que saisi ; None : aucune."""
@@ -304,30 +285,13 @@ class FeedCard(Card):
 		if (wanted.secret == "") and (not self._kept_secret()):
 			raise Refusal(_("The secret is required."), self.ui.secret)
 
-	def _write_properties(self, feed: int, wanted: Authentication | None, fallbacks: tuple[str, ...]) -> None:
-		"""L'authentification et les adresses de secours, dans les propriétés du feed, sans toucher aux autres."""
-		line = queries.properties(self.connection, feed)
-		current = {}
-		if (line is not None) and (isinstance(line[0], dict)):
-			current = line[0]
-		try:
-			written = with_authentication(self.connection, current, wanted, self.secrets_key)
-		except MissingSecretKey as error:
-			raise Refusal(str(error), self.ui.secret) from error
-		queries.write_properties(self.connection, feed, json.dumps(with_fallback_urls(written, fallbacks)))
-
-	def _stored_secret(self) -> Result[str, WrongSecretKey]:
-		"""Le secret en base, déchiffré par la clé : Ok vide sans lui ou sans clé, Err pour une clé qui ne le déchiffre pas."""
-		if not self._kept_secret():
-			return Ok("")
-		with self.connection.transaction():
-			return unseal(self.connection, self._stored.sealed, self.secrets_key, SCOPE)
-
 	def _secret_or_none(self) -> str | None:
-		"""Le secret en base, ou None après un avertissement quand la base ou la clé le refusent."""
+		"""Le secret en base, vide sans lui, ou None après un avertissement quand la base ou la clé le refusent."""
+		if (self.identifier is None) or (not self._kept_secret()):
+			return ""
 		try:
-			outcome = self._stored_secret()
-		except psycopg.Error as error:
+			outcome = self.feeds.secret(self.identifier)
+		except Unreachable as error:
 			self.warn(str(error))
 			return None
 		match outcome:
