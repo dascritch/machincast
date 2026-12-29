@@ -1,10 +1,10 @@
-"""Les lectures de l'API de l'intranet (https://github.com/dascritch/machincast/issues/540), au rôle
-machincast_webserver, qui ne fait que lire.
+"""Les lectures du serveur web, au rôle machincast_webserver : le catalogue de l'API de l'intranet
+(https://github.com/dascritch/machincast/issues/540), l'antenne passée et les sessions.
 
-Chaque fonction rend des objets prêts pour JSON : dictionnaires, listes, textes, nombres, dates, que l'API sérialise
-(machincast.webserver.api.dumps). Les listes se lisent par pages, triées par identifiant : `after` le dernier
-identifiant reçu, `limit` lignes au plus. Un élément supprimé n'est pas dans les listes ; sa fiche se lit encore,
-`deleted_at` renseigné.
+Les listes se lisent par pages, triées par identifiant : `after` le dernier identifiant reçu, `limit` lignes au plus.
+Un élément supprimé n'est pas dans les listes ; sa fiche se lit encore, `deleted_at` renseigné. Les fonctions du
+catalogue rendent des objets métier typés (machincast.webserver.catalogue_repository), celles de l'antenne passée aussi
+(machincast.webserver.antenna_repository).
 """
 
 from typing import Any
@@ -12,57 +12,78 @@ from typing import Any
 import psycopg
 from psycopg.rows import TupleRow, dict_row
 
+from machincast.webserver.antenna_repository import INCIDENTS, PLAYS, Incident, PastPlay
+from machincast.webserver.catalogue_repository import (
+	BankCard,
+	BankItem,
+	BankSummary,
+	Directory,
+	EventCard,
+	EventItem,
+	EventSummary,
+	SequenceCard,
+	SequenceItem,
+	SequenceSummary,
+	SoundCard,
+	SoundSummary,
+)
+
 Connection = psycopg.Connection[TupleRow]
 Row = dict[str, Any]
 
-LISTS = {
-	"sounds": (
-		"SELECT id, type::text, artist, title, location, stream_url, state::text, duration, modified_at FROM sounds"
-	),
-	"banks": "SELECT id, internal_name, public_name, mode::text, no_repeat, modified_at FROM banks",
-	"sequences": "SELECT id, internal_name, public_name, modified_at FROM sequences",
-	"events": (
-		"SELECT id, internal_name, public_name, priority::text, starts_at, ends_at,"
-		" recurrence_days::text[] AS recurrence_days, modified_at FROM events"
-	),
-}
-"""Chaque liste, par son nom dans l'adresse de l'API."""
-CARDS = {
-	"sounds": "SELECT *, type::text AS type, state::text AS state FROM sounds WHERE id = %s",
-	"banks": "SELECT *, mode::text AS mode FROM banks WHERE id = %s",
-	"sequences": "SELECT * FROM sequences WHERE id = %s",
-	"events": (
-		"SELECT *, priority::text AS priority, recurrence_days::text[] AS recurrence_days, end_of_list::text AS"
-		" end_of_list, (properties ->> 'end_fallback_event')::bigint AS end_fallback_event_id, (properties ->> 'stream_fallback_event')::bigint AS stream_fallback_event_id"
-		" FROM events WHERE id = %s"
-	),
-}
-HIDDEN = frozenset({"edited_fields"})
-"""Ce qu'une fiche de l'API ne dit pas : la cuisine de l'indexation."""
-ITEMS = {
-	"events": (
-		"SELECT i.position, i.sound_id, i.bank_id, i.sequence_id,"
-		" COALESCE(NULLIF(concat_ws(' – ', s.artist, s.title), ''), s.location, b.internal_name, q.internal_name)"
-		" AS name FROM event_items i LEFT JOIN sounds s ON s.id = i.sound_id LEFT JOIN banks b ON b.id = i.bank_id"
-		" LEFT JOIN sequences q ON q.id = i.sequence_id WHERE i.event_id = %s ORDER BY i.position"
-	),
-	"sequences": (
-		"SELECT i.position, i.sound_id, i.bank_id,"
-		" COALESCE(NULLIF(concat_ws(' – ', s.artist, s.title), ''), s.location, b.internal_name) AS name"
-		" FROM sequence_items i LEFT JOIN sounds s ON s.id = i.sound_id LEFT JOIN banks b ON b.id = i.bank_id"
-		" WHERE i.sequence_id = %s ORDER BY i.position"
-	),
-	"banks": (
-		"SELECT l.position, l.sound_id, COALESCE(NULLIF(concat_ws(' – ', s.artist, s.title), ''), s.location) AS name,"
-		" s.state::text AS state FROM bank_sounds l JOIN sounds s ON s.id = l.sound_id WHERE l.bank_id = %s"
-		" ORDER BY l.position"
-	),
-}
-DEFAULT_LIMIT = 100
-MAXIMUM_LIMIT = 1000
-INCIDENTS = 100
-"""Incidents lus au plus, les plus récents."""
-PLAYS = 5
+SOUND_SUMMARY = (
+	"SELECT id, type::text AS type, artist, title, location, stream_url, state::text AS state, duration, modified_at"
+	" FROM sounds"
+)
+BANK_SUMMARY = "SELECT id, internal_name, public_name, mode::text AS mode, no_repeat, modified_at FROM banks"
+SEQUENCE_SUMMARY = "SELECT id, internal_name, public_name, modified_at FROM sequences"
+EVENT_SUMMARY = (
+	"SELECT id, internal_name, public_name, priority::text AS priority, starts_at, ends_at,"
+	" recurrence_days::text[] AS recurrence_days, modified_at FROM events"
+)
+SOUND_CARD = (
+	"SELECT id, type::text AS type, location, stream_url, feed_id, fallback_event_id, artist, title, music_metadata,"
+	" crossfade_start, crossfade_end, max_plays, state::text AS state, hide_metadata, duration, broadcast_start,"
+	" broadcast_end, file_modified_at, file_size, indexed_at, modified_at, mime_type, checked_at, detected_start,"
+	" detected_end, silence_detection, audit_requested, audited_at, audit_threshold, deleted_at, missing_at,"
+	" properties FROM sounds WHERE id = %s"
+)
+BANK_CARD = (
+	"SELECT id, internal_name, public_name, mode::text AS mode, hide_metadata, no_repeat, modified_at,"
+	" crossfade_start_rule::text AS crossfade_start_rule, crossfade_start,"
+	" crossfade_end_rule::text AS crossfade_end_rule, crossfade_end, min_duration, max_duration, silence_detection,"
+	" deleted_at, properties FROM banks WHERE id = %s"
+)
+SEQUENCE_CARD = (
+	"SELECT id, internal_name, public_name, hide_metadata, modified_at, deleted_at, properties"
+	" FROM sequences WHERE id = %s"
+)
+EVENT_CARD = (
+	"SELECT id, internal_name, public_name, priority::text AS priority, starts_at, ends_at,"
+	" recurrence_days::text[] AS recurrence_days, hide_metadata, modified_at, deleted_at,"
+	" end_of_list::text AS end_of_list, properties,"
+	" (properties ->> 'end_fallback_event')::bigint AS end_fallback_event_id,"
+	" (properties ->> 'stream_fallback_event')::bigint AS stream_fallback_event_id"
+	" FROM events WHERE id = %s"
+)
+EVENT_ITEMS = (
+	"SELECT i.position, i.sound_id, i.bank_id, i.sequence_id,"
+	" COALESCE(NULLIF(concat_ws(' – ', s.artist, s.title), ''), s.location, b.internal_name, q.internal_name)"
+	" AS name FROM event_items i LEFT JOIN sounds s ON s.id = i.sound_id LEFT JOIN banks b ON b.id = i.bank_id"
+	" LEFT JOIN sequences q ON q.id = i.sequence_id WHERE i.event_id = %s ORDER BY i.position"
+)
+SEQUENCE_ITEMS = (
+	"SELECT i.position, i.sound_id, i.bank_id,"
+	" COALESCE(NULLIF(concat_ws(' – ', s.artist, s.title), ''), s.location, b.internal_name) AS name"
+	" FROM sequence_items i LEFT JOIN sounds s ON s.id = i.sound_id LEFT JOIN banks b ON b.id = i.bank_id"
+	" WHERE i.sequence_id = %s ORDER BY i.position"
+)
+BANK_ITEMS = (
+	"SELECT l.position, l.sound_id, COALESCE(NULLIF(concat_ws(' – ', s.artist, s.title), ''), s.location) AS name,"
+	" s.state::text AS state FROM bank_sounds l JOIN sounds s ON s.id = l.sound_id WHERE l.bank_id = %s"
+	" ORDER BY l.position"
+)
+BANK_DIRECTORIES = "SELECT directory, scanned_at FROM bank_directories WHERE bank_id = %s ORDER BY directory"
 
 
 def _rows(connection: Connection, query: str, parameters: tuple[object, ...]) -> list[Row]:
@@ -70,34 +91,89 @@ def _rows(connection: Connection, query: str, parameters: tuple[object, ...]) ->
 		return list(cursor.execute(query, parameters).fetchall())
 
 
-def page(connection: Connection, kind: str, after: int, limit: int) -> list[Row]:
-	"""Une page d'une liste : les éléments non supprimés d'identifiant plus grand que after."""
-	return _rows(connection, f"{LISTS[kind]} WHERE deleted_at IS NULL AND id > %s ORDER BY id LIMIT %s", (after, limit))
+# ─── Le catalogue (https://github.com/dascritch/machincast/issues/1177) ───
 
 
-def card(connection: Connection, kind: str, identifier: int) -> Row | None:
-	"""La fiche d'un élément, ses éléments ou ses sonores compris ; None s'il n'existe pas."""
-	found = _rows(connection, CARDS[kind], (identifier,))
-	if found == []:
+def sound_page(connection: Connection, after: int, limit: int) -> list[SoundSummary]:
+	"""Une page de sonores non supprimés, d'identifiant plus grand que after."""
+	rows = _rows(
+		connection, f"{SOUND_SUMMARY} WHERE deleted_at IS NULL AND id > %s ORDER BY id LIMIT %s", (after, limit)
+	)
+	return [SoundSummary(**row) for row in rows]
+
+
+def bank_page(connection: Connection, after: int, limit: int) -> list[BankSummary]:
+	"""Une page de banques non supprimées, d'identifiant plus grand que after."""
+	rows = _rows(
+		connection, f"{BANK_SUMMARY} WHERE deleted_at IS NULL AND id > %s ORDER BY id LIMIT %s", (after, limit)
+	)
+	return [BankSummary(**row) for row in rows]
+
+
+def sequence_page(connection: Connection, after: int, limit: int) -> list[SequenceSummary]:
+	"""Une page de séquences non supprimées, d'identifiant plus grand que after."""
+	rows = _rows(
+		connection, f"{SEQUENCE_SUMMARY} WHERE deleted_at IS NULL AND id > %s ORDER BY id LIMIT %s", (after, limit)
+	)
+	return [SequenceSummary(**row) for row in rows]
+
+
+def event_page(connection: Connection, after: int, limit: int) -> list[EventSummary]:
+	"""Une page d'événements non supprimés, d'identifiant plus grand que after."""
+	rows = _rows(
+		connection, f"{EVENT_SUMMARY} WHERE deleted_at IS NULL AND id > %s ORDER BY id LIMIT %s", (after, limit)
+	)
+	entries = []
+	for row in rows:
+		row["recurrence_days"] = tuple(row["recurrence_days"])
+		entries.append(EventSummary(**row))
+	return entries
+
+
+def sound_card(connection: Connection, identifier: int) -> SoundCard | None:
+	"""La fiche d'un sonore, ou None s'il n'existe pas."""
+	rows = _rows(connection, SOUND_CARD, (identifier,))
+	if rows == []:
 		return None
-	fields: Row = {}
-	for name, value in found[0].items():
-		if name not in HIDDEN:
-			fields[name] = value
-	if kind in ITEMS:
-		fields["items"] = _rows(connection, ITEMS[kind], (identifier,))
-	if kind == "banks":
-		fields["directories"] = _rows(
-			connection,
-			"SELECT directory, scanned_at FROM bank_directories WHERE bank_id = %s ORDER BY directory",
-			(identifier,),
-		)
-	return fields
+	return SoundCard(**rows[0])
 
 
-def incidents(connection: Connection, count: int = INCIDENTS) -> list[Row]:
+def bank_card(connection: Connection, identifier: int) -> BankCard | None:
+	"""La fiche d'une banque, ses sonores et ses répertoires compris, ou None si elle n'existe pas."""
+	rows = _rows(connection, BANK_CARD, (identifier,))
+	if rows == []:
+		return None
+	items = [BankItem(**row) for row in _rows(connection, BANK_ITEMS, (identifier,))]
+	directories = [Directory(**row) for row in _rows(connection, BANK_DIRECTORIES, (identifier,))]
+	return BankCard(**rows[0], items=items, directories=directories)
+
+
+def sequence_card(connection: Connection, identifier: int) -> SequenceCard | None:
+	"""La fiche d'une séquence, ses éléments compris, ou None si elle n'existe pas."""
+	rows = _rows(connection, SEQUENCE_CARD, (identifier,))
+	if rows == []:
+		return None
+	items = [SequenceItem(**row) for row in _rows(connection, SEQUENCE_ITEMS, (identifier,))]
+	return SequenceCard(**rows[0], items=items)
+
+
+def event_card(connection: Connection, identifier: int) -> EventCard | None:
+	"""La fiche d'un événement, ses éléments compris, ou None s'il n'existe pas."""
+	rows = _rows(connection, EVENT_CARD, (identifier,))
+	if rows == []:
+		return None
+	row = rows[0]
+	row["recurrence_days"] = tuple(row["recurrence_days"])
+	items = [EventItem(**line) for line in _rows(connection, EVENT_ITEMS, (identifier,))]
+	return EventCard(**row, items=items)
+
+
+# ─── L'antenne passée (https://github.com/dascritch/machincast/issues/1177) ───
+
+
+def incidents(connection: Connection, count: int = INCIDENTS) -> list[Incident]:
 	"""Les incidents seulement, les plus récents en tête, avec ce qu'ils concernent."""
-	return _rows(
+	rows = _rows(
 		connection,
 		"SELECT l.id, l.logged_at, l.kind, l.message, l.sound_id, l.bank_id, l.event_id,"
 		" COALESCE(NULLIF(concat_ws(' – ', s.artist, s.title), ''), s.location) AS sound, b.internal_name AS bank,"
@@ -106,21 +182,23 @@ def incidents(connection: Connection, count: int = INCIDENTS) -> list[Row]:
 		" WHERE l.level = 'incident' ORDER BY l.logged_at DESC, l.id DESC LIMIT %s",
 		(count,),
 	)
+	return [Incident(**row) for row in rows]
 
 
-def previous_plays(connection: Connection, count: int = PLAYS) -> list[Row]:
+def previous_plays(connection: Connection, count: int = PLAYS) -> list[PastPlay]:
 	"""Les derniers passages terminés, le plus récent en tête : début, fin, et ce qui les a joués."""
-	return _rows(
+	rows = _rows(
 		connection,
 		"SELECT sound_id, artist, title, location, started_at AS start, ended_at AS end, played_duration AS duration,"
 		" event_id, event, sequence_id, sequence, bank_id, bank FROM named_plays"
 		" WHERE ended_at IS NOT NULL ORDER BY started_at DESC, id DESC LIMIT %s",
 		(count,),
 	)
+	return [PastPlay(**row) for row in rows]
 
 
 # ─── Sessions (machincast.webserver.sessions, https://github.com/dascritch/machincast/issues/539) ───
-# Sans transaction : machincast.webserver.sessions les ouvre, et y enchaîne ces requêtes.
+# Sans transaction : machincast.webserver.sessions_postgres les ouvre, et y enchaîne ces requêtes.
 
 STATE_NOW = (
 	"CASE WHEN (s.state = 'pending' AND s.validate_before < clock_timestamp())"

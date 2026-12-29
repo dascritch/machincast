@@ -74,7 +74,7 @@ MachinCast fonctionne hors ligne ; un serveur intranet et son API s'ouvrent à l
 
 ## 13.2 Connexion validée au pupitre
 
-([#539](https://github.com/dascritch/machincast/issues/539), `machincast.webserver.portal`, `machincast.webserver.sessions`)
+([#539](https://github.com/dascritch/machincast/issues/539), `machincast.webserver.portal`, `machincast.webserver.sessions`, `machincast.webserver.sessions_repository`)
 
 1. **Mire** (`GET /login`) : nom d'utilisateur et mot de passe, sans récupération de mot de passe.
 	`POST /login` vérifie un compte actif ; un nom inconnu, un compte désactivé ou un mot de passe faux donnent la même réponse, 401, dans le même temps (une empreinte leurre est vérifiée pour un nom inconnu).
@@ -88,12 +88,12 @@ MachinCast fonctionne hors ligne ; un serveur intranet et son API s'ouvrent à l
 	`desk`, « Validation au pupitre » : la session attend l'acceptation au pupitre, sans code, comme la première connexion `desk` ;
 	`totp`, « Application d'authentification » : la session attend le code à 6 chiffres de l'application d'authentification du compte (`machincast.shared.totp`, RFC 6238 : HMAC-SHA1, pas de 30 secondes, un pas d'avance ou de retard accepté), après le pupitre pour une première connexion ; un code accepté ne sert pas deux fois au même compte (`Portal.used`) ; un code faux compte comme celui du pupitre ; un compte sans application d'authentification ne se connecte pas, 403.
 	La clé se règle dans l'onglet « API » ([§ 8.15](8-interface-graphique/8.15-onglet-api.md)), montrée une seule fois avec son adresse `otpauth://totp/MachinCast <radio>:<compte>?secret=…&issuer=…`.
-	Elle est chiffrée en base par `parameters.key` ([#1156](https://github.com/dascritch/machincast/issues/1156), `machincast.shared.sealed`) ; l'intranet ne la déchiffre que pour vérifier un code saisi (`sessions._totp_key`), et ne lit ailleurs que sa présence.
+	Elle est chiffrée en base par `parameters.key` ([#1156](https://github.com/dascritch/machincast/issues/1156), `machincast.shared.sealed`) ; l'intranet ne la déchiffre que pour vérifier un code saisi (`sessions_postgres._totp_key`), et ne lit ailleurs que sa présence.
 	Une clé `parameters.key` qui ne la déchiffre pas ne laisse entrer personne : chaque code est faux, et le journal dit pourquoi.
 - **Sécurité de la première connexion** (`intranet.first_login`, [#600](https://github.com/dascritch/machincast/issues/600)), réglée dans la page « Intranet » des paramètres du service, « Première connexion » :
 	`desk_code`, par défaut, « Validation au pupitre, avec un code », les étapes ci-dessous ;
 	`desk`, « Validation au pupitre », la session à valider n'a pas de code : « Accepter », au pupitre, suffit, et la page `/validation`, qui se relit toutes les 5 secondes (`<meta http-equiv="refresh">`, la Content-Security-Policy n'acceptant aucun script dans la page), la rend valide et mène à l'accueil ; un code envoyé n'est pas lu ;
-	`none`, « Aucune validation », des identifiants valides ouvrent aussitôt une session valide, et le journal le dit en `WARNING` (`sessions.open_valid`).
+	`none`, « Aucune validation », des identifiants valides ouvrent aussitôt une session valide, et le journal le dit en `WARNING` (`SessionRepository.open_valid`).
 	En production, le serveur intranet installé en service (`service.INTRANET_UNIT_FILE`), `none` est impossible : la page « Intranet » la grise, avec son infobulle, et Machin webserver, lancé ainsi, demande `desk_code`, et le dit à son journal (`__main__.guarded`).
 	Changer ce réglage fait rallumer le serveur intranet.
 2. **Session à valider** : des identifiants valides ouvrent une session `pending`, si le compte n'en a pas déjà deux (`sessions.MAXIMUM_PENDING`, 429 sinon ; se reconnecter du même navigateur remplace sa session d'avant), un jeton aléatoire de 32 octets dans le cookie `machincast_session` (`Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`), dont la base ne garde que l'empreinte SHA-256, et un code à 6 chiffres ; la réponse mène à `/validation`, qui dit qu'une action doit être faite au pupitre.
@@ -109,7 +109,7 @@ MachinCast fonctionne hors ligne ; un serveur intranet et son API s'ouvrent à l
 - Un formulaire envoyé d'une autre origine est refusé, 403 (`Request.same_origin`, [#571](https://github.com/dascritch/machincast/issues/571)) : d'abord d'après `Sec-Fetch-Site`, que le navigateur pose et qu'aucun script ne peut falsifier, seul `same-origin` accepté ; sans lui, d'après `Origin`, d'un autre hôte ou `null` ; un corps de plus de 64 Kio, 413.
 - Un en-tête répété se joint, par « , » (RFC 9110 § 5.3), et les en-têtes `Cookie` par « ; » : en HTTP/2, un client peut envoyer chaque cookie dans son propre en-tête, et un autre service du même poste partage les cookies de l'hôte ([#551](https://github.com/dascritch/machincast/issues/551)).
 - Les heures sont celles de la base (`clock_timestamp()`) ; un délai passé se juge à la lecture, sans rien écrire : seules la connexion, la validation et le pupitre écrivent les sessions ([#553](https://github.com/dascritch/machincast/issues/553)).
-- Le serveur lit la base de production au rôle `machincast_webserver`, une connexion par requête, hors de la boucle du serveur (`asyncio.to_thread`).
+- Le serveur lit la base de production au rôle `machincast_webserver`, une connexion par opération, hors de la boucle du serveur (`asyncio.to_thread`), par les ports `SessionRepository` (`machincast.webserver.sessions_repository`), `CatalogueRepository` (`machincast.webserver.catalogue_repository`) et `AntennaRepository` (`machincast.webserver.antenna_repository`, passages et incidents de l'antenne passée, proche d'`AirplayRepository`) ([#1177](https://github.com/dascritch/machincast/issues/1177)) ; `GridRepository` et le dépôt de chaque plugin restent distincts.
 
 ## 13.3 API REST v1
 
@@ -123,9 +123,9 @@ Les réponses sont en JSON, en UTF-8 (`api.dumps`) : dates en ISO 8601, durées 
 | --- | --- |
 | `/api/v1/live` | L'antenne (`machincast.webserver.live`) : `time` ; `state` (`playing`, `dead_air` ou `stopped`) ; `public_text` ; `current`, le sonore en cours, et sa `position` ; `next`, les 5 suivants, prochain compris ; `previous`, les 5 derniers passages terminés, le plus récent en tête ; `events`, l'événement `previous`, `current` et `next`, avec `id`, `name`, `priority`, `start` et `end`, avec leur décalage horaire. |
 | `/api/v1/calendar` | Le calendrier des jours `?from=<date>&to=<date>`, `to` exclu, la semaine en cours par défaut, 62 jours au plus ([§ 13.5](#135-calendrier-et-documentation)) : `from`, `to`, et `events`, les occurrences dans l'ordre de leur début. Avec `?format=html`, en HTML hCalendar. |
-| `/api/v1/incidents` | `incidents` : les 100 derniers incidents du log, niveau `incident` seulement, avec le sonore, la banque et l'événement concernés. |
+| `/api/v1/incidents` | `incidents` : les 100 derniers incidents du log, niveau `incident` seulement, avec le sonore, la banque et l'événement concernés, lus par `AntennaRepository.incidents` ([#1177](https://github.com/dascritch/machincast/issues/1177)). |
 | `/api/v1/openapi.json` | Le schéma OpenAPI 3.1 de l'API, `MachinCast API`, de la version installée ([#602](https://github.com/dascritch/machincast/issues/602), `machincast.webserver.openapi`) : chaque chemin ci-dessous, ses paramètres et ses réponses ; puis les routes des plugins activés, chacune avec son plugin en étiquette (`tags`), le rôle qu'elle demande (`description` et `x-machincast-role`), et le résumé que le plugin lui donne (`Endpoint.summary`) ; le jeton en `Authorization: Bearer` ou dans le cookie de la session. La page « Documentation » de l'intranet y mène. |
-| `/api/v1/events`, `/sequences`, `/banks`, `/sounds` | Une page de la liste, sans les éléments supprimés, par identifiant : `?after=<id>&limit=<n>` (100 par défaut, 1000 au plus) ; `next`, l'identifiant à passer en `after` pour la page suivante, ou `null`. |
+| `/api/v1/events`, `/sequences`, `/banks`, `/sounds` | Une page de la liste, sans les éléments supprimés, par identifiant : `?after=<id>&limit=<n>` (100 par défaut, 1000 au plus) ; `next`, l'identifiant à passer en `after` pour la page suivante, ou `null` ; les éléments typés viennent de `CatalogueRepository` ([#1177](https://github.com/dascritch/machincast/issues/1177)). |
 | `/api/v1/<liste>/<id>` | La fiche d'un élément, même supprimé, `deleted_at` renseigné ; ses `items` (événement, séquence) ou ses sonores (`items` d'une banque, et ses `directories`). |
 
 - Les sonores en cours et à venir viennent de la socket d'état de Machin player ([§ 5.4](5-binaire-lecture.md#54-socket-détat)), que le compte de MachinCast lit ; sans Machin player, `state` vaut `stopped`, sans sonore.

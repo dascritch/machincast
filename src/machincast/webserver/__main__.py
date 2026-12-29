@@ -19,8 +19,8 @@ import asyncio
 import dataclasses
 import logging
 import signal
-from collections.abc import Collection, Sequence
-from functools import partial
+from collections.abc import Collection, Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -38,13 +38,17 @@ from machincast.i18n import _
 from machincast.maintenance import stay_open
 from machincast.service import INTRANET_UNIT_FILE, web_socket
 from machincast.shared.grid_postgres import PostgresGrid
+from machincast.shared.grid_repository import GridRepository
 from machincast.webserver import network, process, rendering
+from machincast.webserver.antenna_postgres import PostgresAntenna
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet as Application
+from machincast.webserver.catalogue_postgres import PostgresCatalogue
 from machincast.webserver.extensions import POINT, Extensions
 from machincast.webserver.pages import Pages
 from machincast.webserver.portal import Portal
 from machincast.webserver.process import DISABLED_CODE, WEB_SPACE
+from machincast.webserver.sessions_postgres import PostgresSessions
 
 log = logging.getLogger(__name__)
 
@@ -106,13 +110,22 @@ def application(configuration: Configuration, offered: Collection[str]) -> Appli
 	def connect() -> psycopg.Connection[TupleRow]:
 		return open_connection(database.socket, database.production, Role.INTRANET)
 
-	grid_of = partial(PostgresGrid, points=plugins.active().points)
+	points = plugins.active().points
+
+	@contextmanager
+	def grid_of() -> Iterator[GridRepository]:
+		with connect() as connection:
+			yield PostgresGrid(connection, points)
+
 	intranet = guarded(configuration.intranet, production=INTRANET_UNIT_FILE.exists())
-	portal = Portal(intranet, connect, key=configuration.parameters.key)
-	api = ApiV1(portal, connect, configuration.player.intranet_socket, grid_of=grid_of)
+	sessions = PostgresSessions(connect)
+	catalogue = PostgresCatalogue(connect)
+	antenna = PostgresAntenna(connect)
+	portal = Portal(intranet, sessions, key=configuration.parameters.key)
+	api = ApiV1(portal, catalogue, antenna, configuration.player.intranet_socket, grid_of=grid_of)
 	pages = Pages(
 		portal,
-		connect,
+		antenna,
 		configuration.player.intranet_socket,
 		configuration.metadata.public_text,
 		icon=configuration.interface.icon,
@@ -121,10 +134,9 @@ def application(configuration: Configuration, offered: Collection[str]) -> Appli
 	# Les pages et les routes des plugins (https://github.com/dascritch/machincast/issues/588).
 	extensions = Extensions(
 		portal,
-		connect,
 		configuration.player.intranet_socket,
 		configuration.metadata.public_text,
-		plugins.active().points.collect(POINT),
+		points.collect(POINT),
 		grid_of=grid_of,
 	)
 	pages.navigation = extensions.navigation

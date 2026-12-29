@@ -14,6 +14,8 @@ Le port `GridRepository` (`shared/grid_repository.py`, [#1014](https://github.co
 	Le point d'entrée le construit et le donne ; l'intranet, qui ouvre une connexion par demande, reçoit de quoi le construire (`portal.GridOf`).
 	Les plugins l'obtiennent encore de leur connexion, par `grid_postgres.current_grid`, à ne pas appeler ailleurs ([#925](https://github.com/dascritch/machincast/issues/925)).
 Le port `PrepareRepository` (`prepare/prepare_repository.py`, [#372](https://github.com/dascritch/machincast/issues/372)) donne à Machin prepare la base de production : le plan de ce que le scénario crée, la reprise d'activité et la remise à neuf.
+Le serveur web lit la base par trois ports ([#1177](https://github.com/dascritch/machincast/issues/1177)) : `SessionRepository` (`webserver/sessions_repository.py`) pour les sessions et les navigateurs connus, `CatalogueRepository` (`webserver/catalogue_repository.py`) pour les listes et fiches typées (`SoundCard`, `EventCard`…), et `AntennaRepository` (`webserver/antenna_repository.py`) pour les passages et incidents de l'antenne passée, proche de l'`AirplayRepository` du player.
+Leurs adaptateurs sont `webserver/*_postgres.py` ; `GridRepository` et le dépôt de chaque plugin restent distincts.
 Le port `SearchRepository` (`interface/search_repository.py`, [#1005](https://github.com/dascritch/machincast/issues/1005), [#1009](https://github.com/dascritch/machincast/issues/1009)) donne à l'onglet Recherche et aux listes une page de ce qui répond à leurs critères ; un critère de plus est un champ de `Criteria`, pas une opération.
 Chaque écran de l'interface a son port ([#1159](https://github.com/dascritch/machincast/issues/1159)) : `interface/<sujet>_repository.py`, son adaptateur `<sujet>_postgres.py` à côté, comme `incidents_repository.py` ou `preview_repository.py`.
 	`interface/main_ports_postgres.py` construit tous leurs adaptateurs, sur la connexion de l'interface : la fenêtre principale les reçoit, sans voir ni cette connexion, ni la clé des secrets.
@@ -70,7 +72,7 @@ Toutes les requêtes d'un binaire sont dans son module de requêtes : ce que cha
 | --- | --- |
 | `Machin_player` | `src/machincast/player/queries.py` |
 | `Machin_indexer` | `src/machincast/indexer/queries.py` |
-| `Machin_webserver` | `src/machincast/webserver/queries.py` : l'API et les sessions |
+| `Machin_webserver` | `src/machincast/webserver/queries.py` : le catalogue, l'antenne passée et les sessions |
 | `Machin_interface` | le paquet `src/machincast/interface/queries/`, un module par entité |
 | Administration : `Machin purge`, `Machin maintenance-db`, `Machin restore-db`, `Machin grant-read`, les sonores personnels d'`install.sh --service` | `src/machincast/admin_queries.py` |
 | Commun à plusieurs binaires : la grille, le démarrage précédent d'un binaire | `src/machincast/shared/queries.py` |

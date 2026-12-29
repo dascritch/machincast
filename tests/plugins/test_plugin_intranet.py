@@ -14,7 +14,6 @@ import threading
 from collections.abc import Mapping
 from contextlib import nullcontext
 from datetime import date, datetime, time, timedelta
-from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +24,6 @@ from machincast.clock import FixedClock
 from machincast.configuration import Intranet as Settings
 from machincast.player.state import StateSocket
 from machincast.plugins.points import Points
-from machincast.shared.grid_postgres import PostgresGrid
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet, Request
@@ -33,6 +31,7 @@ from machincast.webserver.extensions import POINT, Endpoint, Extension, Extensio
 from machincast.webserver.pages import Pages
 from machincast.webserver.portal import Portal
 from machincast.webserver.sessions import Session
+from tests import webserver_ports
 from tests.asgi_client import call
 from tests.intranet.test_intranet_api import (
 	Api,
@@ -150,13 +149,20 @@ def points(static: Path) -> Points:
 
 def _routes(socket_path: Path, points: Points) -> tuple[Extensions, dict[Any, Any]]:
 	clock = FixedClock(datetime.fromisoformat("2026-11-20 10:00:00").astimezone())
-	portal = Portal(Settings(enabled=True), connect)
-	grid_of = partial(PostgresGrid, points=points)
-	pages = Pages(portal, connect, socket_path, "Radio Thune", clock, grid_of=grid_of)
-	extensions = Extensions(portal, connect, socket_path, "Radio Thune", points.collect(POINT), grid_of=grid_of)
+	portal = Portal(Settings(enabled=True), webserver_ports.sessions(connect))
+	grid_of = webserver_ports.grid_reader(connect, points)
+	pages = Pages(portal, webserver_ports.antenna(connect), socket_path, "Radio Thune", clock, grid_of=grid_of)
+	extensions = Extensions(portal, socket_path, "Radio Thune", points.collect(POINT), grid_of=grid_of)
 	pages.navigation = extensions.navigation
 	pages.home_sections = extensions.home
-	api = ApiV1(portal, connect, socket_path, clock, grid_of=grid_of)
+	api = ApiV1(
+		portal,
+		webserver_ports.catalogue(connect),
+		webserver_ports.antenna(connect),
+		socket_path,
+		clock,
+		grid_of=grid_of,
+	)
 	api.plugin_operations = extensions.operations
 	routes = {
 		**portal.routes(),
@@ -269,9 +275,9 @@ def home_sections(api: Api, sections: str) -> None:
 # ─── Les outils d'une route ────────────────────────────────
 
 
-def _tools(connection: Any = None) -> Tools:
-	grid_of = partial(PostgresGrid, points=Points())
-	return Tools(Session(1, "regie", "actions", "valid", None), connection, Path("absente"), grid_of)
+def _tools() -> Tools:
+	grid_of = webserver_ports.grid_reader(connect, Points())
+	return Tools(Session(1, "regie", "actions", "valid", None), Path("absente"), grid_of)
 
 
 @when("la route d'un plugin lit son dépôt", target_fixture="read_in")
@@ -300,7 +306,7 @@ def show_tomorrow(empty_database: Any, name: str) -> date:
 
 @when("la route d'un plugin demande l'agenda à partir de demain", target_fixture="agenda")
 def asks_agenda(tomorrow: date) -> list[dict[str, Any]]:
-	return asyncio.run(_tools(connect).agenda(tomorrow))
+	return asyncio.run(_tools().agenda(tomorrow))
 
 
 @then(parsers.parse("l'agenda a « {name} »"))
@@ -312,7 +318,11 @@ def test_ask_d_un_compte_consult_n_envoie_rien_sur_la_socket(socket_path: Path) 
 	state = StateSocket(socket_path)
 	state.open_()
 	try:
-		tools = Tools(Session(1, "invite", "consult", "valid", None), connect, socket_path, partial(PostgresGrid))
+		tools = Tools(
+			Session(1, "invite", "consult", "valid", None),
+			socket_path,
+			webserver_ports.grid_reader(connect, Points()),
+		)
 		answer = asyncio.run(tools.ask(contract.Request(reread_grid=contract.RereadGrid(), id="a1")))
 		assert answer.outcome == "refused"
 		assert state.requests() == []

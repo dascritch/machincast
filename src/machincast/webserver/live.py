@@ -17,7 +17,7 @@ import contextlib
 import logging
 import secrets
 import socket
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
@@ -32,8 +32,7 @@ from machincast.shared.grid_repository import GridRepository
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.framing import TooLong, framed, received
 from machincast.shared.protocol.reading import LONGEST_PUBLICATION, given, last_state, local, reference, word
-from machincast.webserver import queries
-from machincast.webserver.queries import Connection
+from machincast.webserver.antenna_repository import AntennaRepository
 
 log = logging.getLogger(__name__)
 
@@ -148,7 +147,9 @@ def _planned(planned: contract.PlannedSound) -> dict[str, Any]:
 	}
 
 
-def live(connection: Connection, repository: GridRepository, state_socket: Path, instant: datetime) -> dict[str, Any]:
+def live(
+	antenna: AntennaRepository, repository: GridRepository, state_socket: Path, instant: datetime
+) -> dict[str, Any]:
 	"""L'antenne : l'heure, l'état, le texte public, le sonore en cours et sa position, les 5 suivants, les 5
 	derniers, et les événements précédent, en cours et suivant."""
 	state = read_state(state_socket)
@@ -160,13 +161,14 @@ def live(connection: Connection, repository: GridRepository, state_socket: Path,
 	following = [_planned(planned) for planned in state.upcoming]
 	if state.HasField("next"):
 		following.insert(0, _planned(state.next))
+	previous = [asdict(play) for play in antenna.previous_plays()]
 	return {
 		"time": instant,
 		"state": status(state),
 		"public_text": public_text,
 		"current": current,
 		"next": following[:FOLLOWING],
-		"previous": queries.previous_plays(connection),
+		"previous": previous,
 		"events": events(repository, instant),
 	}
 
