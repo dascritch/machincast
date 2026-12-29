@@ -18,6 +18,7 @@ from machincast.clock import FixedClock
 from machincast.configuration import Intranet as Settings
 from machincast.shared.grid_repository import GridRepository
 from machincast.webserver import api_dto
+from machincast.webserver.antenna_repository import Incident, PastPlay
 from machincast.webserver.api import ApiV1, dumps
 from machincast.webserver.app import Intranet
 from machincast.webserver.catalogue_repository import (
@@ -160,6 +161,84 @@ def sample_event_card() -> EventCard:
 	)
 
 
+def sample_incident() -> Incident:
+	"""Un incident du port de l'antenne passée."""
+	return Incident(2, MOMENT, "dead air", "blanc de 4 s", 1, None, None, "Café à minuit", None, None)
+
+
+def sample_play() -> PastPlay:
+	"""Un passage terminé du port de l'antenne passée."""
+	return PastPlay(
+		sound_id=1,
+		artist="Les Gaufres",
+		title="Café à minuit",
+		location="/srv/musique/cafe.flac",
+		start=MOMENT,
+		end=MOMENT + timedelta(seconds=214),
+		duration=timedelta(seconds=214),
+		event_id=7,
+		event="Journal",
+		sequence_id=None,
+		sequence=None,
+		bank_id=None,
+		bank=None,
+	)
+
+
+def sample_live() -> dict[str, Any]:
+	"""La sortie de `live.live` : un sonore en cours, aucun suivant, un dernier passage, un événement en cours."""
+	sound = {
+		"sound_id": 1,
+		"type": "file",
+		"artist": "Les Gaufres",
+		"title": "Café à minuit",
+		"location": "/srv/musique/cafe.flac",
+		"duration": 214.0,
+		"event": "Journal",
+		"event_id": 7,
+		"event_start": "2026-11-20T09:30:00",
+		"event_end": "2026-11-20T10:30:00",
+		"sequence": None,
+		"sequence_id": None,
+		"bank": None,
+		"bank_id": None,
+	}
+	current = dict(sound, start=MOMENT.isoformat(), estimated_end=MOMENT.isoformat(), position=12.5)
+	event = {
+		"id": 7,
+		"name": "Journal",
+		"priority": "special",
+		"start": MOMENT,
+		"end": MOMENT + timedelta(hours=1),
+	}
+	return {
+		"time": MOMENT,
+		"state": "playing",
+		"public_text": "Radio Thune",
+		"current": current,
+		"next": [],
+		"previous": [asdict(sample_play())],
+		"events": {"previous": None, "current": event, "next": None},
+	}
+
+
+def sample_calendar_entry() -> dict[str, Any]:
+	"""Une occurrence du calendrier, telle que `calendar.entries` la rend."""
+	return {
+		"id": 9,
+		"name": "Journal",
+		"priority": "special",
+		"colour": None,
+		"start": MOMENT,
+		"end": MOMENT + timedelta(hours=1),
+		"on_air": [{"start": MOMENT, "end": MOMENT + timedelta(hours=1)}],
+		"covered": False,
+		"skipped": False,
+		"deleted": False,
+		"defined": True,
+	}
+
+
 def payload_of(dto: Any) -> dict[str, Any]:
 	"""Le DTO sérialisé comme le fait l'API, puis relu : dates en ISO 8601, durées en secondes."""
 	return json.loads(dumps(asdict(dto)))
@@ -233,6 +312,36 @@ def translate_summaries(summaries: dict[str, Any]) -> dict[str, Any]:
 	}
 
 
+@given("un incident du port de l'antenne passée", target_fixture="incident")
+def incident_fixture() -> Incident:
+	return sample_incident()
+
+
+@given("l'antenne en direct calculée", target_fixture="live_value")
+def live_fixture() -> dict[str, Any]:
+	return sample_live()
+
+
+@given("une occurrence du calendrier", target_fixture="calendar_entry")
+def calendar_entry_fixture() -> dict[str, Any]:
+	return sample_calendar_entry()
+
+
+@when("je traduis l'incident en DTO", target_fixture="payload")
+def translate_incident(incident: Incident) -> dict[str, Any]:
+	return payload_of(api_dto.incident(incident))
+
+
+@when("je traduis l'antenne en direct en DTO", target_fixture="payload")
+def translate_live(live_value: dict[str, Any]) -> dict[str, Any]:
+	return payload_of(api_dto.live_answer(live_value))
+
+
+@when("je traduis l'occurrence du calendrier en DTO", target_fixture="payload")
+def translate_calendar_entry(calendar_entry: dict[str, Any]) -> dict[str, Any]:
+	return payload_of(api_dto.calendar_entry(calendar_entry))
+
+
 @then(parsers.parse("les clés du DTO sont {keys}"))
 def dto_keys(payload: dict[str, Any], keys: str) -> None:
 	assert set(payload) == set(re.findall(r"« ([^»]+) »", keys)), sorted(payload)
@@ -247,6 +356,26 @@ def dto_says(payload: dict[str, Any], name: str, value: str) -> None:
 def dto_omits(payload: dict[str, Any], names: str) -> None:
 	for name in re.findall(r"« ([^»]+) »", names):
 		assert name not in payload, name
+
+
+@then(parsers.parse("le sonore en cours du DTO dit « {name} » « {value} »"))
+def current_says(payload: dict[str, Any], name: str, value: str) -> None:
+	assert str(payload["current"][name]) == value
+
+
+@then(parsers.parse("les clés du premier passage du DTO sont {keys}"))
+def first_play_keys(payload: dict[str, Any], keys: str) -> None:
+	assert set(payload["previous"][0]) == set(re.findall(r"« ([^»]+) »", keys))
+
+
+@then(parsers.parse("les clés de l'événement en cours du DTO sont {keys}"))
+def current_event_keys(payload: dict[str, Any], keys: str) -> None:
+	assert set(payload["events"]["current"]) == set(re.findall(r"« ([^»]+) »", keys))
+
+
+@then(parsers.parse("les clés du premier moment à l'antenne du DTO sont {keys}"))
+def first_on_air_keys(payload: dict[str, Any], keys: str) -> None:
+	assert set(payload["on_air"][0]) == set(re.findall(r"« ([^»]+) »", keys))
 
 
 @then(parsers.parse("le premier élément du DTO dit « {name} » « {value} »"))
@@ -270,12 +399,14 @@ class NoDatabaseApi:
 	answer: Answer | None = None
 
 
-def build_api(catalogue: InMemoryCatalogue) -> NoDatabaseApi:
+def build_api(catalogue: InMemoryCatalogue, antenna_passed: InMemoryAntenna | None = None) -> NoDatabaseApi:
 	"""L'API de l'intranet construite sur les doublures données, sans base."""
 	sessions = InMemorySessions()
 	identifier = sessions.add_account("regie", "tisane-au-micro")
 	sessions.open_valid(identifier, TOKEN, 12, ("Navigateur", "10.0.0.31"))
-	antenna = InMemoryAntenna()
+	antenna = antenna_passed
+	if antenna is None:
+		antenna = InMemoryAntenna()
 
 	def grid_of() -> AbstractContextManager[GridRepository]:
 		return nullcontext(InMemoryGrid())
@@ -306,6 +437,14 @@ def catalogue_api() -> NoDatabaseApi:
 	)
 	catalogue.event_cards[4] = sample_event_card()
 	return build_api(catalogue)
+
+
+@given("l'API de l'intranet sur les doublures, avec l'antenne passée", target_fixture="api")
+def antenna_api() -> NoDatabaseApi:
+	antenna = InMemoryAntenna()
+	antenna.incident_list.append(sample_incident())
+	antenna.play_list.append(sample_play())
+	return build_api(InMemoryCatalogue(), antenna)
 
 
 @when(parsers.parse("je demande à l'API sans base « {request} », avec le jeton « {value} »"))

@@ -50,6 +50,35 @@ Fonctionnalité: Les DTO de l'API v1 traduisent les objets des ports
 		Et les clés du DTO « sequences » sont « id », « internal_name », « public_name », « modified_at »
 		Et les clés du DTO « events » sont « id », « internal_name », « public_name », « priority », « starts_at », « ends_at », « recurrence_days », « modified_at »
 
+	Scénario: Un incident traduit tous ses champs publics
+		Étant donné un incident du port de l'antenne passée
+		Quand je traduis l'incident en DTO
+		Alors les clés du DTO sont « id », « logged_at », « kind », « message », « sound_id », « bank_id », « event_id », « sound », « bank », « event »
+		Et le DTO dit « kind » « dead air »
+
+	Scénario: L'antenne en direct traduite garde « location » dans ses sonores et ses passages
+		Étant donné l'antenne en direct calculée
+		Quand je traduis l'antenne en direct en DTO
+		Alors les clés du DTO sont « time », « state », « public_text », « current », « next », « previous », « events »
+		Et le sonore en cours du DTO dit « location » « /srv/musique/cafe.flac »
+		Et les clés du premier passage du DTO sont « sound_id », « artist », « title », « location », « start », « end », « duration », « event_id », « event », « sequence_id », « sequence », « bank_id », « bank »
+		Et les clés de l'événement en cours du DTO sont « id », « name », « priority », « start », « end »
+
+	Scénario: Une occurrence du calendrier garde ses moments à l'antenne
+		Étant donné une occurrence du calendrier
+		Quand je traduis l'occurrence du calendrier en DTO
+		Alors les clés du DTO sont « id », « name », « priority », « colour », « start », « end », « on_air », « covered », « skipped », « deleted », « defined »
+		Et les clés du premier moment à l'antenne du DTO sont « start », « end »
+
+	Scénario: L'API construite sur les doublures répond au schéma pour l'antenne et le calendrier
+		Étant donné l'API de l'intranet sur les doublures, avec l'antenne passée
+		Quand je demande à l'API sans base « GET /api/v1/incidents », avec le jeton « jeton-de-regie »
+		Alors la réponse sans base respecte le schéma de « GET /api/v1/incidents »
+		Quand je demande à l'API sans base « GET /api/v1/live », avec le jeton « jeton-de-regie »
+		Alors la réponse sans base respecte le schéma de « GET /api/v1/live »
+		Quand je demande à l'API sans base « GET /api/v1/calendar », avec le jeton « jeton-de-regie »
+		Alors la réponse sans base respecte le schéma de « GET /api/v1/calendar »
+
 	Scénario: L'API construite sur les doublures répond au schéma pour les sonores
 		Étant donné l'API de l'intranet sur les doublures, avec une fiche de sonore
 		Quand je demande à l'API sans base « GET /api/v1/sounds/1 », avec le jeton « jeton-de-regie »

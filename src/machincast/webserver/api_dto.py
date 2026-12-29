@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 from types import NoneType, UnionType
 from typing import Any, Union, get_args, get_origin, get_type_hints
 
+from machincast.webserver.antenna_repository import Incident
 from machincast.webserver.catalogue_repository import (
 	BankCard,
 	BankItem,
@@ -394,6 +395,269 @@ def summary(row: Summary) -> SoundSummaryDTO | BankSummaryDTO | SequenceSummaryD
 	if isinstance(row, EventSummary):
 		return event_summary(row)
 	raise TypeError(type(row).__name__)
+
+
+@dataclass(frozen=True)
+class IncidentDTO:
+	"""Un incident dans `/api/v1/incidents`."""
+
+	id: int
+	logged_at: datetime
+	kind: str
+	message: str
+	sound_id: int | None
+	bank_id: int | None
+	event_id: int | None
+	sound: str | None
+	bank: str | None
+	event: str | None
+
+
+@dataclass(frozen=True)
+class PastPlayDTO:
+	"""Un passage terminé dans `/api/v1/live`, sous `previous`."""
+
+	sound_id: int | None
+	artist: str | None
+	title: str | None
+	location: str | None
+	start: datetime
+	end: datetime
+	duration: timedelta
+	event_id: int | None
+	event: str | None
+	sequence_id: int | None
+	sequence: str | None
+	bank_id: int | None
+	bank: str | None
+
+
+@dataclass(frozen=True)
+class LiveSoundDTO:
+	"""Un sonore de l'antenne en direct : en cours ou à venir."""
+
+	sound_id: int
+	type: str
+	artist: str | None
+	title: str | None
+	location: str | None
+	duration: float | None
+	event: str
+	event_id: int
+	event_start: str | None
+	event_end: str | None
+	sequence: str | None
+	sequence_id: int | None
+	bank: str | None
+	bank_id: int | None
+
+
+@dataclass(frozen=True)
+class PlayingSoundDTO(LiveSoundDTO):
+	"""Le sonore en cours, avec sa position et sa fin estimée."""
+
+	start: str | None
+	estimated_end: str | None
+	position: float
+
+
+@dataclass(frozen=True)
+class PlannedSoundDTO(LiveSoundDTO):
+	"""Un sonore à venir, avec ses début et fin estimés."""
+
+	estimated_start: str | None
+	estimated_end: str | None
+
+
+@dataclass(frozen=True)
+class LiveEventDTO:
+	"""Un événement de l'antenne en direct, autour de l'instant présent."""
+
+	id: int
+	name: str
+	priority: str
+	start: datetime | None
+	end: datetime | None
+
+
+@dataclass(frozen=True)
+class LiveEventsDTO:
+	"""Les événements précédent, en cours et suivant de l'antenne en direct."""
+
+	previous: LiveEventDTO | None
+	current: LiveEventDTO | None
+	next: LiveEventDTO | None
+
+
+@dataclass(frozen=True)
+class LiveDTO:
+	"""L'antenne en direct dans `/api/v1/live`."""
+
+	time: datetime
+	state: str
+	public_text: str | None
+	current: PlayingSoundDTO | None
+	next: list[PlannedSoundDTO]
+	previous: list[PastPlayDTO]
+	events: LiveEventsDTO
+
+
+@dataclass(frozen=True)
+class OnAirDTO:
+	"""Un moment où une occurrence serait à l'antenne, dans le calendrier."""
+
+	start: datetime
+	end: datetime
+
+
+@dataclass(frozen=True)
+class CalendarEntryDTO:
+	"""Une occurrence dans `/api/v1/calendar`."""
+
+	id: int
+	name: str
+	priority: str
+	colour: str | None
+	start: datetime
+	end: datetime
+	on_air: list[OnAirDTO]
+	covered: bool
+	skipped: bool
+	deleted: bool
+	defined: bool
+
+
+def incident(row: Incident) -> IncidentDTO:
+	"""Le DTO d'un incident, champ par champ depuis l'objet du port."""
+	return IncidentDTO(
+		id=row.id,
+		logged_at=row.logged_at,
+		kind=row.kind,
+		message=row.message,
+		sound_id=row.sound_id,
+		bank_id=row.bank_id,
+		event_id=row.event_id,
+		sound=row.sound,
+		bank=row.bank,
+		event=row.event,
+	)
+
+
+def past_play(value: dict[str, Any]) -> PastPlayDTO:
+	"""Le DTO d'un dernier passage, champ par champ depuis le dict de `live.live`."""
+	return PastPlayDTO(
+		sound_id=value["sound_id"],
+		artist=value["artist"],
+		title=value["title"],
+		location=value["location"],
+		start=value["start"],
+		end=value["end"],
+		duration=value["duration"],
+		event_id=value["event_id"],
+		event=value["event"],
+		sequence_id=value["sequence_id"],
+		sequence=value["sequence"],
+		bank_id=value["bank_id"],
+		bank=value["bank"],
+	)
+
+
+def playing_sound(value: dict[str, Any]) -> PlayingSoundDTO:
+	"""Le DTO du sonore en cours, champ par champ depuis le dict de `live.live`."""
+	return PlayingSoundDTO(
+		sound_id=value["sound_id"],
+		type=value["type"],
+		artist=value["artist"],
+		title=value["title"],
+		location=value["location"],
+		duration=value["duration"],
+		event=value["event"],
+		event_id=value["event_id"],
+		event_start=value["event_start"],
+		event_end=value["event_end"],
+		sequence=value["sequence"],
+		sequence_id=value["sequence_id"],
+		bank=value["bank"],
+		bank_id=value["bank_id"],
+		start=value["start"],
+		estimated_end=value["estimated_end"],
+		position=value["position"],
+	)
+
+
+def planned_sound(value: dict[str, Any]) -> PlannedSoundDTO:
+	"""Le DTO d'un sonore à venir, champ par champ depuis le dict de `live.live`."""
+	return PlannedSoundDTO(
+		sound_id=value["sound_id"],
+		type=value["type"],
+		artist=value["artist"],
+		title=value["title"],
+		location=value["location"],
+		duration=value["duration"],
+		event=value["event"],
+		event_id=value["event_id"],
+		event_start=value["event_start"],
+		event_end=value["event_end"],
+		sequence=value["sequence"],
+		sequence_id=value["sequence_id"],
+		bank=value["bank"],
+		bank_id=value["bank_id"],
+		estimated_start=value["estimated_start"],
+		estimated_end=value["estimated_end"],
+	)
+
+
+def live_event(value: dict[str, Any] | None) -> LiveEventDTO | None:
+	"""Le DTO d'un événement de l'antenne en direct, ou None hors de la période cherchée."""
+	if value is None:
+		return None
+	return LiveEventDTO(
+		id=value["id"], name=value["name"], priority=value["priority"], start=value["start"], end=value["end"]
+	)
+
+
+def live_answer(value: dict[str, Any]) -> LiveDTO:
+	"""Le DTO de l'antenne en direct, champ par champ depuis le dict de `live.live`."""
+	current = value["current"]
+	current_dto = None
+	if current is not None:
+		current_dto = playing_sound(current)
+	events = value["events"]
+	return LiveDTO(
+		time=value["time"],
+		state=value["state"],
+		public_text=value["public_text"],
+		current=current_dto,
+		next=[planned_sound(one) for one in value["next"]],
+		previous=[past_play(one) for one in value["previous"]],
+		events=LiveEventsDTO(
+			previous=live_event(events["previous"]),
+			current=live_event(events["current"]),
+			next=live_event(events["next"]),
+		),
+	)
+
+
+def on_air(value: dict[str, Any]) -> OnAirDTO:
+	"""Le DTO d'un moment à l'antenne, champ par champ depuis le dict du calendrier."""
+	return OnAirDTO(start=value["start"], end=value["end"])
+
+
+def calendar_entry(value: dict[str, Any]) -> CalendarEntryDTO:
+	"""Le DTO d'une occurrence, champ par champ depuis le dict de `calendar.entries`."""
+	return CalendarEntryDTO(
+		id=value["id"],
+		name=value["name"],
+		priority=value["priority"],
+		colour=value["colour"],
+		start=value["start"],
+		end=value["end"],
+		on_air=[on_air(one) for one in value["on_air"]],
+		covered=value["covered"],
+		skipped=value["skipped"],
+		deleted=value["deleted"],
+		defined=value["defined"],
+	)
 
 
 def _is_union(hint: Any) -> bool:

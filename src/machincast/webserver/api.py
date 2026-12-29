@@ -134,14 +134,14 @@ class ApiV1:
 		path = request.path[len(PREFIX) :].rstrip("/")
 		if path == "live":
 			instant = self.clock.now()
-			return answer(200, await self._live_answer(instant))
+			return answer(200, asdict(api_dto.live_answer(await self._live_answer(instant))))
 		if path == "calendar":
 			return await self._calendar(request)
 		if path == "openapi.json":
 			return answer(200, openapi.document(self.plugin_operations()))
 		if path == "incidents":
 			found = await asyncio.to_thread(self.antenna.incidents)
-			return answer(200, {"incidents": [asdict(entry) for entry in found]})
+			return answer(200, {"incidents": [asdict(api_dto.incident(entry)) for entry in found]})
 		matched = CARD.fullmatch(path)
 		if matched is None:
 			return error(404, _("Unknown path of the API."))
@@ -169,7 +169,10 @@ class ApiV1:
 		found = await asyncio.to_thread(read)
 		if parse_qs(request.query).get("format") == ["html"]:
 			return page(_("Calendar"), calendar.hcalendar(found))
-		return answer(200, {"from": first, "to": last, "events": found})
+		listed = []
+		for entry in found:
+			listed.append(asdict(api_dto.calendar_entry(entry)))
+		return answer(200, {"from": first, "to": last, "events": listed})
 
 	def _card_of(self, kind: str, identifier: int) -> Card | None:
 		match kind:
