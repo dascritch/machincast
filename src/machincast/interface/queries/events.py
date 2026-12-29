@@ -1,10 +1,14 @@
 """Requêtes de la fiche d'un événement (https://github.com/dascritch/machincast/issues/442)."""
 
+from dataclasses import astuple
+
 import psycopg
-from psycopg.rows import TupleRow
+from psycopg.rows import TupleRow, args_row, scalar_row
 from psycopg.types.json import Jsonb
 
 from machincast.interface.cuts_repository import Fallback
+from machincast.interface.events_repository import StoredEvent
+from machincast.interface.insertions_repository import Named
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -14,9 +18,9 @@ FALLBACKS = (
 """Les secours d'un événement, dans sa colonne properties (https://github.com/dascritch/machincast/issues/607)."""
 
 
-def read_event(connection: Connection, event: int) -> TupleRow | None:
-	"""Les champs de l'événement, dans l'ordre de la fiche ; None s'il est absent."""
-	return connection.execute(
+def read_event(connection: Connection, event: int) -> StoredEvent | None:
+	rows = connection.cursor(row_factory=args_row(StoredEvent))
+	return rows.execute(
 		"SELECT internal_name, public_name, priority::text, starts_at, ends_at, recurrence_days::text[],"
 		" hide_metadata, end_of_list::text, (properties ->> 'end_fallback_event')::bigint,"
 		" (properties ->> 'stream_fallback_event')::bigint FROM events WHERE id = %s",
@@ -24,21 +28,14 @@ def read_event(connection: Connection, event: int) -> TupleRow | None:
 	).fetchone()
 
 
-def fallbacks(connection: Connection, except_event: int | None) -> list[TupleRow]:
+def fallbacks(connection: Connection, except_event: int | None) -> list[Named]:
 	"""Les événements de secours, non supprimés, par nom, sauf celui-ci."""
-	return connection.execute(
+	rows = connection.cursor(row_factory=args_row(Named))
+	return rows.execute(
 		"SELECT id, internal_name FROM events WHERE priority = 'fallback' AND deleted_at IS NULL"
 		" AND id IS DISTINCT FROM %s ORDER BY internal_name",
 		(except_event,),
 	).fetchall()
-
-
-def any_stream(connection: Connection, sounds: list[int]) -> bool:
-	"""L'un de ces sonores est un stream."""
-	found = connection.execute(
-		"SELECT 1 FROM sounds WHERE type = 'stream' AND id = ANY(%s) LIMIT 1", (sounds,)
-	).fetchone()
-	return found is not None
 
 
 def name_taken(connection: Connection, name: str, identifier: int | None) -> bool:
@@ -50,38 +47,42 @@ def name_taken(connection: Connection, name: str, identifier: int | None) -> boo
 	return taken is not None
 
 
-def insert(connection: Connection, values: tuple[object, ...]) -> int:
-	"""Crée l'événement de ces dix valeurs, dans l'ordre de la fiche ; son identifiant."""
+def insert(connection: Connection, event: StoredEvent) -> int:
+	"""L'identifiant du nouvel événement ; les valeurs suivent l'ordre des champs de StoredEvent."""
 	created = connection.execute(
 		"INSERT INTO events"
 		" (internal_name, public_name, priority, starts_at, ends_at, recurrence_days, hide_metadata,"
 		" end_of_list, properties)"
 		f" VALUES (%s, %s, %s, %s, %s, %s::weekday[], %s, %s, {FALLBACKS}) RETURNING id",
-		values,
+		astuple(event),
 	).fetchone()
 	assert created is not None
 	return int(str(created[0]))
 
 
-def update(connection: Connection, identifier: int, values: tuple[object, ...]) -> None:
+def update(connection: Connection, identifier: int, event: StoredEvent) -> None:
 	connection.execute(
 		"UPDATE events SET internal_name = %s, public_name = %s, priority = %s, starts_at = %s, ends_at = %s,"
 		" recurrence_days = %s::weekday[], hide_metadata = %s, end_of_list = %s,"
 		f" properties = (properties - 'end_fallback_event' - 'stream_fallback_event') || {FALLBACKS} WHERE id = %s",
-		(*values, identifier),
+		(*astuple(event), identifier),
 	)
 
 
-def streams_with_fallback(connection: Connection, event: int) -> list[TupleRow]:
-	"""Les streams qui désignent cet événement pour secours, par nom."""
-	return connection.execute(
-		"SELECT COALESCE(title, stream_url) FROM sounds WHERE fallback_event_id = %s ORDER BY 1", (event,)
+def streams_with_fallback(connection: Connection, event: int) -> list[str]:
+	"""Les streams qui désignent cet événement pour secours, par titre, ou, sans titre, par leur adresse."""
+	rows = connection.cursor(row_factory=scalar_row)
+	return rows.execute(
+		"SELECT COALESCE(l.title, l.address) FROM sounds s JOIN located_sounds l ON l.id = s.id"
+		" WHERE s.fallback_event_id = %s ORDER BY 1",
+		(event,),
 	).fetchall()
 
 
-def events_with_fallback(connection: Connection, event: int) -> list[TupleRow]:
+def events_with_fallback(connection: Connection, event: int) -> list[str]:
 	"""Les événements, non supprimés, qui désignent cet événement pour secours, par nom."""
-	return connection.execute(
+	rows = connection.cursor(row_factory=scalar_row)
+	return rows.execute(
 		"SELECT internal_name FROM events WHERE ((properties ->> 'end_fallback_event')::bigint = %s OR (properties ->> 'stream_fallback_event')::bigint = %s)"
 		" AND deleted_at IS NULL ORDER BY 1",
 		(event, event),

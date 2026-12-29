@@ -40,6 +40,7 @@ pour un nouvel événement. Enregistrement, annulation et fermeture : machincast
 """
 
 import logging
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import cast
 
@@ -62,18 +63,15 @@ from machincast.i18n import _, date_and_hour
 from machincast.interface import background_programming, deletion, display, preferences, public_title, scrolling
 from machincast.interface.calendar import day_and_month, long_date
 from machincast.interface.card import ORANGE, Card, CardSection, Refusal, card_point, rank_of
-from machincast.interface.card_ports_postgres import Connection, card_ports
-from machincast.interface.event_sessions_postgres import PostgresEventSessions
-from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
-from machincast.interface.items_postgres import list_ports
+from machincast.interface.event_ports import EventPorts
+from machincast.interface.events_repository import StoredEvent
+from machincast.interface.insertions_repository import Named
+from machincast.interface.items import Buttons, ItemList
 from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL
-from machincast.interface.lists_postgres import calls_stream
-from machincast.interface.queries import events as queries
-from machincast.interface.sessions import Session, next_skipped, overlapped, started
+from machincast.interface.sessions import Session, next_skipped, overlapped, own_overlap, started
 from machincast.interface.ui.event_card import Ui_EventCard
 from machincast.shared import week
-from machincast.shared.grid import DAYS, overlap
-from machincast.shared.grid_repository import GridRepository
+from machincast.shared.grid import DAYS
 
 log = logging.getLogger(__name__)
 
@@ -135,6 +133,8 @@ DEFAULT_DURATION = timedelta(hours=1)
 SESSION_OUTLINE = f"QFrame#session_sautee {{ border: 4px solid {ORANGE}; }}"
 """Le liseré d'une session sautée : un avertissement, de l'orange de ceux de la fiche."""
 REINSTATE = _("Reinstate")
+DESIGNATED_BY_EVENTS = _("Events have this event as fallback: {names}. It stays of priority “Fallback”.")
+DESIGNATED_BY_STREAMS = _("Streams have this event as fallback: {names}. It stays of priority “Fallback”.")
 STARTED = _("It has already started: it can no longer be reinstated.")
 
 
@@ -151,17 +151,17 @@ class EventCard(Card):
 
 	def __init__(
 		self,
-		connection: Connection,
+		ports: EventPorts,
 		identifier: int | None,
 		clock: Clock,
 		parent: QWidget | None = None,
 		*,
-		repository: GridRepository,
 		offered: frozenset[str] = frozenset(),
 	) -> None:
-		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
-		self.connection = connection
-		self.repository = repository
+		super().__init__(ports.card, identifier, clock, parent)
+		self.events = ports.events
+		self.sessions = ports.sessions
+		self.repository = ports.grid
 		self.items_replaced = False
 		"""Une section remplace la liste (https://github.com/dascritch/machincast/issues/661)."""
 		self.list_replaced = False
@@ -215,7 +215,7 @@ class EventCard(Card):
 			ui.raise_,
 			ui.go_down,
 		)
-		self.items = ItemList(self, list_ports(connection, self.category), ui.items, buttons, REPETITION, ui.item_group)
+		self.items = ItemList(self, ports.list_, ui.items, buttons, REPETITION, ui.item_group)
 		self.items.changed.connect(self._modify)
 		self.items.changed.connect(self._warn)
 		self.items.loaded.connect(self._warn)
@@ -399,47 +399,36 @@ class EventCard(Card):
 		# (https://github.com/dascritch/machincast/issues/667).
 		blank = preferences.blank_cards()
 		masked = blank_cards.hiding(blank.event_hiding)
-		event: tuple[object, ...] = ("", None, NEW, None, None, [], masked, blank.event_end_of_list, None, None)
+		event = StoredEvent("", None, NEW, None, None, [], masked, blank.event_end_of_list, None, None)
 		lu = self.lu()
-		with self.connection.transaction():
+		with self.ports.card.together():
 			if lu is not None:
-				line = queries.read_event(self.connection, lu)
-				assert line is not None, f"événement {lu} absent"
-				event = line
-			fallbacks = queries.fallbacks(self.connection, lu)
+				found = self.events.event(lu)
+				assert found is not None, f"événement {lu} absent"
+				event = found
+			fallbacks = self.events.fallbacks(lu)
 			self.items.load(lu, copies=self.is_copy())
-		name, public_name, priority, start, end, days, hiding, end_of_list, end_fallback, stream_fallback = event
 		if self.is_copy():
-			start, end, days = None, None, []
+			event = replace(event, start=None, end=None, days=[])
 		ui = self.ui
-		self._name = str(name)
+		self._name = event.name
 		ui.internal_name.setText(self._name)
 		if self.is_copy():
 			ui.internal_name.setText(self.name_of_copy(self._name))
-		ui.public_name.setText(str((public_name) or ("")))
-		self._offer_breaking(breaking=priority == BREAKING[0])
-		ui.priority.setCurrentIndex(rank_of((*PRIORITIES, BREAKING), priority))
-		ui.hiding.setCurrentIndex(rank_of(HIDINGS, hiding))
-		now = self.clock.now().replace(second=0, microsecond=0)
-		departure = now
-		if isinstance(start, datetime):
-			departure = start
-		# Une fin qui se coche part d'une heure après le début (_cocher_fin).
-		arrival = departure
-		if isinstance(end, datetime):
-			arrival = end
+		ui.public_name.setText((event.public_name) or (""))
+		self._offer_breaking(breaking=event.priority == BREAKING[0])
+		ui.priority.setCurrentIndex(rank_of((*PRIORITIES, BREAKING), event.priority))
+		ui.hiding.setCurrentIndex(rank_of(HIDINGS, event.hides))
+		departure = (event.start) or (self.clock.now().replace(second=0, microsecond=0))
 		_show(ui.start, departure)
-		_show(ui.end, arrival)
+		# Une fin qui se coche part d'une heure après le début (_cocher_fin).
+		_show(ui.end, (event.end) or (departure))
 		# Chaque case met la grille à jour quand elle change d'état (toggled) : le début d'abord, qui permet le reste.
-		ui.has_start.setChecked(isinstance(start, datetime))
-		ui.has_end.setChecked(isinstance(end, datetime))
-		ticked_list: set[str] = set()
-		if isinstance(days, list):
-			for day in days:
-				ticked_list.add(str(day))
+		ui.has_start.setChecked(event.start is not None)
+		ui.has_end.setChecked(event.end is not None)
 		for day_name, day in zip(DAYS, self.days, strict=True):
-			day.setChecked(day_name in ticked_list)
-		self._fill_fallbacks(fallbacks, end_of_list, end_fallback, stream_fallback)
+			day.setChecked(day_name in event.days)
+		self._fill_fallbacks(fallbacks, event)
 		# Une priorité déjà choisie ne change pas l'index : l'avertissement ne suit pas de lui-même.
 		self._grid()
 		self._warn()
@@ -477,20 +466,16 @@ class EventCard(Card):
 		événement supprimé."""
 		if self.identifier is None:
 			return None
-		event = None
-		for lu in self.repository.grid():
-			if lu.id == self.identifier:
-				event = lu
-				break
-		if event is None:
-			return None
-		return next_skipped(event, self.clock.now())
+		for event in self.repository.grid():
+			if event.id == self.identifier:
+				return next_skipped(event, self.clock.now())
+		return None
 
 	def _announce_session(self) -> None:
 		"""Montre la prochaine session sautée, et si elle se rétablit ; cache l'annonce sans session sautée."""
 		now = self.clock.now()
 		hindrance = None
-		with self.connection.transaction():
+		with self.sessions.together():
 			self._session = self._next_skipped()
 			if self._session is not None:
 				hindrance = self._hindrance(self._session, now)
@@ -528,14 +513,14 @@ class EventCard(Card):
 		"""Rétablit la session annoncée, relue en base, sans toucher aux champs de la fiche ; ce qui l'empêche, apparu
 		depuis l'annonce, s'affiche en erreur."""
 		now = self.clock.now()
-		with self.connection.transaction():
+		with self.sessions.together():
 			session = self._next_skipped()
 			if session is None:
 				hindrance = None
 			else:
 				hindrance = self._hindrance(session, now)
 				if hindrance is None:
-					PostgresEventSessions(self.connection).reinstate(session)
+					self.sessions.reinstate(session)
 		self._announce_session()
 		if session is None:
 			return
@@ -659,22 +644,20 @@ class EventCard(Card):
 
 	# ─── Fin de liste et secours (https://github.com/dascritch/machincast/issues/350) ───
 
-	def _fill_fallbacks(
-		self, fallbacks: list[tuple[object, ...]], end_of_list: object, end_fallback: object, stream_fallback: object
-	) -> None:
+	def _fill_fallbacks(self, fallbacks: list[Named], event: StoredEvent) -> None:
 		"""Les secours proposés, ceux de priorité secours qui ne sont pas supprimés, et les choix de l'événement."""
 		ui = self.ui
 		for combo, first in ((ui.end_fallback, CHOOSE_FALLBACK), (ui.stream_fallback, EACH_STREAM)):
 			combo.blockSignals(True)
 			combo.clear()
 			combo.addItem(first, None)
-			for identifier, fallback_name in fallbacks:
-				combo.addItem(str(fallback_name), int(str(identifier)))
+			for fallback in fallbacks:
+				combo.addItem(fallback.name, fallback.identifier)
 			combo.blockSignals(False)
-		self.read_end_of_list = str(end_of_list)
+		self.read_end_of_list = event.end_of_list
 		ui.end_of_list.setCurrentIndex(max(ui.end_of_list.findData(self.read_end_of_list), 0))
-		ui.end_fallback.setCurrentIndex(max(ui.end_fallback.findData(end_fallback), 0))
-		ui.stream_fallback.setCurrentIndex(max(ui.stream_fallback.findData(stream_fallback), 0))
+		ui.end_fallback.setCurrentIndex(max(ui.end_fallback.findData(event.end_fallback), 0))
+		ui.stream_fallback.setCurrentIndex(max(ui.stream_fallback.findData(event.stream_fallback), 0))
 
 	def _end_of_list(self) -> None:
 		"""La fin de liste ne se choisit que pour une émission ou un spécial qui a une fin, grisée sinon sur
@@ -701,21 +684,21 @@ class EventCard(Card):
 		ui.stream_fallback.setToolTip(tooltip)
 
 	def _has_stream(self) -> bool:
-		"""Un stream dans la liste : un feed ajouté, ou un sonore de type stream, parmi les éléments pas encore lus
-		compris (https://github.com/dascritch/machincast/issues/383)."""
-		if self.items.tail_stream:
+		"""Un stream dans la liste elle-même."""
+		return self._called(self.items.elements("sound"), [], [])
+
+	def _calls_stream(self) -> bool:
+		"""La liste fait appel à un stream, directement, par une banque ou par une séquence
+		(https://github.com/dascritch/machincast/issues/403)."""
+		return self._called(*(self.items.elements(category) for category in ("sound", "bank", "sequence")))
+
+	def _called(self, sounds: list[int], banks: list[int], sequences: list[int]) -> bool:
+		"""Un stream parmi ces éléments de la liste, ou parmi ceux qu'elle ne sait pas encore nommer."""
+		if self.items.unread_stream():
 			return True
-		sounds = []
-		for line in self.items.lines():
-			if line.data(0, CATEGORY) == "sound":
-				if line.data(0, FEED) is not None:
-					return True
-				if line.data(0, ITEM) is not None:
-					sounds.append(int(line.data(0, ITEM)))
-		if sounds == []:
+		if [*sounds, *banks, *sequences] == []:
 			return False
-		with self.connection.transaction():
-			return queries.any_stream(self.connection, sounds)
+		return self.events.calls_stream(sounds, banks, sequences)
 
 	def _tick_end(self) -> None:
 		"""Une fin cochée qui ne suit pas le début part d'une heure après lui."""
@@ -739,28 +722,12 @@ class EventCard(Card):
 			empty = FALLBACK_NOT_LOCAL
 		self.warn(empty)
 
-	def _calls_stream(self) -> bool:
-		"""La liste fait appel à un stream : un feed ajouté, ou un stream, directement, par une banque ou par une
-		séquence (https://github.com/dascritch/machincast/issues/403)."""
-		if self.items.tail_stream:
-			return True
-		ids: dict[str, list[int]] = {"sound": [], "bank": [], "sequence": []}
-		for line in self.items.lines():
-			if line.data(0, FEED) is not None:
-				return True
-			category = line.data(0, CATEGORY)
-			if (category in ids) and (line.data(0, ITEM) is not None):
-				ids[category].append(int(line.data(0, ITEM)))
-		if ids == {"sound": [], "bank": [], "sequence": []}:
-			return False
-		return calls_stream(self.connection, ids["sound"], ids["bank"], ids["sequence"])
-
 	def _write(self) -> int:
 		ui = self.ui
 		name = conform(ui.internal_name.text())
 		if name == "":
 			raise Refusal(_("The internal name is required."), ui.internal_name)
-		if queries.name_taken(self.connection, name, self.identifier):
+		if self.events.name_taken(name, self.identifier):
 			raise Refusal(_("Another event is already called “{name}”.").format(name=name), ui.internal_name)
 		priority = self._priority()
 		self._align_first_occurrence()
@@ -787,7 +754,7 @@ class EventCard(Card):
 		# isEnabledTo : la fiche est grisée pendant son enregistrement (https://github.com/dascritch/machincast/issues/382).
 		if ui.stream_fallback.isEnabledTo(self):
 			stream_fallback = ui.stream_fallback.currentData()
-		values = (
+		event = StoredEvent(
 			name,
 			(conform(ui.public_name.text())) or (None),
 			priority,
@@ -800,10 +767,10 @@ class EventCard(Card):
 			stream_fallback,
 		)
 		if self.identifier is None:
-			identifier = queries.insert(self.connection, values)
+			identifier = self.events.insert(event)
 		else:
 			identifier = self.identifier
-			queries.update(self.connection, identifier, values)
+			self.events.update(identifier, event)
 		self.items.write(identifier)
 		return identifier
 
@@ -811,19 +778,8 @@ class EventCard(Card):
 		"""Refuse un chevauchement avec un événement de même priorité (https://github.com/dascritch/machincast/issues/32),
 		sur la grille relue dans la transaction de l'enregistrement : l'événement tel qu'écrit, avec ses sessions
 		sautées et le rythme que lui donne un plugin, que sa section vient d'écrire
-		(https://github.com/dascritch/machincast/issues/712). Un événement qu'un autre fait jouer, une émission d'un
-		créneau en alternance, n'est pas dans la grille : il ne joue jamais son propre créneau, et ne chevauche rien
-		(https://github.com/dascritch/machincast/issues/702)."""
-		place = None
-		others = []
-		for planned in self.repository.grid():
-			if planned.id == identifier:
-				place = planned
-			else:
-				others.append(planned)
-		if place is None:
-			return
-		found = overlap(place, others, since=self.clock.now())
+		(https://github.com/dascritch/machincast/issues/712)."""
+		found = own_overlap(self.repository, identifier, self.clock.now())
 		if found is not None:
 			other, instant = found
 			raise Refusal(
@@ -839,23 +795,8 @@ class EventCard(Card):
 		"""Un événement de secours qu'un stream désigne garde sa priorité."""
 		if (self.identifier is None) or (priority == "fallback"):
 			return
-		streams = queries.streams_with_fallback(self.connection, self.identifier)
-		events = queries.events_with_fallback(self.connection, self.identifier)
-		if events != []:
-			event_list = []
-			for (event,) in events:
-				event_list.append(_("“{event}”").format(event=event))
-			names = ", ".join(event_list)
-			raise Refusal(
-				_("Events have this event as fallback: {names}. It stays of priority “Fallback”.").format(names=names),
-				self.ui.priority,
-			)
-		if streams != []:
-			stream_list = []
-			for (stream,) in streams:
-				stream_list.append(_("“{stream}”").format(stream=stream))
-			names = ", ".join(stream_list)
-			raise Refusal(
-				_("Streams have this event as fallback: {names}. It stays of priority “Fallback”.").format(names=names),
-				self.ui.priority,
-			)
+		designated = self.events.designated_by(self.identifier)
+		for found, refusal in ((designated.events, DESIGNATED_BY_EVENTS), (designated.streams, DESIGNATED_BY_STREAMS)):
+			if found != []:
+				names = ", ".join(_("“{name}”").format(name=name) for name in found)
+				raise Refusal(refusal.format(names=names), self.ui.priority)

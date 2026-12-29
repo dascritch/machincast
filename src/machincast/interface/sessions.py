@@ -75,6 +75,18 @@ def overlapped(repository: GridRepository, session: Session, now: datetime) -> t
 	return overlap(only, others, since=wall_hour(now))
 
 
+def own_overlap(repository: GridRepository, identifier: int, now: datetime) -> tuple[Event, datetime] | None:
+	"""L'événement de même priorité que celui-ci chevauche dans la grille à partir de maintenant, et le premier instant
+	commun ; None sans chevauchement. Un événement qu'un autre fait jouer, une émission d'un créneau en alternance, n'est
+	pas dans la grille : il ne joue jamais son propre créneau, et ne chevauche rien
+	(https://github.com/dascritch/machincast/issues/702)."""
+	events = {event.id: event for event in repository.grid()}
+	own = events.pop(identifier, None)
+	if own is None:
+		return None
+	return overlap(own, events.values(), since=now)
+
+
 def moved_to(session: Session, start: datetime) -> Session:
 	"""La session à ce début, de même durée."""
 	end = None

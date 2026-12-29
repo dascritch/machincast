@@ -4791,6 +4791,24 @@ msgid "Reinstate"
 msgstr "Rétablir"
 
 #: machincast/interface/event_card.py
+#, python-brace-format
+msgid ""
+"Events have this event as fallback: {names}. It stays of priority "
+"“Fallback”."
+msgstr ""
+"Des événements ont cet événement pour secours : {names}. Il reste de "
+"priorité « Secours »."
+
+#: machincast/interface/event_card.py
+#, python-brace-format
+msgid ""
+"Streams have this event as fallback: {names}. It stays of priority "
+"“Fallback”."
+msgstr ""
+"Des streams ont cet événement pour secours : {names}. Il reste de priorité "
+"« Secours »."
+
+#: machincast/interface/event_card.py
 msgid "It has already started: it can no longer be reinstated."
 msgstr "Elle a déjà commencé : elle ne se rétablit plus."
 
@@ -4873,32 +4891,13 @@ msgid "Overlaps the event “{name}”, of the same priority, on {date}."
 msgstr "Chevauche l'événement « {name} », de même priorité, le {date}."
 
 #: machincast/interface/event_card.py
+#: machincast/interface/groups.py
+#: machincast/interface/interruption.py
+#: machincast/interface/sound_card.py
+#: machincast/player/broadcast.py
 #, python-brace-format
-msgid ""
-"Events have this event as fallback: {names}. It stays of priority "
-"“Fallback”."
-msgstr ""
-"Des événements ont cet événement pour secours : {names}. Il reste de "
-"priorité « Secours »."
-
-#: machincast/interface/event_card.py
-#, python-brace-format
-msgid ""
-"Streams have this event as fallback: {names}. It stays of priority "
-"“Fallback”."
-msgstr ""
-"Des streams ont cet événement pour secours : {names}. Il reste de priorité "
-"« Secours »."
-
-#: machincast/interface/event_card.py
-#, python-brace-format
-msgid "“{event}”"
-msgstr "« {event} »"
-
-#: machincast/interface/event_card.py
-#, python-brace-format
-msgid "“{stream}”"
-msgstr "« {stream} »"
+msgid "“{name}”"
+msgstr "« {name} »"
 
 #: machincast/interface/expandable.py
 msgid "Click on the title to expand or collapse"
@@ -5376,14 +5375,6 @@ msgstr "affichés"
 #: machincast/interface/groups.py
 msgid "inherited from the sound"
 msgstr "hérités du sonore"
-
-#: machincast/interface/groups.py
-#: machincast/interface/interruption.py
-#: machincast/interface/sound_card.py
-#: machincast/player/broadcast.py
-#, python-brace-format
-msgid "“{name}”"
-msgstr "« {name} »"
 
 #: machincast/interface/groups.py
 #, python-brace-format

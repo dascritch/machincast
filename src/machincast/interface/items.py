@@ -254,6 +254,19 @@ class ItemList(QObject):
 				line_list.append(line)
 		return line_list
 
+	def elements(self, category: str) -> list[int]:
+		"""Les éléments de ce genre déjà en base, parmi les lignes lues."""
+		return [
+			int(line.data(0, ITEM))
+			for line in self.lines()
+			if (line.data(0, CATEGORY) == category) and (line.data(0, ITEM) is not None)
+		]
+
+	def unread_stream(self) -> bool:
+		"""Un stream de plus que ceux d'elements : parmi les éléments pas encore lus
+		(https://github.com/dascritch/machincast/issues/383), ou celui d'un feed ajouté."""
+		return (self.tail_stream) or (any(line.data(0, FEED) is not None for line in self.lines()))
+
 	def warnings(self, *, loop: bool) -> list[str]:
 		"""Une ligne par appel d'une banque « ne pas répéter » juste après elle-même ; pour une liste qui boucle, la
 		première ligne suit la dernière. Tant que tous les éléments ne sont pas lus, seulement parmi ceux qui le sont, et

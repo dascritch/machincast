@@ -39,6 +39,7 @@ from machincast import database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface.event_card import EventCard
+from machincast.interface.event_ports_postgres import event_ports
 from machincast.player.repositories import postgres_repositories
 from machincast.player.rundown import INSERTED, OUTSIDE_LIST, Scheduler
 from machincast.player.simulation import simulate
@@ -312,7 +313,7 @@ def open_card(empty_database: Connection, context: Context, qtbot: QtBot, name: 
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
 	clock = FixedClock(START)
 	context.card = EventCard(
-		context.connection, _event(empty_database, name), clock, repository=PostgresGrid(context.connection, None)
+		event_ports(context.connection, PostgresGrid(context.connection, None)), _event(empty_database, name), clock
 	)
 	qtbot.addWidget(context.card)
 	context.card.load()

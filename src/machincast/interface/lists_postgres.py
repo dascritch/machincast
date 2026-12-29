@@ -128,9 +128,3 @@ def _plugin_values(connection: Connection, plugin: str, column: ListColumn) -> M
 	except Exception:  # la colonne d'un plugin n'empêche pas la liste de se lire
 		log.exception(_("plugin column “{title}”: unreadable values").format(title=column.title))
 		return {}
-
-
-def calls_stream(connection: Connection, sounds: list[int], banks: list[int], sequences: list[int]) -> bool:
-	"""Un stream parmi ces sonores, dans ces banques, ou dans ces séquences et leurs banques."""
-	with connection.transaction():
-		return queries.streams_called(connection, sounds, banks, sequences)
