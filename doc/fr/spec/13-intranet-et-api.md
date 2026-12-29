@@ -128,6 +128,9 @@ Les réponses sont en JSON, en UTF-8 (`api.dumps`) : dates en ISO 8601, durées 
 | `/api/v1/events`, `/sequences`, `/banks`, `/sounds` | Une page de la liste, sans les éléments supprimés, par identifiant : `?after=<id>&limit=<n>` (100 par défaut, 1000 au plus) ; `next`, l'identifiant à passer en `after` pour la page suivante, ou `null` ; les éléments typés viennent de `CatalogueRepository` ([#1177](https://github.com/dascritch/machincast/issues/1177)). |
 | `/api/v1/<liste>/<id>` | La fiche d'un élément, même supprimé, `deleted_at` renseigné ; ses `items` (événement, séquence) ou ses sonores (`items` d'une banque, et ses `directories`). |
 
+- La liste et la fiche des sonores passent par des DTO propres à l'API (`machincast.webserver.api_dto`, [#1176](https://github.com/dascritch/machincast/issues/1176)) : `SoundSummaryDTO` pour la liste, `SoundCardDTO` pour la fiche, construits champ par champ depuis les objets du port catalogue.
+- `location` reste dans les deux DTO : le chemin du fichier sur le poste de diffusion.
+- La fiche d'un sonore laisse `properties` et les champs techniques d'indexation et d'audit (`indexed_at`, `checked_at`, `file_modified_at`, `file_size`, `detected_start`, `detected_end`, `silence_detection`, `audit_requested`, `audited_at`, `audit_threshold`).
 - Les sonores en cours et à venir viennent de la socket d'état de Machin player ([§ 5.4](5-binaire-lecture.md#54-socket-détat)), que le compte de MachinCast lit ; sans Machin player, `state` vaut `stopped`, sans sonore.
 - Les événements viennent de la grille (`shared.grid.plan`), sur la semaine d'avant et la semaine d'après : un événement avancé ou terminé à la main, que seul Machin player connaît, ne l'est pas ici ; une heure hors de cette période vaut `null`.
 - Les sessions de rôle `consult` et `actions` lisent toutes l'API ; les actions viendront dans une version suivante.

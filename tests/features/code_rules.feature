@@ -135,6 +135,26 @@ Fonctionnalité: Règles d'écriture du code
 	Scénario: Toutes les jointures du dépôt sont explicites
 		Alors aucune requête de src/, de plugins/, de tests/ ni de harness/ n'a de jointure implicite
 
+	Plan du scénario: Une projection « * » se reconnaît
+		https://github.com/dascritch/machincast/issues/1176 : une requête liste ses colonnes, toujours, sous
+		toutes ses formes : table, vue, relation dérivée, alias. `count(*)` reste une fonction.
+		Quand je vérifie la projection de la requête « <requête> »
+		Alors la requête « <requête> » <verdict>
+
+		Exemples:
+			| requête                                  | verdict                     |
+			| SELECT * FROM sounds                     | a une projection « * »      |
+			| SELECT DISTINCT * FROM sounds            | a une projection « * »      |
+			| SELECT s.* FROM sounds s                 | a une projection « alias.* » |
+			| SELECT id, elements.* FROM sons elements | a une projection « alias.* » |
+			| SELECT id, * FROM sounds                 | a une projection « * »      |
+			| SELECT id, title FROM sounds             | n'a aucune projection       |
+			| SELECT count(*) FROM sounds              | n'a aucune projection       |
+			| SELECT count(*), count(*) FROM sounds    | n'a aucune projection       |
+
+	Scénario: Aucune requête du dépôt ne projette « * »
+		Alors aucune requête de src/, de plugins/, de tests/ ni de harness/ n'a de projection « * »
+
 	Scénario: Une fonction publique longue est documentée, sans affectation à soi-même ni subprocess sans check
 		Alors la configuration de ruff active les règles PLW0127 et PLW1510 sur le code de src
 		Et chaque fonction publique de plus de 15 lignes a une docstring

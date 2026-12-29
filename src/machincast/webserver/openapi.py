@@ -9,6 +9,7 @@ from typing import Any
 
 from machincast import __version__
 from machincast.i18n import _
+from machincast.webserver.api_dto import SoundCardDTO, SoundSummaryDTO, schema_of
 from machincast.webserver.sessions import COOKIE
 
 VERSION = "3.1.0"
@@ -18,9 +19,12 @@ KINDS = ("events", "sequences", "banks", "sounds")
 """Les éléments que l'API liste par pages, et dont elle donne la fiche."""
 
 
-def _object(description: str) -> dict[str, Any]:
-	"""Une réponse JSON, un objet."""
-	return {"description": description, "content": {JSON_CONTENT: {"schema": {"type": "object"}}}}
+def _object(description: str, schema: dict[str, Any] | None = None) -> dict[str, Any]:
+	"""Une réponse JSON, un objet ; son schéma se déduit de son DTO quand il en a un."""
+	found = {"type": "object"}
+	if schema is not None:
+		found = schema
+	return {"description": description, "content": {JSON_CONTENT: {"schema": found}}}
 
 
 def error(description: str) -> dict[str, Any]:
@@ -37,12 +41,14 @@ def _query(name: str, description: str, kind: str) -> dict[str, Any]:
 	return {"name": name, "in": "query", "required": False, "description": description, "schema": {"type": kind}}
 
 
-def _operation(summary: str, ok: str, parameters: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def _operation(
+	summary: str, ok: str, parameters: list[dict[str, Any]] | None = None, schema: dict[str, Any] | None = None
+) -> dict[str, Any]:
 	"""Une opération en GET : son résumé, ses paramètres, sa réponse, et les erreurs de toute l'API."""
 	found: dict[str, Any] = {
 		"summary": summary,
 		"responses": {
-			"200": _object(ok),
+			"200": _object(ok, schema),
 			"401": error(_("No valid session.")),
 		},
 	}
@@ -51,9 +57,27 @@ def _operation(summary: str, ok: str, parameters: list[dict[str, Any]] | None = 
 	return found
 
 
+def _page_schema(kind: str, item: dict[str, Any]) -> dict[str, Any]:
+	"""Le schéma d'une page : ses éléments, et `next`, l'identifiant de la page suivante ou null."""
+	return {
+		"type": "object",
+		"properties": {
+			kind: {"type": "array", "items": item},
+			"next": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+		},
+		"required": [kind, "next"],
+		"additionalProperties": False,
+	}
+
+
 def _cards(paths: dict[str, Any]) -> None:
 	"""Chaque liste par pages, et la fiche de chacun de ses éléments."""
 	for kind in KINDS:
+		page_schema: dict[str, Any] | None = None
+		card_schema: dict[str, Any] | None = None
+		if kind == "sounds":
+			page_schema = _page_schema(kind, schema_of(SoundSummaryDTO))
+			card_schema = schema_of(SoundCardDTO)
 		paths[f"/api/v1/{kind}"] = {
 			"get": _operation(
 				_("A page of the list of {kind}").format(kind=kind),
@@ -62,9 +86,10 @@ def _cards(paths: dict[str, Any]) -> None:
 					_query("after", _("The identifier after which the page starts."), "integer"),
 					_query("limit", _("The number of elements of the page."), "integer"),
 				],
+				page_schema,
 			)
 		}
-		card = _operation(_("The card of one of the {kind}").format(kind=kind), _("The card."))
+		card = _operation(_("The card of one of the {kind}").format(kind=kind), _("The card."), schema=card_schema)
 		card["parameters"] = [{"name": "id", "in": "path", "required": True, "schema": {"type": "integer"}}]
 		card["responses"]["404"] = error(_("No such element."))
 		paths[f"/api/v1/{kind}/{{id}}"] = {"get": card}

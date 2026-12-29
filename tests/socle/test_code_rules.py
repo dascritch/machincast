@@ -15,6 +15,7 @@ from typing import Any
 from pytest_bdd import parsers, scenarios, then, when
 
 from tests.joins import implicit_joins, joins_of
+from tests.projections import projections_of, star_projections
 from tests.style import faults as style_faults
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -442,6 +443,31 @@ def repository_joins() -> None:
 		for path in sorted((ROOT / folder).rglob("*")):
 			if path.suffix in (".py", ".sql"):
 				for fault in joins_of(path):
+					faults.append(f"{path.relative_to(ROOT)}:{fault}")
+	assert not faults, faults
+
+
+@when(parsers.parse("je vérifie la projection de la requête « {query} »"))
+def check_projection(query: str) -> None:
+	"""L'exemple du plan se joue dans l'étape suivante, qui reçoit la même requête."""
+
+
+@then(parsers.re(r"la requête « (?P<query>[^»]+) » (?:a une projection « (?P<form>[^»]+) »|n'a aucune projection)$"))
+def query_projection(query: str, form: str | None) -> None:
+	expected = []
+	if form is not None:
+		expected.append(form)
+	assert star_projections(query) == expected
+
+
+@then("aucune requête de src/, de plugins/, de tests/ ni de harness/ n'a de projection « * »")
+def repository_projections() -> None:
+	"""https://github.com/dascritch/machincast/issues/1176"""
+	faults = []
+	for folder in ("src", "plugins", "tests", "harness"):
+		for path in sorted((ROOT / folder).rglob("*")):
+			if path.suffix in (".py", ".sql"):
+				for fault in projections_of(path):
 					faults.append(f"{path.relative_to(ROOT)}:{fault}")
 	assert not faults, faults
 
