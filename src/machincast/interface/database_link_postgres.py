@@ -5,6 +5,7 @@ Les adaptateurs, la grille et les dépôts des plugins se construisent sur Postg
 tout à la connexion du moment : une neuve sert aussitôt à tous, dépôts des sections de plugins déjà ouvertes compris."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import cast
 
 import psycopg
@@ -35,11 +36,11 @@ class PostgresDatabaseLink:
 		self.current = self._fresh
 
 
+@dataclass(frozen=True)
 class _Current:
 	"""La connexion du moment, vue comme une seule."""
 
-	def __init__(self, link: PostgresDatabaseLink) -> None:
-		self._link = link
+	link: PostgresDatabaseLink
 
 	def __getattr__(self, name: str) -> object:
-		return getattr(self._link.current, name)
+		return getattr(self.link.current, name)
