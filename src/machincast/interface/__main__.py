@@ -9,6 +9,8 @@ import argparse
 import logging
 import os
 from collections.abc import Mapping, Sequence
+from contextlib import closing
+from functools import partial
 
 import psycopg
 
@@ -18,6 +20,7 @@ from machincast.clock import SystemClock
 from machincast.configuration import PROJECT_DIRECTORY, Configuration
 from machincast.database import Role, open_connection
 from machincast.i18n import _
+from machincast.interface.database_link_postgres import PostgresDatabaseLink
 from machincast.shared.grid_postgres import PostgresGrid
 
 EXECUTABLE = "Machin_interface"
@@ -64,7 +67,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	audio.identify(audio.PREVIEW, EXECUTABLE)
 	database = configuration.database
 	try:
-		connection = open_connection(database.socket, database.production, Role.INTERFACE)
+		link = PostgresDatabaseLink(partial(open_connection, database.socket, database.production, Role.INTERFACE))
 	except psycopg.OperationalError as error:
 		log.error(
 			_("database unreachable ({production} through {socket}): {error}").format(
@@ -77,7 +80,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		log.error(_("database error: {error}").format(error=error))
 		flag_database(configuration, error)
 		return FAILURE_CODE
-	with connection:
+	with closing(link.connection) as connection:
 		# PySide6 n'est importé qu'ici : l'aide et les erreurs de configuration ou de base restent disponibles sans
 		# affichage graphique.
 		from machincast.interface import only_window
@@ -100,7 +103,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 		clock, sound_ports = SystemClock(), gstreamer_sound_ports()
 		grid = PostgresGrid(connection, plugins.active().points)
 		window = MainWindow(
-			main_ports(connection, grid, sound_ports, clock, configuration.parameters.key),
+			main_ports(link, grid, sound_ports, clock, configuration.parameters.key),
 			configuration.player.state_socket,
 			clock,
 			indexing_command=indexing_command(options.config),

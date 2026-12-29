@@ -1,6 +1,7 @@
 """Scénarios de la fenêtre principale sur les doublures de tous ses ports
 (https://github.com/dascritch/machincast/issues/1159)."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -11,7 +12,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.clock import FixedClock
-from machincast.interface import dialogs, lists
+from machincast.interface import dialogs, lists, lost_database
 from machincast.interface.bank_ports import BankPorts
 from machincast.interface.banks_repository import StoredBank
 from machincast.interface.calendar_ports import CalendarPorts
@@ -35,6 +36,7 @@ from tests.doubles.banks import InMemoryBanks
 from tests.doubles.calendar import InMemoryCalendar
 from tests.doubles.card import InMemoryCard
 from tests.doubles.cuts import InMemoryCuts
+from tests.doubles.database_link import InMemoryDatabaseLink
 from tests.doubles.deletion import InMemoryDeletion
 from tests.doubles.elements import InMemoryElements
 from tests.doubles.enablings import InMemoryEnablings
@@ -79,7 +81,7 @@ class Bench:
 	groups: InMemoryGroups = field(default_factory=InMemoryGroups)
 	background: InMemoryBackground = field(default_factory=InMemoryBackground)
 	chosen: list[int] = field(default_factory=list)
-	lost: bool = False
+	link: InMemoryDatabaseLink = field(default_factory=InMemoryDatabaseLink)
 	opened: MainWindow | None = None
 
 	def window(self) -> MainWindow:
@@ -153,13 +155,16 @@ class Bench:
 			input_feeds=InMemoryInputFeeds(),
 			sound_checks=InMemorySoundChecks(),
 			ask_plugins=self.ask,
-			lost=lambda: self.lost,
+			link=self.link,
 		)
 
 
 @pytest.fixture
-def bench() -> Bench:
-	return Bench()
+def bench() -> Iterator[Bench]:
+	bench = Bench()
+	yield bench
+	# Une demande laissée sans réponse par le scénario se termine avec lui.
+	bench.link.answer.set()
 
 
 # ─── Étant donné ───────────────────────────────────────────
@@ -177,7 +182,8 @@ def bank(bench: Bench, name: str) -> None:
 
 
 @when("la fenêtre s'ouvre sans base de données")
-def opening(bench: Bench, qtbot: QtBot, tmp_path: Path) -> None:
+def opening(bench: Bench, qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(lost_database, "RETRY", 0.01)
 	bench.opened = MainWindow(
 		bench.ports(),
 		tmp_path / "lecture.sock",
@@ -231,9 +237,16 @@ def add_to_bank(bench: Bench, monkeypatch: pytest.MonkeyPatch, sound: int, name:
 
 
 @when("la doublure perd la base")
+@when("la doublure perd la base, sans répondre à une nouvelle connexion")
 def lose(bench: Bench) -> None:
-	bench.lost = True
+	bench.link.cut = True
+	bench.link.answer.clear()
 	bench.window().lost_database.look()
+
+
+@when("la doublure répond enfin")
+def answer(bench: Bench) -> None:
+	bench.link.answer.set()
 
 
 # ─── Alors ─────────────────────────────────────────────────
@@ -264,6 +277,19 @@ def one_card(bench: Bench, title: str) -> None:
 def tabs_there(bench: Bench, titles: str) -> None:
 	manager, count = bench.window().tab_manager, bench.window().ui.tabs.count()
 	assert set(NAME.findall(titles)) <= {manager.full_title(index) for index in range(count)}
+
+
+@then("la doublure n'a reçu qu'une demande, et le cadre rouge reste")
+def one_attempt(bench: Bench, qtbot: QtBot) -> None:
+	qtbot.waitUntil(lambda: bench.link.attempts > 0)
+	bench.window().lost_database.look()
+	assert (bench.link.attempts, bench.window().lost_database.frame.isVisible()) == (1, True)
+
+
+@then(parsers.parse("le cadre rouge y disparaît, et la fenêtre annonce « {text} »"))
+def found_again(bench: Bench, qtbot: QtBot, text: str) -> None:
+	qtbot.waitUntil(bench.window().lost_database.frame.isHidden)
+	assert bench.window().statusBar().currentMessage() == text
 
 
 @then(parsers.parse("le cadre rouge y dit « {text} »"))

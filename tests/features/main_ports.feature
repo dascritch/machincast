@@ -49,6 +49,14 @@ Fonctionnalité: La fenêtre principale, sans base de données
 		Et j'y choisis d'ajouter le sonore 7 à la banque « Titres »
 		Alors la fenêtre annonce « 1 sonore ajouté à 1 banque. »
 
+	Scénario: Une base qui tarde à répondre ne fige pas la fenêtre, et ne reçoit qu'une demande à la fois
+		https://github.com/dascritch/machincast/issues/1229
+		Quand la fenêtre s'ouvre sans base de données
+		Et la doublure perd la base, sans répondre à une nouvelle connexion
+		Alors la doublure n'a reçu qu'une demande, et le cadre rouge reste
+		Quand la doublure répond enfin
+		Alors le cadre rouge y disparaît, et la fenêtre annonce « Base de données retrouvée. »
+
 	Scénario: La base perdue, elle le dit au-dessus des onglets
 		Quand la fenêtre s'ouvre sans base de données
 		Et la doublure perd la base

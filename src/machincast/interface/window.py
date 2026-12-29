@@ -330,7 +330,8 @@ class MainWindow(QMainWindow):
 		# Les messages des plugins (https://github.com/dascritch/machincast/issues/822).
 		self.plugin_banners = PluginBanners(self)
 		self.ui.arrangement.insertWidget(1, self.plugin_banners)
-		self.lost_database = LostDatabase(ports.actions.lost, self._needing_database, self)
+		self.lost_database = LostDatabase(ports.actions.link, self._needing_database, self)
+		self.lost_database.found.connect(self._found_database)
 		self.ui.arrangement.insertWidget(0, self.lost_database.frame)
 		self.home = DefaultScreen(
 			ports.tabs.on_air(self._metadata()), state_socket, clock, audio=audio, sound_ports=sound_ports
@@ -726,6 +727,12 @@ class MainWindow(QMainWindow):
 		self.grid_check_window.modified_grid.connect(self.broadcast.modified_grid)
 		secondary_windows.fit(self.grid_check_window, self)
 		self.grid_check_window.show()
+
+	def _found_database(self) -> None:
+		"""La base est revenue (https://github.com/dascritch/machincast/issues/1229) : l'onglet affiché se relit, sauf une
+		fiche modifiée, qui garde sa saisie."""
+		self.ui.state_bar.showMessage(_("Database back."))
+		self._opened_tab(self.ui.tabs.currentIndex())
 
 	def _needing_database(self) -> list[QWidget | QAction]:
 		"""Ce qui se grise quand la base est inaccessible (https://github.com/dascritch/machincast/issues/1230) : tout, sauf

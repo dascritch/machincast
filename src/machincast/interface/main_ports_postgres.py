@@ -15,6 +15,7 @@ from machincast.interface.calendar_postgres import calendar_ports
 from machincast.interface.card_ports_postgres import Connection
 from machincast.interface.choice_postgres import choosing
 from machincast.interface.cuts_postgres import PostgresCuts
+from machincast.interface.database_link_postgres import PostgresDatabaseLink
 from machincast.interface.event_ports_postgres import event_ports
 from machincast.interface.feed_ports_postgres import feed_ports
 from machincast.interface.fine_settings_postgres import PostgresFineSettings
@@ -41,10 +42,11 @@ from machincast.shared.grid_repository import GridRepository
 
 
 def main_ports(
-	connection: Connection, grid: GridRepository, audio: SoundPorts, clock: Clock, secrets_key: str | None
+	link: PostgresDatabaseLink, grid: GridRepository, audio: SoundPorts, clock: Clock, secrets_key: str | None
 ) -> MainPorts:
-	"""grid : la grille, sur la même connexion. audio : le son, pour la fiche d'un sonore. secrets_key : la clé
+	"""link : la connexion de l'interface, remplacée quand elle est perdue. grid : la grille, sur la même. audio : le son, pour la fiche d'un sonore. secrets_key : la clé
 	parameters.key de machincast.toml, qu'aucun écran ne reçoit (https://github.com/dascritch/machincast/issues/804)."""
+	connection = link.connection
 	return MainPorts(
 		CardsPorts(
 			event_ports(connection, grid),
@@ -68,7 +70,7 @@ def main_ports(
 			presence=PostgresPresence(connection),
 		),
 		_windows(connection, secrets_key),
-		_actions(connection, clock),
+		_actions(link, clock),
 	)
 
 
@@ -84,7 +86,8 @@ def _windows(connection: Connection, secrets_key: str | None) -> WindowsPorts:
 	)
 
 
-def _actions(connection: Connection, clock: Clock) -> ActionsPorts:
+def _actions(link: PostgresDatabaseLink, clock: Clock) -> ActionsPorts:
+	connection = link.connection
 	return ActionsPorts(
 		groups=group_ports(connection),
 		choose=choosing(connection),
@@ -95,5 +98,5 @@ def _actions(connection: Connection, clock: Clock) -> ActionsPorts:
 		input_feeds=PostgresInputFeeds(connection),
 		sound_checks=PostgresSoundChecks(Path(connection.info.host), connection.info.dbname, clock),
 		ask_plugins=asking(connection),
-		lost=lambda: connection.closed,
+		link=link,
 	)
