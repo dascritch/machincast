@@ -301,7 +301,8 @@ def main(arguments: list[str] | None = None) -> int:
 			before = file.read_text(encoding="utf-8")
 		translations = i18n.read_catalog(before)
 		after = write_catalog(code, messages, translations)
-		missing = untranslated(messages, translations)
+		# Relu tel qu'il s'écrit : une traduction ne sert plus à un message qui a changé de forme.
+		missing = untranslated(messages, i18n.read_catalog(after))
 		bash_file = file.with_suffix(".bash")
 		bash_after = None
 		if scripts():

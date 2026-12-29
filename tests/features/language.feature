@@ -99,6 +99,21 @@ Fonctionnalité: Langue des messages
 		Alors la vérification réussit
 		Et chaque traduction garde les champs de son message
 
+	Plan du scénario: Un message qui passe au pluriel, ou au singulier, compte aussitôt comme non traduit
+		https://github.com/dascritch/machincast/issues/1240. Sa traduction, d'une autre forme, ne lui sert plus.
+		Étant donné un catalogue français où « {count} sound » est traduit <avant>
+		Quand l'outil met à jour ce catalogue, le message étant <maintenant> dans le code
+		Alors l'outil compte <non_traduits> message non traduit
+		Quand l'outil met à jour ce catalogue, le message étant <maintenant> dans le code
+		Alors l'outil compte <non_traduits> message non traduit
+
+		Exemples:
+			| avant        | maintenant   | non_traduits |
+			| au singulier | au pluriel   | 1            |
+			| au pluriel   | au singulier | 1            |
+			| au singulier | au singulier | 0            |
+			| au pluriel   | au pluriel   | 0            |
+
 	# ─── Langue des services (https://github.com/dascritch/machincast/issues/855) ───
 
 	Plan du scénario: Machin player et Machin webserver se relancent dans la langue du service, quand elle diffère de celle de leur session
