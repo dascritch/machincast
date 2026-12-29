@@ -166,6 +166,7 @@ from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import SearchScreen
 from machincast.interface.search_repository import Column
 from machincast.interface.sequence_card import SequenceCard
+from machincast.interface.sequence_ports_postgres import sequence_ports
 from machincast.interface.simulated_events_postgres import PostgresSimulatedEvents
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.sound_card import SoundCard
@@ -306,7 +307,9 @@ class MainWindow(QMainWindow):
 		self._cards: dict[str, Callable[..., Card]] = {
 			**CARDS,
 			"event": partial(EventCard, repository=repository, offered=offered),
-			"sequence": partial(SequenceCard, offered=offered),
+			"sequence": lambda connection, identifier, clock: SequenceCard(
+				sequence_ports(connection), identifier, clock, offered=offered
+			),
 			"bank": partial(BankCard, offered=offered),
 			"sound": partial(SoundCard, sound_ports=sound_ports, offered=offered),
 		}

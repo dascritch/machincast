@@ -65,6 +65,7 @@ from machincast.interface.card import ORANGE, Card, CardSection, Refusal, card_p
 from machincast.interface.card_ports_postgres import Connection, card_ports
 from machincast.interface.event_sessions_postgres import PostgresEventSessions
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
+from machincast.interface.items_postgres import list_ports
 from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL
 from machincast.interface.lists_postgres import calls_stream
 from machincast.interface.queries import events as queries
@@ -214,9 +215,7 @@ class EventCard(Card):
 			ui.raise_,
 			ui.go_down,
 		)
-		self.items = ItemList(
-			self, self.connection, ui.items, buttons, "event_items", "event_id", REPETITION, ui.item_group
-		)
+		self.items = ItemList(self, list_ports(connection, self.category), ui.items, buttons, REPETITION, ui.item_group)
 		self.items.changed.connect(self._modify)
 		self.items.changed.connect(self._warn)
 		self.items.loaded.connect(self._warn)

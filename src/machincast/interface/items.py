@@ -25,27 +25,27 @@ Commune aux fiches d'une séquence (machincast.interface.sequence_card) et d'un 
   séquence collée dans une séquence est laissée de côté, comme un événement copié depuis la recherche
   (machincast.interface.search), et la fiche le dit ; un élément effacé de la base depuis la
   copie n'est pas collé (https://github.com/dascritch/machincast/issues/129).
+
+La liste lit et écrit la base par ses ports (machincast.interface.list_ports,
+https://github.com/dascritch/machincast/issues/1159).
 """
 
 from dataclasses import dataclass
 from pathlib import Path
 
-import psycopg
-from psycopg.rows import TupleRow
 from PySide6.QtCore import QItemSelectionModel, QObject, Qt, Signal
 from PySide6.QtWidgets import QAbstractItemView, QGroupBox, QMenu, QPushButton, QTreeWidget, QTreeWidgetItem
 
-from machincast.conversion import integer_or_none, text_or_none
 from machincast.i18n import _, counted
 from machincast.interface import clipboard, display, preferences, reorder
 from machincast.interface.card import Card, sound_files
 from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
+from machincast.interface.elements_repository import ListedBank, ListedElement, ListedSequence, ListedSound
+from machincast.interface.items_repository import ListItem
+from machincast.interface.list_ports import ListPorts
 from machincast.interface.lists import MODES
-from machincast.interface.queries import items as queries
 from machincast.shared.no_repeat import ignored_calls_to_edges
-
-Connection = psycopg.Connection[TupleRow]
 
 CATEGORY = Qt.ItemDataRole.UserRole
 """Rôle qui porte, sur la première colonne d'une ligne, le genre de l'élément : « sonore », « banque », « séquence »."""
@@ -65,8 +65,8 @@ FEED = Qt.ItemDataRole.UserRole + 6
 LINE = Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsDragEnabled
 """Une ligne se glisse, mais rien ne se dépose dedans : la liste reste à plat."""
 
-COLUMNS = {"sound": "sound_id", "bank": "bank_id", "sequence": "sequence_id"}
-"""Colonne de chaque genre d'élément, dans sequence_items et event_items."""
+CONTENTS = {"sequence": ("sound", "bank"), "event": ("sound", "bank", "sequence")}
+"""Les genres d'éléments de la liste de chaque fiche : jamais une séquence dans une séquence."""
 SET_ASIDE = _("Set aside, a sequence does not contain a sequence: {list}.")
 EVENTS_ASIDE = _("Set aside, an event is not an item of a playlist: {list}.")
 PARTIAL_ITEMS = _("Items: {shown} shown out of {total}, the rest is loaded as you scroll down")
@@ -85,8 +85,8 @@ class Buttons:
 	go_down: QPushButton
 
 
-VIEWS = {"sequence_items": "fiche-sequence-elements", "event_items": "fiche-evenement-elements"}
-"""Le nom de la vue des éléments, selon la table de la fiche (https://github.com/dascritch/machincast/issues/207)."""
+VIEWS = {"sequence": "fiche-sequence-elements", "event": "fiche-evenement-elements"}
+"""Le nom de la vue des éléments, selon le genre de la fiche (https://github.com/dascritch/machincast/issues/207)."""
 
 
 class ItemList(QObject):
@@ -99,16 +99,13 @@ class ItemList(QObject):
 	def __init__(
 		self,
 		card: Card,
-		connection: Connection,
+		ports: ListPorts,
 		list_: QTreeWidget,
 		buttons: Buttons,
-		table: str,
-		column_parent: str,
 		remark: str,
 		group: QGroupBox | None = None,
 	) -> None:
-		"""table et column_parent : la table des éléments, et sa colonne qui désigne la séquence ou l'événement.
-		remarque : celle des choix d'éléments, qu'un élément peut revenir. group : le cadre de la liste, dont le titre
+		"""remarque : celle des choix d'éléments, qu'un élément peut revenir. group : le cadre de la liste, dont le titre
 		dit combien d'éléments sont montrés, tant que tous ne le sont pas (https://github.com/dascritch/machincast/issues/383)."""
 		super().__init__(card)
 		self.group = group
@@ -128,15 +125,13 @@ class ItemList(QObject):
 		"""L'utilisateur a changé la liste depuis sa lecture : sans changement, l'enregistrement ne la réécrit pas."""
 		self._copies = False
 		self.card = card
-		self.connection = connection
+		self.ports = ports
 		self.list_ = list_
 		self.buttons = buttons
-		self.table = table
-		self.column_parent = column_parent
 		self.remark = remark
 		self.marked_list: dict[int, str] = {}
 		"""Banques « ne pas répéter », par identifiant, avec leur nom."""
-		self.columns = Columns(list_, VIEWS[table])
+		self.columns = Columns(list_, VIEWS[card.category])
 		self.columns.before_export = self.load_all
 		list_.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
 		list_.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -160,7 +155,7 @@ class ItemList(QObject):
 		"""Lit en base les éléments de la séquence ou de l'événement, dans l'ordre, par pages de
 		preferences.table_rows ; aucun pour un nouveau (https://github.com/dascritch/machincast/issues/383). Une copie
 		(https://github.com/dascritch/machincast/issues/130) les lit tous, comme des lignes ajoutées : l'enregistrement
-		les crée pour elle, et laisse celles de l'original. À appeler dans une transaction."""
+		les crée pour elle, et laisse celles de l'original."""
 		self._read_marked()
 		self._parent = parent
 		self._copies = copies
@@ -182,59 +177,30 @@ class ItemList(QObject):
 		self.loaded.emit()
 
 	def _page(self, after: int, rows: int | None) -> list[QTreeWidgetItem]:
-		"""Les lignes des éléments qui suivent la position, au plus rows ; note la position du dernier, s'il en reste
-		après, leur nombre, et s'il y a un stream parmi eux. À appeler dans une transaction."""
-		self._after = None
-		self._tail = 0
-		self.tail_stream = False
+		"""Les lignes des éléments qui suivent la position, au plus rows ; note ce qu'il en reste après."""
+		self._after, self._tail, self.tail_stream = None, 0, False
 		if self._parent is None:
 			return []
-		column_list = []
-		for column in self._columns().values():
-			column_list.append(f"e.{column}")
-		columns = ", ".join(column_list)
-		if rows is None:
-			limit = None
-		else:
-			limit = rows + 1
-		rows_read = queries.page(self.connection, self.table, self.column_parent, columns, self._parent, after, limit)
-		if (rows is not None) and (len(rows_read) > rows):
-			rows_read = rows_read[:rows]
-			self._after = int(str(rows_read[-1][1]))
-			self._tail, self.tail_stream = queries.tail(
-				self.connection, self.table, self.column_parent, self._parent, self._after
-			)
-		categories = list(self._columns())
-		items = []
-		for line_in_database, _position, *identifiers in rows_read:
-			given = []
-			for g, i in zip(categories, identifiers, strict=True):
-				if i is not None:
-					given.append((g, i))
-			((category, identifier),) = given
-			items.append((int(str(line_in_database)), category, int(str(identifier))))
-		category_dict = {}
-		for wanted_category in categories:
-			wanted_identifiers = []
-			for _l, g, i in items:
-				if g == wanted_category:
-					wanted_identifiers.append(i)
-			category_dict[wanted_category] = wanted_identifiers
-		fetched_list = self._read(category_dict)
-		lines = []
-		for line_in_database, category, identifier in items:
-			# Un même élément peut revenir : chaque ligne a son exemplaire.
-			line = fetched_list[category][identifier].clone()
-			if not self._copies:
-				line.setData(0, LINE_IN_DATABASE, line_in_database)
-			lines.append(line)
-		return lines
+		page = self.ports.items.page(self._parent, after, rows)
+		self._after, self._tail, self.tail_stream = page.after, page.left, page.stream_left
+		identifiers: dict[str, list[int]] = {}
+		for item in page.items:
+			identifiers.setdefault(item.category, []).append(item.element)
+		fetched = self._read(identifiers)
+		return [self._stored_line(item, fetched) for item in page.items]
+
+	def _stored_line(self, item: ListItem, fetched: dict[str, dict[int, QTreeWidgetItem]]) -> QTreeWidgetItem:
+		"""La ligne d'un élément de la liste : son propre exemplaire, un même élément pouvant revenir."""
+		line = fetched[item.category][item.element].clone()
+		if not self._copies:
+			line.setData(0, LINE_IN_DATABASE, item.line)
+		return line
 
 	def load_more(self, rows: int | None = None) -> None:
 		"""La page suivante des éléments, ou tous ceux qui restent avec rows None, sans modifier la liste."""
 		if self._after is None:
 			return
-		with self.connection.transaction():
+		with self.card.ports.card.together():
 			lines = self._page(self._after, rows)
 		self._paging = True
 		try:
@@ -317,57 +283,30 @@ class ItemList(QObject):
 		if (not self.modified) and (not self._copies) and (parent == self._parent):
 			return
 		self.load_all()
-		connection = self.connection
 		created = self._save_files()
-		items: list[tuple[int | None, str, int]] = []
-		"""Ligne en base, genre et identifiant de l'élément."""
-		for item in self.lines():
-			identifier = item.data(0, ITEM)
-			if item.data(0, FEED) is not None:
-				identifier = self._save_stream(int(item.data(0, FEED)), item.text(1))
-			else:
-				if identifier is None:
-					identifier = created[str(item.data(0, FILE))]
-			if identifier is not None:
-				items.append((item.data(0, LINE_IN_DATABASE), str(item.data(0, CATEGORY)), int(identifier)))
-		existing_list: set[tuple[str, int]] = set()
-		for category in self._columns():
-			requests = []
-			for _line, item_category, item_id in items:
-				if item_category == category:
-					requests.append(item_id)
-			for identifier in queries.existing(connection, category, requests):
-				existing_list.add((category, identifier))
-		kept_list = []
-		for line, category, item_id in items:
-			if (category, item_id) in existing_list:
-				kept_list.append((line, category, item_id))
-		# Une requête pour les lignes gardées, une par genre pour les nouvelles, quel que soit leur nombre
-		# (https://github.com/dascritch/machincast/issues/383).
-		kept_lines = []
-		kept_positions = []
-		for position, (line, _category, _item) in enumerate(kept_list, start=1):
-			if line is not None:
-				kept_lines.append(line)
-				kept_positions.append(position)
-		queries.delete_others(connection, self.table, self.column_parent, parent, kept_lines)
-		queries.renumber(connection, self.table, self.column_parent, parent, kept_lines, kept_positions)
-		for category, column in COLUMNS.items():
-			self._insert_new(parent, kept_list, category, column)
+		items = []
+		for line in self.lines():
+			element = self._element(line, created)
+			if element is not None:
+				items.append(ListItem(line.data(0, LINE_IN_DATABASE), str(line.data(0, CATEGORY)), element))
+		self.ports.items.replace(parent, self._still_there(items))
 
-	def _insert_new(
-		self, parent: int, kept_list: list[tuple[int | None, str, int]], category: str, column: str
-	) -> None:
-		"""Les nouvelles lignes d'un genre, en une requête ; aucune s'il n'y en a pas."""
-		new_positions = []
-		new_items = []
-		for position, (line, line_category, item_id) in enumerate(kept_list, start=1):
-			if (line is None) and (line_category == category):
-				new_positions.append(position)
-				new_items.append(item_id)
-		if new_positions == []:
-			return
-		queries.insert_new(self.connection, self.table, self.column_parent, column, parent, new_positions, new_items)
+	def _element(self, line: QTreeWidgetItem, created: dict[str, int]) -> int | None:
+		"""L'élément de la ligne : celui qu'elle désigne, le stream de son feed, ou le sonore de son fichier ; None pour un
+		feed effacé de la base entre-temps."""
+		if line.data(0, FEED) is not None:
+			return self._save_stream(int(line.data(0, FEED)), line.text(1))
+		if line.data(0, ITEM) is not None:
+			return int(line.data(0, ITEM))
+		return created[str(line.data(0, FILE))]
+
+	def _still_there(self, items: list[ListItem]) -> list[ListItem]:
+		"""Sans les éléments effacés de la base entre-temps."""
+		existing: set[tuple[str, int]] = set()
+		for category in CONTENTS[self.card.category]:
+			wanted = [item.element for item in items if item.category == category]
+			existing |= {(category, element) for element in self.ports.elements.existing(category, wanted)}
+		return [item for item in items if (item.category, item.element) in existing]
 
 	def _save_files(self) -> dict[str, int]:
 		"""Le sonore de chaque fichier déposé dans la liste."""
@@ -381,65 +320,65 @@ class ItemList(QObject):
 		"""Dans la transaction d'« Enregistrer » : le stream qui suit le feed, créé s'il n'y en a pas, actif et
 		titré du nom du feed ; un second ajout du même feed le reprend. None pour un feed effacé
 		de la base entre-temps : la ligne est oubliée."""
-		connection = self.connection
-		if not queries.feed_exists(connection, feed):
+		found = self.ports.elements.feed(feed)
+		if found is None:
 			return None
-		stream = queries.feed_stream(connection, feed)
-		if stream is None:
-			stream = queries.create_feed_stream(connection, feed, name)
-		return stream
-
-	def _columns(self) -> dict[str, str]:
-		"""Les genres d'éléments de la liste, et leur colonne : jamais une séquence dans une séquence."""
-		columns = {}
-		for category, column in COLUMNS.items():
-			if column != self.column_parent:
-				columns[category] = column
-		return columns
+		if found.stream is not None:
+			return found.stream
+		return self.ports.elements.add_stream(feed, name)
 
 	def _read_marked(self) -> None:
-		self.marked_list = queries.no_repeat_banks(self.connection)
+		self.marked_list = self.ports.elements.no_repeat_banks()
 
 	def _read(self, identifiers: dict[str, list[int]]) -> dict[str, dict[int, QTreeWidgetItem]]:
 		"""Les lignes des éléments, par genre et par identifiant ; un élément absent de la base n'en a pas."""
-		build = {"sound": self._sound_line, "bank": self._bank_line, "sequence": self._sequence_line}
 		lines: dict[str, dict[int, QTreeWidgetItem]] = {}
 		for category, requests in identifiers.items():
-			fetched_list = queries.plays(self.connection, category, requests)
-			lu_dict = {}
-			for lu in fetched_list:
-				lu_dict[int(str(lu[0]))] = build[category](lu)
-			lines[category] = lu_dict
+			found = self.ports.elements.listed(category, requests)
+			lines[category] = {
+				element.identifier: self._element_line(element) for element in found if element.identifier is not None
+			}
 		return lines
 
-	def _bank_line(self, bank: tuple[object, ...]) -> QTreeWidgetItem:
-		identifier, name, mode, marked = bank
-		detail = MODES.get(str(mode), str(mode))
-		if marked:
+	def _element_line(self, element: ListedElement) -> QTreeWidgetItem:
+		match element:
+			case ListedSound():
+				return self._sound_line(element)
+			case ListedBank():
+				return self._bank_line(element)
+			case ListedSequence():
+				return self._sequence_line(element)
+
+	def _bank_line(self, bank: ListedBank) -> QTreeWidgetItem:
+		detail = MODES.get(bank.mode, bank.mode)
+		if bank.no_repeat:
 			detail = _("{detail}, do not repeat").format(detail=detail)
-		line = self._line("bank", [str(name), detail], (integer_or_none(identifier), integer_or_none(identifier)))
-		line.setData(0, ITEM, int(str(identifier)))
+		line = self._line("bank", [bank.name, detail], (bank.identifier, bank.identifier))
+		line.setData(0, ITEM, bank.identifier)
 		return line
 
-	def _sequence_line(self, sequence: tuple[object, ...]) -> QTreeWidgetItem:
-		identifier, name, count, first, last = sequence
-		detail = counted("{count} element", "{count} elements", int(str(count)))
-		line = self._line("sequence", [str(name), detail], (integer_or_none(first), integer_or_none(last)))
-		line.setData(0, ITEM, int(str(identifier)))
+	def _sequence_line(self, sequence: ListedSequence) -> QTreeWidgetItem:
+		detail = counted("{count} element", "{count} elements", sequence.count)
+		line = self._line("sequence", [sequence.name, detail], (sequence.first_bank, sequence.last_bank))
+		line.setData(0, ITEM, sequence.identifier)
 		return line
 
-	def _sound_line(self, sound: tuple[object, ...]) -> QTreeWidgetItem:
+	def _sound_line(self, sound: ListedSound) -> QTreeWidgetItem:
 		"""Une ligne de sonore ; un fichier déposé, pas encore en base, n'a pas d'identifiant."""
-		identifier, artist, title, file, location = sound
-		text = display.artist_and_title(text_or_none(artist), text_or_none(title))
-		if (artist is None) and (title is None) and (file is not None):
+		text = display.artist_and_title(sound.artist, sound.title)
+		if (sound.artist is None) and (sound.title is None) and (sound.file is not None):
 			# Pas encore décodé : le nom du fichier en attendant ses tags.
-			text = Path(str(file)).name
-		line = self._line("sound", [text, str((location) or (""))], (None, None))
-		if identifier is not None:
-			line.setData(0, ITEM, int(str(identifier)))
-		else:
-			line.setData(0, FILE, str(file))
+			text = Path(sound.file).name
+		line = self._line("sound", [text, (sound.address) or ("")], (None, None))
+		line.setData(0, ITEM, sound.identifier)
+		if sound.identifier is None:
+			line.setData(0, FILE, sound.file)
+		return line
+
+	def _feed_line(self, feed: int, name: str, url: str) -> QTreeWidgetItem:
+		"""Un feed que ne suit aucun stream : la ligne en créera un à l'enregistrement."""
+		line = self._line("sound", [name, _("{url}, new stream").format(url=url)], (None, None))
+		line.setData(0, FEED, feed)
 		return line
 
 	def _line(self, category: str, cells: list[str], edges: tuple[int | None, int | None]) -> QTreeWidgetItem:
@@ -453,10 +392,10 @@ class ItemList(QObject):
 
 	def _show_add_buttons(self) -> None:
 		"""Un bouton d'ajout ne se montre que s'il y a de quoi ajouter : un sonore, une banque, une séquence ou un feed
-		en base (https://github.com/dascritch/machincast/issues/737). À appeler dans une transaction."""
-		found = queries.offered(self.connection)
+		en base (https://github.com/dascritch/machincast/issues/737)."""
+		found = self.ports.elements.offered()
 		for category, button in self.buttons.add.items():
-			button.setVisible(found[category])
+			button.setVisible(category in found)
 
 	def _refresh_buttons(self) -> None:
 		"""Les boutons d'une ligne ne servent qu'à des lignes choisies ; « ↥ Monter » et « ↧ Descendre », pas quand
@@ -474,7 +413,7 @@ class ItemList(QObject):
 			return
 		chosen_list = self.card.ports.choose(self.card, category, self.remark)
 		self.load_all()
-		with self.connection.transaction():
+		with self.card.ports.card.together():
 			self._read_marked()
 			fetched_list = self._read({category: chosen_list})[category]
 		chosen_lines = []
@@ -489,43 +428,33 @@ class ItemList(QObject):
 		l'enregistrement (https://github.com/dascritch/machincast/issues/167)."""
 		chosen_list = self.card.ports.choose(self.card, "feed", self.remark)
 		self.load_all()
-		connection = self.connection
-		lines: list[QTreeWidgetItem] = []
-		with connection.transaction():
-
-			def add_feed(feed: int) -> None:
-				nonlocal lines
-				marks = queries.feed_marks(connection, feed)
-				if marks is None:
-					return
-				stream = queries.feed_stream(connection, feed)
-				if stream is not None:
-					lines += self._read({"sound": [stream]})["sound"].values()
-					return
-				name, url = marks
-				line = self._line("sound", [str(name), _("{url}, new stream").format(url=url)], (None, None))
-				line.setData(0, FEED, feed)
-				lines.append(line)
-
+		lines = []
+		with self.card.ports.card.together():
 			for feed in chosen_list:
-				add_feed(feed)
+				lines += self._feed_lines(feed)
 		self.list_.addTopLevelItems(lines)
 		self._refresh_buttons()
+
+	def _feed_lines(self, feed: int) -> list[QTreeWidgetItem]:
+		"""La ligne du feed, ou de son stream ; aucune pour un feed effacé de la base pendant le choix."""
+		found = self.ports.elements.feed(feed)
+		if found is None:
+			return []
+		if found.stream is None:
+			return [self._feed_line(feed, found.name, found.url)]
+		return list(self._read({"sound": [found.stream]})["sound"].values())
+
+	def _file_lines(self, files: list[str]) -> list[QTreeWidgetItem]:
+		"""La ligne de chaque fichier : celle de son sonore, ou, pas encore en base, celle de son nom."""
+		sounds = {sound.file: sound for sound in self.ports.elements.sounds_per_file(files)}
+		return [self._sound_line(sounds.get(file, ListedSound(None, None, None, file, file))) for file in files]
 
 	def _drop_in(self, paths: list[Path]) -> None:
 		"""Les fichiers sonores déposés s'ajoutent en fin de liste. Un fichier pas encore en base est montré par son
 		nom, et deviendra un sonore à l'état aperçu à l'enregistrement."""
 		files, ignored = sound_files(paths)
 		self.load_all()
-		with self.connection.transaction():
-			fetched_list = queries.sounds_per_file(self.connection, files)
-		by_file = {}
-		for sound in fetched_list:
-			by_file[str(sound[3])] = sound
-		lines = []
-		for file in files:
-			lines.append(self._sound_line(by_file.get(file, (None, None, None, file, file))))
-		self.list_.addTopLevelItems(lines)
+		self.list_.addTopLevelItems(self._file_lines(files))
 		self._refresh_buttons()
 		self.card.flag_ignored(ignored, _("these are not sound files"))
 
@@ -575,7 +504,7 @@ class ItemList(QObject):
 		if copied_list == []:
 			return
 		self.load_all()
-		with self.connection.transaction():
+		with self.card.ports.card.together():
 			self._read_marked()
 			lines, aside, events = self._copied_lines(copied_list)
 		row = self.list_.topLevelItemCount()
@@ -614,9 +543,7 @@ class ItemList(QObject):
 			if (item is None) and (copied["file"] is not None):
 				files.append(str(copied["file"]))
 		fetched = self._read(identifiers)
-		by_file = {}
-		for sound in queries.sounds_per_file(self.connection, files):
-			by_file[str(sound[3])] = sound
+		by_file = dict(zip(files, self._file_lines(files), strict=True))
 		lines: list[QTreeWidgetItem] = []
 		aside: list[str] = []
 		events: list[str] = []
@@ -628,32 +555,27 @@ class ItemList(QObject):
 				if category not in self.buttons.add:
 					aside.append(str(copied["name"]))
 				else:
-					self._copied_line(copied, fetched, by_file, lines)
+					lines += self._copied_line(copied, fetched, by_file)
 		return lines, aside, events
 
 	def _copied_line(
 		self,
 		copied: dict[str, object],
 		fetched: dict[str, dict[int, QTreeWidgetItem]],
-		by_file: dict[str, tuple[object, ...]],
-		lines: list[QTreeWidgetItem],
-	) -> None:
-		"""Ajoute la ligne d'un élément copié : une nouvelle à chaque fois, un même élément pouvant revenir."""
-		category, item = str(copied["category"]), copied["item"]
-		if isinstance(item, int):
-			if item in fetched.get(category, {}):
-				lines.append(fetched[category][item].clone())
-			return
-		if copied["feed"] is not None:
-			feed = int(str(copied["feed"]))
-			marks = queries.feed_marks(self.connection, feed)
-			if marks is not None:
-				line = self._line("sound", [str(marks[0]), _("{url}, new stream").format(url=marks[1])], (None, None))
-				line.setData(0, FEED, feed)
-				lines.append(line)
-			return
-		file = str(copied["file"])
-		lines.append(self._sound_line(by_file.get(file, (None, None, None, file, file))))
+		by_file: dict[str, QTreeWidgetItem],
+	) -> list[QTreeWidgetItem]:
+		"""La ligne d'un élément copié : une nouvelle à chaque fois, un même élément pouvant revenir ; aucune pour un
+		élément effacé de la base depuis."""
+		category, item, feed = str(copied["category"]), copied["item"], copied["feed"]
+		if (isinstance(item, int)) and (item in fetched[category]):
+			return [fetched[category][item].clone()]
+		if isinstance(feed, int):
+			found = self.ports.elements.feed(feed)
+			if found is not None:
+				return [self._feed_line(feed, found.name, found.url)]
+		if copied["file"] is not None:
+			return [by_file[str(copied["file"])].clone()]
+		return []
 
 	def _move(self, offset: int) -> None:
 		reorder.move(self.list_, offset)
