@@ -2198,6 +2198,19 @@ msgid "The pre-listen output is the dummy output: nothing to hear."
 msgstr "La sortie de pré-écoute est la sortie factice : rien à entendre."
 
 #: machincast/interface/audio_inputs.py
+msgid "Reserve for the service"
+msgstr "Réserver au service"
+
+#: machincast/interface/audio_inputs.py
+msgid ""
+"Gives the saved inputs to the broadcast service, with the password of an "
+"administrator: it alone listens to them and puts them on air."
+msgstr ""
+"Donne les entrées enregistrées au service de diffusion, avec le mot de "
+"passe d'un administrateur : lui seul les écoute alors, et les passe à "
+"l'antenne."
+
+#: machincast/interface/audio_inputs.py
 msgid ""
 "Sound cards shared out between the broadcast service and this session."
 msgstr "Cartes son réparties entre le service de diffusion et cette session."
@@ -10541,6 +10554,12 @@ msgstr "Indisponible : périphérique de l'antenne à renseigner."
 #: machincast/unavailable.py
 msgid "Not found: this computer does not see this audio input."
 msgstr "Introuvable : le poste ne voit pas cette entrée audio."
+
+#: machincast/unavailable.py
+msgid ""
+"Not reserved for the broadcast service yet: it can neither be listened to "
+"nor go on air."
+msgstr "Pas encore réservée au service de diffusion : ni écoute, ni antenne."
 
 #: machincast/webserver/__main__.py
 msgid ""

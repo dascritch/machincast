@@ -143,6 +143,18 @@ def imitated(system: System) -> None:
 	_configuration(system, (AudioInput("alsa_input.usb-studio", "Studio A"),))
 
 
+@given(parsers.parse("le service de diffusion n'a pas l'entrée « {device} »"))
+def not_reserved(sound_ports: SoundPorts, device: str) -> None:
+	found = cards_of(sound_ports).audio_inputs
+	for index, seen in enumerate(found):
+		found[index] = dataclasses.replace(seen, reserved=seen.identifier != device)
+
+
+@given("pkexec qui accepte l'authentification")
+def accepted() -> None:
+	"""Celui de « pkexec et systemctl imités »."""
+
+
 @given("pkexec qui refuse l'authentification")
 def refused(system: System) -> None:
 	imitate(system, "pkexec", "exit 126")
@@ -152,7 +164,7 @@ def refused(system: System) -> None:
 def service_installed(monkeypatch: pytest.MonkeyPatch, system: System, state: str) -> None:
 	installed = service.ServiceState(installed=state == "installé", active="inactive")
 	monkeypatch.setattr(service, "read_state", lambda: installed)
-	monkeypatch.setattr(InputReservation, "start", lambda _self, path: system.reserved.append(path))
+	monkeypatch.setattr(InputReservation, "start", lambda self: system.reserved.append(self.configuration))
 
 
 @given("le fichier de configuration de l'interface")
@@ -204,7 +216,18 @@ def open_service(
 	if (name is not None) and (device is not None):
 		inputs = (AudioInput(device, name),)
 	settings = Settings(Crossfades(), "alsa_output.usb-antenne", PREVIEW, inputs=inputs)
-	system.window = PreferencesWindow(settings, "pipewire", parent, kind=SERVICE, sound_ports=sound_ports)
+	reservation = InputReservation(system.configuration, parent)
+	# Jamais le /etc du poste : la racine du scénario.
+	reservation.root = system.root
+	system.window = PreferencesWindow(
+		settings,
+		"pipewire",
+		parent,
+		kind=SERVICE,
+		configuration=system.configuration,
+		reservation=reservation,
+		sound_ports=sound_ports,
+	)
 
 
 @when("la fenêtre des préférences de l'interface s'ouvre")
@@ -237,6 +260,25 @@ def add(system: System, name: str) -> None:
 	block.add.click()
 
 
+@when("je clique sur « Réserver au service »")
+def click_reserve(system: System) -> None:
+	_block(system).reserve.click()
+
+
+@then(parsers.parse("le bloc des entrées dit bientôt « {text} »"))
+def block_says_soon(system: System, qtbot: QtBot, text: str) -> None:
+	error = _block(system).error
+	qtbot.waitUntil(lambda: error.text() == text, timeout=20000)
+	assert not error.isHidden()
+
+
+@then(parsers.re(r"« Réserver au service » (?P<state>est|n'est plus|n'est pas) proposé"))
+def reserve_offered(system: System, state: str) -> None:
+	button = _block(system).reserve
+	assert button.text() == "Réserver au service"
+	assert button.isHidden() == (state != "est")
+
+
 @when(parsers.re(r"je nomme « (?P<name>[^»]*) » la ligne « (?P<line>[^»]+) »"))
 def rename(system: System, name: str, line: str) -> None:
 	block = _block(system)
@@ -262,11 +304,11 @@ def write_inputs(system: System, inputs: str | None) -> None:
 @when("l'interface réserve les entrées de sa configuration")
 def reserve(system: System, qtbot: QtBot) -> None:
 	assert system.configuration is not None
-	reservation = InputReservation()
+	reservation = InputReservation(system.configuration)
 	# Jamais le /etc du poste : la racine du scénario.
 	reservation.root = system.root
 	reservation.announced.connect(system.said.append)
-	reservation.start(system.configuration)
+	reservation.start()
 	qtbot.waitUntil(lambda: system.said != [], timeout=20000)
 
 

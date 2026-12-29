@@ -126,6 +126,31 @@ Fonctionnalité: Les entrées audio, choisies et nommées dans les Paramètres d
 		Alors systemctl n'a pas été lancé
 		Et la réservation a dit « Cartes son non réparties : authentification refusée. »
 
+	Plan du scénario: Une entrée enregistrée que le service n'a pas se réserve depuis les paramètres
+		https://github.com/dascritch/machincast/issues/1250. Une réservation refusée, ou jamais faite, ne se retentait
+		qu'en retirant l'entrée, puis en la remettant.
+
+		Étant donné pkexec et systemctl imités
+		Et le service de diffusion n'a pas l'entrée « alsa_input.usb-studio »
+		Et <pkexec>
+		Quand la fenêtre des paramètres du service s'ouvre, avec l'entrée « Studio A » sur « alsa_input.usb-studio »
+		Alors « Réserver au service » est proposé
+		Quand je clique sur « Réserver au service »
+		Alors le bloc des entrées dit bientôt « <message> »
+		Et « Réserver au service » <suite>
+
+		Exemples:
+			| pkexec                               | message                                                            | suite              |
+			| pkexec qui accepte l'authentification | Cartes son réparties entre le service de diffusion et cette session. | n'est plus proposé |
+			| pkexec qui refuse l'authentification  | Cartes son non réparties : authentification refusée.               | est proposé        |
+
+	Scénario: Rien à réserver quand le service a l'entrée, ni pour une entrée pas encore enregistrée
+		Étant donné pkexec et systemctl imités
+		Et le service de diffusion n'a pas l'entrée « alsa_input.pci.analog »
+		Quand la fenêtre des paramètres du service s'ouvre, avec l'entrée « Studio A » sur « alsa_input.usb-studio »
+		Et j'y ajoute l'entrée « Entrée ligne »
+		Alors « Réserver au service » n'est pas proposé
+
 	Plan du scénario: Enregistrer des entrées changées les réserve avec le service installé, jamais sans
 		Étant donné l'horloge de l'interface au « 2026-11-24 10:00:00 »
 		Et le service de diffusion <installé>

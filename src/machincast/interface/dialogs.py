@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 from machincast.configuration import ICON_EXTENSIONS, AudioOutput
 from machincast.i18n import _, date_and_hour, ngettext, short_date
 from machincast.interface import intents
+from machincast.interface.audio_inputs import InputReservation
 from machincast.interface.intents import label
 from machincast.interface.plugins_page import Offered
 from machincast.interface.preferences import SERVICE, Kind, PreferencesWindow, Settings
@@ -456,6 +457,7 @@ def set_preferences(
 	kind: Kind = SERVICE,
 	*,
 	configuration: Path | None = None,
+	reservation: InputReservation | None = None,
 	offered: Sequence[Offered] = (),
 	read_only: bool = False,
 	api_offered: bool = True,
@@ -465,7 +467,8 @@ def set_preferences(
 	(https://github.com/dascritch/machincast/issues/145). Le service de diffusion en marche verrouille la carte de
 	l'antenne (https://github.com/dascritch/machincast/issues/339). kind : les préférences de l'interface, ou les
 	paramètres du service (https://github.com/dascritch/machincast/issues/389). configuration : le fichier que la
-	page « Tâches » copie (https://github.com/dascritch/machincast/issues/347). offered : les plugins de l'onglet
+	page « Tâches » copie (https://github.com/dascritch/machincast/issues/347). reservation : ce qui réserve au service
+	une entrée qu'il n'a pas (https://github.com/dascritch/machincast/issues/1250). offered : les plugins de l'onglet
 	« Plugins » (https://github.com/dascritch/machincast/issues/587). read_only : en consultation, sans administrateur,
 	elle se ferme sans rien régler (https://github.com/dascritch/machincast/issues/603). api_offered : sans le plugin
 	virtuel « api », la page « Intranet » est masquée (https://github.com/dascritch/machincast/issues/374)."""
@@ -476,6 +479,7 @@ def set_preferences(
 		service,
 		kind,
 		configuration=configuration,
+		reservation=reservation,
 		offered=offered,
 		read_only=read_only,
 		api_offered=api_offered,

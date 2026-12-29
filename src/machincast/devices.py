@@ -28,3 +28,6 @@ class Device:
 	PulseAudio ou ALSA."""
 	name: str
 	"""Ce que le poste en montre."""
+	reserved: bool = True
+	"""Faux pour une entrée audio que la session du poste a seule, le service de diffusion en marche : Machin player ne la
+	voit pas (https://github.com/dascritch/machincast/issues/1250)."""

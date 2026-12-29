@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QPushButton, QWidget
+from PySide6.QtWidgets import QFormLayout, QHeaderView, QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from shiboken6 import isValid
@@ -21,10 +21,11 @@ from machincast import audio, service
 from machincast.antenna_port import input_source
 from machincast.configuration import DUMMY, Audio, AudioInput, Crossfades
 from machincast.devices import Device
-from machincast.interface.audio_inputs import NAME, AudioInputs, InputLevel
+from machincast.interface.audio_inputs import LEVEL, NAME, AudioInputs, InputLevel
 from machincast.interface.playback_gstreamer import GStreamerPlayback, GStreamerPlaybacks
 from machincast.interface.preferences import SERVICE, PreferencesWindow, Settings
 from machincast.interface.sound_ports import SoundPorts
+from machincast.interface.vu_meter import VuMeter
 from machincast.listening.level_gstreamer import GStreamerLevels
 from tests.doubles.sound_ports import cards_of, in_memory_sound_ports
 
@@ -47,6 +48,8 @@ class Shown:
 	window: PreferencesWindow | None = None
 	parent: QWidget | None = None
 	sockets: list[socket.socket] = field(default_factory=list)
+	source: Any = None
+	"""La source de l'entrée du scénario."""
 
 
 @pytest.fixture
@@ -94,6 +97,13 @@ def station_inputs(sound_ports: SoundPorts, monkeypatch: pytest.MonkeyPatch, dat
 		found.append(Device(identifier.strip(), name.strip()))
 	# L'adaptateur des niveaux cherche lui-même l'entrée parmi celles du poste.
 	monkeypatch.setattr(audio, "input_devices", lambda _output: list(found))
+
+
+@given(parsers.parse("le service de diffusion n'a pas l'entrée « {device} »"))
+def not_reserved(sound_ports: SoundPorts, device: str) -> None:
+	found = cards_of(sound_ports).audio_inputs
+	for index, seen in enumerate(found):
+		found[index] = replace(seen, reserved=seen.identifier != device)
 
 
 @given("le PipeWire du service qui répond")
@@ -225,5 +235,44 @@ def service_source(shown: Shown, device: str, output: str) -> None:
 	assert source.get_property("target-object") == device
 	assert source.get_property("fd") == shown.sockets[0].fileno()
 	properties = source.get_property("stream-properties")
-	for key in audio.LOCK:
+	for key in ("node.dont-fallback", "node.dont-move"):
 		assert properties.get_value(key) is True, key
+	shown.source = source
+
+
+@then("cette source n'attend pas une entrée qui manque : son écoute se referme, et se réessaie")
+def not_waiting(shown: Shown) -> None:
+	assert not shown.source.get_property("stream-properties").has_field("node.linger")
+
+
+@then(parsers.parse("la ligne de « {name} » montre ce message en entier, même dans une colonne étroite"))
+def whole_message(qtbot: QtBot, shown: Shown, name: str) -> None:
+	block, level = _block(shown), _level(shown, name)
+	row = block.levels().index(level)
+
+	def whole() -> bool:
+		label = level.unavailable
+		return label.height() >= label.heightForWidth(label.width())
+
+	qtbot.waitUntil(whole, timeout=WAIT)
+	wide = block.table.rowHeight(row)
+	block.table.horizontalHeader().setSectionResizeMode(LEVEL, QHeaderView.ResizeMode.Fixed)
+	block.table.setColumnWidth(LEVEL, 90)
+	qtbot.waitUntil(lambda: (block.table.rowHeight(row) > wide) and (whole()), timeout=WAIT)
+
+
+@then(parsers.parse("dans un formulaire qui n'étire que les champs qui le demandent, {which} prend toute la largeur"))
+def full_width(qtbot: QtBot, sound_ports: SoundPorts, which: str) -> None:
+	place = QWidget()
+	qtbot.addWidget(place)
+	form = QFormLayout(place)
+	form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
+	shown = {
+		"le VU-mètre d'une entrée": InputLevel(None, "", place, level_port=sound_ports.levels),
+		"un VU-mètre couché, sans son cadre": VuMeter(place),
+	}[which]
+	form.addRow("Niveau", shown)
+	place.resize(600, 80)
+	place.show()
+	qtbot.waitExposed(place)
+	assert shown.geometry().right() >= place.width() - form.contentsMargins().right() - 1

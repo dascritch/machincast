@@ -11,6 +11,8 @@ WITHOUT_ALSA = _("Unavailable with the ALSA output, which has no monitoring port
 WITHOUT_ON_AIR = _("Unavailable: on-air device to fill in.")
 INPUT_NOT_FOUND = _("Not found: this computer does not see this audio input.")
 """Une entrée audio que le poste ne voit pas (https://github.com/dascritch/machincast/issues/624)."""
+INPUT_NOT_RESERVED = _("Not reserved for the broadcast service yet: it can neither be listened to nor go on air.")
+"""Une entrée audio que la session du poste a seule (https://github.com/dascritch/machincast/issues/1250)."""
 
 
 class Unavailable(Exception):

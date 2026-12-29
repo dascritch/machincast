@@ -340,6 +340,8 @@ Sous ces positions, une **frise de démonstration** montre un sonore inventé de
 
 Le bloc **Entrées audio** liste les entrées de carte son que MachinCast peut passer à l'antenne, un studio de production par exemple. Choisir une entrée du poste, **Ajouter cette entrée**, puis la nommer dans la colonne **Nom** ; **Retirer l'entrée** la retire. Chaque entrée demande un nom, différent des autres : sinon, **OK** reste inactif et le bloc dit pourquoi. Une entrée que le poste ne voit plus reste dans la liste, marquée « (introuvable) ». Chaque entrée a son VU-mètre, dans la colonne **Niveau**, qui montre si le studio envoie du son tant que la fenêtre est ouverte, ou dit qu'elle est introuvable ; **🎧 Pré-écoute** écoute l'entrée choisie sur la sortie de pré-écoute, jamais à l'antenne, jusqu'à **⏹ Arrêter la pré-écoute**. Avec le service de diffusion installé, **OK** réserve aussitôt les entrées au service, avec le mot de passe d'un administrateur : le réglage du son de la session ne les montre plus, comme la carte de l'antenne. La barre d'état dit si elles sont réservées.
 
+Une entrée peut ne pas être réservée au service : mot de passe refusé, ou entrée écrite à la main dans la configuration. À la place de son VU-mètre, elle dit alors « Pas encore réservée au service de diffusion : ni écoute, ni antenne. » : un événement qui la joue passerait au secours. **Réserver au service**, sous le tableau, recommence ; le VU-mètre repart quelques secondes après. Une entrée qui vient d'être ajoutée le dit aussi, jusqu'à ce que **OK** la réserve.
+
 ### Page Tâches
 
 ![Les paramètres du service, page « Tâches » : l'heure de la tâche quotidienne, la durée de péremption et les sauvegardes](../captures/preferences-taches.png)

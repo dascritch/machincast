@@ -72,3 +72,13 @@ Fonctionnalité: Périphériques de sortie du poste
 			| pulseaudio | « alsa_input.usb-studio » « Studio A (Pulse) »         |
 			| alsa       | « hw:0 » « Entrée HDA »                                |
 			| dummy      | aucune                                                 |
+
+	Scénario: Avec le service de diffusion, une entrée que la session a seule n'est pas réservée
+		https://github.com/dascritch/machincast/issues/1250. Machin player ne la voit pas.
+
+		Étant donné les entrées et les sorties vues par GStreamer :
+			| type              | nom          | node.name             | internal-name | classe       |
+			| GstPipeWireDevice | Studio A     | alsa_input.usb-studio |               | Audio/Source |
+			| GstPipeWireDevice | Entrée ligne | alsa_input.pci.analog |               | Audio/Source |
+		Et le PipeWire du service n'a que l'entrée « alsa_input.pci.analog »
+		Alors l'entrée « alsa_input.pci.analog » est réservée au service, « alsa_input.usb-studio » non

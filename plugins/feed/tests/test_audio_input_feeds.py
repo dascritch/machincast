@@ -64,7 +64,7 @@ def service_not_installed(monkeypatch: pytest.MonkeyPatch) -> None:
 	"""Enregistrer les Paramètres du service ne réserve rien (audio_inputs.feature)."""
 	absent = service.ServiceState(installed=False, active="inactive")
 	monkeypatch.setattr(service, "read_state", lambda: absent)
-	monkeypatch.setattr(InputReservation, "start", lambda _self, _path: None)
+	monkeypatch.setattr(InputReservation, "start", lambda _self: None)
 
 
 @given(parsers.parse("le feed d'entrée « {name} » sur « {device} », suivi de son stream"))

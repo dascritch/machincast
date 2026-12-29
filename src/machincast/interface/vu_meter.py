@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QMouseEvent, QPainter, QPaintEvent, QPen
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from machincast.i18n import _, pgettext
 
@@ -41,6 +41,9 @@ SCALE_SIZE = 7.0
 """Points de la police de l'échelle et des noms des canaux."""
 LINE = 3.0
 """Pixels des traits de graduation."""
+STRETCH = {False: QSizePolicy.Policy.Expanding, True: QSizePolicy.Policy.Preferred}
+"""Un VU-mètre couché prend la largeur offerte : dans un formulaire, le style de KDE n'étire que les champs qui le
+demandent (https://github.com/dascritch/machincast/issues/1250). Un vertical garde celle de sa colonne."""
 GAP = 2.0
 """Pixels entre l'échelle et les barres qui l'entourent."""
 
@@ -106,6 +109,7 @@ class VuMeter(QWidget):
 		self.font_face = QFont(self.font())
 		self.font_face.setPointSizeF(SCALE_SIZE)
 		self.setMinimumSize(24, 24)
+		self.setSizePolicy(STRETCH[vertical], QSizePolicy.Policy.Preferred)
 		self.setToolTip(_("Level of each channel, in decibels"))
 
 	def display(self, levels: list[float], peaks: list[float] | None = None) -> None:
