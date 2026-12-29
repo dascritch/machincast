@@ -94,7 +94,7 @@ from machincast.configuration import (
 from machincast.i18n import _, pgettext
 from machincast.interface import intranet_switch, scrolling
 from machincast.interface.application import ICON, readable
-from machincast.interface.audio_inputs import AudioInputs
+from machincast.interface.audio_inputs import AudioInputs, InputReservation
 from machincast.interface.blank_cards_page import BlankCardsPage
 from machincast.interface.display import NUMBERS
 from machincast.interface.language_group import LanguageGroup
@@ -686,6 +686,7 @@ class PreferencesWindow(QDialog):
 		*,
 		timers: bool | None = None,
 		configuration: Path | None = None,
+		reservation: InputReservation | None = None,
 		offered: Sequence[Offered] = (),
 		read_only: bool = False,
 		api_offered: bool = True,
@@ -809,6 +810,8 @@ class PreferencesWindow(QDialog):
 				preview=all_.preview,
 				sound_ports=sound_ports,
 			)
+			if reservation is not None:
+				self.inputs.offer_reservation(reservation)
 			ui.audio_layout.insertWidget(ui.audio_layout.indexOf(ui.device_group) + 1, self.inputs)
 			self.inputs.changed.connect(self._exclude)
 		self._keep_only(kind, api_offered=api_offered)

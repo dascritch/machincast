@@ -544,6 +544,7 @@ def window_preferences(
 		_kind: object = None,
 		*,
 		configuration: object = None,
+		reservation: object = None,
 		offered: object = (),
 		read_only: bool = False,
 		api_offered: bool = True,

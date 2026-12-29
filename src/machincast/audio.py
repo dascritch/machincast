@@ -14,7 +14,7 @@ import os
 import re
 import socket
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -168,8 +168,8 @@ def _devices(output: AudioOutput, appliance_list: list[Gst.Device], kind: str = 
 
 def input_devices(output: AudioOutput) -> list[Device]:
 	"""Les entrées de carte son du poste pour cette sortie (https://github.com/dascritch/machincast/issues/622) : sur la
-	sortie PipeWire, celles du PipeWire du service quand il tourne, puis celles de la session qu'il n'a pas (une entrée
-	réservée au service est cachée aux sessions du poste) ; aucune pour la sortie factice."""
+	sortie PipeWire, celles du PipeWire du service quand il tourne, puis celles de la session qu'il n'a pas, pas encore
+	réservées (une entrée réservée au service est cachée aux sessions du poste) ; aucune pour la sortie factice."""
 	found = _devices(output, appliances(), INPUT_CLASS)
 	if output != "pipewire":
 		return found
@@ -182,7 +182,7 @@ def input_devices(output: AudioOutput) -> list[Device]:
 		known.add(device.identifier)
 	for device in found:
 		if device.identifier not in known:
-			merged.append(device)
+			merged.append(replace(device, reserved=False))
 	return merged
 
 
@@ -306,10 +306,14 @@ LOCK = ("node.dont-fallback", "node.linger", "node.dont-move")
 lues par WirePlumber (scripts linking/find-defined-target.lua et prepare-link.lua) : jamais de repli sur le périphérique
 par défaut ; attendre le périphérique qui manque, au lieu d'envoyer l'erreur « defined target not found » ; aucun
 déplacement par les réglages du son du poste (métadonnée target.object)."""
+LOCK_WITHOUT_WAITING = ("node.dont-fallback", "node.dont-move")
+"""Le même verrou, sans attendre le périphérique qui manque : pour une écoute qui se referme et se réessaie d'elle-même.
+L'attente retenait 30 secondes son ouverture, et bloquait les suivantes
+(https://github.com/dascritch/machincast/issues/1250)."""
 LOCKABLE_FACTORIES = frozenset({"pipewiresink", "pipewiresrc"})
 
 
-def lock(item: Gst.Element) -> None:
+def lock(item: Gst.Element, keys: tuple[str, ...] = LOCK) -> None:
 	"""Verrouille sur son périphérique (target-object) un élément PipeWire, en gardant ses autres propriétés de flux ;
 	un élément sans périphérique, ou d'une autre sortie, n'en a pas l'usage."""
 	if (not _is_pipewire(item)) or (not item.get_property("target-object")):
@@ -319,7 +323,7 @@ def lock(item: Gst.Element) -> None:
 		properties = Gst.Structure.new_empty("proprietes")
 	else:
 		properties = properties.copy()
-	for key in LOCK:
+	for key in keys:
 		properties.set_value(key, True)
 	item.set_property("stream-properties", properties)
 

@@ -321,7 +321,7 @@ class MainWindow(QMainWindow):
 		)
 		self.intranet_switch.announced.connect(self.ui.state_bar.showMessage)
 		# Les entrées audio réservées au service (https://github.com/dascritch/machincast/issues/622).
-		self.input_reservation = InputReservation(self)
+		self.input_reservation = InputReservation(self.configuration, self)
 		self.input_reservation.announced.connect(self.ui.state_bar.showMessage)
 		self.intranet_switch.alerted.connect(lambda text: dialogs.warn_intranet(self, text))
 		# Les connexions à distance à valider au pupitre (https://github.com/dascritch/machincast/issues/539).
@@ -1543,6 +1543,7 @@ class MainWindow(QMainWindow):
 			self.broadcast.service,
 			kind,
 			configuration=self.configuration,
+			reservation=self.input_reservation,
 			offered=offered,
 			read_only=read_only,
 			api_offered=self.api_offered,
@@ -1616,7 +1617,7 @@ class MainWindow(QMainWindow):
 		assert self.configuration is not None
 		self.broadcast.reread_service()
 		if self.broadcast.service.installed:
-			self.input_reservation.start(self.configuration)
+			self.input_reservation.start()
 
 	def _feeds_offered(self) -> bool:
 		"""Un plugin active les feeds, ou un feed existe déjà : une base qui ne répond pas les offre."""

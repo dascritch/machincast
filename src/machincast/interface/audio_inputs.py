@@ -57,6 +57,8 @@ NAME = 0
 DEVICE = 1
 LEVEL = 2
 """Les colonnes du tableau des entrées."""
+GRID = 1
+"""Le pixel que la grille du tableau prend à chaque cellule, en largeur et en hauteur."""
 DEVICE_ROLE = Qt.ItemDataRole.UserRole
 """Le rôle qui porte, sur la cellule du nom, le périphérique de l'entrée."""
 NOT_FOUND = _("{device} (not found)")
@@ -70,6 +72,11 @@ WITHOUT_PRE_LISTEN = _("The pre-listen output is the dummy output: nothing to he
 PRE_LISTEN_READING = 100
 """Millisecondes entre deux relèves de la pré-écoute."""
 
+RESERVE = _("Reserve for the service")
+RESERVE_TIP = _(
+	"Gives the saved inputs to the broadcast service, with the password of an administrator: it alone listens to them "
+	"and puts them on air."
+)
 RESERVED = _("Sound cards shared out between the broadcast service and this session.")
 REFUSED = _("Sound cards not shared out: authentication refused.")
 FAILED = _("Sound cards not shared out: {error}")
@@ -132,6 +139,10 @@ class AudioInputs(QGroupBox):
 		self.pre_listen.setObjectName("pre_listen_input")
 		self.pre_listen.setCheckable(True)
 		self.pre_listen.setToolTip(PRE_LISTEN_TIP)
+		self.reserve = QPushButton(RESERVE, self)
+		self.reserve.setObjectName("reserve_inputs")
+		self.reserve.setToolTip(RESERVE_TIP)
+		self.reserve.hide()
 		self.error = QLabel(self)
 		self.error.setObjectName("inputs_error")
 		self.error.setWordWrap(True)
@@ -139,6 +150,7 @@ class AudioInputs(QGroupBox):
 		# Ce qui agit sur l'entrée choisie, puis ce qui en ajoute une : sur une seule ligne, une police agrandie la portait
 		# au-delà de la page (https://github.com/dascritch/machincast/issues/728).
 		actions = QHBoxLayout()
+		actions.addWidget(self.reserve)
 		actions.addStretch(1)
 		actions.addWidget(self.remove)
 		actions.addWidget(self.pre_listen)
@@ -153,10 +165,15 @@ class AudioInputs(QGroupBox):
 		arrangement.addWidget(self.error)
 		self.names: dict[str, str] = {}
 		"""Ce que le poste montre de chaque entrée qu'il voit, par périphérique."""
+		self.unreserved: set[str] = set()
+		"""Les périphériques des entrées que le service n'a pas."""
 		for seen in sound_ports.sound_cards.inputs(output):
 			self.names[seen.identifier] = seen.name
+			if not seen.reserved:
+				self.unreserved.add(seen.identifier)
 		for audio_input in inputs:
 			self._append(audio_input.device, audio_input.name)
+		self.table.horizontalHeader().sectionResized.connect(self._fit_rows)
 		self.add.clicked.connect(self._add)
 		self.remove.clicked.connect(self._remove)
 		self.pre_listen.toggled.connect(self._pre_listen)
@@ -164,6 +181,27 @@ class AudioInputs(QGroupBox):
 		self.table.itemSelectionChanged.connect(self._offer)
 		self._offer()
 		self._check()
+
+	def offer_reservation(self, reservation: "InputReservation") -> None:
+		"""Le bouton qui réserve au service les entrées de la configuration, tant qu'il lui en manque une
+		(https://github.com/dascritch/machincast/issues/1250). À appeler avant tout ajout : une entrée pas encore
+		enregistrée se réserve avec « OK »."""
+		self.reserve.setVisible(not self.unreserved.isdisjoint(self.devices()))
+		self.reserve.clicked.connect(lambda _ticked=False: reservation.start())
+		reservation.announced.connect(self._reservation_said)
+
+	def _reservation_said(self, text: str) -> None:
+		"""Réservées, les entrées s'écoutent d'elles-mêmes au prochain essai de leur VU-mètre."""
+		self.error.setText(text)
+		self.error.setVisible(True)
+		self.reserve.setVisible(text != RESERVED)
+
+	def _fit_rows(self) -> None:
+		"""Chaque ligne montre en entier pourquoi son entrée ne s'écoute pas."""
+		usual = self.table.verticalHeader().defaultSectionSize()
+		width = self.table.columnWidth(LEVEL) - GRID
+		for row, level in enumerate(self.levels()):
+			self.table.setRowHeight(row, max(usual, level.heightForWidth(width) + GRID))
 
 	def _append(self, device: str, name: str) -> None:
 		row = self.table.rowCount()
@@ -179,6 +217,7 @@ class AudioInputs(QGroupBox):
 		self.table.blockSignals(False)
 		level = InputLevel(self.listening, device, self.table, level_port=self.level_port)
 		self.table.setCellWidget(row, LEVEL, level)
+		level.said.connect(self._fit_rows)
 		if self.isVisible():
 			level.monitor.start()
 
@@ -324,6 +363,9 @@ class AudioInputs(QGroupBox):
 class InputLevel(QWidget):
 	"""Le VU-mètre d'une entrée, ou, à sa place, pourquoi elle ne s'écoute pas : une entrée introuvable."""
 
+	said = Signal()
+	"""Ce qui empêche d'écouter l'entrée a changé."""
+
 	def __init__(
 		self, listening: Audio | None, device: str, parent: QWidget | None = None, *, level_port: LevelPort
 	) -> None:
@@ -344,10 +386,12 @@ class InputLevel(QWidget):
 		self.monitor.changed.connect(self._show)
 
 	def _show(self) -> None:
-		problem = self.monitor.unavailable
-		self.unavailable.setText((problem) or (""))
-		self.unavailable.setVisible(problem is not None)
-		self.meter.setVisible(problem is None)
+		problem = (self.monitor.unavailable) or ("")
+		self.meter.setVisible(problem == "")
+		self.unavailable.setVisible(problem != "")
+		if self.unavailable.text() != problem:
+			self.unavailable.setText(problem)
+			self.said.emit()
 		self.meter.display(self.monitor.levels, self.monitor.peaks)
 
 
@@ -412,21 +456,29 @@ class InputReservation(QObject):
 
 	announced = Signal(str)
 
-	def __init__(self, parent: QObject | None = None) -> None:
+	def __init__(self, configuration: Path | None, parent: QObject | None = None) -> None:
 		super().__init__(parent)
+		self.configuration = configuration
 		self.process: QProcess | None = None
 		self.root: Path | None = None
 		"""Une autre racine du système, dans les scénarios."""
 
-	def start(self, configuration: Path) -> None:
+	def start(self) -> None:
 		"""Une seule réservation à la fois : une autre, en cours, prendra la configuration telle qu'elle est écrite."""
 		if self.process is not None:
 			return
+		assert self.configuration is not None
 		pkexec = shutil.which("pkexec")
 		if pkexec is None:
 			self.announced.emit(WITHOUT_PKEXEC)
 			return
-		arguments = [sys.executable, "-m", "machincast.input_reservation", "--config", str(configuration.absolute())]
+		arguments = [
+			sys.executable,
+			"-m",
+			"machincast.input_reservation",
+			"--config",
+			str(self.configuration.absolute()),
+		]
 		if self.root is not None:
 			arguments += ["--root", str(self.root)]
 		process = QProcess(self)

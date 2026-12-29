@@ -105,6 +105,20 @@ def list_(context: SimpleNamespace, docstring: str) -> None:
 	assert context.list_ == f"{docstring}\n"
 
 
+@given(parsers.parse("le PipeWire du service n'a que l'entrée « {device} »"))
+def served_input(monkeypatch: pytest.MonkeyPatch, device: str) -> None:
+	served = [FakeAppliance("GstPipeWireDevice", "Au service", device, "", audio.INPUT_CLASS)]
+	monkeypatch.setattr(audio, "service_appliances", lambda _kind=audio.OUTPUT_CLASS: served)
+
+
+@then(parsers.parse("l'entrée « {served} » est réservée au service, « {left} » non"))
+def reserved_inputs(served: str, left: str) -> None:
+	found = {}
+	for device in audio.input_devices("pipewire"):
+		found[device.identifier] = device.reserved
+	assert found == {served: True, left: False}
+
+
 @then(parsers.re(r"les entrées de la sortie « (?P<output>[^»]+) » sont (?P<list_>aucune|«.+)"))
 def found_inputs(monkeypatch: pytest.MonkeyPatch, output: str, list_: str) -> None:
 	"""https://github.com/dascritch/machincast/issues/622 ; sans PipeWire du service joignable."""

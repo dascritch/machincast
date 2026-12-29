@@ -28,7 +28,7 @@ from machincast import service  # noqa: E402
 from machincast.audio import Presentation  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
 from machincast.i18n import _  # noqa: E402
-from machincast.unavailable import INPUT_NOT_FOUND, Unavailable, check  # noqa: E402
+from machincast.unavailable import INPUT_NOT_FOUND, INPUT_NOT_RESERVED, Unavailable, check  # noqa: E402
 
 DUMMY_SIGNAL = "audiotestsrc is-live=true wave=sine volume=0.1"
 """Le port de monitoring de la sortie factice : un signal de test, que les scénarios choisissent."""
@@ -76,19 +76,18 @@ def input_source(audio: Audio, device: str) -> Gst.Element:
 	"""L'élément qui donne le son d'une entrée audio, en stéréo (https://github.com/dascritch/machincast/issues/624) :
 	sous PipeWire, par le PipeWire du service quand il tourne, comme le moniteur de l'antenne, verrouillé sur l'entrée ;
 	sous PulseAudio ou ALSA, la source de la sortie ; le signal de test sur la sortie factice. Lève Indisponible pour
-	une entrée que le poste ne voit pas."""
+	une entrée que le poste ne voit pas, ou que le service n'a pas."""
 	Gst.init(None)
 	if audio.output == "dummy":
 		try:
 			return Gst.parse_bin_from_description(f"{DUMMY_SIGNAL} ! capsfilter caps={CHANNELS}", True)
 		except GLib.Error as error:
 			raise Unavailable(_("Unavailable: {message}").format(message=error.message)) from None
-	seen = False
-	for appliance in outputs.input_devices(audio.output):
-		if appliance.identifier == device:
-			seen = True
-	if not seen:
+	seen = {found.identifier: found for found in outputs.input_devices(audio.output)}.get(device)
+	if seen is None:
 		raise Unavailable(INPUT_NOT_FOUND)
+	if not seen.reserved:
+		raise Unavailable(INPUT_NOT_RESERVED)
 	if audio.output in ("pulseaudio", "alsa"):
 		source = _item(outputs.CAPTURES[audio.output].factory)
 		source.set_property("device", device)
@@ -100,7 +99,7 @@ def input_source(audio: Audio, device: str) -> Gst.Element:
 		source.set_property("fd", connection.fileno())
 	source.set_property("target-object", device)
 	outputs.present(source, outputs.INPUT_MONITORING)
-	outputs.lock(source)
+	outputs.lock(source, outputs.LOCK_WITHOUT_WAITING)
 	outputs.reserve_buffers(source)
 	return _in_stereo(source, connection)
 
