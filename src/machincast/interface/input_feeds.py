@@ -10,41 +10,28 @@ nom déjà pris par un autre feed laisse l'entrée sans feed, ou son feed sous s
 from collections.abc import Sequence
 
 from machincast.configuration import AudioInput
-from machincast.devices import input_device
 from machincast.i18n import _
-from machincast.interface.card_ports_postgres import Connection
-from machincast.interface.queries import feeds as queries
+from machincast.interface.input_feeds_repository import InputFeedsRepository
 
 NAME_TAKEN = _("Audio input “{name}” has no feed: another feed already has this name.")
 
 
-def synchronise(connection: Connection, inputs: Sequence[AudioInput]) -> list[str]:
+def synchronise(repository: InputFeedsRepository, inputs: Sequence[AudioInput]) -> list[str]:
 	"""Crée ou renomme les feeds des entrées ; ce que la barre d'état en dira, rien quand tout va bien."""
 	said: list[str] = []
-	with connection.transaction():
-		known: dict[str, tuple[int, str]] = {}
-		for identifier, name, address in queries.input_feeds(connection):
-			device = input_device(address)
-			if device is not None:
-				known[device] = (int(str(identifier)), str(name))
+	with repository.together():
+		feeds = repository.feeds()
 		for audio_input in inputs:
-			problem = _follow(connection, audio_input, known.get(audio_input.device))
-			if problem is not None:
-				said.append(problem)
+			said += _follow(repository, audio_input, feeds.get(audio_input.device))
 	return said
 
 
-def _follow(connection: Connection, audio_input: AudioInput, feed: tuple[int, str] | None) -> str | None:
-	"""Le feed de l'entrée, créé ou renommé ; ce qui l'en empêche, None sinon."""
-	identifier = None
-	if feed is not None:
-		identifier = feed[0]
-		if feed[1] == audio_input.name:
-			return None
-	if queries.name_taken(connection, audio_input.name, identifier):
-		return NAME_TAKEN.format(name=audio_input.name)
-	if identifier is None:
-		queries.insert_input(connection, audio_input.name, audio_input.device)
-		return None
-	queries.give_name(connection, identifier, audio_input.name)
-	return None
+def _follow(repository: InputFeedsRepository, audio_input: AudioInput, feed: int | None) -> list[str]:
+	"""Le feed de l'entrée, créé ou renommé ; ce qui l'en empêche, rien sinon."""
+	if repository.name_taken(audio_input.name, feed):
+		return [NAME_TAKEN.format(name=audio_input.name)]
+	if feed is None:
+		repository.insert(audio_input.name, audio_input.device)
+		return []
+	repository.rename(feed, audio_input.name)
+	return []

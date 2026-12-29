@@ -7,11 +7,8 @@ sans élément, sa liste restant à remplir dans sa fiche. Si ce nom est déjà 
 premier libre parmi « Fil musical 2 », « Fil musical 3 »…
 """
 
-import psycopg
-from psycopg.rows import TupleRow
-
 from machincast.i18n import N_, _
-from machincast.interface.queries import events as queries
+from machincast.interface.background_repository import BackgroundRepository
 
 CANONICAL_NAME = N_("Background programming")
 """Le nom canonique, en anglais, que le fil musical créé porte en base, dans properties.automatically_created_for
@@ -19,18 +16,15 @@ CANONICAL_NAME = N_("Background programming")
 NAME = _(CANONICAL_NAME)
 
 
-def guarantee(connection: psycopg.Connection[TupleRow]) -> str | None:
+def guarantee(repository: BackgroundRepository) -> str | None:
 	"""Crée un fil musical permanent et vide s'il n'en existe aucun ; son nom, ou None s'il en existait un."""
-	with connection.transaction():
-		if queries.background_programming_exists(connection):
+	with repository.together():
+		if repository.exists():
 			return None
-		taken = set()
-		for (taken_name,) in queries.names_like(connection, NAME):
-			taken.add(str(taken_name))
-		name = NAME
-		number = 1
+		taken = repository.names_like(NAME)
+		name, number = NAME, 1
 		while name in taken:
 			number += 1
 			name = f"{NAME} {number}"
-		queries.insert_background_programming(connection, name, CANONICAL_NAME)
+		repository.insert(name, CANONICAL_NAME)
 	return name

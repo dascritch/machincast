@@ -49,6 +49,14 @@ Fonctionnalité: Prise en main : les écrans vides expliquent les concepts avant
 		Alors l'onglet « Antenne » n'a pas d'invitation
 		Et l'onglet « Antenne » montre l'écran par défaut
 
+	Scénario: Une base injoignable laisse l'Antenne comme avec un événement, et le journal le dit
+		https://github.com/dascritch/machincast/issues/1159
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base devient injoignable pour l'interface
+		Et j'appuie sur « F5 »
+		Alors l'onglet « Antenne » n'a pas d'invitation
+		Et le journal dit « liste des événements illisible : the connection is closed »
+
 	# ─── Événements ────────────────────────────────────────────
 
 	Scénario: Sans événement, l'onglet Événements remplace son tableau par une invitation

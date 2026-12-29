@@ -14,15 +14,13 @@ Reprogrammer la prochaine diffusion la décale, comme « Décaler cette session�
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import chain
 
-import psycopg
-from psycopg.rows import TupleRow
-
+from machincast.i18n import _
 from machincast.interface.sessions import Session
-from machincast.shared.grid import plan, wall_hour
+from machincast.shared.grid import Planned, plan, wall_hour
 from machincast.shared.grid_repository import GridRepository
 
-Connection = psycopg.Connection[TupleRow]
 WEEK = timedelta(weeks=1)
 HORIZON = 8
 """Les semaines où chercher la prochaine diffusion : une alternance mensuelle y passe deux fois."""
@@ -47,19 +45,26 @@ def next_broadcasts(repository: GridRepository, now: datetime) -> dict[int, Broa
 	(https://github.com/dascritch/machincast/issues/1009)."""
 	moment = wall_hour(now)
 	events = repository.coming_grid(now)
-	found: dict[int, Broadcast] = {}
-	for week in range(HORIZON):
-		since = moment + (week * WEEK)
-		for planned in plan(events, since, since + WEEK):
-			occurrence = planned.occurrence
-			known = found.get(occurrence.event.id)
-			first = next((start for start, _end in planned.plays), None)
-			if (first is not None) and ((known is None) or (first < known.start)):
-				session = Session(occurrence.event, (occurrence.start) or (first), occurrence.end)
-				found[occurrence.event.id] = Broadcast(first, session)
-	return found
+	weeks = [plan(events, moment + (week * WEEK), moment + ((week + 1) * WEEK)) for week in range(HORIZON)]
+	broadcasts = [_broadcast(planned) for planned in chain.from_iterable(weeks) if planned.plays != ()]
+	broadcasts.sort(key=lambda broadcast: broadcast.start, reverse=True)
+	# La plus proche, venue la dernière, remplace les autres.
+	return {broadcast.session.event.id: broadcast for broadcast in broadcasts}
 
 
-def movable(broadcast: Broadcast) -> bool:
-	"""Une session datée se décale ; un fil musical permanent n'a pas de session."""
-	return broadcast.session.event.start is not None
+def _broadcast(planned: Planned) -> Broadcast:
+	"""La diffusion d'une occurrence qui joue."""
+	occurrence = planned.occurrence
+	((start, _end), *_others) = planned.plays
+	return Broadcast(start, Session(occurrence.event, (occurrence.start) or (start), occurrence.end))
+
+
+def refusal(broadcast: Broadcast | None, now: datetime) -> str:
+	"""Pourquoi cette prochaine diffusion ne se décale pas ; vide, elle se décale."""
+	if broadcast is None:
+		return _("No broadcast within eight weeks")
+	if broadcast.session.event.start is None:
+		return _("A permanent background programming has no session to move")
+	if broadcast.on_air(now):
+		return _("Already on air")
+	return ""

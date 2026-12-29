@@ -36,6 +36,14 @@ Fonctionnalité: Un feed et un stream par entrée audio, joués par Machin playe
 		Alors aucun feed n'est sur l'entrée « alsa_input.usb-studio »
 		Et la barre d'état dit, entre autres, « L'entrée audio « Studio A » n'a pas de feed : un autre feed porte déjà ce nom. »
 
+	Scénario: Une base injoignable laisse les feeds tels quels, et la barre d'état le dit
+		https://github.com/dascritch/machincast/issues/1159
+		Quand la fenêtre de l'interface s'ouvre
+		Et la base devient injoignable pour l'interface
+		Et j'enregistre dans les Paramètres du service l'entrée « Studio A » sur « alsa_input.usb-studio »
+		Alors aucun feed n'est sur l'entrée « alsa_input.usb-studio »
+		Et la barre d'état dit, entre autres, « Feeds des entrées audio non enregistrés : the connection is closed »
+
 	# ─── La fiche et la liste des feeds ────────────────────────
 
 	Scénario: La fiche d'un feed d'entrée montre son périphérique, sans adresse ni mémoire tampon

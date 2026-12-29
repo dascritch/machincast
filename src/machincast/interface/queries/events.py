@@ -9,6 +9,7 @@ from psycopg.types.json import Jsonb
 from machincast.interface.cuts_repository import Fallback
 from machincast.interface.events_repository import StoredEvent
 from machincast.interface.insertions_repository import Named
+from machincast.interface.presence_repository import EventPresence
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -109,36 +110,31 @@ def background_programming_exists(connection: Connection) -> bool:
 	)
 
 
-def presence(connection: Connection) -> tuple[bool, bool]:
-	"""Un événement non supprimé existe, et l'un d'eux est borné dans le temps, par un début ou une fin : l'écran
-	vide de l'onglet Antenne et l'onglet Calendrier en dépendent (https://github.com/dascritch/machincast/issues/882)."""
-	with connection.transaction():
-		found = connection.execute(
-			"SELECT count(*) > 0, coalesce(bool_or(starts_at IS NOT NULL OR ends_at IS NOT NULL), false)"
-			" FROM events WHERE deleted_at IS NULL"
-		).fetchone()
-	assert found is not None
-	return bool(found[0]), bool(found[1])
+def presence(connection: Connection) -> EventPresence:
+	"""Un événement non supprimé existe, et l'un d'eux est borné dans le temps, par un début ou une fin."""
+	(found,) = connection.cursor(row_factory=args_row(EventPresence)).execute(
+		"SELECT count(*) > 0, coalesce(bool_or(starts_at IS NOT NULL OR ends_at IS NOT NULL), false)"
+		" FROM events WHERE deleted_at IS NULL"
+	)
+	return found
 
 
-def names_like(connection: Connection, name: str) -> list[TupleRow]:
+def names_like(connection: Connection, name: str) -> set[str]:
 	"""Les noms des événements non supprimés qui sont ce nom, ou ce nom suivi d'une espace et d'autre chose."""
-	return connection.execute(
-		"SELECT internal_name FROM events WHERE (internal_name = %s OR internal_name LIKE %s || ' %%')"
-		" AND deleted_at IS NULL",
-		(name, name),
-	).fetchall()
+	rows = connection.cursor(row_factory=scalar_row).execute(
+		"SELECT internal_name FROM events WHERE starts_with(internal_name || ' ', %s || ' ') AND deleted_at IS NULL",
+		(name,),
+	)
+	return set(rows)
 
 
-def insert_background_programming(connection: Connection, name: str, created_for: str) -> int:
+def insert_background_programming(connection: Connection, name: str, created_for: str) -> None:
 	"""Un fil musical permanent et vide, à ce nom, marqué du nom canonique, en anglais, qu'il remplace
-	(https://github.com/dascritch/machincast/issues/825) ; son identifiant."""
-	created = connection.execute(
-		"INSERT INTO events (internal_name, priority, properties) VALUES (%s, 'background_programming', %s)"
-		" RETURNING id",
+	(https://github.com/dascritch/machincast/issues/825)."""
+	connection.execute(
+		"INSERT INTO events (internal_name, priority, properties) VALUES (%s, 'background_programming', %s)",
 		(name, Jsonb({"automatically_created_for": created_for})),
-	).fetchall()
-	return int(str(created[0][0]))
+	)
 
 
 def identifiers_by_name(connection: Connection) -> dict[str, int]:
