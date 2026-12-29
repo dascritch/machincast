@@ -123,6 +123,7 @@ from machincast.interface.audio_inputs import InputReservation
 from machincast.interface.authenticators_postgres import PostgresAuthenticators
 from machincast.interface.background_programming import guarantee
 from machincast.interface.bank_card import BankCard
+from machincast.interface.bank_ports_postgres import bank_ports
 from machincast.interface.broadcast_control import (
 	INCOMPLETE_SERVICE,
 	INSTALLED_SERVICE,
@@ -315,7 +316,9 @@ class MainWindow(QMainWindow):
 			"sequence": lambda connection, identifier, clock: SequenceCard(
 				sequence_ports(connection), identifier, clock, offered=offered
 			),
-			"bank": partial(BankCard, offered=offered),
+			"bank": lambda connection, identifier, clock: BankCard(
+				bank_ports(connection), identifier, clock, offered=offered
+			),
 			"sound": lambda connection, identifier, clock: SoundCard(
 				sound_card_ports(connection, sound_ports), identifier, clock, offered=offered
 			),

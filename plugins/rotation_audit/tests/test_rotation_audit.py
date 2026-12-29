@@ -41,6 +41,7 @@ from machincast import database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface.bank_card import BankCard
+from machincast.interface.bank_ports_postgres import bank_ports
 
 scenarios(
 	str(PLUGIN / "tests" / "features" / "rotation_audit.feature"),
@@ -339,7 +340,7 @@ def open_card(empty_database: Connection, context: Context, qtbot: QtBot, name: 
 	if context.connection is None:
 		context.connection = _connect()
 	clock = FixedClock(datetime(2026, 11, 24, 10, tzinfo=ZoneInfo("Europe/Paris")))
-	context.card = BankCard(context.connection, _bank(empty_database, name), clock)
+	context.card = BankCard(bank_ports(context.connection), _bank(empty_database, name), clock)
 	qtbot.addWidget(context.card)
 	context.card.load()
 	context.card.show()

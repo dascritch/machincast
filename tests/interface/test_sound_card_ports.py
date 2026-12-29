@@ -86,7 +86,7 @@ def stored(bench: Bench, title: str, artist: str, minutes: int) -> None:
 	bench.sounds.sounds[SOUND] = StoredSound(
 		"file", location="/srv/neige.flac", artist=artist, title=title, duration=minutes * MINUTE, audited=True
 	)
-	bench.states.files[SOUND] = "active"
+	bench.states.stored[SOUND] = "active"
 
 
 @given(
@@ -100,7 +100,7 @@ def bank(bench: Bench, name: str, directory: str) -> None:
 @given(parsers.parse("en mémoire, « Neige » est à l'état « {state} »"))
 def in_state(bench: Bench, state: str) -> None:
 	bench.change(state=state)
-	bench.states.files[SOUND] = state
+	bench.states.stored[SOUND] = state
 
 
 @given(parsers.parse("en mémoire, le feed « {name} » à « {url} »"))

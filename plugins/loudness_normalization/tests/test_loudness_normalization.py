@@ -53,6 +53,7 @@ from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import expandable
 from machincast.interface.bank_card import BankCard
+from machincast.interface.bank_ports_postgres import bank_ports
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.sound_card_ports_postgres import sound_card_ports
 from machincast.interface.sound_ports import SoundPorts
@@ -388,7 +389,9 @@ def open_card(sound_ports: SoundPorts, context: Context, qtbot: QtBot) -> None:
 @when("j'ouvre la fiche de cette banque")
 def open_bank_card(context: Context, qtbot: QtBot) -> None:
 	context.connection = open_connection(*sample_database_parameters(), Role.INTERFACE)
-	context.card = BankCard(context.connection, context.bank, FixedClock(datetime(2026, 10, 14, 20, tzinfo=UTC)))
+	context.card = BankCard(
+		bank_ports(context.connection), context.bank, FixedClock(datetime(2026, 10, 14, 20, tzinfo=UTC))
+	)
 	qtbot.addWidget(context.card)
 	context.card.load()
 	context.bank_section = context.card.findChild(BankLevelSection, "loudness_normalization")

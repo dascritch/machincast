@@ -82,7 +82,6 @@ from PySide6.QtWidgets import (
 from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
-from machincast.conversion import text_or_none
 from machincast.i18n import _
 from machincast.interface import (
 	clipboard,
@@ -96,8 +95,10 @@ from machincast.interface import (
 	scrolling,
 	service_access,
 )
+from machincast.interface.bank_ports import BankPorts
+from machincast.interface.bank_sounds_repository import BankSound
+from machincast.interface.banks_repository import StoredBank
 from machincast.interface.card import Card, Refusal, rank_of, sound_files
-from machincast.interface.card_ports_postgres import Connection, card_ports
 from machincast.interface.columns import Columns
 from machincast.interface.dialogs import Removal
 from machincast.interface.drop import FileDrop
@@ -108,8 +109,6 @@ from machincast.interface.lists import (
 	STATES,
 	bank_to_sounds_in_anomaly,
 )
-from machincast.interface.queries import banks
-from machincast.interface.queries import groups as group_queries
 from machincast.interface.queries.folding import without_accents
 from machincast.interface.ui.bank_card import Ui_BankCard
 from machincast.shared.crossfade_peak import FORBID, FORCE, RULES
@@ -204,11 +203,28 @@ def _saved_sounds(lines: list[QTreeWidgetItem]) -> list[int]:
 	return [int(line.data(0, SOUND)) for line in lines if line.data(0, SOUND) is not None]
 
 
-def _key(sound: tuple[object, ...]) -> object:
+def _key(sound: BankSound) -> int | str | None:
 	"""Un sonore en base se reconnaît à son identifiant, un fichier pas encore en base à son chemin."""
-	if sound[0] is None:
-		return sound[4]
-	return int(str(sound[0]))
+	if sound.identifier is None:
+		return sound.file
+	return sound.identifier
+
+
+def _text(sound: BankSound) -> str:
+	"""Son artiste et son titre ; pas encore décodé, le nom de son fichier en attendant ses tags."""
+	if (sound.artist is None) and (sound.title is None) and (sound.file is not None):
+		return Path(sound.file).name
+	return display.artist_and_title(sound.artist, sound.title)
+
+
+def _dropped(file: str) -> BankSound:
+	"""Un fichier pas encore en base : il deviendra un sonore à l'état aperçu à l'enregistrement."""
+	return BankSound(None, None, None, None, file, file, "preview")
+
+
+def _is_sound(copied: dict[str, object]) -> bool:
+	"""Un élément copié qu'une banque peut contenir : ni une banque, ni une séquence, ni un stream pas encore créé."""
+	return (copied["category"] == "sound") and (copied["feed"] is None)
 
 
 def _matches(line: QTreeWidgetItem, text: str) -> bool:
@@ -260,15 +276,17 @@ class BankCard(Card):
 
 	def __init__(
 		self,
-		connection: Connection,
+		ports: BankPorts,
 		identifier: int | None,
 		clock: Clock,
 		parent: QWidget | None = None,
 		*,
 		offered: frozenset[str] = frozenset(),
 	) -> None:
-		super().__init__(card_ports(connection, self.category), identifier, clock, parent)
-		self.connection = connection
+		super().__init__(ports.card, identifier, clock, parent)
+		self.banks = ports.banks
+		self.sounds = ports.sounds
+		self.states = ports.states
 		self.ui = Ui_BankCard()
 		self.ui.setupUi(self)
 		public_title.conceal(offered, self.ui.form, self.ui.public_name, self.ui.hiding)
@@ -368,69 +386,58 @@ class BankCard(Card):
 		mode, le masquage, la détection de silence (https://github.com/dascritch/machincast/issues/146) et les durées des
 		fiches vierges (https://github.com/dascritch/machincast/issues/667)."""
 		blank = preferences.blank_cards()
-		bank: tuple[object, ...] = (
+		bank = StoredBank(
 			"",
 			None,
 			blank.bank_mode,
 			blank_cards.hiding(blank.bank_hiding),
-			False,
-			"sound",
-			timedelta(0),
-			"sound",
-			timedelta(0),
-			blank_cards.bound(blank.bank_minimum_duration),
-			blank_cards.bound(blank.bank_maximum_duration),
-			blank.bank_silence_detection,
+			no_repeat=False,
+			min_duration=blank_cards.bound(blank.bank_minimum_duration),
+			max_duration=blank_cards.bound(blank.bank_maximum_duration),
+			silence_detection=blank.bank_silence_detection,
 		)
-		directories: list[str] = []
-		sounds: list[tuple[object, ...]] = []
-		rules: tuple[str | None, str | None] = (None, None)
+		sounds: list[BankSound] = []
 		lu = self.lu()
-		with self.connection.transaction():
+		with self.ports.card.together():
 			if lu is not None:
-				line = banks.read_bank(self.connection, lu)
-				assert line is not None, f"banque {lu} absente"
-				bank = line
-				directories = banks.directories(self.connection, lu)
-				rules = banks.fade_rules(self.connection, lu)
+				found = self.banks.bank(lu)
+				assert found is not None, f"banque {lu} absente"
+				bank = found
 			if self.identifier is not None:
 				sounds = self._page(0, preferences.table_rows())
-		name, public_name, mode, hiding, no_repeat, *crossfades, min_duration, max_duration, detection = bank
-		self._name = str(name)
+		self._name = bank.name
 		self.ui.internal_name.setText(self._name)
 		if self.is_copy():
 			self.ui.internal_name.setText(self.name_of_copy(self._name))
-		self.ui.public_name.setText(str((public_name) or ("")))
-		self.ui.mode.setCurrentIndex(self.ui.mode.findData(mode))
-		self.ui.hiding.setCurrentIndex(rank_of(HIDINGS, hiding))
-		self.ui.no_repeat.setChecked(bool(no_repeat))
-		self.ui.detection_silences.setChecked(detection is True)
-		for selector, chosen in ((self.ui.fade_in_rule, rules[0]), (self.ui.fade_out_rule, rules[1])):
+		self.ui.public_name.setText((bank.public_name) or (""))
+		self.ui.mode.setCurrentIndex(self.ui.mode.findData(bank.mode))
+		self.ui.hiding.setCurrentIndex(rank_of(HIDINGS, bank.hides))
+		self.ui.no_repeat.setChecked(bank.no_repeat)
+		self.ui.detection_silences.setChecked(bank.silence_detection)
+		for selector, chosen in (
+			(self.ui.fade_in_rule, bank.fade_in_rule),
+			(self.ui.fade_out_rule, bank.fade_out_rule),
+		):
 			rank = 0
 			if chosen in RULES:
 				rank = rank_of(FADE_RULES, chosen)
 			selector.setCurrentIndex(rank)
-		for (rule, duration), (value, seconds) in zip(
-			self._crossfades(), (crossfades[:2], crossfades[2:]), strict=True
-		):
+		stored = ((bank.crossfade_start_rule, bank.crossfade_start), (bank.crossfade_end_rule, bank.crossfade_end))
+		for (rule, duration), (value, seconds) in zip(self._crossfades(), stored, strict=True):
 			rule.setCurrentIndex(rule.findData(value))
-			if isinstance(seconds, timedelta):
-				preferences.display(duration, seconds.total_seconds())
+			preferences.display(duration, seconds.total_seconds())
 		self._refresh_crossfades()
-		for (box, field), bound in zip(self._durations(), (min_duration, max_duration), strict=True):
-			box.setChecked(isinstance(bound, timedelta))
-			if isinstance(bound, timedelta):
+		for (box, field), bound in zip(self._durations(), (bank.min_duration, bank.max_duration), strict=True):
+			box.setChecked(bound is not None)
+			if bound is not None:
 				field.setTime(QTime(0, 0).addSecs(int(bound.total_seconds())))
-		self._show_directories(directories)
+		self._show_directories(bank.directories)
 		self._paging = True
 		try:
 			with self._in_bulk():
 				# D'un bloc : clear() retire les lignes une à une (https://github.com/dascritch/machincast/issues/780).
 				self.ui.sounds.invisibleRootItem().takeChildren()
-			sound_list = []
-			for sound in sounds:
-				sound_list.append(self._line(sound))
-			self._append(sound_list)
+			self._append([self._line(sound) for sound in sounds])
 		finally:
 			self._paging = False
 		self._loaded_list = set(self._sounds())
@@ -439,45 +446,26 @@ class BankCard(Card):
 		self._warn()
 		self._refresh_buttons()
 
-	def _page(self, after: int, rows: int | None) -> list[tuple[object, ...]]:
-		"""Les sonores qui suivent la position, au plus rows, sans leur position ; note la position du dernier, s'il en
-		reste après, et les états de ceux qui restent. À lire dans une transaction."""
+	def _page(self, after: int, rows: int | None) -> list[BankSound]:
+		"""Les sonores qui suivent la position, au plus rows ; note la position du dernier, s'il en reste après, et les
+		états de ceux qui restent."""
 		assert self.identifier is not None
-		if rows is None:
-			limit = None
-		else:
-			limit = rows + 1
-		lines = banks.page(self.connection, self.identifier, after, limit)
-		self._after = None
-		self._tail = {}
-		if (rows is not None) and (len(lines) > rows):
-			lines = lines[:rows]
-			self._after = int(str(lines[-1][-1]))
-			self._tail = banks.tail_states(self.connection, self.identifier, self._after)
-		page = []
-		for line in lines:
-			page.append(tuple(line[:-1]))
-		return page
+		page = self.sounds.page(self.identifier, after, rows)
+		self._after, self._tail = page.after, page.tail
+		return page.sounds
 
 	def load_more(self, rows: int | None = None) -> None:
 		"""La page suivante des sonores, ou tous ceux qui restent avec rows None ; ses lignes ne modifient pas la fiche
 		(https://github.com/dascritch/machincast/issues/383)."""
 		if self._after is None:
 			return
-		with self.connection.transaction():
-			sounds = self._page(self._after, rows)
-		lines = []
-		for sound in sounds:
-			lines.append(self._line(sound))
+		lines = [self._line(sound) for sound in self._page(self._after, rows)]
 		self._paging = True
 		try:
 			self._append(lines)
 		finally:
 			self._paging = False
-		sound_set = set()
-		for sound in sounds:
-			sound_set.add(int(str(sound[0])))
-		self._loaded_list |= sound_set
+		self._loaded_list |= set(_saved_sounds(lines))
 		self._show_count()
 		self._warn()
 
@@ -516,17 +504,8 @@ class BankCard(Card):
 		name = conform(self.ui.internal_name.text())
 		if name == "":
 			raise Refusal(_("The internal name is required."), self.ui.internal_name)
-		if banks.name_taken(self.connection, name, self.identifier):
+		if self.banks.name_taken(name, self.identifier):
 			raise Refusal(_("Another bank is already called “{name}”.").format(name=name), self.ui.internal_name)
-		values: list[object] = [
-			name,
-			(conform(self.ui.public_name.text())) or (None),
-			self.ui.mode.currentData(),
-			HIDINGS[self.ui.hiding.currentIndex()][0],
-			self.ui.no_repeat.isChecked(),
-		]
-		for rule, duration in self._crossfades():
-			values += [rule.currentData(), timedelta(seconds=duration.value())]
 		minimum, maximum = self._bounds()
 		if (minimum is not None) and (maximum is not None) and (minimum > maximum):
 			raise Refusal(
@@ -534,16 +513,29 @@ class BankCard(Card):
 				self.ui.has_min_duration,
 				self.ui.has_max_duration,
 			)
-		values += [minimum, maximum, self.ui.detection_silences.isChecked()]
+		(start_rule, start), (end_rule, end) = self._crossfades()
+		bank = StoredBank(
+			name,
+			(conform(self.ui.public_name.text())) or (None),
+			self.ui.mode.currentData(),
+			HIDINGS[self.ui.hiding.currentIndex()][0],
+			no_repeat=self.ui.no_repeat.isChecked(),
+			crossfade_start_rule=start_rule.currentData(),
+			crossfade_start=timedelta(seconds=start.value()),
+			crossfade_end_rule=end_rule.currentData(),
+			crossfade_end=timedelta(seconds=end.value()),
+			min_duration=minimum,
+			max_duration=maximum,
+			silence_detection=self.ui.detection_silences.isChecked(),
+			fade_in_rule=self.ui.fade_in_rule.currentData(),
+			fade_out_rule=self.ui.fade_out_rule.currentData(),
+			directories=self._directories(),
+		)
 		if self.identifier is None:
-			identifier = banks.insert(self.connection, values)
+			identifier = self.banks.insert(bank)
 		else:
 			identifier = self.identifier
-			banks.update(self.connection, identifier, values)
-		banks.replace_directories(self.connection, identifier, self._directories())
-		banks.write_fade_rules(
-			self.connection, identifier, self.ui.fade_in_rule.currentData(), self.ui.fade_out_rule.currentData()
-		)
+			self.banks.update(identifier, bank)
 		# Une liste inchangée n'est pas réécrite (https://github.com/dascritch/machincast/issues/383) ; une nouvelle
 		# banque, ou une copie, écrit toujours la sienne.
 		if (self._sounds_changed) or (identifier != self.identifier):
@@ -554,20 +546,16 @@ class BankCard(Card):
 	def _write_states(self) -> None:
 		"""Les états choisis au clic droit ; un sonore passé en aperçu entre-temps y reste. La diffusion d'un sonore
 		activé commence à l'enregistrement, même si elle devait commencer plus tard."""
-		connection = self.connection
 		sounds = defaultdict(list)
 		for line in self._lines():
 			sounds[line.data(0, CHOSEN_STATE)].append(line.data(0, SOUND))
 		now = self.clock.now()
 		for some in self.progress.slices(SAVING_STATES, sounds["scheduled"]):
-			self.reenabled += group_queries.ask_recheck(connection, some)
-			group_queries.start_later(connection, some, now)
+			self.reenabled += self.states.wait(some, now)
 		for some in self.progress.slices(SAVING_STATES, sounds["active"]):
-			self.reenabled += group_queries.ask_recheck(connection, some)
-			group_queries.start_now(connection, some, now)
-			group_queries.enable(connection, some)
+			self.reenabled += self.states.enable(some, now)
 		for some in self.progress.slices(SAVING_STATES, sounds["disabled"]):
-			group_queries.disable(connection, some)
+			self.states.disable(some)
 
 	def sound_menu(self, line: QTreeWidgetItem | None) -> QMenu:
 		"""Le menu du clic droit sur cette ligne : « Pré-écoute… » de son sonore, puis l'état des sonores choisis si
@@ -655,49 +643,50 @@ class BankCard(Card):
 	def _pasted_lines(self, copied_list: list[dict[str, object]]) -> tuple[list[QTreeWidgetItem], list[str], list[str]]:
 		"""Les lignes des sonores copiés, lus en base, dans leur ordre ; les noms laissés de côté, et ceux déjà dans la
 		banque. Un fichier pas encore en base passe le crible du service, comme un dépôt."""
-		identifiers = []
-		files = []
-		aside = []
-		for copied in copied_list:
-			if (copied["category"] != "sound") or (copied["feed"] is not None):
-				aside.append(str(copied["name"]))
-			else:
-				if isinstance(copied["item"], int):
-					identifiers.append(copied["item"])
-				else:
-					files.append(Path(str(copied["file"])))
-		screening = service_access.screen(self, files)
+		aside = [str(copied["name"]) for copied in copied_list if not _is_sound(copied)]
+		wanted = [copied for copied in copied_list if _is_sound(copied)]
+		identifiers = [copied["item"] for copied in wanted if isinstance(copied["item"], int)]
+		files = [str(copied["file"]) for copied in wanted if copied["item"] is None]
+		found = self._screened(files) + self.sounds.by_identifier(identifiers)
+		by_key: dict[object, BankSound] = {sound.file: sound for sound in found}
+		by_key |= {sound.identifier: sound for sound in found}
+		sounds = [by_key.get((copied["item"]) or (copied["file"])) for copied in wanted]
+		lines, already = self._new_lines([sound for sound in sounds if sound is not None])
+		return lines, aside, already
+
+	def _screened(self, files: list[str]) -> list[BankSound]:
+		"""Le sonore de chacun de ces fichiers que le service de diffusion peut lire, déjà en base ou pas encore ; la fiche
+		dit les autres."""
+		screening = service_access.screen(self, [Path(file) for file in files])
 		if screening.messages != []:
 			self.message.setText(screening.text())
-		accepted = []
-		for path in screening.accepted:
-			accepted.append(str(path))
-		with self.connection.transaction():
-			fetched_list = banks.sounds_by_identifier(self.connection, identifiers)
-			fetched_list += banks.sounds_by_location(self.connection, accepted)
-		by_key: dict[object, tuple[object, ...]] = {}
-		for fetched in fetched_list:
-			by_key[int(str(fetched[0]))] = fetched
-			by_key[str(fetched[4])] = fetched
-		present: set[object] = set()
-		for line in self._lines():
-			present.add(_key((line.data(0, SOUND), None, None, None, line.data(0, FILE))))
-		lines: list[QTreeWidgetItem] = []
+		accepted = [str(path) for path in screening.accepted]
+		known = {sound.file: sound for sound in self.sounds.by_file(accepted)}
+		return [known.get(file, _dropped(file)) for file in accepted]
+
+	def _present(self) -> set[object]:
+		"""Les identifiants et les fichiers des sonores que montre la fiche."""
+		lines = self._lines()
+		return {line.data(0, SOUND) for line in lines} | {line.data(0, FILE) for line in lines}
+
+	def _new_lines(self, sounds: list[BankSound]) -> tuple[list[QTreeWidgetItem], list[str]]:
+		"""Une ligne pour chacun de ces sonores, une seule fois ; les noms de ceux que la fiche montre déjà."""
+		present = self._present()
+		lines = []
 		already = []
-		for copied in copied_list:
-			key = copied["item"]
-			if key is None:
-				key = copied["file"]
-			sound = by_key.get(key)
-			if (sound is None) and (key in accepted):
-				sound = (None, None, None, None, key, key, "preview")
-			if (sound is not None) and (_key(sound) in present):
-				already.append(str(copied["name"]))
-				sound = None
-			if sound is not None:
+		for sound in sounds:
+			if _key(sound) in present:
+				already.append(_text(sound))
+			else:
 				present.add(_key(sound))
 				lines.append(self._line(sound))
-		return lines, aside, already
+		return lines, already
+
+	def _append_new(self, sounds: list[BankSound]) -> None:
+		"""Ces sonores s'ajoutent en fin de liste, sauf ceux qui y sont déjà."""
+		lines, _already = self._new_lines(sounds)
+		self._append(lines)
+		self._refresh_buttons()
 
 	def _enable(self, lines: list[QTreeWidgetItem]) -> None:
 		"""« Activer maintenant », comme dans la liste des sonores (https://github.com/dascritch/machincast/issues/962) :
@@ -707,8 +696,7 @@ class BankCard(Card):
 		self.message.setText(groups.left_aside(len(lines) - len(healthy)))
 		if healthy == []:
 			return
-		with self.connection.transaction():
-			later = group_queries.later_among(self.connection, _saved_sounds(healthy), self.clock.now())
+		later = self.states.later_among(_saved_sounds(healthy), self.clock.now())
 		waiting = dialogs.left_waiting(self, later)
 		if waiting is None:
 			return
@@ -860,37 +848,27 @@ class BankCard(Card):
 		# liste voulue, pour qu'une banque de milliers de sonores s'enregistre en un temps linéaire
 		# (https://github.com/dascritch/machincast/issues/187).
 		known = self._loaded_list | set(wanted)
-		attached = [sound for sound in banks.locked_sounds(self.connection, bank) if sound not in known]
-		existing = banks.existing_sounds(self.connection, wanted)
+		attached = [sound for sound in self.sounds.locked(bank) if sound not in known]
+		existing = self.sounds.existing(wanted)
 		order = [sound for sound in wanted if sound in existing] + attached
-		banks.keep_sounds(self.connection, bank, order)
+		self.sounds.keep(bank, order)
 		placed = 0
 		for some in self.progress.slices(SAVING_LIST, order):
-			banks.place_sounds(self.connection, bank, some, placed)
+			self.sounds.place(bank, some, placed)
 			placed += len(some)
 
-	def _line(self, sound: tuple[object, ...]) -> QTreeWidgetItem:
+	def _line(self, sound: BankSound) -> QTreeWidgetItem:
 		"""Une ligne de sonore ; un fichier déposé, pas encore en base, n'a pas d'identifiant."""
-		identifier, artist, title, duration, file, location, state = sound
-		duration_text = ""
-		if file is None:
-			duration_text = display.duration(None)
-		else:
-			if isinstance(duration, timedelta):
-				duration_text = display.duration(duration)
-		text = display.artist_and_title(text_or_none(artist), text_or_none(title))
-		if (artist is None) and (title is None) and (file is not None):
-			# Pas encore décodé : le nom du fichier en attendant ses tags.
-			text = Path(str(file)).name
-		line = SoundLine([text, duration_text, STATES.get(str(state), str(state)), str((location) or (""))])
+		duration = ""
+		if (sound.file is None) or (sound.duration is not None):
+			duration = display.duration(sound.duration)
+		line = SoundLine([_text(sound), duration, STATES.get(sound.state, sound.state), sound.address])
 		self._order += 1
 		line.setData(0, ORDER, self._order)
-		line.setData(0, STATE, str(state))
-		if identifier is not None:
-			line.setData(0, SOUND, int(str(identifier)))
-		line.setData(0, FILE, text_or_none(file))
-		if isinstance(duration, timedelta):
-			line.setData(0, DURATION, duration)
+		line.setData(0, STATE, sound.state)
+		line.setData(0, SOUND, sound.identifier)
+		line.setData(0, FILE, sound.file)
+		line.setData(0, DURATION, sound.duration)
 		line.setFlags(LINE)
 		return line
 
@@ -902,14 +880,8 @@ class BankCard(Card):
 
 	def _lines(self) -> list[QTreeWidgetItem]:
 		list_ = self.ui.sounds
-		lines = []
-		for row in range(list_.topLevelItemCount()):
-			lines.append(list_.topLevelItem(row))
-		line_list = []
-		for line in lines:
-			if line is not None:
-				line_list.append(line)
-		return line_list
+		lines = [list_.topLevelItem(row) for row in range(list_.topLevelItemCount())]
+		return [line for line in lines if line is not None]
 
 	def _sounds(self) -> list[int]:
 		"""Les sonores de la fiche déjà en base."""
@@ -1054,37 +1026,9 @@ class BankCard(Card):
 		"""Les fichiers sonores déposés s'ajoutent en fin de liste, une fois chacun. Un fichier pas encore en base est
 		montré par son nom, et deviendra un sonore à l'état aperçu à l'enregistrement."""
 		files, ignored = sound_files(paths)
-		candidates = []
-		for file in files:
-			candidates.append(Path(file))
-		screening = service_access.screen(self, candidates)
-		files = []
-		for path in screening.accepted:
-			files.append(str(path))
-		if screening.messages != []:
-			self.message.setText(screening.text())
+		sounds = self._screened(files)
 		self.load_all()
-		with self.connection.transaction():
-			fetched_list = banks.sounds_by_location(self.connection, files)
-		by_file = {}
-		for fetched in fetched_list:
-			by_file[str(fetched[4])] = fetched
-		present_list: set[object] = set(self._sounds())
-		line_set = set()
-		for line in self._lines():
-			line_set.add(line.data(0, FILE))
-		present_list |= line_set
-		lines = []
-		for file in files:
-			sound = by_file.get(file, (None, None, None, None, file, file, "preview"))
-			key = sound[0]
-			if key is None:
-				key = file
-			if key not in present_list:
-				present_list.add(key)
-				lines.append(self._line(sound))
-		self._append(lines)
-		self._refresh_buttons()
+		self._append_new(sounds)
 		self.flag_ignored(ignored, _("these are not sound files"), FOLDER_ON_SOUNDS)
 
 	def _show_directories(self, directories: list[str]) -> None:
@@ -1099,23 +1043,9 @@ class BankCard(Card):
 	def _add_sounds(self) -> None:
 		# En fin de banque, après les sonores pas encore lus, et une seule fois chacun.
 		self.load_all()
-		chosen_list = self.ports.choose(self, "sound", ALREADY_IN_BANK)
-		present_list = set(self._sounds())
-		new_list = []
-		for sound in chosen_list:
-			if sound not in present_list:
-				new_list.append(sound)
-		with self.connection.transaction():
-			fetched_list = banks.sounds_by_identifier(self.connection, new_list)
-		by_identifier = {}
-		for fetched in fetched_list:
-			by_identifier[int(str(fetched[0]))] = fetched
-		lines = []
-		for sound in new_list:
-			if sound in by_identifier:
-				lines.append(self._line(by_identifier[sound]))
-		self._append(lines)
-		self._refresh_buttons()
+		chosen = self.ports.choose(self, "sound", ALREADY_IN_BANK)
+		found = {sound.identifier: sound for sound in self.sounds.by_identifier(chosen)}
+		self._append_new([found[sound] for sound in chosen if sound in found])
 
 	def _remove_sound(self) -> None:
 		"""Les sonores choisis ; ceux des répertoires de la fiche y reviendront à la prochaine indexation, ce qu'un seul
