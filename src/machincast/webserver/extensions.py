@@ -40,6 +40,7 @@ from machincast.plugins.repository import Opener
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.webserver import agenda, live, openapi, rendering, template
 from machincast.webserver.api import answer, error
+from machincast.webserver.api_dto import schema_of
 from machincast.webserver.app import Request, Response, Route, redirect
 from machincast.webserver.portal import GridOf, Portal
 from machincast.webserver.sessions import Session
@@ -131,6 +132,12 @@ class Page:
 	"""Ses feuilles de style (.css) et ses scripts (.js), parmi les fichiers statiques du plugin."""
 
 
+def dto_schema(dto_type: type) -> dict[str, Any]:
+	"""Le schéma OpenAPI d'un DTO de plugin, déduit de sa définition comme ceux du cœur
+	(https://github.com/dascritch/machincast/issues/1176)."""
+	return schema_of(dto_type)
+
+
 @dataclass(frozen=True)
 class Endpoint:
 	method: str
@@ -140,6 +147,8 @@ class Endpoint:
 	role: str = CONSULT
 	summary: str = ""
 	"""Son résumé, dans le schéma OpenAPI de l'API (https://github.com/dascritch/machincast/issues/602)."""
+	responses: dict[str, dict[str, Any]] | None = None
+	"""Ses réponses par code de statut : le schéma de chacune, déduit d'un DTO par `dto_schema`."""
 
 
 @dataclass(frozen=True)
@@ -169,10 +178,20 @@ ROLE_NAMES = {CONSULT: _("consult"), "actions": _("API actions")}
 
 def _operation(name: str, method: str, path: str, endpoint: Endpoint) -> dict[str, Any]:
 	"""Une route d'un plugin, dans le schéma OpenAPI (https://github.com/dascritch/machincast/issues/602)."""
-	responses: dict[str, Any] = {
-		"200": {"description": _("The answer of the plugin."), "content": {"application/json": {"schema": {}}}},
-		"401": openapi.error(_("No valid session.")),
-	}
+	responses: dict[str, Any] = {}
+	declared = endpoint.responses
+	if declared is None:
+		responses["200"] = {
+			"description": _("The answer of the plugin."),
+			"content": {"application/json": {"schema": {}}},
+		}
+	else:
+		for code, schema in declared.items():
+			responses[code] = {
+				"description": _("The answer of the plugin."),
+				"content": {"application/json": {"schema": schema}},
+			}
+	responses["401"] = openapi.error(_("No valid session."))
 	if endpoint.role != CONSULT:
 		responses["403"] = openapi.error(_("This account cannot act on the antenna."))
 	return {

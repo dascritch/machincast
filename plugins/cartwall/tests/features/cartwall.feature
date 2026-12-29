@@ -64,7 +64,8 @@ Fonctionnalité: Le cartouchier : des boutons tactiles dans Machin webserver qui
 
 	Scénario: L'API donne les boutons du compte, chacun utilisable ou non
 		Quand je demande à l'API « GET /api/v1/plugins/cartwall/buttons », avec le jeton « jeton-de-regie »
-		Alors l'API donne les boutons :
+		Alors la réponse répond au schéma déclaré de la route « buttons »
+		Et l'API donne les boutons :
 			| intitulé  | action          | cible          | blanc | utilisable |
 			| Jingle    | insert_bank     | Jingles        | after | oui        |
 			| Chronique | insert_sequence | Chronique info |       | oui        |
@@ -77,6 +78,7 @@ Fonctionnalité: Le cartouchier : des boutons tactiles dans Machin webserver qui
 	Scénario: Un bouton demande son action à Machin player, au nom du compte, avec l'identifiant fourni
 		Quand j'appuie sur le bouton « Jingle », avec le jeton « jeton-de-regie »
 		Alors l'API répond 200, faite
+		Et la réponse répond au schéma déclaré de la route « press »
 		Et Machin player a reçu, de « regie », d'identifiant « demande-1 », la demande « {"insert": {"bank_id": 1, "blank": "INSERTION_BLANK_AFTER"}} »
 
 	Scénario: Un compte n'appuie que sur ses propres boutons

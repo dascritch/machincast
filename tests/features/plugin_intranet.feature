@@ -86,6 +86,7 @@ Fonctionnalité: Les pages et les routes des plugins dans Machin webserver
 		Quand je demande à l'API « GET /api/v1/openapi.json », avec le jeton « jeton-d-invite »
 		Alors l'API répond 200, un schéma OpenAPI 3.1 « MachinCast API », de la version installée
 		Et le schéma donne « POST /api/v1/plugins/horloge/sonner », « Fait sonner l'horloge », du plugin « horloge », pour les comptes « actions API »
+		Et le schéma déclare pour « POST /api/v1/plugins/horloge/sonner » une réponse « 202 » aux champs « sonne »
 
 	Scénario: La page « Documentation » de l'intranet mène au schéma OpenAPI
 		https://github.com/dascritch/machincast/issues/602

@@ -13,6 +13,7 @@ import re
 import threading
 from collections.abc import Mapping
 from contextlib import nullcontext
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,16 @@ from machincast.plugins.points import Points
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet, Request
-from machincast.webserver.extensions import POINT, Endpoint, Extension, Extensions, HomeSection, Page, Tools
+from machincast.webserver.extensions import (
+	POINT,
+	Endpoint,
+	Extension,
+	Extensions,
+	HomeSection,
+	Page,
+	Tools,
+	dto_schema,
+)
 from machincast.webserver.pages import Pages
 from machincast.webserver.portal import Portal
 from machincast.webserver.sessions import Session
@@ -88,6 +98,20 @@ async def _asks(tools: Tools, request: Request) -> tuple[int, Any]:
 	return 409, {"error": answer.reason}
 
 
+@dataclass(frozen=True)
+class _SonnerDTO:
+	"""La réponse de la route « sonner » du plugin horloge factice."""
+
+	sonne: str
+
+
+@dataclass(frozen=True)
+class _DemanderDTO:
+	"""La réponse de la route « demander » du plugin horloge factice."""
+
+	error: str | None
+
+
 def _horloge(static: Path) -> Extension:
 	return Extension(
 		pages=(
@@ -95,8 +119,21 @@ def _horloge(static: Path) -> Extension:
 			Page("reglages", "Réglages", _settings, role="actions"),
 		),
 		endpoints=(
-			Endpoint("post", "sonner", _ring, role="actions", summary="Fait sonner l'horloge"),
-			Endpoint("get", "demander", _asks, summary="Demande une action à Machin player"),
+			Endpoint(
+				"post",
+				"sonner",
+				_ring,
+				role="actions",
+				summary="Fait sonner l'horloge",
+				responses={"202": dto_schema(_SonnerDTO)},
+			),
+			Endpoint(
+				"get",
+				"demander",
+				_asks,
+				summary="Demande une action à Machin player",
+				responses={"409": dto_schema(_DemanderDTO)},
+			),
 		),
 		static=static,
 		home=(
@@ -219,6 +256,14 @@ def plugin_operation(api: Api, method: str, path: str, summary: str, name: str, 
 	assert operation["tags"] == [name]
 	assert role in operation["description"], operation["description"]
 	assert operation["x-machincast-role"] == "actions"
+
+
+@then(parsers.parse("le schéma déclare pour « {operation} » une réponse « {code} » aux champs « {fields} »"))
+def plugin_declared_schema(api: Api, operation: str, code: str, fields: str) -> None:
+	method, path = operation.split(" ", 1)
+	schema = _json(api)["paths"][path][method.lower()]["responses"][code]["content"]["application/json"]["schema"]
+	assert set(schema["properties"]) == {fields}, schema
+	assert schema["additionalProperties"] is False, schema
 
 
 @then(parsers.parse("la page contient « {text} »"))
