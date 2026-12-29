@@ -47,10 +47,10 @@ from machincast.interface import dialogs, kinds, scrolling
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
 from machincast.interface.progress import ProgressFrame
+from machincast.interface.reading import read_or
 from machincast.interface.simulated_events_repository import SimulatedEventsRepository
 from machincast.log import TIMESTAMP
 from machincast.player.simulation import default_name
-from machincast.plugins.repository import Unreachable
 from machincast.protection import check_writing
 
 log = logging.getLogger(__name__)
@@ -319,19 +319,12 @@ class SimulationScreen(QWidget):
 		self.period = period
 		self.export.setEnabled(True)
 
-	def _events(self) -> dict[str, int]:
-		"""Les identifiants des événements, par leur nom ; une base injoignable laisse les passages sans couleur."""
-		try:
-			return self.repository.events_by_name()
-		except Unreachable as error:
-			log.error(_("unreadable list of {plural}: {error}").format(plural=_("events"), error=error))
-			return {}
-
 	def _read(self, path: Path) -> int:
 		"""Les passages du CSV : l'artiste et le titre sont toujours les vrais, même masqués au public ; le nom public
 		diffusé est sa colonne public_text (https://github.com/dascritch/machincast/issues/858,
 		https://github.com/dascritch/machincast/issues/878)."""
-		events = self._events()
+		# Une base injoignable laisse les passages sans couleur.
+		events: dict[str, int] = read_or({}, self.repository.events_by_name, _("events"))
 		with path.open(encoding="utf-8-sig", newline="") as file:
 			for line in csv.DictReader(file, delimiter=";"):
 				field_list = []

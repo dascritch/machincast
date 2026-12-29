@@ -23,6 +23,7 @@ from machincast.i18n import _, date_and_hour, pgettext, short_date
 from machincast.interface import preferences
 from machincast.interface.columns import Columns
 from machincast.interface.maintenance_repository import DeletedElementsRepository
+from machincast.interface.reading import read_or
 
 TITLE = _("Deleted elements")
 CATEGORY_LABELS = {
@@ -63,6 +64,7 @@ class DeletedElementsWindow(QDialog):
 		self.table.itemDoubleClicked.connect(self._open)
 		arrangement.addWidget(self.table, 1)
 		self.empty = QLabel(NONE_DELETED, self)
+		self.empty.hide()
 		arrangement.addWidget(self.empty)
 		buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, self)
 		buttons.rejected.connect(self.reject)
@@ -70,9 +72,12 @@ class DeletedElementsWindow(QDialog):
 		self.reread()
 
 	def reread(self) -> None:
-		"""Relit les éléments supprimés ; un élément restauré ou effacé n'y est plus."""
+		"""Relit les éléments supprimés ; un élément restauré ou effacé n'y est plus. Sans réponse de la base, la liste reste
+		telle quelle (https://github.com/dascritch/machincast/issues/1243)."""
+		elements = read_or(None, self.repository.deleted_elements, _("deleted elements"))
+		if elements is None:
+			return
 		self.table.clear()
-		elements = self.repository.deleted_elements()
 		retention = timedelta(days=preferences.retention())
 		for category, identifier, name, deleted_at in elements:
 			item = QTreeWidgetItem(

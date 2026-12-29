@@ -32,6 +32,33 @@ Fonctionnalité: Fenêtres « Éléments supprimés » et « Espace disque », s
 		Et la fenêtre se relit
 		Alors elle dit « Aucun élément supprimé : la base les garde jusqu'à leur péremption. »
 
+	Scénario: Sans réponse de la base, « Éléments supprimés » garde sa liste, et le journal le dit
+		https://github.com/dascritch/machincast/issues/1243
+		Étant donné les éléments supprimés :
+			| genre | nom   | supprimé         |
+			| sound | Neige | 2026-10-18 09:00 |
+		Quand la fenêtre « Éléments supprimés » s'ouvre
+		Et la base ne répond plus
+		Et la fenêtre se relit
+		Alors elle montre les éléments :
+			| Nature | Nom   | Supprimé le        | Effacé après le |
+			| Sonore | Neige | 18/10/2026 à 09:00 | 17/12/2026      |
+		Et le journal dit « liste des éléments supprimés illisible : connexion perdue »
+
+	Scénario: Ouverte sans réponse de la base, « Éléments supprimés » ne dit pas qu'il n'y en a aucun, et se remplit à son retour
+		https://github.com/dascritch/machincast/issues/1243
+		Étant donné les éléments supprimés :
+			| genre | nom   | supprimé         |
+			| sound | Neige | 2026-10-18 09:00 |
+		Et une base qui ne répond pas
+		Quand la fenêtre « Éléments supprimés » s'ouvre
+		Alors elle ne montre aucun élément, sans dire qu'il n'y en a pas
+		Quand la base répond de nouveau
+		Et la fenêtre se relit
+		Alors elle montre les éléments :
+			| Nature | Nom   | Supprimé le        | Effacé après le |
+			| Sonore | Neige | 18/10/2026 à 09:00 | 17/12/2026      |
+
 	Scénario: Un double-clic sur un élément demande sa fiche
 		Étant donné les éléments supprimés :
 			| genre | nom   | supprimé         |

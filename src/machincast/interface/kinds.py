@@ -5,15 +5,12 @@ dans les tableaux, ni ligne pour le sonore à l'antenne, ni entrée de menu qui 
 dès que la base le justifie ; une base illisible les montre tous.
 """
 
-import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 from machincast.i18n import _
-from machincast.interface.kinds_repository import KindsRepository
-from machincast.plugins.repository import Unreachable
-
-log = logging.getLogger(__name__)
+from machincast.interface.kinds_repository import Counts, KindsRepository
+from machincast.interface.reading import read_or
 
 EVENTS_FROM = 2
 SEQUENCES_FROM = 1
@@ -36,9 +33,6 @@ class Kinds:
 
 def read(repository: KindsRepository) -> Kinds:
 	"""Les genres que la base justifie ; une base injoignable les montre tous."""
-	try:
-		events, sequences, banks = repository.counts()
-	except Unreachable as error:
-		log.error(_("unreadable list of {plural}: {error}").format(plural=_("kinds of elements"), error=error))
-		return Kinds()
+	enough = Counts(EVENTS_FROM, SEQUENCES_FROM, BANKS_FROM)
+	events, sequences, banks = read_or(enough, repository.counts, _("kinds of elements"))
 	return Kinds(events >= EVENTS_FROM, sequences >= SEQUENCES_FROM, banks >= BANKS_FROM)
