@@ -123,7 +123,7 @@ class InMemorySessions:
 				(stored.state == "pending") and (stored.validate_before is not None) and (stored.validate_before < now)
 			)
 			expired_valid = (stored.state == "valid") and (stored.expires_at is not None) and (stored.expires_at < now)
-			if expired_pending or expired_valid:
+			if (expired_pending) or (expired_valid):
 				stored.state = "invalid"
 				stored.code = None
 				stored.ended_at = now
