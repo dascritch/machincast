@@ -28,7 +28,9 @@ from PySide6.QtWidgets import (
 from machincast import created_files
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Configuration
+from machincast.interface.table_formats import offered, with_extension
 from machincast.plugins.repository import Opener, Unreachable
+from machincast.plugins.tables import TableFormat
 from machincast.shared import week as first_day
 from machincast.shared.grid import DAY_NAMES
 from machincast.shared.metadata import fields as metadata_fields
@@ -233,21 +235,24 @@ class CalendarWindow(QWidget):
 		if self._typical(options):
 			name = "planning-typical-week"
 		suggested = Path.home() / f"{name}.{options.format}"
-		chosen, _filter = QFileDialog.getSaveFileName(
-			self, t("Export the schedule"), str(suggested), FILTERS[options.format]
+		formats = {FILTERS[options.format]: rendering.CSV_TABLE}
+		if options.format == CSV:
+			formats |= offered(self)
+		chosen, filter_ = QFileDialog.getSaveFileName(
+			self, t("Export the schedule"), str(suggested), ";;".join(formats)
 		)
 		if chosen != "":
-			self.export_to(Path(chosen))
+			self.export_to(Path(chosen), formats[filter_])
 
-	def export_to(self, path: Path) -> bool:
+	def export_to(self, path: Path, table_format: TableFormat = rendering.CSV_TABLE) -> bool:
 		"""Écrit le planning dans ce fichier, avec son extension ; vrai s'il est écrit. Un fichier qui existe hors de
-		la liste des fichiers de MachinCast n'est pas remplacé."""
+		la liste des fichiers de MachinCast n'est pas remplacé. table_format : le format choisi pour un tableur."""
 		options = self.options()
-		if path.suffix.lower() != f".{options.format}":
-			path = path.with_name(f"{path.name}.{options.format}")
+		extension = {CSV: table_format.extension}.get(options.format, f".{options.format}")
+		path = with_extension(path, extension)
 		try:
 			found = self._sessions(options)
-			data = rendering.exported(found, options, self.configuration.metadata.public_text)
+			data = rendering.exported(found, options, self.configuration.metadata.public_text, table_format)
 			created_files.check(path)
 			path.write_bytes(data)
 			created_files.record([path])

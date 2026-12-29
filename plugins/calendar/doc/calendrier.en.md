@@ -31,4 +31,6 @@ The written file is added to the list of the files of MachinCast; a file of the 
 
 ## The CSV
 
+With the « LibreOffice and Excel spreadsheets » plugin, the save window also offers an `.ods` or `.xlsx` workbook, with the same columns, each show in its colour.
+
 Its columns: **Day** (`2026-12-01`), **Start**, **End**, **Show**, **Priority**, **Rerun of**, the day of the rerun session, **Cancelled**, **Colour**, `#rrggbb`, then one column per ticked metadata, under the internal name of its field.

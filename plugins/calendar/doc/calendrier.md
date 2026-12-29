@@ -31,4 +31,6 @@ Le fichier écrit s'inscrit à la liste des fichiers de MachinCast ; un fichier 
 
 ## Le CSV
 
+Avec le plugin « Tableurs LibreOffice et Excel », la fenêtre d'enregistrement propose aussi un classeur `.ods` ou `.xlsx`, aux mêmes colonnes, chaque émission à sa couleur.
+
 Ses colonnes : **Jour** (`2026-12-01`), **Début**, **Fin**, **Émission**, **Priorité**, **Rediffusion du**, le jour de la session rediffusée, **Annulée**, **Couleur**, `#rrggbb`, puis une colonne par métadonnée cochée, sous le nom interne de son champ.

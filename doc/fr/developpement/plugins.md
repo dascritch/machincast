@@ -539,6 +539,34 @@ Les points notifiés sont appelés dans le fil des plugins : ils ne touchent pas
 - « interface.cut_menu » est demandé à chaque construction du sous-menu « Couper » de l'antenne, dans le menu « Diffusion » comme au clic droit sur un sonore de l'onglet Antenne, avec `menu`, `repository`, `parent`, `modified_grid()`, qui fait relire la grille à Machin player, `announce(texte)`, qui écrit dans la barre d'état, et `preview(sonore)`, qui ouvre la pré-écoute d'un sonore : le plugin ajoute ses entrées au menu ([#473](https://github.com/dascritch/machincast/issues/473)).
 - Le menu « Plugins » ouvre sa fenêtre et ses réglages (ci-dessous) ; « interface.plugin_notice » est demandé à chaque ouverture de ce menu, sans données : le plugin répond un court texte, ce qui demande d'agir dans sa fenêtre, que son entrée montre après son nom, avec l'icône d'avertissement, ou `None` ou un texte vide quand il n'a rien à signaler ([#781](https://github.com/dascritch/machincast/issues/781)). Il est demandé dans le fil de l'interface, à chaque ouverture du menu : il répond vite, sans réseau.
 
+## Ajouter un format aux exports de tableau
+
+([#391](https://github.com/dascritch/machincast/issues/391), `machincast.plugins.tables`)
+
+Le point du cœur « interface.table_formats » est demandé par Machin interface, sans donnée, à chaque export : « Exporter ce tableau… », l'onglet Airplay, l'onglet Simulation, et le planning du plugin « Calendrier » en CSV.
+Le plugin répond un `machincast.plugins.tables.TableFormat`, proposé après le CSV dans le sélecteur de fichier :
+
+```python
+from machincast.plugins.tables import POINT, TableFormat
+
+
+def register(plugin):
+	plugin.on(POINT, lambda data: TableFormat("Tableau Markdown", ".md", ecrire))
+
+
+def ecrire(table):
+	"""Rend le contenu du fichier, en octets."""
+	lignes = [" | ".join(table.titles)]
+	for ligne in table.rows:
+		lignes.append(" | ".join(str(cellule.value) for cellule in ligne))
+	return "\n".join(lignes).encode()
+```
+
+- `table.name`, `table.titles` et `table.rows` sont figés ; une cellule a sa valeur, `value`, un texte, une date avec son fuseau, une durée ou `None`, et sa couleur, `colour`, `#rrggbb` ou `None`.
+- Le cœur choisit le nom du fichier, y ajoute l'extension, refuse un fichier sonore ou un fichier qui n'est pas de MachinCast, et écrit les octets rendus.
+- Une exception du plugin est consignée, et l'export annonce sa raison, sans rien écrire.
+- Un plugin qui a plusieurs formats s'abonne une fois pour chacun, comme [`spreadsheets`](../../../plugins/spreadsheets/README.md).
+
 ## Teinter la forme d'onde d'un fichier
 
 ([#807](https://github.com/dascritch/machincast/issues/807), `machincast.interface.wave_tint`)

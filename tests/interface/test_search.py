@@ -167,8 +167,7 @@ def chosen_result(interface: Context, name: str) -> None:
 @then(parsers.parse("les résultats exportés sont {count:d}, de « {first} » à « {last} »"))
 def exported_results(interface: Context, count: int, first: str, last: str) -> None:
 	results_table(interface)
-	_titles, *rows = screen(interface).columns.in_csv().splitlines()
-	names = [row.split(";")[1] for row in rows]
+	names = [row[1].value for row in screen(interface).columns.table().rows]
 	assert (len(names), names[0], names[-1]) == (count, first, last)
 
 

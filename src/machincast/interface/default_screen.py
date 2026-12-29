@@ -1063,22 +1063,22 @@ STRIPE = 4
 (https://github.com/dascritch/machincast/issues/635)."""
 
 
-def stripe_colour(index: QModelIndex | QPersistentModelIndex) -> QColor | None:
-	"""La couleur qu'un plugin donne à l'événement de la cellule, s'il en est un ; None sinon."""
+def stripe_colour(index: QModelIndex | QPersistentModelIndex) -> str | None:
+	"""La couleur « #rrggbb » qu'un plugin donne à l'événement de la cellule, s'il en est un ; None sinon."""
 	if index.column() != EVENT_COLUMN:
 		return None
 	item = index.data(ITEM)
 	if (item is None) or (item[0] != "event"):
 		return None
-	found = event_colour(int(item[1]), None)
-	if found is None:
-		return None
-	return QColor(found)
+	return event_colour(int(item[1]), None)
 
 
 class EventStripe(RowHover):
 	"""La couleur d'un événement, par un trait épais à gauche, à l'intérieur de sa cellule, le texte décalé d'autant
 	(https://github.com/dascritch/machincast/issues/635)."""
+
+	def colour(self, index: QModelIndex | QPersistentModelIndex) -> str | None:
+		return stripe_colour(index)
 
 	def paint(
 		self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
@@ -1092,7 +1092,7 @@ class EventStripe(RowHover):
 		shifted.rect = QRect(option.rect).adjusted(STRIPE + 2, 0, 0, 0)
 		super().paint(painter, shifted, index)
 		rect = QRect(option.rect)
-		painter.fillRect(QRect(rect.left() + 1, rect.top() + 2, STRIPE, rect.height() - 4), colour)
+		painter.fillRect(QRect(rect.left() + 1, rect.top() + 2, STRIPE, rect.height() - 4), QColor(colour))
 
 
 def _show_buffer(bar: BufferGauge, heading: QLabel, sound: DisplayedSound | None) -> None:

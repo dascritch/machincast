@@ -22,7 +22,9 @@ import logging
 import shutil
 import sys
 import tempfile
+from collections.abc import Callable
 from datetime import datetime, timedelta
+from functools import partial
 from pathlib import Path
 
 from PySide6.QtCore import QDate, QDateTime, QProcess, Qt, QTime, Signal
@@ -40,7 +42,6 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast import created_files
 from machincast.clock import Clock
 from machincast.i18n import _, counted
 from machincast.interface import dialogs, kinds, scrolling
@@ -49,9 +50,10 @@ from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
 from machincast.interface.progress import ProgressFrame
 from machincast.interface.reading import read_or
 from machincast.interface.simulated_events_repository import SimulatedEventsRepository
+from machincast.interface.table_formats import offered, save, with_extension
 from machincast.log import TIMESTAMP
 from machincast.player.simulation import default_name
-from machincast.protection import check_writing
+from machincast.plugins.tables import TableFormat
 
 log = logging.getLogger(__name__)
 
@@ -92,14 +94,6 @@ def simulation_command(configuration: Path | None) -> list[str]:
 	if configuration is not None:
 		command += ["--config", str(configuration.expanduser().absolute())]
 	return command
-
-
-def with_extension(path: Path, extension: str) -> Path:
-	"""Le chemin, avec l'extension du format exporté s'il ne l'a pas déjà : « grille » devient « grid.pls »,
-	« matinale.flac » devient « matinale.flac.csv »."""
-	if path.suffix.lower() == extension:
-		return path
-	return path.with_name(f"{path.name}{extension}")
 
 
 def report(plays: int, anomalies: int) -> str:
@@ -346,21 +340,25 @@ class SimulationScreen(QWidget):
 			lines.append(column_list)
 		return lines
 
+	def _in_format(self, format_: TableFormat) -> bytes:
+		"""La table affichée, pour le tableur d'un plugin (https://github.com/dascritch/machincast/issues/391)."""
+		return format_.write(self.columns.table())
+
 	def _export(self) -> None:
 		assert self.period is not None
 		offers = f"{default_name(*self.period)}.csv"
-		choice = dialogs.choose_export(self, offers, list(FORMATS))
+		formats: dict[str, tuple[str, Callable[[], bytes]]] = {}
+		for filter_, extension in FORMATS.items():
+			formats[filter_] = (extension, (self.temporary / f"{NAME}{extension}").read_bytes)
+		for filter_, format_ in offered(self).items():
+			formats[filter_] = (format_.extension, partial(self._in_format, format_))
+		choice = dialogs.choose_export(self, offers, list(formats))
 		if choice is None:
 			return
-		path, filter_ = choice
-		extension = FORMATS[filter_]
-		destination = with_extension(path, extension)
+		extension, read = formats[choice[1]]
+		destination = with_extension(choice[0], extension)
 		try:
-			check_writing(destination)
-			# Jamais un fichier qu'il n'a pas créé (https://github.com/dascritch/machincast/issues/652).
-			created_files.check(destination)
-			shutil.copyfile(self.temporary / f"{NAME}{extension}", destination)
-			created_files.record([destination])
+			save(destination, read())
 		except OSError as error:
 			self._announce(_("Export impossible: {error}").format(error=error))
 			return

@@ -13,7 +13,7 @@ from functools import cached_property
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QPersistentModelIndex, Qt
 
-from machincast.interface.default_screen import ITEM, LOCATION, play_cells, play_items, play_location
+from machincast.interface.default_screen import EVENT_COLUMN, ITEM, LOCATION, play_cells, play_items, play_location
 from machincast.interface.folding import without_accents
 from machincast.interface.plays_repository import DisplayedPlay
 
@@ -74,6 +74,11 @@ class PlaysTable(QAbstractTableModel):
 	def overall(self) -> int:
 		"""Le nombre de passages lus, filtre compris."""
 		return len(self._lines)
+
+	def events(self) -> dict[str, int]:
+		"""L'identifiant de chaque événement des passages lus, par son nom : un export en garde la couleur."""
+		items = [play_items(line.play).get(EVENT_COLUMN) for line in self._lines]
+		return {name: identifier for _category, identifier, name in filter(None, items)}
 
 	def show(self, plays: list[DisplayedPlay], *, dated: bool) -> None:
 		"""Montre ces passages, à la place des précédents, sous le filtre et dans l'ordre en cours."""

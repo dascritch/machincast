@@ -43,6 +43,7 @@ Each has its guide:
 | [Breaking event towards a feed](../../../plugins/breaking_feed/doc/imprevu.en.md) | Cut the air at once towards a feed, from the « Cut » submenu. |
 | [Streaming](../../../plugins/streaming/doc/stream.en.md) | Send the air to Icecast relays. |
 | [Calendar](../../../plugins/calendar/doc/calendrier.en.md) | The planning of the coming weeks, to print. |
+| [LibreOffice and Excel spreadsheets](../../../plugins/spreadsheets/doc/tableurs.en.md) | Export a table, the airplay or a simulation as `.ods` or `.xlsx`. |
 | [Show colours](../../../plugins/color_the_shows/doc/couleurs.en.md) | The colours of the shows, by genre or by priority. |
 | [Metadata](../../../plugins/metadata/doc/metadonnees.en.md) | Links, texts, e-mail addresses and images of the shows and of the radio. |
 | [Push](../../../plugins/push/doc/push.en.md) | The information of the air, pushed towards the partners of the radio. |

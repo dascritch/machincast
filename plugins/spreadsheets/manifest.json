@@ -1,0 +1,18 @@
+{
+	"name": "spreadsheets",
+	"version": "0.1.0",
+	"description": "Exports the tables, the airplay and the simulation as LibreOffice (.ods) and Excel (.xlsx) spreadsheets, with the colours of the shows",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_interface"
+	],
+	"l10n": {
+		"en": {
+			"name": "LibreOffice and Excel spreadsheets"
+		},
+		"fr": {
+			"name": "Tableurs LibreOffice et Excel",
+			"description": "Exporte les tableaux, l'historique de diffusion et la simulation en tableurs LibreOffice (.ods) et Excel (.xlsx), avec les couleurs des émissions"
+		}
+	}
+}

@@ -379,11 +379,11 @@ def _texts(menu: QMenu) -> list[str]:
 def _export(interface: Context, tab_: str, file: str | None) -> None:
 	"""Le sélecteur de fichier est remplacé : il note le nom proposé, puis rend un fichier du test, ou rien."""
 
-	def choose(_parent: QWidget, offers: str) -> Path | None:
+	def choose(_parent: QWidget, offers: str, filters: list[str]) -> tuple[Path, str] | None:
 		interface.offered_list.append(offers)
 		if file is None:
 			return None
-		return interface.directory / file
+		return interface.directory / file, filters[0]
 
 	interface.offered_list = []
 	interface.monkeypatch.setattr(column_module, "choose_file", choose)

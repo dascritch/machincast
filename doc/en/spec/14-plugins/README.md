@@ -32,3 +32,4 @@ Developer guide: [Writing a plugin](../../developpement/plugins.md).
 - [14.25 The extension points of Machin cast](14.25-points-extension-cast.md)
 - [14.26 The PHP implant, a sending mode of the push](14.26-implant-php.md)
 - [14.27 The other sending modes of the push](14.27-modes-denvoi.md)
+- [14.28 The LibreOffice and Excel spreadsheets](14.28-tableurs.md)

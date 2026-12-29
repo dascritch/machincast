@@ -26,6 +26,11 @@ class RowHover(QStyledItemDelegate):
 		if (viewport.underMouse()) and (table.rowAt(mouse.y()) == index.row()):
 			option.state |= QStyle.StateFlag.State_MouseOver
 
+	def colour(self, _index: QModelIndex | QPersistentModelIndex) -> str | None:
+		"""La couleur « #rrggbb » qu'il donne à cette cellule, et qu'un export du tableau garde
+		(https://github.com/dascritch/machincast/issues/391) ; aucune ici."""
+		return None
+
 
 def install(view: QAbstractItemView) -> None:
 	"""Le survol par lignes d'un tableau qui se choisit par lignes ; toute autre vue garde celui de Qt."""

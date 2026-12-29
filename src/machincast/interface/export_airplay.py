@@ -1,7 +1,8 @@
 """Export de l'onglet Airplay (https://github.com/dascritch/machincast/issues/244, spec § 8.1).
 
-Trois formats, tous privés : chacun donne l'artiste, le titre et l'emplacement du passage, et aussi son texte public,
-tel que la page publique de la diffusion l'affiche, masquage appliqué (machincast.player.outputs.public_text) :
+Trois formats, et ceux des plugins, en tableau (in_table), tous privés : chacun donne l'artiste, le titre et
+l'emplacement du passage, et aussi son texte public, tel que la page publique de la diffusion l'affiche, masquage
+appliqué (machincast.player.outputs.public_text) :
 
 - CSV : une ligne par passage, du plus récent au plus ancien, avec les colonnes COLONNES, comme le CSV de la diffusion
   (séparateur « ; », heures « AAAA-MM-JJ HH:MM:SS », durée « HH:MM:SS »), le texte public après le titre ;
@@ -15,12 +16,16 @@ Le CSV et le M3U s'écrivent en UTF-8, le CSV avec BOM pour les tableurs.
 
 import csv
 import io
+from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
+from functools import partial
 
 from machincast import templating
 from machincast.configuration import Metadata
 from machincast.i18n import _
+from machincast.interface.table_formats import CSV
 from machincast.player.outputs import YES_NO, Line, artist_and_title, public_text
+from machincast.plugins.tables import Cell, Table, TableFormat
 
 COLUMNS = (
 	"start",
@@ -37,12 +42,9 @@ COLUMNS = (
 )
 """L'en-tête de l'export CSV : un format de données, en anglais, qui ne dépend pas de la langue
 (https://github.com/dascritch/machincast/issues/367)."""
-FORMATS = {
-	_("CSV spreadsheet (*.csv)"): ".csv",
-	_("HTML page (*.html)"): ".html",
-	_("M3U playlist (*.m3u)"): ".m3u",
-}
-"""Filtres du sélecteur d'export, et l'extension de chacun."""
+type Colours = Callable[[], Mapping[str | None, str | None]]
+type Export = tuple[str, Callable[[list[Line]], bytes]]
+"""Un format du sélecteur d'export : l'extension du fichier, et ce qui y écrit les passages."""
 HTML_HEADERS = (
 	_("Start"),
 	_("End"),
@@ -56,6 +58,25 @@ HTML_HEADERS = (
 	_("Bank"),
 	_("Incident"),
 )
+
+
+def written(metadata: Metadata, title: str, instant: datetime) -> dict[str, Export]:
+	"""Les trois formats, par leur filtre du sélecteur."""
+	return {
+		# Le BOM laisse les tableurs reconnaître l'UTF-8 du CSV.
+		CSV.filter: (CSV.extension, lambda lines: in_csv(lines, metadata).encode("utf-8-sig")),
+		_("HTML page (*.html)"): (".html", lambda lines: in_html(lines, metadata, title, instant).encode()),
+		_("M3U playlist (*.m3u)"): (".m3u", lambda lines: in_m3u(lines, metadata).encode()),
+	}
+
+
+def in_tables(formats: Mapping[str, TableFormat], metadata: Metadata, colours: Colours) -> dict[str, Export]:
+	"""Les formats des plugins, par leur filtre ; colours : la couleur de chaque événement, par son nom."""
+
+	def write(format_: TableFormat, lines: list[Line]) -> bytes:
+		return format_.write(in_table(lines, metadata, colours()))
+
+	return {name: (format_.extension, partial(write, format_)) for name, format_ in formats.items()}
 
 
 def _hour(instant: datetime | None) -> str:
@@ -106,6 +127,23 @@ def in_csv(lines: list[Line], metadata: Metadata) -> str:
 	for line in lines:
 		writer.writerow([*_values(line, metadata), _without_incident(line)])
 	return buffer.getvalue()
+
+
+def in_table(lines: list[Line], metadata: Metadata, colours: Mapping[str | None, str | None]) -> Table:
+	"""Les passages, pour le tableur d'un plugin (https://github.com/dascritch/machincast/issues/391) : les colonnes de la
+	page HTML, de vraies dates et de vraies durées, et la couleur de chaque événement, par son nom."""
+	rows = []
+	for line in lines:
+		public = public_text(line, metadata)
+		values = (line.start, line.end, line.duration, line.artist, line.title, public, line.location)
+		rows.append(
+			(
+				*map(Cell, values),
+				Cell(line.event, colours.get(line.event)),
+				*map(Cell, (line.sequence, line.bank, _incident(line))),
+			)
+		)
+	return Table("airplay", HTML_HEADERS, tuple(rows))
 
 
 def in_html(lines: list[Line], metadata: Metadata, title: str, instant: datetime) -> str:
