@@ -102,6 +102,7 @@ from machincast.interface.card import Card, Refusal, rank_of, sound_files
 from machincast.interface.columns import Columns
 from machincast.interface.dialogs import Removal
 from machincast.interface.drop import FileDrop
+from machincast.interface.folding import without_accents
 from machincast.interface.lists import (
 	BANK_WITHOUT_ACTIVE_SOUND,
 	DEFECTIVE,
@@ -109,7 +110,6 @@ from machincast.interface.lists import (
 	STATES,
 	bank_to_sounds_in_anomaly,
 )
-from machincast.interface.queries.folding import without_accents
 from machincast.interface.ui.bank_card import Ui_BankCard
 from machincast.shared.crossfade_peak import FORBID, FORCE, RULES
 
@@ -553,7 +553,7 @@ class BankCard(Card):
 		for some in self.progress.slices(SAVING_STATES, sounds["scheduled"]):
 			self.reenabled += self.states.wait(some, now)
 		for some in self.progress.slices(SAVING_STATES, sounds["active"]):
-			self.reenabled += self.states.enable(some, now)
+			self.reenabled += self.states.enable(some, now).to_recheck
 		for some in self.progress.slices(SAVING_STATES, sounds["disabled"]):
 			self.states.disable(some)
 

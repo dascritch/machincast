@@ -139,6 +139,14 @@ Fonctionnalité: Ajout de fichiers sonores depuis la liste des sonores
 			| location               | type | state  | artist | title | duration |
 			| …/emissions/jingle.wav | file | active | None   | None  | 0:00:01  |
 
+	Scénario: Une base injoignable empêche l'ajout, et la barre d'état le dit
+		https://github.com/dascritch/machincast/issues/1159
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et la base devient injoignable pour l'interface
+		Et j'ajoute les fichiers « …/emissions/jingle.wav »
+		Alors la barre d'état annonce « Ajout impossible : the connection is closed »
+
 	# ─── Dépôt depuis le navigateur de fichiers ────────────────
 
 	Scénario: Des fichiers déposés sur la liste des sonores s'ajoutent comme une copie, sans être touchés

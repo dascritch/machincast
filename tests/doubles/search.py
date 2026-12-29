@@ -9,7 +9,7 @@ import threading
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from machincast.interface.queries.folding import without_accents
+from machincast.interface.folding import without_accents
 from machincast.interface.search_repository import (
 	After,
 	Column,

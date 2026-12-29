@@ -44,7 +44,7 @@
 	Une fiche fermée ne doit tenir à rien : tout signal vers elle part avec elle (`interface_stability.feature`).
 	La base se lit par l'implémentation compilée de psycopg (`psycopg[binary]`).
 	Un écran de détail se demande par le signal `requested_detail(kind, identifier)` ; la fenêtre ouvre la fiche de l'élément.
-- Un filtre de liste ignore les majuscules et les accents (`queries.folding.without_accents`) : « cafe » trouve « Café ».
+- Un filtre de liste ignore les majuscules et les accents (`folding.without_accents`) : « cafe » trouve « Café ».
 - Fiches ([#31](https://github.com/dascritch/machincast/issues/31), [#28](https://github.com/dascritch/machincast/issues/28), [#112](https://github.com/dascritch/machincast/issues/112), [#32](https://github.com/dascritch/machincast/issues/32)) : une fiche hérite de `machincast.interface.card.Card`, déclare son `genre` et s'inscrit dans `window.CARDS`.
 	Elle s'ouvre dans un onglet qui se ferme, une seule par élément.
 	Elle lit l'élément (`_read`) et l'écrit dans la transaction d'« Enregistrer » (`_write`, qui lève `Refusal` pour une fiche invalide) ; « Annuler les modifications » relit la base.
@@ -154,8 +154,8 @@
 - Encarts dépliables ([#190](https://github.com/dascritch/machincast/issues/190)) : `machincast.interface.expandable.make_expandable` déplace la disposition de l'encart dans un conteneur intérieur, seul à se cacher ; ce que la fiche cache elle-même se vérifie par `isHidden()`, pas par `isVisible()`, qui dépend du repli.
 	Sa clé des réglages des vues garde l'encart déplié ou replié pour le compte ; elle ne s'écrit que quand l'utilisateur le déplie ou le replie, jamais à l'ouverture ([#223](https://github.com/dascritch/machincast/issues/223)).
 	Une vérification en tâche de fond se fait dans un fil, avec le rôle de l'indexation, et s'annonce par un signal relayé dans le fil de l'interface (`FullCheck`, comme `Checker`).
-- Actions sur une sélection ([#114](https://github.com/dascritch/machincast/issues/114)) : `machincast.interface.groups` tient chaque action (texte, question, exécution en SQL) ; la liste construit le menu et émet `requested_action`, la fenêtre fait choisir les banques, confirme et exécute, pour éviter que `lists` dépende de `dialogs`.
-	Une action rend la phrase de la barre d'état d'après ce qui a réellement changé (`RETURNING`), jamais d'après la sélection.
+- Actions sur une sélection ([#114](https://github.com/dascritch/machincast/issues/114)) : `machincast.interface.groups` tient chaque action (texte, question, exécution sur ses ports) ; la liste construit le menu et émet `requested_action`, la fenêtre fait choisir les banques, confirme et exécute, pour éviter que `lists` dépende de `dialogs`.
+	Une action rend la phrase de la barre d'état d'après ce qui a réellement changé, que rend le port (`groups_repository`), jamais d'après la sélection.
 	Dans la fiche d'une banque, un état choisi n'est qu'un changement de la fiche, écrit à l'enregistrement.
 	« Activer maintenant » ([#962](https://github.com/dascritch/machincast/issues/962)) a sa propre suite, `MainWindow._enable` : sa question dépend des dates de début des sonores choisis (`dialogs.left_waiting`), pour la liste des sonores comme pour la fiche d'une banque.
 	Son annulation n'est proposée qu'à un sonore qu'elle a changé, activé ou laissé en attente : la fenêtre l'ajoute au menu par `List.item_menu` (`MainWindow._offer_undoing`).

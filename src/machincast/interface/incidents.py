@@ -20,8 +20,8 @@ from PySide6.QtWidgets import QTableView, QWidget
 from machincast.i18n import _, counted, logged, ngettext
 from machincast.interface import display, kinds
 from machincast.interface.columns import Columns
+from machincast.interface.folding import without_accents
 from machincast.interface.incidents_repository import IncidentsRepository, LogEntry
-from machincast.interface.queries.folding import without_accents
 from machincast.interface.ui.incidents import Ui_IncidentScreen
 from machincast.player.saving import LEVELS
 from machincast.plugins.repository import Unreachable

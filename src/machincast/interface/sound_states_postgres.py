@@ -7,6 +7,7 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.interface.queries import groups as queries
+from machincast.interface.sound_states_repository import Enabled
 from machincast.interface.transaction_postgres import transaction
 
 
@@ -22,12 +23,11 @@ class PostgresSoundStates:
 		with transaction(self.connection):
 			return queries.later_among(self.connection, sounds, instant)
 
-	def enable(self, sounds: list[int], instant: datetime) -> list[int]:
+	def enable(self, sounds: list[int], instant: datetime) -> Enabled:
 		with transaction(self.connection):
 			asked = queries.ask_recheck(self.connection, sounds)
 			queries.start_now(self.connection, sounds, instant)
-			queries.enable(self.connection, sounds)
-			return asked
+			return Enabled(queries.enable(self.connection, sounds), asked)
 
 	def wait(self, sounds: list[int], instant: datetime) -> list[int]:
 		with transaction(self.connection):
@@ -35,6 +35,10 @@ class PostgresSoundStates:
 			queries.start_later(self.connection, sounds, instant)
 			return asked
 
-	def disable(self, sounds: list[int]) -> None:
+	def disable(self, sounds: list[int]) -> int:
 		with transaction(self.connection):
-			queries.disable(self.connection, sounds)
+			return queries.disable(self.connection, sounds)
+
+	def faulty(self, sounds: list[int]) -> int:
+		with transaction(self.connection):
+			return queries.defective(self.connection, sounds)

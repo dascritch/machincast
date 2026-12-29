@@ -1,9 +1,21 @@
 """Le port de l'état des sonores (https://github.com/dascritch/machincast/issues/1159), pour la fiche d'un sonore
-(machincast.interface.sound_card) et celle d'une banque (machincast.interface.bank_card). L'adaptateur est
+(machincast.interface.sound_card), celle d'une banque (machincast.interface.bank_card) et les actions sur une sélection
+(machincast.interface.groups). L'adaptateur est
 machincast.interface.sound_states_postgres, la doublure des tests tests.doubles.sound_states."""
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
+
+
+@dataclass(frozen=True)
+class Enabled:
+	"""Des sonores activés."""
+
+	count: int
+	"""Combien ne l'étaient pas déjà."""
+	to_recheck: list[int]
+	"""Les fichiers à revérifier, comme les rend SoundStatesRepository.ask_recheck."""
 
 
 class SoundStatesRepository(Protocol):
@@ -22,9 +34,8 @@ class SoundStatesRepository(Protocol):
 		d'autres (https://github.com/dascritch/machincast/issues/962) ; aucun sinon."""
 		...
 
-	def enable(self, sounds: list[int], instant: datetime) -> list[int]:
-		"""Active ces sonores ; une diffusion qui devait commencer plus tard commence à cet instant. Rend les fichiers à
-		revérifier, comme ask_recheck."""
+	def enable(self, sounds: list[int], instant: datetime) -> Enabled:
+		"""Active ces sonores ; une diffusion qui devait commencer plus tard commence à cet instant."""
 		...
 
 	def wait(self, sounds: list[int], instant: datetime) -> list[int]:
@@ -32,6 +43,10 @@ class SoundStatesRepository(Protocol):
 		les fichiers à revérifier, comme ask_recheck."""
 		...
 
-	def disable(self, sounds: list[int]) -> None:
-		"""Désactive ces sonores, sauf ceux en aperçu."""
+	def disable(self, sounds: list[int]) -> int:
+		"""Désactive ces sonores, sauf ceux en aperçu ; le nombre de ceux qui changent."""
+		...
+
+	def faulty(self, sounds: list[int]) -> int:
+		"""Combien de ces sonores l'indexeur a écartés."""
 		...

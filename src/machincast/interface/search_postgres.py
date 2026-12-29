@@ -21,8 +21,9 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.database import Role, open_connection
+from machincast.interface.folding import without_accents
 from machincast.interface.queries import search as queries
-from machincast.interface.queries.folding import searched, without_accents
+from machincast.interface.queries.folding import searched
 from machincast.interface.search_repository import (
 	After,
 	Criteria,

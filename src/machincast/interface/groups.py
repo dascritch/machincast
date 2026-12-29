@@ -3,7 +3,7 @@ spec § 8.2).
 
 Les listes des sonores et des banques (machincast.interface.lists) proposent ces actions au clic droit sur leur
 sélection ; la fenêtre (machincast.interface.window) fait choisir des banques s'il le faut, demande confirmation
-(dialogs.confirm_action), puis exécute l'action dans une transaction, avec le rôle de l'interface.
+(dialogs.confirm_action), puis exécute l'action sur ses ports (machincast.interface.group_ports), qui écrivent d'un bloc.
 
 - Activer maintenant, désactiver : l'état des sonores choisis ; un sonore en aperçu reste en aperçu, jusqu'à sa
   vérification. Un sonore défectueux ne s'active pas, et la barre d'état le dit : seul l'indexeur le rend jouable
@@ -23,16 +23,13 @@ Chaque action rend la phrase qu'annonce la barre d'état : ce qui a réellement 
 
 from collections.abc import Callable
 from dataclasses import dataclass
-
-import psycopg
-from psycopg.rows import TupleRow
+from datetime import datetime
 
 from machincast.i18n import _, counted
+from machincast.interface.group_ports import GroupPorts
 from machincast.interface.intents import ADD, REMOVE, label, without_intent
-from machincast.interface.queries import groups as queries
-from machincast.interface.queries.banks import place_sounds
 
-Connection = psycopg.Connection[TupleRow]
+Run = Callable[[GroupPorts, list[int], list[int]], str]
 RECHECK = _("The next indexing, even quick, will check them again in full.")
 
 
@@ -64,13 +61,6 @@ def _of_banks(names: list[str]) -> str:
 	return _("from banks {names}").format(names=_names(names))
 
 
-def _identifiers(rows: list[TupleRow]) -> set[int]:
-	identifiers = set()
-	for row in rows:
-		identifiers.add(int(str(row[0])))
-	return identifiers
-
-
 @dataclass(frozen=True)
 class Action:
 	key: str
@@ -78,8 +68,9 @@ class Action:
 	"""L'entrée du menu ; « … » quand un choix de banques la suit."""
 	question: Callable[[int, list[str]], str]
 	"""Le texte de la confirmation, selon le nombre d'éléments choisis et les noms des banques choisies."""
-	run: Callable[[Connection, list[int], list[int]], str]
-	"""Dans une transaction : l'action sur les éléments et les banques choisies ; l'annonce de la barre d'état."""
+	run: Run | None
+	"""L'action sur les éléments et les banques choisies ; l'annonce de la barre d'état. None pour « Activer maintenant »,
+	qui a la sienne (enable)."""
 	choice: str = ""
 	"""« toutes » : choisir parmi toutes les banques ; « leurs » : parmi celles des sonores ; « » : aucun choix."""
 
@@ -109,14 +100,20 @@ def left_aside(count: int) -> str:
 	)
 
 
-def _enable(connection: Connection, sounds: list[int], _banks: list[int]) -> str:
-	aside = left_aside(queries.defective(connection, sounds))
-	enabled = len(queries.enable(connection, sounds))
-	return " ".join([counted("{count} sound enabled.", "{count} sounds enabled.", enabled), aside]).strip()
+def enable(ports: GroupPorts, sounds: list[int], waiting: list[int], instant: datetime) -> tuple[str, list[int]]:
+	"""« Activer maintenant », sauf les sonores laissés en attente de leur date de début ; l'annonce de la barre d'état,
+	et les fichiers à revérifier."""
+	enabled = sorted(set(sounds) - set(waiting))
+	with ports.sounds.together():
+		aside = left_aside(ports.states.faulty(enabled))
+		waited = ports.states.wait(waiting, instant)
+		done = ports.states.enable(enabled, instant)
+	announcement = " ".join([counted("{count} sound enabled.", "{count} sounds enabled.", done.count), aside]).strip()
+	return announcement, sorted([*waited, *done.to_recheck])
 
 
-def _disable(connection: Connection, sounds: list[int], _banks: list[int]) -> str:
-	return counted("{count} sound disabled.", "{count} sounds disabled.", len(queries.disable(connection, sounds)))
+def _disable(ports: GroupPorts, sounds: list[int], _banks: list[int]) -> str:
+	return counted("{count} sound disabled.", "{count} sounds disabled.", ports.states.disable(sounds))
 
 
 def _state_question(text: str) -> Callable[[int, list[str]], str]:
@@ -126,42 +123,19 @@ def _state_question(text: str) -> Callable[[int, list[str]], str]:
 	return question
 
 
-def _add(connection: Connection, sounds: list[int], banks: list[int]) -> str:
-	added_list: set[int] = set()
-	touched_list: set[int] = set()
-
-	def add_to_bank(bank: int) -> None:
-		nonlocal added_list
-		present_list = _identifiers(queries.bank_sounds_locked(connection, bank))
-		new_list = []
-		for sound in sounds:
-			if sound not in present_list:
-				new_list.append(sound)
-		if new_list == []:
-			return
-		place_sounds(connection, bank, new_list, queries.last_position(connection, bank))
-		added_list |= set(new_list)
-		touched_list.add(bank)
-
-	for bank in banks:
-		add_to_bank(bank)
+def _add(ports: GroupPorts, sounds: list[int], banks: list[int]) -> str:
+	added = ports.groups.add(sounds, banks)
 	return _("{sounds} {banks}.").format(
-		sounds=counted("{count} sound added", "{count} sounds added", len(added_list)),
-		banks=counted("to {count} bank", "to {count} banks", len(touched_list)),
+		sounds=counted("{count} sound added", "{count} sounds added", added.sounds),
+		banks=counted("to {count} bank", "to {count} banks", added.banks),
 	)
 
 
-def _remove(connection: Connection, sounds: list[int], banks: list[int]) -> str:
-	removed_list = queries.remove_from_banks(connection, sounds, banks)
-	sound_set = set()
-	for _sound, bank in removed_list:
-		sound_set.add(int(str(bank)))
-	touched_list = sorted(sound_set)
-	queries.tighten(connection, touched_list)
-	sound_count = len(_identifiers(removed_list))
+def _remove(ports: GroupPorts, sounds: list[int], banks: list[int]) -> str:
+	removed = ports.groups.remove(sounds, banks)
 	return _("{sounds} {banks}.").format(
-		sounds=counted("{count} sound removed", "{count} sounds removed", sound_count),
-		banks=counted("from {count} bank", "from {count} banks", len(touched_list)),
+		sounds=counted("{count} sound removed", "{count} sounds removed", removed.sounds),
+		banks=counted("from {count} bank", "from {count} banks", removed.banks),
 	)
 
 
@@ -173,9 +147,8 @@ def _audit_announcement(marks: int) -> str:
 	)
 
 
-def _ask_audit(connection: Connection, sounds: list[int], _banks: list[int]) -> str:
-	marks = queries.ask_audit(connection, sounds)
-	return _audit_announcement(len(marks))
+def _ask_audit(ports: GroupPorts, sounds: list[int], _banks: list[int]) -> str:
+	return _audit_announcement(ports.groups.ask_audit(sounds))
 
 
 def _audit_question(quantity: int, _bank_names: list[str]) -> str:
@@ -195,7 +168,7 @@ SOUNDS: tuple[Action, ...] = (
 				"broadcast at once."
 			)
 		),
-		_enable,
+		None,
 	),
 	Action(
 		"desactiver",
@@ -229,15 +202,15 @@ SOUNDS: tuple[Action, ...] = (
 # ─── Banques ───────────────────────────────────────────────
 
 
-def _ask_bank_audit(connection: Connection, banks: list[int], _chosen_list: list[int]) -> str:
-	marks = queries.ask_bank_audit(connection, banks)
-	return _audit_announcement(len(marks))
+def _ask_bank_audit(ports: GroupPorts, banks: list[int], _chosen_list: list[int]) -> str:
+	return _audit_announcement(ports.groups.ask_bank_audit(banks))
 
 
-def _hide(*, value: bool | None, state: str) -> Callable[[Connection, list[int], list[int]], str]:
-	def run(connection: Connection, banks: list[int], _chosen_list: list[int]) -> str:
-		changed_list = queries.hide(connection, banks, value=value)
-		return _("Artist and title {state} for {banks}.").format(state=state, banks=_banks(len(changed_list)))
+def _hide(*, value: bool | None, state: str) -> Run:
+	def run(ports: GroupPorts, banks: list[int], _chosen_list: list[int]) -> str:
+		return _("Artist and title {state} for {banks}.").format(
+			state=state, banks=_banks(ports.groups.hide(banks, value=value))
+		)
 
 	return run
 
@@ -288,23 +261,3 @@ def action(category: str, key: str) -> Action:
 			action_list.append(candidate)
 	(found,) = action_list
 	return found
-
-
-def sound_banks(connection: Connection, sounds: list[int]) -> list[int]:
-	"""Les banques où figure l'un des sonores, par nom. À appeler dans une transaction."""
-	sound_banks = []
-	for (bank,) in queries.sound_banks(connection, sounds):
-		sound_banks.append(int(str(bank)))
-	return sound_banks
-
-
-def bank_names(connection: Connection, banks: list[int]) -> list[str]:
-	"""Les noms des banques, dans l'ordre donné. À appeler dans une transaction."""
-	names = {}
-	for bank, name in queries.bank_names(connection, banks):
-		names[int(str(bank))] = str(name)
-	bank_names = []
-	for wanted in banks:
-		if wanted in names:
-			bank_names.append(names[wanted])
-	return bank_names

@@ -525,6 +525,15 @@ Fonctionnalité: Sélection multiple dans les listes des sonores et des banques
 			| Afficher l'artiste et le titre      | Afficher l'artiste et le titre des sonores de 2 banques ?             | affichés | Artiste et titre affichés pour 2 banques.         |
 			| Artiste et titre hérités du sonore  | Laisser au sonore le masquage de l'artiste et du titre de 2 banques ? | hérité   | Artiste et titre hérités du sonore pour 2 banques. |
 
+	Scénario: Une base injoignable empêche l'action, et la barre d'état le dit
+		https://github.com/dascritch/machincast/issues/1159
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Et je sélectionne les lignes « Titres », « Nuit » de la liste
+		Et la base devient injoignable pour l'interface
+		Et je choisis « Masquer l'artiste et le titre » au clic droit sur la sélection
+		Alors la barre d'état annonce « Masquer l'artiste et le titre : impossible : the connection is closed »
+
 	# ─── Fiche d'une banque ────────────────────────────────────
 
 	Scénario: Dans la fiche d'une banque, l'état choisi pour plusieurs sonores s'écrit à l'enregistrement

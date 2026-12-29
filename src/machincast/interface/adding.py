@@ -10,12 +10,9 @@ Un fichier déjà en base n'est pas ajouté une seconde fois ; ce qui n'est pas 
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import psycopg
-from psycopg.rows import TupleRow
-
 from machincast.i18n import _, counted
 from machincast.interface.card import sound_files
-from machincast.interface.queries import sounds as queries
+from machincast.interface.card_repository import CardRepository
 
 
 @dataclass
@@ -50,18 +47,11 @@ class Adding:
 		return " ".join(sentences)
 
 
-def add_files(connection: psycopg.Connection[TupleRow], paths: list[Path]) -> Adding:
-	"""Enregistre les fichiers sonores à l'état aperçu, en une transaction ; un même fichier n'entre qu'une fois."""
+def add_files(repository: CardRepository, paths: list[Path]) -> Adding:
+	"""Enregistre les fichiers sonores à l'état aperçu, d'un bloc ; un même fichier n'entre qu'une fois."""
 	files, ignored = sound_files(paths)
-	adding = Adding(ignored=ignored)
-	with connection.transaction():
-
-		def add_file(file: str) -> None:
-			if queries.present_file(connection, file) is not None:
-				adding.already.append(Path(file))
-				return
-			adding.added_list.append(queries.insert_preview(connection, file))
-
-		for file in dict.fromkeys(files):
-			add_file(file)
-	return adding
+	files = list(dict.fromkeys(files))
+	with repository.together():
+		present = repository.sounds_of_files(files)
+		added = repository.add_sounds([file for file in files if file not in present])
+	return Adding(list(added.values()), [Path(file) for file in files if file in present], ignored)

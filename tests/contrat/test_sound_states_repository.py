@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from machincast.interface.sound_states_postgres import PostgresSoundStates
-from machincast.interface.sound_states_repository import SoundStatesRepository
+from machincast.interface.sound_states_repository import Enabled, SoundStatesRepository
 from machincast.plugins.repository import Unreachable
 from tests.contrat.databases import as_interface, contract_database
 from tests.doubles.sound_states import InMemorySoundStates
@@ -114,7 +114,8 @@ def test_the_later_ones_are_told_among_others(case: Case, sounds: list[int], lat
 
 
 def test_enabled_sounds_start_now_but_faulty_or_unchecked_ones(case: Case) -> None:
-	assert case.states.enable(list(STATES), NOW) == [DISABLED, EXPIRED, LATER]
+	# Un sonore déjà actif ne compte pas parmi ceux qui le deviennent.
+	assert case.states.enable(list(STATES), NOW) == Enabled(5, [DISABLED, EXPIRED, LATER])
 	assert case.asked() == {DISABLED, EXPIRED, LATER}
 	assert case.stored() == {**dict.fromkeys(STATES, "active"), CORRUPT: "corrupt", PREVIEW: "preview"}
 	assert case.starts() == {DISABLED: YESTERDAY, LATER: NOW, SCHEDULED: NOW}
@@ -127,9 +128,13 @@ def test_waiting_sounds_are_scheduled_until_their_start(case: Case) -> None:
 
 
 def test_disabled_sounds_leave_the_unchecked_ones(case: Case) -> None:
-	case.states.disable([ACTIVE, CORRUPT, PREVIEW, STREAM])
+	assert case.states.disable([ACTIVE, CORRUPT, PREVIEW, STREAM]) == 2
 	assert case.stored() == {**STATES, ACTIVE: "disabled", CORRUPT: "disabled"}
 	assert case.asked() == set()
+
+
+def test_faulty_sounds_are_those_the_indexer_set_aside(case: Case) -> None:
+	assert (case.states.faulty(list(STATES)), case.states.faulty([ACTIVE])) == (1, 0)
 
 
 def test_a_lost_database_is_unreachable(case: Case) -> None:
@@ -140,6 +145,7 @@ def test_a_lost_database_is_unreachable(case: Case) -> None:
 		lambda: case.states.enable([DISABLED], NOW),
 		lambda: case.states.wait([DISABLED], NOW),
 		lambda: case.states.disable([DISABLED]),
+		lambda: case.states.faulty([DISABLED]),
 	):
 		with pytest.raises(Unreachable):
 			operation()
