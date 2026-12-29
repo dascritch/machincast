@@ -1,12 +1,15 @@
 """Requêtes de la fiche d'un feed (https://github.com/dascritch/machincast/issues/442)."""
 
 from datetime import timedelta
+from typing import Any
 
 import psycopg
-from psycopg.rows import TupleRow
+from psycopg.rows import TupleRow, args_row, scalar_row
+from psycopg.types.json import Jsonb
 
 from machincast.devices import INPUT_ADDRESS
 from machincast.interface.cuts_repository import FeedStream
+from machincast.interface.insertions_repository import Named
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -26,22 +29,24 @@ def read_feed(connection: Connection, feed: int) -> TupleRow | None:
 	).fetchone()
 
 
-def properties(connection: Connection, feed: int) -> TupleRow | None:
+def properties(connection: Connection, feed: int) -> dict[str, Any]:
 	"""Les propriétés du feed, l'authentification de son flux comprise
-	(https://github.com/dascritch/machincast/issues/804)."""
-	return connection.execute("SELECT properties FROM feeds WHERE id = %s", (feed,)).fetchone()
+	(https://github.com/dascritch/machincast/issues/804) ; vides s'il est absent."""
+	rows = connection.cursor(row_factory=scalar_row)
+	return (rows.execute("SELECT properties FROM feeds WHERE id = %s", (feed,)).fetchone()) or ({})
 
 
-def write_properties(connection: Connection, feed: int, written: str) -> None:
-	"""Les propriétés du feed, en JSON."""
-	connection.execute("UPDATE feeds SET properties = %s::jsonb WHERE id = %s", (written, feed))
+def write_properties(connection: Connection, feed: int, written: dict[str, Any]) -> None:
+	connection.execute("UPDATE feeds SET properties = %s WHERE id = %s", (Jsonb(written), feed))
 
 
-def streams(connection: Connection, feed: int, default_title: str) -> list[TupleRow]:
-	"""Les streams qui suivent le feed, par titre (ou, sans titre, default_title) : identifiant et titre."""
-	return connection.execute(
-		"SELECT id, COALESCE(title, %s) FROM sounds WHERE feed_id = %s AND deleted_at IS NULL ORDER BY 2, id",
-		(default_title, feed),
+def streams(connection: Connection, feed: int) -> list[Named]:
+	"""Les streams qui suivent le feed, par titre, ou, sans titre, par l'adresse du feed."""
+	rows = connection.cursor(row_factory=args_row(Named))
+	return rows.execute(
+		"SELECT s.id, COALESCE(s.title, f.url) FROM sounds s JOIN feeds f ON f.id = s.feed_id"
+		" WHERE f.id = %s AND s.deleted_at IS NULL ORDER BY 2, 1",
+		(feed,),
 	).fetchall()
 
 

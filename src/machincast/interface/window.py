@@ -136,6 +136,7 @@ from machincast.interface.cuts_postgres import PostgresCuts
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.event_card import EventCard
 from machincast.interface.feed_card import FeedCard
+from machincast.interface.feed_ports_postgres import feed_ports
 from machincast.interface.fine_settings_postgres import PostgresFineSettings
 from machincast.interface.grid_check_postgres import PostgresGridCheck
 from machincast.interface.incidents import IncidentScreen
@@ -312,6 +313,9 @@ class MainWindow(QMainWindow):
 			),
 			"bank": partial(BankCard, offered=offered),
 			"sound": partial(SoundCard, sound_ports=sound_ports, offered=offered),
+			"feed": lambda connection, identifier, clock: FeedCard(
+				feed_ports(connection, secrets_key), identifier, clock
+			),
 		}
 		self.secrets_key = secrets_key
 		"""La clé parameters.key de machincast.toml : l'authentification des feeds
@@ -981,10 +985,8 @@ class MainWindow(QMainWindow):
 		card.requested_duplication.connect(self._duplicate)
 		card.requested_preview.connect(self._preview)
 		if isinstance(card, FeedCard):
-			# Le flux tel que la fiche le règle (https://github.com/dascritch/machincast/issues/803), son authentification
-			# chiffrée par la clé (https://github.com/dascritch/machincast/issues/804).
+			# Le flux tel que la fiche le règle (https://github.com/dascritch/machincast/issues/803).
 			card.requested_source.connect(self._preview_source)
-			card.secrets_key = self.secrets_key
 			# Une entrée retirée des Paramètres du service garde son feed, que la fiche signale
 			# (https://github.com/dascritch/machincast/issues/623).
 			devices = []
