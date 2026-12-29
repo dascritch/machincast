@@ -24,8 +24,8 @@ from machincast.plugins.repository import Unreachable
 from tests.contrat.databases import as_interface, contract_database
 from tests.doubles.deletion import InMemoryDeletion
 
-ELEMENT, OTHER, ABSENT = 900_001, 900_002, 900_009
-"""De chaque genre, l'élément que désignent les autres, et un second."""
+ELEMENT, OTHER, UNTITLED, ABSENT = 900_001, 900_002, 900_003, 900_009
+"""De chaque genre, l'élément que désignent les autres, et un second ; et un stream sans titre."""
 INSTANT = datetime(2026, 12, 29, 9, tzinfo=UTC)
 CATEGORIES = ("sound", "bank", "sequence", "event", "feed")
 STORED = {
@@ -41,9 +41,10 @@ STORED = {
 		directories=[BankDirectory("Titres", "/srv/titres")],
 	),
 	"sequence": StoredDeletion("Habillage", containers=[Container("event", "Matinale", False)]),
-	"event": StoredDeletion("Matinale", streams=["Direct"]),
-	"feed": StoredDeletion("Infos", streams=["Direct"]),
+	"event": StoredDeletion("Matinale", streams=["Direct", "https://flux.example"]),
+	"feed": StoredDeletion("Infos", streams=["Direct", "https://flux.example"]),
 }
+"""Le second stream n'a pas de titre : l'adresse de son feed le nomme."""
 TAKEN = {"sound": "/srv/titres/neige.flac", "bank": "Titres", "sequence": "Habillage", "event": "Matinale"}
 
 type Case = tuple[str, DeletionRepository, Callable[[], None], Callable[[], None]]
@@ -63,8 +64,8 @@ def _fill(owner: psycopg.Connection[Any]) -> None:
 	owner.execute(
 		"INSERT INTO sounds (id, type, artist, title, location, feed_id, fallback_event_id) OVERRIDING SYSTEM VALUE VALUES"
 		" (%s, 'file', 'Les Gaufres', 'Neige', '/srv/titres/neige.flac', NULL, NULL),"
-		" (%s, 'stream', NULL, 'Direct', NULL, %s, %s)",
-		(ELEMENT, OTHER, ELEMENT, ELEMENT),
+		" (%s, 'stream', NULL, 'Direct', NULL, %s, %s), (%s, 'stream', NULL, NULL, NULL, %s, %s)",
+		(ELEMENT, OTHER, ELEMENT, ELEMENT, UNTITLED, ELEMENT, ELEMENT),
 	)
 	owner.execute(
 		"INSERT INTO banks (id, internal_name, mode) OVERRIDING SYSTEM VALUE"

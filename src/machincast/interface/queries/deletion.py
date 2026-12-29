@@ -9,10 +9,11 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import psycopg
-from psycopg.rows import TupleRow
+from psycopg.rows import TupleRow, scalar_row
 
 from machincast.interface.deletion_repository import BankDirectory, Container, SoundNames, StoredDeletion
 from machincast.interface.maintenance_repository import DeletedElement
+from machincast.interface.queries.events import STREAMS_WITH_FALLBACK
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -119,7 +120,7 @@ def _directories(connection: Connection, bank: int | None) -> list[BankDirectory
 
 
 STREAMS = {
-	"event": "SELECT COALESCE(title, stream_url) FROM sounds WHERE fallback_event_id = %s ORDER BY 1",
+	"event": STREAMS_WITH_FALLBACK,
 	"feed": (
 		"SELECT COALESCE(s.title, m.url) FROM sounds s JOIN feeds m ON m.id = s.feed_id WHERE m.id = %s ORDER BY 1"
 	),
@@ -128,7 +129,8 @@ STREAMS = {
 
 
 def _streams(connection: Connection, category: str, identifier: int) -> list[str]:
-	return [str(name) for (name,) in connection.execute(STREAMS[category], (identifier,)).fetchall()]
+	rows = connection.cursor(row_factory=scalar_row)
+	return rows.execute(STREAMS[category], (identifier,)).fetchall()
 
 
 def delete(connection: Connection, category: str, identifier: int, instant: datetime) -> None:

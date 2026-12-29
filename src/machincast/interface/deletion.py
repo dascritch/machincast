@@ -20,7 +20,7 @@ from pathlib import Path
 from machincast.i18n import _, date_and_hour, pgettext, short_date
 from machincast.interface import display
 from machincast.interface.deletion_repository import StoredDeletion
-from machincast.shared import grid
+from machincast.interface.sessions import own_overlap
 from machincast.shared.grid_repository import GridRepository
 
 
@@ -249,19 +249,8 @@ def refuse_taken(category: str, taken: str | None) -> None:
 
 def refuse_overlap(repository: GridRepository, identifier: int, now: datetime) -> None:
 	"""Un événement rétabli, déjà remis en service dans la transaction, ne chevauche pas un événement de même priorité
-	qui a pris son créneau à partir de maintenant : lève Prevented (https://github.com/dascritch/machincast/issues/700).
-	Un événement qu'un autre fait jouer n'est pas dans la grille, et ne chevauche rien."""
-	events = repository.grid()
-	others = []
-	restored = None
-	for event in events:
-		if event.id == identifier:
-			restored = event
-		else:
-			others.append(event)
-	if restored is None:
-		return
-	found = grid.overlap(restored, others, since=now)
+	qui a pris son créneau à partir de maintenant : lève Prevented (https://github.com/dascritch/machincast/issues/700)."""
+	found = own_overlap(repository, identifier, now)
 	if found is not None:
 		other, instant = found
 		raise Prevented(

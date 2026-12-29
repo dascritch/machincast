@@ -39,6 +39,7 @@ from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import calendar
 from machincast.interface.event_card import EventCard
+from machincast.interface.event_ports_postgres import event_ports
 from machincast.interface.lists import BANKS, EVENTS, FEEDS, IDENTIFIER, SEQUENCES, List, Source
 from machincast.interface.lists_postgres import create
 from machincast.plugins.repository import Opener
@@ -278,7 +279,7 @@ def open_card(context: Context, qtbot: QtBot, name: str) -> None:
 	context.connection = _connect()
 	clock = FixedClock(datetime(2026, 11, 24, 10, tzinfo=ZoneInfo("Europe/Paris")))
 	context.card = EventCard(
-		context.connection, context.events[name][0], clock, repository=PostgresGrid(context.connection, None)
+		event_ports(context.connection, PostgresGrid(context.connection, None)), context.events[name][0], clock
 	)
 	qtbot.addWidget(context.card)
 	context.card.load()

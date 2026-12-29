@@ -135,6 +135,7 @@ from machincast.interface.check import Checker, FullCheck
 from machincast.interface.cuts_postgres import PostgresCuts
 from machincast.interface.default_screen import DefaultScreen
 from machincast.interface.event_card import EventCard
+from machincast.interface.event_ports_postgres import event_ports
 from machincast.interface.feed_card import FeedCard
 from machincast.interface.feed_ports_postgres import feed_ports
 from machincast.interface.fine_settings_postgres import PostgresFineSettings
@@ -307,7 +308,9 @@ class MainWindow(QMainWindow):
 		self.offered = offered
 		self._cards: dict[str, Callable[..., Card]] = {
 			**CARDS,
-			"event": partial(EventCard, repository=repository, offered=offered),
+			"event": lambda connection, identifier, clock: EventCard(
+				event_ports(connection, repository), identifier, clock, offered=offered
+			),
 			"sequence": lambda connection, identifier, clock: SequenceCard(
 				sequence_ports(connection), identifier, clock, offered=offered
 			),
