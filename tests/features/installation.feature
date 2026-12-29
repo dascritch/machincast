@@ -139,15 +139,17 @@ Fonctionnalité: Vérifications de l'installation
 
 	Plan du scénario: install.sh --service accepte l'entrée « sortie factice » de PipeWire quand un plugin la permet, et refuse la sortie factice elle-même
 		https://github.com/dascritch/machincast/issues/822 : un plugin qui fait quelque chose de l'antenne sans carte son,
-		comme le stream, déclare virtual_output dans son manifest.
+		comme le stream, déclare virtual_output dans son manifest. L'antenne n'y est pas « à renseigner »
+		(https://github.com/dascritch/machincast/issues/1253).
 
 		Quand je lance « python -m machincast.installation on-air » avec une configuration sur la sortie « <sortie> », l'antenne « dummy », avec le plugin « streaming » activé
 		Alors la commande se termine avec le code <code>
+		Et sa sortie <flux> « <message> »
 
 		Exemples:
-			| sortie   | code |
-			| pipewire | 0    |
-			| dummy    | 1    |
+			| sortie   | code | flux               | message |
+			| pipewire | 0    | annonce            | antenne sur la sortie virtuelle (streaming) : le service de diffusion peut l'utiliser, sans aucun son sur cet ordinateur ; s'il doit en jouer un, choisir une carte son dans Machin interface, Fichier → Paramètres du service…, page Audio |
+			| dummy    | 1    | d'erreur mentionne | antenne sur la sortie factice : le service de diffusion ne jouerait aucun son ; choisir une autre carte son dans Machin interface, Fichier → Paramètres du service…, page Audio, puis relancer ./install.sh --service |
 
 	Plan du scénario: Sans --service, un service déjà installé se met à jour comme avec --service, ses minuteurs comme ils étaient
 		https://github.com/dascritch/machincast/issues/557 : une mise à jour du poste par ./install.sh, sans

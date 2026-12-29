@@ -1635,6 +1635,18 @@ msgstr ""
 "Paramètres du service…, page Audio, puis relancer ./install.sh --service"
 
 #: machincast/installation.py
+#, python-brace-format
+msgid ""
+"on air on the virtual output ({plugins}): the broadcast service can use it, "
+"without any sound on this computer; if it should play some, choose a sound "
+"card in Machin interface, File → Broadcast service settings…, Audio page"
+msgstr ""
+"antenne sur la sortie virtuelle ({plugins}) : le service de diffusion peut "
+"l'utiliser, sans aucun son sur cet ordinateur ; s'il doit en jouer un, "
+"choisir une carte son dans Machin interface, Fichier → Paramètres du "
+"service…, page Audio"
+
+#: machincast/installation.py
 msgid ""
 "on air on the PulseAudio output: the broadcast service plays through its "
 "own PipeWire; choose the PipeWire output in Machin interface, File → "
