@@ -660,7 +660,7 @@ def _reason(message: str, debug: str | None) -> str:
 
 def _capture(pipeline: Gst.Pipeline, audio: Audio, device: str, plugged: Gst.Element) -> None:
 	"""La source de l'entrée audio, convertie, puis le niveau, le volume et la sortie de l'antenne."""
-	source = create_capture(audio.output, device)
+	source = create_capture(audio, device)
 	conversion = Gst.ElementFactory.make("audioconvert", None)
 	resampling = Gst.ElementFactory.make("audioresample", None)
 	if (conversion is None) or (resampling is None):

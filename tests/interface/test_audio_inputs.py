@@ -22,7 +22,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast import service
-from machincast.configuration import DUMMY, PROJECT_DIRECTORY, AudioInput, Crossfades, load
+from machincast.configuration import CAPTURE_BUFFERS, DUMMY, PROJECT_DIRECTORY, AudioInput, Crossfades, load
 from machincast.devices import Device
 from machincast.interface import dialogs
 from machincast.interface.audio_inputs import DEVICE, NAME, AudioInputs, InputReservation
@@ -206,16 +206,22 @@ def parent(qtbot: QtBot) -> QWidget:
 @when(
 	parsers.re(
 		r"la fenêtre des paramètres du service s'ouvre, (?:avec l'entrée « (?P<name>[^»]+) » sur « (?P<device>[^»]+) »"
-		r"|sans entrée)"
+		r"|sans entrée)(?:, avec (?P<buffers>\d+) tampons par capture)?$"
 	)
 )
 def open_service(
-	sound_ports: SoundPorts, system: System, parent: QWidget, name: str | None, device: str | None
+	sound_ports: SoundPorts,
+	system: System,
+	parent: QWidget,
+	name: str | None,
+	device: str | None,
+	buffers: str | None,
 ) -> None:
 	inputs: tuple[AudioInput, ...] = ()
 	if (name is not None) and (device is not None):
 		inputs = (AudioInput(device, name),)
-	settings = Settings(Crossfades(), "alsa_output.usb-antenne", PREVIEW, inputs=inputs)
+	count = int((buffers) or (CAPTURE_BUFFERS))
+	settings = Settings(Crossfades(), "alsa_output.usb-antenne", PREVIEW, inputs=inputs, capture_buffers=count)
 	reservation = InputReservation(system.configuration, parent)
 	# Jamais le /etc du poste : la racine du scénario.
 	reservation.root = system.root
@@ -442,6 +448,17 @@ def nothing_offered(system: System) -> None:
 	block = _block(system)
 	assert not block.add.isEnabled()
 	assert not block.choice.isEnabled()
+
+
+@then(parsers.parse("ses entrées s'écoutent avec {count:d} tampons"))
+def listening_buffers(system: System, count: int) -> None:
+	assert _block(system).listening.capture_buffers == count
+
+
+@then(parsers.parse("les paramètres gardent {count:d} tampons par capture"))
+def kept_buffers(system: System, count: int) -> None:
+	assert system.window is not None
+	assert system.window.settings().capture_buffers == count
 
 
 @then(parsers.re(r"les paramètres (?:donnent les entrées (?P<inputs>.+)|ne donnent aucune entrée)$"))

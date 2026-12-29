@@ -70,6 +70,7 @@ from machincast.blank_cards import BlankCards
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import (
 	ALWAYS,
+	CAPTURE_BUFFERS,
 	DAILY,
 	MAXIMUM_NEXT_COUNTDOWN,
 	MINIMUM_TABLE_ROWS,
@@ -219,6 +220,9 @@ class Settings:
 	single_instance: bool = True
 	"""interface.single_instance : un second lancement ramène l'interface déjà ouverte
 	(https://github.com/dascritch/machincast/issues/1111)."""
+	capture_buffers: int = CAPTURE_BUFFERS
+	"""audio.capture_buffers, que la fenêtre ne règle pas : l'écoute de ses entrées s'en sert
+	(https://github.com/dascritch/machincast/issues/1255)."""
 	"""backup.directory : où l'export et la maintenance écrivent leur sauvegarde
 	(https://github.com/dascritch/machincast/issues/347)."""
 
@@ -700,6 +704,7 @@ class PreferencesWindow(QDialog):
 		settings = all_.crossfades
 		self.inputs: AudioInputs | None = None
 		self.given_inputs = all_.inputs
+		self.capture_buffers = all_.capture_buffers
 		self.cards = SoundCards(
 			output, all_.on_air, all_.preview, service, ui.device_group, port=sound_ports.sound_cards
 		)
@@ -808,6 +813,7 @@ class PreferencesWindow(QDialog):
 				(all_.on_air, all_.preview),
 				ui.page_audio,
 				preview=all_.preview,
+				capture_buffers=all_.capture_buffers,
 				sound_ports=sound_ports,
 			)
 			if reservation is not None:
@@ -1154,6 +1160,7 @@ class PreferencesWindow(QDialog):
 			self.language_group.chosen(),
 			ui.autostart.isChecked(),
 			ui.single_instance.isChecked(),
+			self.capture_buffers,
 		)
 
 	def _show_countdown(self, countdown: int | None) -> None:

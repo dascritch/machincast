@@ -22,7 +22,7 @@ from tests.interface_steps import Connection, Context, type_, window
 
 from machincast import audio, service
 from machincast.clock import FixedClock
-from machincast.configuration import AudioInput
+from machincast.configuration import DUMMY, Audio, AudioInput
 from machincast.interface import dialogs
 from machincast.interface.audio_inputs import InputReservation
 from machincast.interface.feed_card import FeedCard
@@ -226,7 +226,7 @@ def track_error(playing: Playing, error: str) -> None:
 	)
 )
 def capture_element(device: str, output: str, factory: str, name: str, value: str) -> None:
-	element = audio.create_capture(output, device)  # type: ignore[arg-type]
+	element = audio.create_capture(Audio(output, None, DUMMY), device)  # type: ignore[arg-type]
 	element_factory = element.get_factory()
 	assert element_factory is not None
 	assert (element_factory.get_name(), element.get_property(name)) == (factory, value)
@@ -234,7 +234,7 @@ def capture_element(device: str, output: str, factory: str, name: str, value: st
 
 @then(parsers.parse("la capture de « {device} » sur la sortie « {output} » ne se replie jamais sur une autre entrée"))
 def locked_capture(playing: Playing, device: str, output: str) -> None:
-	playing.capture = audio.create_capture(output, device)  # type: ignore[arg-type]
+	playing.capture = audio.create_capture(Audio(output, None, DUMMY), device)  # type: ignore[arg-type]
 	properties = playing.capture.get_property("stream-properties")
 	for key in audio.LOCK:
 		assert properties.get_value(key) is True, key

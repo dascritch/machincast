@@ -24,7 +24,7 @@ gi.require_version("Gst", "1.0")
 from gi.repository import GLib, GObject, Gst  # noqa: E402
 
 from machincast import service  # noqa: E402
-from machincast.configuration import AudioOutput  # noqa: E402
+from machincast.configuration import Audio, AudioOutput  # noqa: E402
 from machincast.devices import Device  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 
@@ -328,18 +328,11 @@ def lock(item: Gst.Element, keys: tuple[str, ...] = LOCK) -> None:
 	item.set_property("stream-properties", properties)
 
 
-CAPTURE_BUFFERS = 16
-"""Les tampons que PipeWire réserve à une capture (https://github.com/dascritch/machincast/issues/1248). Le greffon de
-PipeWire 1.6 n'en demande qu'un, et en reçoit deux : pendant que la sortie attend l'heure de jouer, PipeWire n'a plus où
-écrire, et jette le son. Une entrée se joue alors hachée : un quart du son perdu à 1024 échantillons par cycle, la moitié
-à 256, les deux tiers à 128."""
-
-
-def reserve_buffers(source: Gst.Element) -> None:
-	"""De quoi garder le son que la suite du pipeline n'a pas encore pris ; rien pour une source qui n'est pas de
-	PipeWire."""
+def reserve_buffers(source: Gst.Element, count: int) -> None:
+	"""De quoi garder le son que la suite du pipeline n'a pas encore pris (configuration.CAPTURE_BUFFERS) ; rien pour une
+	source qui n'est pas de PipeWire."""
 	if _is_pipewire(source):
-		source.set_property("min-buffers", CAPTURE_BUFFERS)
+		source.set_property("min-buffers", count)
 
 
 POOL_BUFFER = 65536
@@ -449,19 +442,19 @@ def create_output(
 	return item
 
 
-def create_capture(output: AudioOutput, device: str, plugins: dict[AudioOutput, Plugin] = CAPTURES) -> Gst.Element:
+def create_capture(audio: Audio, device: str, plugins: dict[AudioOutput, Plugin] = CAPTURES) -> Gst.Element:
 	"""Crée la source qui capte l'entrée audio (https://github.com/dascritch/machincast/issues/623), présentée au
 	serveur audio, et, pour PipeWire, verrouillée sur son périphérique : une entrée qui manque n'est jamais remplacée
 	par le micro par défaut du poste."""
 	Gst.init(None)
-	plugin = plugins[output]
+	plugin = plugins[audio.output]
 	item = Gst.ElementFactory.make(plugin.factory, None)
 	if item is None:
 		raise UnavailableAudioOutput(
 			_(
 				"audio input unavailable on the “{output}” output: GStreamer element {factory} not found, install the "
 				"{package} package"
-			).format(output=output, factory=plugin.factory, package=plugin.package)
+			).format(output=audio.output, factory=plugin.factory, package=plugin.package)
 		)
 	if plugin.property_ is not None:
 		item.set_property(plugin.property_, device)
@@ -469,7 +462,7 @@ def create_capture(output: AudioOutput, device: str, plugins: dict[AudioOutput, 
 		item.set_property("is-live", True)
 	present(item, CAPTURE)
 	lock(item)
-	reserve_buffers(item)
+	reserve_buffers(item, audio.capture_buffers)
 	return item
 
 

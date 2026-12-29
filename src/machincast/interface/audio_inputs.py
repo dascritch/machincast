@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from machincast.configuration import DUMMY, Audio, AudioInput, AudioOutput
+from machincast.configuration import CAPTURE_BUFFERS, DUMMY, Audio, AudioInput, AudioOutput
 from machincast.i18n import _
 from machincast.interface import intents, row_hover
 from machincast.interface.device_choice import DeviceChoice
@@ -101,15 +101,18 @@ class AudioInputs(QGroupBox):
 		parent: QWidget | None = None,
 		*,
 		preview: str | None = None,
+		capture_buffers: int = CAPTURE_BUFFERS,
 		sound_ports: SoundPorts,
 	) -> None:
 		"""excluded : les périphériques de l'antenne et de la pré-écoute, qui ne sont pas des entrées ; preview : le
-		périphérique de pré-écoute, où s'écoute une entrée."""
+		périphérique de pré-écoute, où s'écoute une entrée ; capture_buffers : ceux de cette écoute."""
 		super().__init__(TITLE, parent)
 		self.setObjectName("audio_inputs")
 		self.output = output
 		self.level_port = sound_ports.levels
-		self.listening = Audio(output=output, device=None, preview=(preview) or (DUMMY))
+		self.listening = Audio(
+			output=output, device=None, preview=(preview) or (DUMMY), capture_buffers=capture_buffers
+		)
 		"""Ce que le VU-mètre et la pré-écoute d'une entrée écoutent."""
 		self.preview_player = InputPreview(self.listening, self, port=sound_ports.playback)
 		self.preview_player.stopped.connect(self._preview_stopped)

@@ -441,6 +441,12 @@ def table_rows(context: Context, rows: int) -> None:
 	assert context.configuration.interface.table_rows == rows
 
 
+@then(parsers.parse("une capture réserve {buffers:d} tampons"))
+def capture_buffers(context: Context, buffers: int) -> None:
+	assert context.configuration is not None
+	assert context.configuration.audio.capture_buffers == buffers
+
+
 @then(parsers.parse("la durée de péremption est de {days:d} jours"))
 def retention(context: Context, days: int) -> None:
 	"""https://github.com/dascritch/machincast/issues/268"""

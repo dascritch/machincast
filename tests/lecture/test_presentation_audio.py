@@ -82,18 +82,17 @@ def create_streaming_capture(context: SimpleNamespace, output: AudioOutput) -> N
 	assert context.source is not None
 
 
-def _on_air_monitoring(_monkeypatch: pytest.MonkeyPatch) -> audio.Gst.Element:
-	return antenna_port.monitor_source(Audio(output="pipewire", device="casque", preview="casque"))
+def _on_air_monitoring(settings: Audio) -> audio.Gst.Element:
+	return antenna_port.monitor_source(settings)
 
 
-def _input_monitoring(monkeypatch: pytest.MonkeyPatch) -> audio.Gst.Element:
-	monkeypatch.setattr(audio, "input_devices", lambda _output: [Device("studio", "Studio")])
-	return antenna_port.input_source(Audio(output="pipewire", device="casque", preview="casque"), "studio")
+def _input_monitoring(settings: Audio) -> audio.Gst.Element:
+	return antenna_port.input_source(settings, "studio")
 
 
-def _on_air_input(_monkeypatch: pytest.MonkeyPatch) -> audio.Gst.Element:
+def _on_air_input(settings: Audio) -> audio.Gst.Element:
 	block = audio.Gst.Bin.new(None)
-	block.add(audio.create_capture("pipewire", "studio"))
+	block.add(audio.create_capture(settings, "studio"))
 	return block
 
 
@@ -104,18 +103,20 @@ CAPTURES = {
 }
 
 
-@when(parsers.parse("je crée {capture} sous PipeWire"))
-def create_a_capture(context: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, capture: str) -> None:
+@when(parsers.parse("je crée {capture} sous PipeWire, avec {count:d} tampons"))
+def create_a_capture(context: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, capture: str, count: int) -> None:
+	monkeypatch.setattr(audio, "input_devices", lambda _output: [Device("studio", "Studio")])
+	settings = Audio(output="pipewire", device="casque", preview="casque", capture_buffers=count)
 	elements: list[audio.Gst.Element] = []
-	CAPTURES[capture](monkeypatch).iterate_elements().foreach(elements.append)
+	CAPTURES[capture](settings).iterate_elements().foreach(elements.append)
 	for element in elements:
 		if _factory(element) == "pipewiresrc":
 			context.source = element
 
 
-@then(parsers.parse("la source réserve au moins {count:d} tampons"))
+@then(parsers.parse("la source réserve {count:d} tampons"))
 def buffers_kept(context: SimpleNamespace, count: int) -> None:
-	assert context.source.get_property("min-buffers") >= count
+	assert context.source.get_property("min-buffers") == count
 
 
 @then(

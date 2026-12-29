@@ -286,6 +286,23 @@ Fonctionnalité: Fichier de configuration
 			| crossfades.peak_limit  | -101       | -100 dB                    |
 			| crossfades.peak_limit  | "fort"     | nombre                     |
 
+	# ─── Tampons de capture (https://github.com/dascritch/machincast/issues/1255) ────────────────────────────────
+
+	Plan du scénario: La clé audio.capture_buffers règle les tampons d'une capture, dans les bornes que PipeWire accepte
+		Au-delà de 32 tampons, PipeWire 1.6 ne donne plus aucun son, et bloque le programme.
+		Étant donné une configuration valide où la clé "audio.capture_buffers" <clé>
+		Quand je charge la configuration
+		Alors <résultat>
+
+		Exemples:
+			| clé          | résultat                                                                            |
+			| est absente  | une capture réserve 16 tampons                                                      |
+			| vaut 2       | une capture réserve 2 tampons                                                       |
+			| vaut 32      | une capture réserve 32 tampons                                                      |
+			| vaut 1       | le chargement échoue avec un message qui mentionne "un nombre entier de 2 à 32"     |
+			| vaut 33      | le chargement échoue avec un message qui mentionne "un nombre entier de 2 à 32"     |
+			| vaut "seize" | le chargement échoue avec un message qui mentionne "un nombre entier de 2 à 32"     |
+
 	# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ─────────────────
 
 	Scénario: Sans section [grid], la semaine commence au premier jour de la locale du poste

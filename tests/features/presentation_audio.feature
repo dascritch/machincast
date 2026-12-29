@@ -94,10 +94,11 @@ Fonctionnalité: Chaque programme de MachinCast se présente au serveur audio so
 	Plan du scénario: Sous PipeWire, <capture> réserve assez de tampons pour ne perdre aucun son
 		https://github.com/dascritch/machincast/issues/1248. Le greffon n'en réserve que deux : pendant que la
 		sortie attend l'heure de jouer, PipeWire n'a plus où écrire, et jette le son. Une entrée se jouait hachée, un
-		quart du son perdu, douze fois par seconde.
+		quart du son perdu, douze fois par seconde. audio.capture_buffers en règle le nombre
+		(https://github.com/dascritch/machincast/issues/1255).
 
-		Quand je crée <capture> sous PipeWire
-		Alors la source réserve au moins 16 tampons
+		Quand je crée <capture> sous PipeWire, avec 24 tampons
+		Alors la source réserve 24 tampons
 
 		Exemples:
 			| capture                                   |

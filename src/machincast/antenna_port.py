@@ -68,7 +68,7 @@ def monitor_source(audio: Audio, presentation: Presentation = outputs.MONITORING
 	outputs.present(source, presentation)
 	# Jamais l'écoute d'un autre périphérique que l'antenne (https://github.com/dascritch/machincast/issues/345).
 	outputs.lock(source)
-	outputs.reserve_buffers(source)
+	outputs.reserve_buffers(source, audio.capture_buffers)
 	return _in_stereo(source, connection)
 
 
@@ -100,7 +100,7 @@ def input_source(audio: Audio, device: str) -> Gst.Element:
 	source.set_property("target-object", device)
 	outputs.present(source, outputs.INPUT_MONITORING)
 	outputs.lock(source, outputs.LOCK_WITHOUT_WAITING)
-	outputs.reserve_buffers(source)
+	outputs.reserve_buffers(source, audio.capture_buffers)
 	return _in_stereo(source, connection)
 
 

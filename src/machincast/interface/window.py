@@ -1524,6 +1524,7 @@ class MainWindow(QMainWindow):
 			intranet=preferences.intranet(self.configuration),
 			plugins=preferences.plugins_enabled(self.configuration),
 			inputs=audio.inputs,
+			capture_buffers=audio.capture_buffers,
 			blank_cards=preferences.blank_cards(),
 			first_day=preferences.grid(self.configuration).first_day,
 			day_start=preferences.grid(self.configuration).day_start,
