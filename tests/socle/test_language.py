@@ -8,6 +8,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import catalog, i18n, service_language
@@ -262,6 +263,40 @@ def check_catalogues() -> Context:
 		[sys.executable, "-m", "machincast.catalog", "--check"], capture_output=True, text=True, timeout=120
 	)
 	return Context(process=process)
+
+
+PLURALS = {"au singulier": None, "au pluriel": "{count} sounds"}
+"""Le pluriel du message « {count} sound », selon la forme qu'il a dans le code."""
+TRANSLATED = {
+	"au singulier": 'msgid "{count} sound"\nmsgstr "{count} sonore"\n',
+	"au pluriel": (
+		'msgid "{count} sound"\nmsgid_plural "{count} sounds"\n'
+		'msgstr[0] "{count} sonore"\nmsgstr[1] "{count} sonores"\n'
+	),
+}
+
+
+@given(parsers.re(r"un catalogue français où « {count} sound » est traduit (?P<form>au \w+)"))
+def translated_message(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, form: str) -> None:
+	(tmp_path / "fr.po").write_text(TRANSLATED[form], encoding="utf-8")
+	monkeypatch.setattr(i18n, "catalog_file", lambda code: tmp_path / f"{code}.po")
+	monkeypatch.setattr(catalog, "scripts", list)
+
+
+@when(
+	parsers.re(r"l'outil met à jour ce catalogue, le message étant (?P<form>au \w+) dans le code"),
+	target_fixture="said",
+)
+def update_catalogue(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], form: str) -> str:
+	message = catalog.Message("{count} sound", PLURALS[form])
+	monkeypatch.setattr(catalog, "extract", lambda: {message.key: message})
+	assert catalog.main([]) == 0
+	return "".join(capsys.readouterr())
+
+
+@then(parsers.parse("l'outil compte {count:d} message non traduit"))
+def counted_untranslated(said: str, count: int) -> None:
+	assert f"1 messages, {count} untranslated" in said
 
 
 @then("la vérification réussit")
