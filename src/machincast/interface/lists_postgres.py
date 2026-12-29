@@ -21,16 +21,17 @@ from machincast import plugins
 from machincast.clock import Clock, SystemClock
 from machincast.i18n import _
 from machincast.interface.lists import (
-	EVENTS_LIST_POINT,
 	ON_AIR,
 	WORDS,
 	EventNote,
 	List,
 	ListColumn,
 	Source,
+	event_notes,
 	plugin_columns,
 )
 from machincast.interface.next_broadcast import Broadcast, next_broadcasts
+from machincast.interface.plugin_questions_postgres import asking
 from machincast.interface.queries import lists as queries
 from machincast.interface.search_postgres import in_database_of
 from machincast.interface.search_repository import Note
@@ -84,7 +85,7 @@ def _notes_of_events(connection: Connection, moment: datetime) -> dict[int, Note
 	with connection.transaction():
 		days = {int(identifier): list(day_list) for identifier, day_list in queries.recurrences(connection)}
 		broadcasts = next_broadcasts(PostgresGrid(connection, plugins.active().points), moment)
-		said = event_notes(connection)
+		said = event_notes(asking(connection))
 	notes = {}
 	for identifier in {*days, *broadcasts, *said}:
 		of_plugins = said.get(identifier, EventNote())
@@ -127,19 +128,6 @@ def _plugin_values(connection: Connection, plugin: str, column: ListColumn) -> M
 	except Exception:  # la colonne d'un plugin n'empêche pas la liste de se lire
 		log.exception(_("plugin column “{title}”: unreadable values").format(title=column.title))
 		return {}
-
-
-def event_notes(connection: Connection) -> dict[int, EventNote]:
-	"""Ce que les plugins disent des événements ; une réponse d'un autre type est consignée, et laissée."""
-	found: dict[int, EventNote] = {}
-	for plugin, answer in plugins.active().points.collect(EVENTS_LIST_POINT, {}, connection):
-		if not isinstance(answer, Mapping):
-			log.warning(_("plugin “{plugin}”: notes on the events are expected").format(plugin=plugin))
-			answer = {}
-		for identifier, note in answer.items():
-			if (isinstance(identifier, int)) and (isinstance(note, EventNote)):
-				found[identifier] = note
-	return found
 
 
 def calls_stream(connection: Connection, sounds: list[int], banks: list[int], sequences: list[int]) -> bool:

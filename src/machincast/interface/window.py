@@ -128,6 +128,7 @@ from machincast.interface.broadcast_control import (
 	BroadcastControl,
 )
 from machincast.interface.calendar import ONE_HOUR, Calendar, long_date, move_session
+from machincast.interface.calendar_postgres import calendar_ports
 from machincast.interface.card import Card, Refreshed
 from machincast.interface.check import Checker, FullCheck
 from machincast.interface.cuts_postgres import PostgresCuts
@@ -391,7 +392,8 @@ class MainWindow(QMainWindow):
 		self.home.requested_listening.connect(lambda: self._listen_on_air(launch=True))
 		self.tab_manager.add_fixed(self.home, ON_AIR, "on_air")
 		# La grille d'antenne, onglet fixe juste après l'onglet Antenne (https://github.com/dascritch/machincast/issues/307).
-		self.calendar = Calendar(connection, repository, clock)
+		self.calendar_ports = calendar_ports(connection, repository)
+		self.calendar = Calendar(self.calendar_ports, clock)
 		self.calendar.opened.connect(self._open)
 		self.calendar.requested_creation.connect(self._create_event)
 		self.calendar.announces.connect(self.ui.state_bar.showMessage)
@@ -1166,13 +1168,11 @@ class MainWindow(QMainWindow):
 	def _reschedule(self, broadcast: Broadcast) -> None:
 		"""Décale la prochaine diffusion, choisie à côté d'un calendrier réduit à sa semaine, comme « Décaler cette
 		session… » du calendrier."""
-		reduced = Calendar(self.connection, self.repository, self.clock)
+		reduced = Calendar(self.calendar_ports, self.clock)
 		reduced.setObjectName("reduced_calendar")
 		reduced.setMinimumSize(REDUCED_CALENDAR)
 		reduced.show_week_of(broadcast.session.start.date())
-		moved = move_session(
-			self, self.connection, self.repository, broadcast.session, self.clock.now(), beside=reduced
-		)
+		moved = move_session(self, self.calendar_ports, broadcast.session, self.clock.now(), beside=reduced)
 		if moved is None:
 			return
 		text, changed = moved

@@ -8,6 +8,8 @@ from typing import Any
 
 import psycopg
 
+from machincast.interface.calendar_postgres import PostgresCalendar
+from machincast.interface.plugin_questions_postgres import asking
 from machincast.shared import parameters
 from machincast.shared.grid import Event
 from machincast.shared.grid_postgres import current_grid
@@ -31,11 +33,13 @@ class PostgresPlanning:
 		return dict(self._connection.execute("SELECT id, public_name FROM events").fetchall())
 
 	def typical_week(self, days: Sequence[date]) -> list[TypicalBlock]:
-		"""Celle du calendrier de l'interface, dont le module importe Qt : il ne s'importe qu'ici."""
+		"""Celle du calendrier de l'interface, dont les modules importent Qt : ils ne s'importent qu'ici."""
 		from machincast.interface.calendar import typical_blocks
+		from machincast.interface.lists import event_notes
 
+		stored = PostgresCalendar(self._connection, current_grid(self._connection)).typical_week()
 		found = []
-		for block in typical_blocks(self._connection, current_grid(self._connection), list(days)):
+		for block in typical_blocks(stored, event_notes(asking(self._connection)), list(days)):
 			found.append(
 				TypicalBlock(block.event, block.start, block.end, block.public_name, block.rhythm, block.share)
 			)

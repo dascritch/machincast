@@ -6,8 +6,11 @@ pas commencé, et qu'aucun événement de même priorité n'a pris sa place (che
 sautée le reste quand l'heure de l'événement change, et la fiche de l'événement l'annonce (next_skipped).
 
 Une session se décale (https://github.com/dascritch/machincast/issues/631) : elle est sautée, et une copie ponctuelle
-de son événement joue au nouveau moment, de même durée (move). Rien ne les relie en base : rétablir la session laisse
+de son événement joue au nouveau moment, de même durée (moved_to). Rien ne les relie en base : rétablir la session laisse
 la copie, qui se supprime depuis sa fiche.
+
+Ces règles ne touchent pas la base : les sessions s'y écrivent par machincast.interface.event_sessions_repository
+(https://github.com/dascritch/machincast/issues/1159).
 """
 
 import dataclasses
@@ -15,14 +18,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-import psycopg
-from psycopg.rows import TupleRow
-
-from machincast.interface.queries import calendar as queries
 from machincast.shared.grid import NEVER, Event, overlap, sessions, wall_hour
 from machincast.shared.grid_repository import GridRepository
 
-Connection = psycopg.Connection[TupleRow]
 ONE_DAY = timedelta(days=1)
 
 
@@ -60,7 +58,7 @@ def next_skipped(event: Event, now: datetime) -> Session | None:
 
 def overlapped(repository: GridRepository, session: Session, now: datetime) -> tuple[Event, datetime] | None:
 	"""L'événement de même priorité qui a pris la place de la session, et le premier instant commun ; None si elle
-	peut revenir. À appeler dans une transaction."""
+	peut revenir."""
 	only = Event(
 		id=session.event.id,
 		name=session.event.name,
@@ -77,24 +75,12 @@ def overlapped(repository: GridRepository, session: Session, now: datetime) -> t
 	return overlap(only, others, since=wall_hour(now))
 
 
-def skip(connection: Connection, session: Session) -> None:
-	"""La session ne joue pas : sautée. À appeler dans une transaction."""
-	queries.skip_session(connection, session.event.id, session.start.date())
-
-
-def schedule(connection: Connection, session: Session, name: str) -> int:
-	"""Fait jouer la session, une semaine où son événement ne joue pas : une copie ponctuelle de son événement, de ce
-	début et de cette fin (https://github.com/dascritch/machincast/issues/661) ; l'identifiant de la copie. À appeler
-	dans une transaction, après moved_overlap."""
+def moved_to(session: Session, start: datetime) -> Session:
+	"""La session à ce début, de même durée."""
 	end = None
 	if session.end is not None:
-		end = session.end.astimezone()
-	return queries.copy_event(connection, session.event.id, name, session.start.astimezone(), end)
-
-
-def reinstate(connection: Connection, session: Session) -> None:
-	"""La session joue de nouveau. À appeler dans une transaction."""
-	queries.reinstate_session(connection, session.event.id, session.start.date())
+		end = start + (session.end - session.start)
+	return Session(session.event, start, end)
 
 
 def moved_overlap(
@@ -102,15 +88,12 @@ def moved_overlap(
 ) -> tuple[Event, datetime] | None:
 	"""L'événement de cette grille, de même priorité, que la session décalée à start chevaucherait, et le premier instant commun ; None si
 	elle peut y jouer. La session d'origine, sautée, ne compte plus ; les autres sessions de son événement, si."""
-	end = None
-	if session.end is not None:
-		end = start + (session.end - session.start)
 	moved = Event(
 		id=0,
 		name=session.event.name,
 		priority=session.event.priority,
 		start=start,
-		end=end,
+		end=moved_to(session, start).end,
 		days=frozenset(),
 		modified_at=NEVER,
 	)
@@ -129,13 +112,3 @@ def moved_name(taken: Callable[[str], bool], named: str) -> str:
 		rank += 1
 		name = f"{named} ({rank})"
 	return name
-
-
-def move(connection: Connection, session: Session, start: datetime, name: str) -> int:
-	"""Saute la session, et fait jouer à start une copie ponctuelle de son événement, de même durée ; l'identifiant de
-	la copie. À appeler dans une transaction, après moved_overlap."""
-	queries.skip_session(connection, session.event.id, session.start.date())
-	end = None
-	if session.end is not None:
-		end = (start + (session.end - session.start)).astimezone()
-	return queries.copy_event(connection, session.event.id, name, start.astimezone(), end)

@@ -12,17 +12,18 @@ class InMemoryGrid:
 	"""Adaptateur en mémoire : des événements, par identifiant."""
 
 	def __init__(self, events: Sequence[Event] = (), substitutions: Sequence[Substitution] = ()) -> None:
-		self._events: dict[int, Event] = {}
+		self.events: dict[int, Event] = {}
+		"""Tels qu'enregistrés ; une autre doublure peut y écrire (tests.doubles.event_sessions)."""
 		self._substitutions = substitutions
 		for event in events:
-			self._events[event.id] = event
+			self.events[event.id] = event
 
 	def _stored(self) -> list[Event]:
 		"""Les événements de la grille, supprimés compris, sans les secours, dans l'ordre des identifiants."""
 		found = []
-		for identifier in sorted(self._events):
-			if self._events[identifier].priority is not Priority.FALLBACK:
-				found.append(self._events[identifier])
+		for identifier in sorted(self.events):
+			if self.events[identifier].priority is not Priority.FALLBACK:
+				found.append(self.events[identifier])
 		return spaced(found, self._substitutions)
 
 	def grid(self) -> list[Event]:
@@ -41,6 +42,6 @@ class InMemoryGrid:
 		return slots(self.own_events(), self._substitutions)
 
 	def event(self, event_id: int) -> Event | None:
-		if event_id not in self._events:
+		if event_id not in self.events:
 			return None
-		return spaced([self._events[event_id]], self._substitutions)[0]
+		return spaced([self.events[event_id]], self._substitutions)[0]

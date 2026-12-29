@@ -35,8 +35,11 @@ from machincast import plugins
 from machincast.clock import FixedClock, SystemClock
 from machincast.interface import grid_check, next_broadcast
 from machincast.interface.calendar import Block, typical_blocks
+from machincast.interface.calendar_postgres import PostgresCalendar
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
+from machincast.interface.lists import event_notes
+from machincast.interface.plugin_questions_postgres import asking
 from machincast.shared import grid
 from machincast.shared.grid_postgres import current_grid
 
@@ -958,7 +961,8 @@ def typical_read(empty_database: Connection, context: Context, first: str, last:
 	while day <= date.fromisoformat(last):
 		days.append(day)
 		day = day + timedelta(days=1)
-	context.blocks = typical_blocks(empty_database, current_grid(empty_database), days)
+	stored = PostgresCalendar(empty_database, current_grid(empty_database)).typical_week()
+	context.blocks = typical_blocks(stored, event_notes(asking(empty_database)), days)
 
 
 @then("elle montre :")

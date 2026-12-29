@@ -62,11 +62,12 @@ from machincast.i18n import _, date_and_hour
 from machincast.interface import background_programming, deletion, display, preferences, public_title, scrolling
 from machincast.interface.calendar import day_and_month, long_date
 from machincast.interface.card import ORANGE, Card, CardSection, Connection, Refusal, card_point, rank_of
+from machincast.interface.event_sessions_postgres import PostgresEventSessions
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
 from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL
 from machincast.interface.lists_postgres import calls_stream
 from machincast.interface.queries import events as queries
-from machincast.interface.sessions import Session, next_skipped, overlapped, reinstate, started
+from machincast.interface.sessions import Session, next_skipped, overlapped, started
 from machincast.interface.ui.event_card import Ui_EventCard
 from machincast.shared import week
 from machincast.shared.grid import DAYS, overlap
@@ -531,7 +532,7 @@ class EventCard(Card):
 			else:
 				hindrance = self._hindrance(session, now)
 				if hindrance is None:
-					reinstate(self.connection, session)
+					PostgresEventSessions(self.connection).reinstate(session)
 		self._announce_session()
 		if session is None:
 			return

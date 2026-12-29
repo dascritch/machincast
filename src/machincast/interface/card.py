@@ -81,6 +81,7 @@ from machincast.clock import Clock
 from machincast.i18n import _
 from machincast.interface import deletion, dialogs, intents, key_hints, preferences, scrolling
 from machincast.interface.dialogs import Closing
+from machincast.interface.error_frame import error_frame
 from machincast.interface.progress import SavingProgress
 from machincast.interface.queries import cards as queries
 from machincast.protection import is_sound_file
@@ -102,9 +103,6 @@ DELETE = intents.label(intents.DELETE, _("Delete…"))
 RESTORE = _("Restore")
 REPORTED = "⚠️ "
 """Ce qui précède le libellé d'un champ en cause dans l'erreur de la fiche (https://github.com/dascritch/machincast/issues/270)."""
-RED = "#d32f2f"
-"""Rouge du liseré de l'erreur : lisible sur un fond clair comme sur un fond sombre."""
-OUTLINE = f"QLabel#erreur_de_la_fiche {{ border: 4px solid {RED}; padding: 6px; }}"
 ORANGE = "#ef6c00"
 """Orange d'un avertissement, qui ne refuse rien : lisible sur un fond clair comme sur un fond sombre."""
 WARNING_OUTLINE = f"QLabel#avertissement_de_la_fiche {{ border: 4px solid {ORANGE}; padding: 6px; }}"
@@ -335,12 +333,7 @@ class Card(QWidget):
 		self.button_delete = delete
 		self.message = message
 		self.button_duplicate = duplicate
-		self.error = QLabel(self)
-		self.error.setObjectName("erreur_de_la_fiche")
-		self.error.setWordWrap(True)
-		self.error.setStyleSheet(OUTLINE)
-		self.error.setAccessibleName(_("Error"))
-		self.error.hide()
+		self.error = error_frame(self)
 		arrangement = self._scroll()
 		arrangement.insertWidget(0, self.error)
 		self.warning = QLabel(self)

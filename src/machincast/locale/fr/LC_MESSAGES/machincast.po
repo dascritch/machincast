@@ -3068,6 +3068,11 @@ msgstr "Montrer ou cacher les {plurals}"
 
 #: machincast/interface/calendar.py
 #, python-brace-format
+msgid "Unreadable calendar: {error}"
+msgstr "Calendrier illisible : {error}"
+
+#: machincast/interface/calendar.py
+#, python-brace-format
 msgid ""
 "Session of “{name}” of {day_and_month} not reinstated: it would overlap "
 "“{name2}” at {instant:%H:%M}."
@@ -3107,10 +3112,6 @@ msgstr "laissée telle quelle"
 #: machincast/interface/card.py
 msgid "erased"
 msgstr "effacée"
-
-#: machincast/interface/card.py
-msgid "Error"
-msgstr "Erreur"
 
 #: machincast/interface/card.py
 msgid "Warning"
@@ -4742,6 +4743,10 @@ msgstr ""
 #, python-brace-format
 msgid "Open {document}"
 msgstr "Ouvrir {document}"
+
+#: machincast/interface/error_frame.py
+msgid "Error"
+msgstr "Erreur"
 
 #: machincast/interface/event_card.py
 msgid "A breaking event is not scheduled: its priority is not chosen."
@@ -6406,15 +6411,15 @@ msgstr "{text}, dont {anomalies} en anomalie"
 msgid "plugin “{plugin}”: columns of a list are expected"
 msgstr "plugin « {plugin} » : des colonnes de liste sont attendues"
 
+#: machincast/interface/lists.py
+#, python-brace-format
+msgid "plugin “{plugin}”: notes on the events are expected"
+msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
+
 #: machincast/interface/lists_postgres.py
 #, python-brace-format
 msgid "plugin column “{title}”: unreadable values"
 msgstr "colonne « {title} » d'un plugin : valeurs illisibles"
-
-#: machincast/interface/lists_postgres.py
-#, python-brace-format
-msgid "plugin “{plugin}”: notes on the events are expected"
-msgstr "plugin « {plugin} » : des notes sur les événements sont attendues"
 
 #: machincast/interface/lost.py
 #, python-brace-format

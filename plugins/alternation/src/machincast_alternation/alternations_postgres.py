@@ -9,7 +9,8 @@ from typing import Any
 
 import psycopg
 
-from machincast.interface import sessions
+from machincast.interface.event_sessions_postgres import PostgresEventSessions
+from machincast.interface.sessions import Session
 from machincast.shared.grid import Event
 from machincast.shared.grid_postgres import current_grid
 from machincast_alternation.rotation import KEY
@@ -29,6 +30,7 @@ class PostgresAlternations:
 	def __init__(self, connection: Connection) -> None:
 		self._connection = connection
 		self._grid = current_grid(connection)
+		self._sessions = PostgresEventSessions(connection)
 
 	def event(self, event: int) -> Event | None:
 		return self._grid.event(event)
@@ -75,25 +77,18 @@ class PostgresAlternations:
 		)
 
 	def name_taken(self, name: str) -> bool:
-		with self._connection.transaction():
-			found = self._connection.execute(
-				"SELECT 1 FROM events WHERE internal_name = %s AND deleted_at IS NULL", (name,)
-			).fetchone()
-		return found is not None
+		return self._sessions.name_taken(name)
 
 	def create(self, name: str, meta: int) -> int:
 		found = self._connection.execute(CREATED, {"name": name, "meta": meta}).fetchone()
 		assert found is not None
 		return int(found[0])
 
-	def skip(self, session: sessions.Session) -> None:
-		with self._connection.transaction():
-			sessions.skip(self._connection, session)
+	def skip(self, session: Session) -> None:
+		self._sessions.skip(session)
 
-	def reinstate(self, session: sessions.Session) -> None:
-		with self._connection.transaction():
-			sessions.reinstate(self._connection, session)
+	def reinstate(self, session: Session) -> None:
+		self._sessions.reinstate(session)
 
-	def schedule(self, session: sessions.Session, name: str) -> int:
-		with self._connection.transaction():
-			return sessions.schedule(self._connection, session, name)
+	def schedule(self, session: Session, name: str) -> int:
+		return self._sessions.schedule(session, name)
