@@ -47,6 +47,7 @@ from machincast.interface.plugins_page import PluginWindow
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.table_formats import CSV, offered
 from machincast.interface.timeline import Timeline
+from machincast.interface.transitions import TransitionScreen
 from machincast.plugins import schema
 from tests import screenshots
 from tests.database_fixtures import sample_database_parameters
@@ -76,6 +77,7 @@ CAPTURES = {
 	"calendar": ("screen-export",),
 	"cartwall": ("screen-buttons",),
 	"color_the_shows": ("screen-calendar", "screen-genres"),
+	"crossfades": ("screen-tracks",),
 	"feed": ("screen-list",),
 	"loudness_normalization": ("screen-bank", "screen-settings"),
 	"metadata": ("screen-event", "screen-fields"),
@@ -518,6 +520,12 @@ class Studio:
 		self.take(
 			"simulation", "screen-plays", self.window, rows(self.window, screen.table, 2, screen.simulate, width=620)
 		)
+		screenshots._close_tab(self.window)
+
+	def crossfades(self) -> None:
+		screenshots.show_kind(self.window, self.connection, "transitions")
+		screen = screenshots._screen(self.window, TransitionScreen)
+		self.take("crossfades", "screen-tracks", self.window, around(self.window, screen.outgoing, screen.incoming))
 		screenshots._close_tab(self.window)
 
 	def spectrum_wave(self) -> None:

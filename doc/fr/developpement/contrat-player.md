@@ -7,7 +7,7 @@ Les règles que les champs ne disent pas d'eux-mêmes sont au [§ 5.4](../spec/5
 
 ## Les messages
 
-- **`Request`** : ce qu'un client demande à `Machin player`. Une demande porte une seule commande : interrompre, insérer, avancer, couper, relire la grille ou refaire le tirage.
+- **`Request`** : ce qu'un client demande à `Machin player`. Une demande porte une seule commande : interrompre, insérer, avancer, couper, relire la grille, refaire le tirage ou changer les crossfades par défaut.
 - **`Publication`** : ce que `Machin player` envoie, un état de l'antenne (`State`) ou la réponse à une demande (`Reply`).
 
 Trois conventions valent partout :

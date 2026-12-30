@@ -28,7 +28,7 @@ At any moment, a single event is on air; it plays its list, element after elemen
 5. [Lists and actions](listes.md): the lists, acting on several elements, duplicating, deleting.
 6. [Following the air from another computer](intranet.md): the intranet, on a computer, a tablet or a phone.
 7. [Plugins](#plugins): what they add, and their guides.
-8. Help of each tab, given by **Help → Help on …**: [On air](aide/antenne.md), lists of the [sounds](aide/liste-sonores.md), [banks](aide/liste-banques.md), [sequences](aide/liste-sequences.md), [events](aide/liste-evenements.md) and [feeds](aide/liste-feeds.md), cards of a [sound](aide/fiche-sonore.md), a [bank](aide/fiche-banque.md), a [sequence](aide/fiche-sequence.md), an [event](aide/fiche-evenement.md) and a [feed](aide/fiche-feed.md), [hour grid](aide/grille.md), [simulation](aide/simulation.md), [Airplay](aide/airplay.md), [API](aide/api.md), [search](aide/recherche.md) and [Incidents](aide/incidents.md).
+8. Help of each tab, given by **Help → Help on …**: [On air](aide/antenne.md), lists of the [sounds](aide/liste-sonores.md), [banks](aide/liste-banques.md), [sequences](aide/liste-sequences.md), [events](aide/liste-evenements.md) and [feeds](aide/liste-feeds.md), cards of a [sound](aide/fiche-sonore.md), a [bank](aide/fiche-banque.md), a [sequence](aide/fiche-sequence.md), an [event](aide/fiche-evenement.md) and a [feed](aide/fiche-feed.md), [hour grid](aide/grille.md), [simulation](aide/simulation.md), [transitions](aide/enchainements.md), [Airplay](aide/airplay.md), [API](aide/api.md), [search](aide/recherche.md) and [Incidents](aide/incidents.md).
 
 ## Plugins
 
@@ -70,6 +70,7 @@ Other plugins add nothing new: they show, or hide, a function of MachinCast, to 
 | --- | --- |
 | [Feeds](../../../plugins/feed/doc/feed.en.md) | The **Feeds** tab and the cards of the feeds. They stay shown if a feed already exists. |
 | [Simulations](../../../plugins/simulation/doc/simulation.en.md) | The **Simulation** tab. |
+| [Transitions](../../../plugins/crossfades/doc/enchainements.en.md) | The **Transitions** tab, to see and hear how one sound follows another. |
 | [Public titling](../../../plugins/public_title/doc/titrage-public.en.md) | The **Public name** and **Artist and title** fields of the cards. |
 | [API](../../../plugins/api/doc/api.en.md) | The **API** tab, and the **Intranet** page of the service settings. |
 | [Web space](../../../plugins/web_space/doc/web-space.en.md) | The pages of the [intranet](intranet.md). |

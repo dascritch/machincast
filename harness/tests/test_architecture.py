@@ -223,4 +223,4 @@ def test_the_command_lists_the_gaps_and_fails_only_on_a_blocking_rule(
 	assert "src/machincast/interface/ecran.py:1 : importe psycopg" in capsys.readouterr().out
 	faulty = (Source.from_text("src/machincast/shared/a.py", "from machincast.player import engine\n"),)
 	assert architecture.main(["--rule", "shared", "--summary"]) == 1
-	assert capsys.readouterr().out.count("\n") == 1
+	assert capsys.readouterr().out.count("src/machincast/shared/a.py:1 : ") == 1

@@ -88,6 +88,7 @@ from machincast.interface.playback_port import (
 from machincast.interface.preview_repository import PreviewRepository, StoredSource
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.timeline import Plan, Timeline, WaveShape, sound_plan
+from machincast.interface.transition_rules import Sound
 from machincast.interface.ui.preview import Ui_PreviewWindow
 from machincast.interface.vu_meter import VuMeter
 from machincast.listening.level_reading import Reading
@@ -150,6 +151,8 @@ class Source:
 	authentication: Authentication | None = None
 	"""L'authentification du feed du stream, son secret en clair (https://github.com/dascritch/machincast/issues/804) ;
 	None : aucune."""
+	sound: Sound | None = None
+	"""Un son calculé (https://github.com/dascritch/machincast/issues/1006) ; None pour tout autre."""
 	fallback_urls: tuple[str, ...] = ()
 	"""Les adresses de secours du feed, essayées dans l'ordre quand l'adresse ne donne aucun son
 	(https://github.com/dascritch/machincast/issues/805)."""
@@ -161,8 +164,8 @@ class Source:
 
 	@property
 	def buffered(self) -> bool:
-		"""Un stream reçu par le réseau, qui a une mémoire tampon : ni l'antenne, ni une entrée audio."""
-		return (self.stream) and (self.on_air is None) and (self.input_device is None)
+		"""Un stream reçu par le réseau, qui a une mémoire tampon : ni l'antenne, ni une entrée audio, ni un son calculé."""
+		return (self.stream) and (self.on_air is None) and (self.input_device is None) and (self.sound is None)
 
 	@property
 	def buffer_target(self) -> float | None:
@@ -370,6 +373,8 @@ class Player:
 
 	def _open(self, source: Source) -> Playback:
 		destination = Destination(self.output, self.device)
+		if source.sound is not None:
+			return self.port.sound(source.sound, destination)
 		if source.on_air is not None:
 			return self.port.on_air(source.on_air, destination)
 		if source.input_device is not None:

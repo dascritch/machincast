@@ -54,6 +54,7 @@ Fonctionnalité: Aide propre à l'onglet affiché, en page et en infobulles
 			| card:feed     | Aide sur la fiche d'un feed            | fiche-feed       |
 			| calendar      | Aide sur la grille horaire             | grille           |
 			| simulation    | Aide sur la simulation                 | simulation       |
+			| transitions   | Aide sur les enchaînements             | enchainements    |
 			| airplay       | Aide sur l'onglet Airplay              | airplay          |
 			| api           | Aide sur l'onglet API                  | api              |
 			| search        | Aide sur la recherche                  | recherche        |

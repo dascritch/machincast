@@ -8,7 +8,8 @@ Fonctionnalité: Règles d'architecture
 	https://github.com/dascritch/machincast/issues/1208. Ces scénarios ne font que lire le code
 	(harness/architecture.py). La CI les joue à chaque PR. La liste entière des écarts :
 	python -m harness.architecture. Les règles « indirect » et « boucle » suivent les imports de proche en proche
-	(https://github.com/dascritch/machincast/issues/1199).
+	(https://github.com/dascritch/machincast/issues/1199). La référence, harness/architecture_baseline.json :
+	https://github.com/dascritch/machincast/issues/906.
 
 	Plan du scénario: Une règle suivie partout refuse le premier écart
 		Alors aucun code ne s'écarte de la règle « <règle> »
@@ -31,8 +32,9 @@ Fonctionnalité: Règles d'architecture
 			| question-figee         |
 			| cycles                 |
 
-	Plan du scénario: Une règle qui a encore des écarts avertit, sans échouer
+	Plan du scénario: Une règle qui a encore des écarts avertit, et refuse un écart de plus que sa référence
 		Alors la règle « <règle> » avertit de ses écarts
+		Et elle n'en a pas plus que sa référence
 
 		Exemples:
 			| règle                 |

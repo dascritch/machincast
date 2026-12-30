@@ -12,7 +12,7 @@ permet, comme « default » avec dmix).
   à ce moment-là (enchainement).
 - Les deux sonores ne se superposent que si le sortant a un crossfade de fin et l'entrant un crossfade de début.
   Sinon, le sortant joue jusqu'au bout à plein volume (delete_output_fade), et l'entrant démarre ensuite,
-  à plein volume (entry_fade).
+  à plein volume (machincast.shared.fades.entry_fade).
 - Coupure nette : toutes les voies s'arrêtent aussitôt (début d'un événement, spec § 4.2).
 - Stream (https://github.com/dascritch/machincast/issues/16) : la voie lit une adresse HTTP, sans durée connue.
   Elle peut démarrer muette, le temps de vérifier que le flux arrive, puis monter (fondu) ; elle s'éteint en fondu
@@ -71,6 +71,7 @@ from machincast.audio import (  # noqa: E402
 from machincast.configuration import Audio, DeadAirSettings  # noqa: E402
 from machincast.devices import input_device  # noqa: E402
 from machincast.i18n import _  # noqa: E402
+from machincast.player.loss_rules import GUARD_DELAY, DeadAir  # noqa: E402
 from machincast.shared.fades import envelope  # noqa: E402
 from machincast.shared.feed_access import Authentication  # noqa: E402
 from machincast.stream_access import authenticate, http_status  # noqa: E402
@@ -88,12 +89,6 @@ STARTUP_DELAY = timedelta(seconds=2)
 """Délai accordé à un fichier pour démarrer, celui de la pré-écoute de l'interface : il y faut d'ordinaire moins de
 0,1 s, même sous charge. Au-delà, la voie est relancée (https://github.com/dascritch/machincast/issues/1202)."""
 
-GUARD_DELAY = timedelta(seconds=10)
-"""Le même délai de garde dans tous les cas, celui d'un flux HTTP/1.1 qui ne répond plus (DELAI_CONNEXION_SECONDES) :
-une voie qui n'a pas atteint l'état PLAYING au bout de ce délai est bloquée
-(https://github.com/dascritch/machincast/issues/281) ; un stream qui ne donne plus de son pendant ce délai est gelé
-(https://github.com/dascritch/machincast/issues/278)."""
-
 PREFILL_MARGIN = 1.5
 """Au-delà de sa durée fois cette marge, une mémoire tampon qui ne se remplit pas n'est plus attendue
 (https://github.com/dascritch/machincast/issues/351) : le flux arrive en temps réel, la durée devrait suffire."""
@@ -104,18 +99,6 @@ LEVEL_MEASURE = timedelta(milliseconds=100)
 """Intervalle entre deux mesures du niveau d'une voie (https://github.com/dascritch/machincast/issues/122)."""
 NUMERIC_SILENCE = -200.0
 """Niveau moyen, en dB, sous lequel un blanc est un silence numérique : level donne -700 dB pour des zéros."""
-
-
-@dataclass(frozen=True)
-class DeadAir:
-	"""Un blanc dans un sonore (https://github.com/dascritch/machincast/issues/122)."""
-
-	position: timedelta
-	"""Position de son début dans le fichier ; depuis le début de la voie pour un stream."""
-	duration: timedelta
-	"""Durée mesurée quand il a été constaté : la durée d'un blanc, au moins."""
-	level: float | None
-	"""Niveau moyen (RMS), en dB ; None pour un silence numérique."""
 
 
 def mean_level(measures: list[tuple[float, float]]) -> float | None:
@@ -132,26 +115,6 @@ def mean_level(measures: list[tuple[float, float]]) -> float | None:
 	if level < NUMERIC_SILENCE:
 		return None
 	return level
-
-
-def overlay(outgoing_end_crossfade: timedelta, incoming_start_crossfade: timedelta) -> bool:
-	"""Deux sonores ne se superposent que si chacun a son crossfade, de fin pour l'un, de début pour l'autre."""
-	return (outgoing_end_crossfade > timedelta(0)) and (incoming_start_crossfade > timedelta(0))
-
-
-def sequencing(duration: timedelta, end_crossfade: timedelta, following_start_crossfade: timedelta) -> timedelta:
-	"""Après combien de temps le sonore suivant démarre : s'ils se superposent, à la fin moins sa montée, au plus tôt au
-	début du fondu de sortie (https://github.com/dascritch/machincast/issues/823)."""
-	if overlay(end_crossfade, following_start_crossfade):
-		return max(timedelta(0), duration - min(end_crossfade, following_start_crossfade))
-	return duration
-
-
-def entry_fade(previous_end_crossfade: timedelta, start_crossfade: timedelta) -> timedelta:
-	"""Durée de la montée du sonore entrant : son crossfade de début s'il se superpose au précédent, sinon rien."""
-	if not overlay(previous_end_crossfade, start_crossfade):
-		return timedelta(0)
-	return start_crossfade
 
 
 def _effects(description: str | None) -> Gst.Bin | None:

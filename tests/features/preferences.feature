@@ -380,6 +380,11 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Quand les paramètres du service passent du seuil de pic -10 dB à -6 dB
 		Alors le service est à redémarrer
 
+	Scénario: Changer les durées par défaut des crossfades ne redémarre pas la diffusion
+		https://github.com/dascritch/machincast/issues/1006
+		Quand les paramètres du service passent de crossfades par défaut de 2 s à 3 s
+		Alors le service n'est pas à redémarrer
+
 	Scénario: Le maximum des fondus ne dépasse pas 10 secondes
 		https://github.com/dascritch/machincast/issues/1019
 

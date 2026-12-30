@@ -21,7 +21,7 @@ class InputFeedsRepository(Protocol):
 		"""Le feed de ce périphérique, et un stream actif qui le suit, tous deux de ce nom."""
 		...
 
-	def rename(self, identifier: int, name: str) -> None:
+	def change_name(self, identifier: int, name: str) -> None:
 		"""Un feed qui porte déjà ce nom ne change pas."""
 		...
 

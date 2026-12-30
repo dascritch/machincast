@@ -57,6 +57,7 @@ KINDS = {
 	"card:feed": Kind(_("Help on the card of a feed"), "fiche-feed"),
 	"calendar": Kind(_("Help on the schedule"), "grille"),
 	"simulation": Kind(_("Help on the simulation"), "simulation"),
+	"transitions": Kind(_("Help on the transitions"), "enchainements"),
 	"airplay": Kind(_("Help on the Airplay tab"), "airplay"),
 	"api": Kind(_("Help on the API tab"), "api"),
 	"search": Kind(_("Help on the search"), "recherche"),

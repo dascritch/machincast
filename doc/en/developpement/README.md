@@ -14,6 +14,7 @@ This guide is meant for the developers of MachinCast. The use of the interface i
   - [Event-driven architecture, decoupling and testing strategy](refactoring-evenements-et-tests.md);
   - [Global decoupling, ports and adapters](memo-decouplage-ports-adaptateurs.md);
   - [Pattern: port, adapters and contract suite](motif-port-adaptateur.md), applied to the scheduler ([#773](https://github.com/dascritch/machincast/issues/773));
+  - [ADR 774: an on-air sound that no longer gives any sound](adr-774-sonore-sans-son.md), the first transition of Machin player driven by an event ([#774](https://github.com/dascritch/machincast/issues/774));
   - [Comparison of the result-handling libraries](comparatif-bibliotheques-result.md);
   - [Plugins and ports: coupling and testability](plugins-et-ports.md), the global registry, the connection in the extension points and the tests of the plugins ([#738](https://github.com/dascritch/machincast/issues/738));
   - [Push module and Pub/Sub libraries](analyse-push-et-pubsub.md), the architecture of `machincast_push`, its sending modes and its comparison with a Pub/Sub broker ([#1124](https://github.com/dascritch/machincast/issues/1124), [#1138](https://github.com/dascritch/machincast/issues/1138)).

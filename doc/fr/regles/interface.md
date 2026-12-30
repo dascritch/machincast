@@ -96,6 +96,9 @@
 - L'écran de simulation (`machincast.interface.simulation`, [#37](https://github.com/dascritch/machincast/issues/37)) ne simule rien lui-même : il lance `Machin_player --simulation` dans un processus enfant, avec `--directory` sur son répertoire temporaire, relit son CSV, et suit sa progression sur sa sortie standard (`--progress`, [#996](https://github.com/dascritch/machincast/issues/996)).
 	Les scénarios remplacent `simulation_command` par `tests/simulation_fixtures.py`, qui simule sur la base de test : la base de production de la configuration des tests n'existe pas, et ne doit jamais être atteinte.
 	Un répertoire temporaire qu'il efface porte la justification de `machincast.protection.MARK`.
+- L'onglet Enchaînements (`machincast.interface.transitions`, [#1006](https://github.com/dascritch/machincast/issues/1006)) n'a pas de règle à lui : la place des deux sonores et leurs volumes viennent de `machincast.shared.fades`, que Machin player applique.
+	Une règle d'enchaînement qui change s'y change, une seule fois, jamais dans `transition_rules`, qui ne fait que l'appliquer à deux sonores.
+	Le mélange se joue depuis la mémoire : un son ne s'écrit jamais sur le disque, même dans un fichier temporaire.
 - Les interruptions du menu « Diffusion » (`machincast.interface.interruption`, [#104](https://github.com/dascritch/machincast/issues/104)) suivent `StateClient.received_state` : `proposer` décide, de l'état reçu seul, ce qui est actif.
 	L'interface n'écrit sur la socket d'état que par `StateClient.send`, et seulement des `Request` du [contrat](../developpement/contrat-player.md).
 	Le menu « Diffusion » et les clics droits de l'onglet Antenne regroupent ces actions dans les sous-menus d'`interruption.OnAirMenu` ([#530](https://github.com/dascritch/machincast/issues/530)) : une nouvelle action sur l'antenne y prend sa place, avec son icône, jamais un emoji.

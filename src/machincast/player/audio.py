@@ -7,7 +7,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from machincast.clock import FixedClock
-from machincast.player.engine import GUARD_DELAY, DeadAir, PlaybackTrack, TrackOptions, TrackState
+from machincast.player.engine import PlaybackTrack, TrackOptions, TrackState
+from machincast.player.loss_rules import GUARD_DELAY, DeadAir
 
 
 class SimulatedTrack:

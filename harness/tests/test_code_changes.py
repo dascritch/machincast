@@ -41,6 +41,10 @@ def test_le_harnais_ne_rejoue_pas_les_tests_de_lecture() -> None:
 	assert _running("harness/metrics/sources.py") == {"metriques", "qualite"}
 
 
+def test_la_reference_des_ecarts_d_architecture_rejoue_la_qualite() -> None:
+	assert "qualite" in _running("harness/architecture_baseline.json")
+
+
 def test_le_workflow_des_metriques_ne_rejoue_pas_les_tests_de_lecture() -> None:
 	assert _running(".github/workflows/metriques.yml") == {"metriques", "qualite"}
 

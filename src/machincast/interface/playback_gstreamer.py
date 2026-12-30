@@ -3,7 +3,7 @@
 Un fichier ou un stream se lit par playbin3 (machincast.audio.PLAYER). L'antenne et une entrée audio se captent, puis se
 jouent sur la sortie de pré-écoute (source ! audioconvert ! audioresample ! level ! sortie). Sous PipeWire, l'antenne passe
 par un lien (machincast.interface.binding) : le pipeline ne fait alors que mesurer, pour le VU-mètre
-(https://github.com/dascritch/machincast/issues/24).
+(https://github.com/dascritch/machincast/issues/24). Un son calculé passe de même, depuis la mémoire (appsrc).
 """
 
 import dataclasses
@@ -29,6 +29,7 @@ from machincast.interface.playback_port import (  # noqa: E402
 	PlaybackFailure,
 	Tags,
 )
+from machincast.interface.transition_rules import RATE, Sound  # noqa: E402
 from machincast.listening import states  # noqa: E402
 from machincast.listening.level_port import INTERVAL  # noqa: E402
 from machincast.listening.level_reading import reading  # noqa: E402
@@ -38,6 +39,9 @@ from machincast.unavailable import Unavailable  # noqa: E402
 
 PREROLLED = (Gst.State.PAUSED, Gst.State.PLAYING)
 """Les états d'un pipeline qui a reçu du son."""
+IN_MEMORY = f"audio/x-raw,format=F32LE,layout=interleaved,rate={RATE},channels=2"
+CHUNK = RATE // 10
+"""Échantillons de chaque morceau d'un son calculé : un dixième de seconde."""
 
 
 class GStreamerPlayback:
@@ -148,7 +152,7 @@ def _tags(tags: Gst.TagList) -> Tags:
 
 
 class RelayedPlayback(GStreamerPlayback):
-	"""L'antenne ou une entrée audio, captée et jouée à plein volume."""
+	"""L'antenne ou une entrée audio, captée, ou un son calculé, joués à plein volume."""
 
 	def set_volume(self, volume: float) -> None:
 		"""Son pipeline n'a pas de volume."""
@@ -218,6 +222,21 @@ def _relayed(name: str, source: Gst.Element, output: Gst.Element) -> tuple[Gst.P
 	return pipeline, level
 
 
+def _in_memory(sound: Sound) -> Gst.Element:
+	"""La source d'un son calculé, donné par morceaux : ses niveaux se mesurent alors au fil de la lecture."""
+	source = _made("appsrc")
+	source.set_property("format", Gst.Format.TIME)
+	source.set_property("caps", Gst.Caps.from_string(IN_MEMORY))
+	for first in range(0, len(sound), CHUNK):
+		chunk = sound[first : first + CHUNK]
+		buffer = Gst.Buffer.new_wrapped(chunk.astype("<f4").tobytes())
+		buffer.pts = round(first / RATE * Gst.SECOND)
+		buffer.duration = round(len(chunk) / RATE * Gst.SECOND)
+		source.emit("push-buffer", buffer)
+	source.emit("end-of-stream")
+	return source
+
+
 def _on_air_to_link(audio: Audio) -> str | None:
 	"""Le périphérique de l'antenne, quand elle s'écoute par un lien de PipeWire : sur la sortie pipewire, qui est aussi
 	celle de la pré-écoute. Pas avec le service de diffusion, dont le PipeWire n'est pas celui de la session : le pipeline
@@ -259,6 +278,11 @@ class GStreamerPlaybacks:
 		# L'authentification du feed, donnée à la source HTTP (https://github.com/dascritch/machincast/issues/804).
 		player.connect("source-setup", _authenticate, authentication)
 		return GStreamerPlayback(player, level)
+
+	def sound(self, sound: Sound, destination: Destination) -> Playback:
+		output = _output(destination)
+		output.set_property("sync", True)
+		return RelayedPlayback(*_relayed("enchainement", _in_memory(sound), output))
 
 	def on_air(self, audio: Audio, destination: Destination) -> Playback:
 		source = monitor_source(audio)

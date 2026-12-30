@@ -7,7 +7,7 @@ entrée dans la table sonores. Il ne le renomme, ne le déplace, ne le remplace 
   sonore : la configuration le refuse, et check_writing le refuse à l'écriture. Les fichiers de la simulation
   finissent toujours par .csv, .pls ou .html.
 - Dans le code, toute suppression, tout renommage ou tout remplacement de fichier porte, sur sa ligne ou celle du
-  dessus, la justification MARQUE suivie du fichier concerné, créé par MachinCast. Un scénario de protection.feature
+  dessus, la justification MARQUE suivie du fichier concerné, créé par MachinCast. Un scénario de protected_code.feature
   refuse toute autre suppression dans src, bin et install.sh (injustifiees).
 """
 

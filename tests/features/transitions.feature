@@ -1,0 +1,312 @@
+# language: fr
+Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en suivre un autre
+	En tant que programmateur musical,
+	je veux essayer l'enchaînement de deux sonores,
+	afin d'avoir des transitions de qualité à l'antenne.
+
+	https://github.com/dascritch/machincast/issues/1006, spec § 8.16. Les ports sont en mémoire : ni base, ni GStreamer. La
+	place des deux sonores et leurs volumes sont vérifiés à part, sans écran (tests/interface/test_transition_rules.py).
+
+	Contexte:
+		Étant donné les crossfades par défaut de 2 secondes au début et de 3 secondes à la fin
+		Et le fichier « Fin de bobine » de 60 secondes, son crossfade de fin de 4 secondes
+		Et le fichier « Départ lancé » de 40 secondes, son crossfade de début de 1 seconde
+		Et l'onglet Enchaînements ouvert
+
+	Scénario: À l'ouverture, deux sons de référence s'enchaînent
+		Alors le sortant est « Son à 400 Hz » et l'entrant « Son à 1000 Hz »
+		Et l'onglet dit « Les deux sonores se superposent pendant 2,00 s. »
+		Et l'écoute est offerte
+
+	Scénario: Deux sonores choisis se superposent selon leurs fondus
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le sonore « Départ lancé » est choisi pour l'entrant
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+		Et les pistes montrent « 53 → 63 » secondes du sortant et « -6 → 4 » secondes de l'entrant
+
+	Scénario: Un son de référence remplace un sonore
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le bouton « 1 kHz » du sortant est cliqué
+		Alors le sortant est « Son à 1000 Hz » et l'entrant « Son à 1000 Hz »
+
+	Scénario: Un sonore s'essaie avec ses réglages, ceux de chacune de ses banques, et ceux par défaut
+		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le sonore « Départ lancé » est choisi pour l'entrant
+		Alors l'entrant propose « Réglages du sonore », « Réglages de la banque « Jingles » », « Réglages par défaut »
+		Quand les réglages « Réglages de la banque « Jingles » » de l'entrant sont choisis
+		Alors l'onglet dit « Les deux sonores se superposent pendant 3,00 s. »
+		Quand les réglages « Réglages par défaut » de l'entrant sont choisis
+		Alors l'onglet dit « Les deux sonores se superposent pendant 2,00 s. »
+
+	Scénario: Sans fondu, les deux sonores se jouent bout à bout, et l'onglet dit pourquoi
+		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 0 seconde
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « Réglages de la banque « Jingles » » de l'entrant sont choisis
+		Alors l'onglet dit « bout à bout, à plein volume : le sonore entrant n'a pas de crossfade de début. »
+
+	Scénario: Un fondu placé hors du fichier ne s'entend pas, et l'onglet le dit
+		Le fondu d'entrée se termine au début détecté : sans silence avant lui, il tombe avant le fichier.
+
+		Étant donné que « Départ lancé » se joue sans ses silences, et n'en a pas au début
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Alors l'onglet dit « le crossfade de début du sonore entrant tombe avant le début de son fichier. »
+
+	Scénario: Un stream ne s'enchaîne pas
+		Étant donné le stream « Direct studio »
+		Quand le sonore « Direct studio » est choisi pour le sortant
+		Alors le sortant est « Son à 400 Hz » et l'entrant « Son à 1000 Hz »
+		Et l'onglet dit « Seul un fichier dont la durée est connue s'essaie : pas un stream. »
+
+	Scénario: Un choix abandonné ne change rien
+		Quand le choix du sortant est abandonné
+		Alors le sortant est « Son à 400 Hz » et l'entrant « Son à 1000 Hz »
+
+	Scénario: Les deux sonores se permutent, avec leurs réglages
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et les réglages « Réglages par défaut » du sortant sont choisis
+		Et les deux sonores sont permutés
+		Alors le sortant est « Son à 1000 Hz » et l'entrant « Fin de bobine »
+		Et l'entrant a les réglages « Réglages par défaut »
+
+	Scénario: L'enchaînement s'écoute sur la sortie de pré-écoute, la tête de lecture commune aux deux pistes
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le sonore « Départ lancé » est choisi pour l'entrant
+		Et l'enchaînement est écouté
+		Alors la sortie de pré-écoute joue un son de 10 secondes
+		Et la fenêtre de pré-écoute a été priée de s'arrêter
+		Quand la lecture en est à 7 secondes
+		Alors les têtes de lecture sont à 60 secondes du sortant et à 1 seconde de l'entrant
+		Quand l'écoute est arrêtée
+		Alors les pistes n'ont plus de tête de lecture, et l'écoute est offerte
+
+	Plan du scénario: La mixette montre le mélange que l'antenne fera
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le sonore « Départ lancé » est choisi pour l'entrant
+		Et l'enchaînement est écouté
+		Et la lecture en est à <lecture> secondes
+		Alors les faders sont à <sortant> % et <entrant> %, et le cross-fader à <cross> %
+		Et la mixette dit « <fin> » du sortant et « <début> » de l'entrant
+
+		Exemples:
+			| lecture | sortant | entrant | cross | fin            | début             |
+			| 1       | 100     | 0       | 0     | fin dans 6,0 s | début dans 5,0 s  |
+			| 5       | 50      | 0       | 25    | fin dans 2,0 s | début dans 1,0 s  |
+			| 6.5     | 12      | 50      | 69    | fin dans 0,5 s | débuté il y a 0,5 s |
+			| 8       | 0       | 100     | 100   | fini           | débuté il y a 2,0 s |
+
+	Scénario: Sans écoute, la mixette montre le début de l'enchaînement
+		Alors les faders sont à 100 % et 0 %, et le cross-fader à 0 %
+		Et les VU-mètres ne montrent rien
+
+	Scénario: Les VU-mètres montrent chaque sonore et leur mélange pendant l'écoute, et rien ensuite
+		Quand l'enchaînement est écouté
+		Et la lecture en est à 2 secondes
+		Alors les VU-mètres du sortant et du mélange montrent -21 dB, celui de l'entrant -60 dB
+		Quand la lecture en est à 7 secondes
+		Alors les VU-mètres de l'entrant et du mélange montrent -21 dB, celui du sortant -60 dB
+		Quand l'écoute est arrêtée
+		Alors les VU-mètres ne montrent rien
+
+	Scénario: La mixette ne se touche pas
+		Quand l'enchaînement est écouté
+		Et le fader du sortant est cliqué
+		Alors un message dit « Pas touche ! C'est moi qui fais le mix ! »
+		Et les faders sont à 100 % et 0 %, et le cross-fader à 0 %
+		Et la sortie de pré-écoute joue un son de 9 secondes
+
+	Scénario: Un clic sur une piste écoute à partir de là
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le sonore « Départ lancé » est choisi pour l'entrant
+		Et la piste de l'entrant est cliquée à 1 seconde
+		Alors les têtes de lecture sont à 60 secondes du sortant et à 1 seconde de l'entrant
+		Et la sortie de pré-écoute joue un son de 3 secondes
+		Quand la piste du sortant est cliquée à 55 secondes
+		Alors les têtes de lecture sont à 55 secondes du sortant et à -4 secondes de l'entrant
+
+	Plan du scénario: L'écoute commence de 2 à 5 secondes avant l'enchaînement, et finit de 2 à 5 secondes après
+		Quand l'écoute est réglée à <avant> secondes avant et <après> secondes après
+		Et l'enchaînement est écouté
+		Alors la sortie de pré-écoute joue un son de <durée> secondes
+
+		Exemples:
+			| avant | après | durée |
+			| 2     | 2     | 7     |
+			| 5     | 4     | 12    |
+			| 1     | 9     | 10    |
+
+	Scénario: Un autre réglage arrête l'écoute, qui ne le suivrait pas
+		Quand l'enchaînement est écouté
+		Et le bouton « 1 kHz » du sortant est cliqué
+		Alors la lecture est arrêtée
+
+	Scénario: Un fichier illisible le dit, et l'enchaînement ne s'écoute pas
+		Étant donné que le fichier de « Fin de bobine » n'est plus sur le disque
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Alors l'onglet dit « Fin de bobine : »
+		Et l'écoute n'est pas offerte
+
+	Scénario: La base injoignable laisse les sonores en place
+		Étant donné que la base ne répond plus
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Alors l'onglet dit « Sonore illisible : »
+		Et le sortant est « Son à 400 Hz » et l'entrant « Son à 1000 Hz »
+
+	Scénario: Revenir sur l'onglet relit les sonores
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le crossfade de fin de « Fin de bobine » passe à 1 seconde
+		Et l'onglet est relu
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	Scénario: Les paramètres du service s'appliquent aussitôt
+		Quand les crossfades par défaut passent à 1 seconde, et la pré-écoute à la sortie « casque »
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+		Quand l'enchaînement est écouté
+		Alors la sortie « casque » joue
+
+	Scénario: L'écoute finit d'elle-même
+		Quand l'enchaînement est écouté
+		Et la lecture arrive au bout
+		Alors les pistes n'ont plus de tête de lecture, et l'écoute est offerte
+
+	Scénario: Une écoute qui échoue dit pourquoi
+		Quand l'enchaînement est écouté
+		Et la lecture échoue
+		Alors l'onglet dit « Lecture impossible : carte son débranchée »
+		Et l'écoute est offerte
+
+	Scénario: Fermer l'onglet arrête l'écoute
+		Quand l'enchaînement est écouté
+		Et l'onglet est fermé
+		Alors la lecture est arrêtée
+
+	# ─── Régler ────────────────────────────────────────────────
+
+	Scénario: Un réglage changé s'essaie aussitôt, sans rien enregistrer
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le sonore « Départ lancé » est choisi pour l'entrant
+		Et la durée du fondu de l'entrant est réglée à 3 secondes
+		Alors l'onglet dit « Les deux sonores se superposent pendant 3,00 s. »
+		Et rien n'est enregistré
+		Quand les réglages enregistrés de l'entrant sont repris
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	Scénario: Un son de référence se règle comme un sonore
+		Quand la durée du fondu de l'entrant est réglée à 1 seconde
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	Scénario: Le fondu décoché, les deux sonores se jouent bout à bout
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et le fondu de l'entrant est décoché
+		Alors l'onglet dit « le sonore entrant n'a pas de crossfade de début. »
+
+	Scénario: Un curseur de la frise se glisse
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le curseur du fondu du sortant est glissé à 54 secondes
+		Alors le fondu du sortant va de 54 à 58 secondes
+		Et rien n'est enregistré
+
+	Scénario: Le curseur d'un fondu en auto reprend sa place
+		Quand le sonore « Départ lancé » est choisi pour le sortant
+		Et le curseur du fondu du sortant est glissé à 35 secondes
+		Alors le fondu du sortant va de 37 à 40 secondes
+		Et rien n'est enregistré
+
+	Scénario: Seuls les curseurs de l'enchaînement se montrent
+		Étant donné que « Départ lancé » a 1 seconde de silence au début et 2 secondes à la fin
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Alors les curseurs de l'entrant sont « fade_in, start »
+
+	Scénario: Relire l'onglet garde un réglage en cours
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la durée du fondu du sortant est réglée à 1 seconde
+		Et l'onglet est relu
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	# ─── Enregistrer ───────────────────────────────────────────
+
+	Scénario: Les réglages s'enregistrent pour le sonore, le côté de l'enchaînement seulement
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la durée du fondu du sortant est réglée à 2,5 secondes
+		Et les réglages du sortant sont enregistrés pour « Ce sonore »
+		Alors « Fin de bobine » a été enregistré avec « crossfade_end = 2,5 s »
+		Et le sortant a les réglages « Réglages du sonore »
+
+	Scénario: Les réglages d'une banque s'enregistrent pour le sonore
+		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « Réglages de la banque « Jingles » » de l'entrant sont choisis
+		Et les réglages de l'entrant sont enregistrés pour « Ce sonore »
+		Alors « Départ lancé » a été enregistré avec « crossfade_start = 3,0 s »
+		Et l'entrant a les réglages « Réglages du sonore »
+
+	Plan du scénario: Les réglages s'enregistrent pour une banque, qui garde sa règle si elle en a une
+		Étant donné que « Départ lancé » est dans la banque « Jingles », dont la règle est « <règle> » avec 1 seconde
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et la durée du fondu de l'entrant est réglée à 4 secondes
+		Et les réglages de l'entrant sont enregistrés pour « La banque « Jingles » », et confirmés
+		Alors la question dit « <question> »
+		Et la règle de la banque « Jingles » est « <ensuite> » avec 4 secondes
+		Et l'entrant a les réglages « Réglages de la banque « Jingles » »
+
+		Exemples:
+			| règle   | ensuite | question                                                                    |
+			| forced  | forced  | pour tous les sonores de la banque « Jingles », quels que soient les leurs ? |
+			| default | default | Les autres gardent le leur, dont celui-ci.                                  |
+			| sound   | default | Les autres gardent le leur, dont celui-ci.                                  |
+
+	Scénario: Un enregistrement pour une banque se refuse
+		Étant donné que « Départ lancé » est dans la banque « Jingles », dont la règle est « forced » avec 1 seconde
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et la durée du fondu de l'entrant est réglée à 4 secondes
+		Et les réglages de l'entrant sont enregistrés pour « La banque « Jingles » », et abandonnés
+		Alors la règle de la banque « Jingles » est « forced » avec 1 seconde
+		Et l'onglet dit « Les deux sonores se superposent pendant 3,00 s. »
+
+	Scénario: Les réglages par défaut s'enregistrent en disant combien de sonores ils changent
+		Étant donné que 812 fichiers ne règlent pas leur crossfade de début
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et la durée du fondu de l'entrant est réglée à 4 secondes
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Alors la question dit « Régler le crossfade de début par défaut à 4,00 s ? »
+		Et la question dit « Il vaut pour 812 sonores qui n'en règlent pas »
+		Et le crossfade de début par défaut est de 4 secondes, et celui de fin de 3 secondes
+		Et l'entrant a les réglages « Réglages par défaut »
+		Et rien n'est enregistré pour un sonore
+
+	Scénario: Un fondu décoché s'enregistre par défaut comme aucun crossfade
+		Quand le fondu de l'entrant est décoché
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Alors aucun crossfade de début n'est réglé par défaut
+
+	Scénario: L'autre sonore prend aussitôt le nouveau réglage par défaut
+		Quand la durée du fondu de l'entrant est réglée à 1 seconde
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Et les deux sonores sont permutés
+		Et les deux sonores sont permutés
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	Scénario: Un enregistrement par défaut se refuse
+		Quand la durée du fondu de l'entrant est réglée à 1 seconde
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et abandonnés
+		Alors le crossfade de début par défaut est de 2 secondes, et celui de fin de 3 secondes
+
+	Scénario: Un fichier de configuration qui ne s'écrit pas le dit, et garde les réglages
+		Étant donné que le fichier de configuration ne s'écrit pas
+		Quand la durée du fondu de l'entrant est réglée à 1 seconde
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Alors l'onglet dit « Réglages non enregistrés : disque plein »
+		Et l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	Scénario: Un son de référence ne s'enregistre que par défaut
+		Alors l'entrant s'enregistre pour « Par défaut »
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Alors l'entrant s'enregistre pour « Ce sonore, Par défaut »
+
+	Scénario: Un enregistrement que la base refuse le dit, et garde les réglages
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la durée du fondu du sortant est réglée à 1 seconde
+		Et la base ne répond plus
+		Et les réglages du sortant sont enregistrés pour « Ce sonore »
+		Alors l'onglet dit « Réglages non enregistrés : connexion perdue »
+		Et l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »

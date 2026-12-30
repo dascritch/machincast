@@ -105,7 +105,8 @@ jobs:
 
   regles:
     # Les règles d'écriture du code (tests/features/code_rules.feature, https://github.com/dascritch/machincast/issues/1017)
-    # et d'architecture (tests/features/architecture.feature, https://github.com/dascritch/machincast/issues/1160).
+    # et d'architecture (tests/features/architecture.feature, https://github.com/dascritch/machincast/issues/1160), et le
+    # garde-fou des fichiers (tests/features/protected_code.feature, https://github.com/dascritch/machincast/issues/1270).
     # Elles se lisent dans tout le dépôt, scripts bash et dépendances compris : le job tourne à chaque PR, sans garde.
     name: Règles du code
     runs-on: ubuntu-latest
@@ -119,7 +120,9 @@ jobs:
       - name: Installer pytest, et grimp pour suivre les imports
         run: pip install -c constraints.txt pytest pytest-bdd grimp
       - name: Lire le code
-        run: python3 -m pytest tests/socle/test_code_rules.py tests/socle/test_architecture.py -v --noconftest --junitxml=rapports/regles.xml -o junit_family=xunit1
+        env:
+          PYTHONPATH: src
+        run: python3 -m pytest tests/socle/test_code_rules.py tests/socle/test_architecture.py tests/socle/test_protected_code.py -v --noconftest --junitxml=rapports/regles.xml -o junit_family=xunit1
       # Les cycles d'imports au chargement (règle 18, https://github.com/dascritch/machincast/issues/1208) : bloquants.
       # Chaque cycle fait échouer le job, avec sa chaîne complète dans le journal.
       - name: Refuser les cycles d'imports entre modules
@@ -169,7 +172,7 @@ jobs:
           cache: pip
           cache-dependency-path: constraints.txt
       - name: Installer les dépendances de la suite
-        run: pip install -c constraints.txt "psycopg[binary]" yoyo-migrations pytest "testcontainers[postgres]" jinja2 cryptography protobuf
+        run: pip install -c constraints.txt "psycopg[binary]" yoyo-migrations pytest "testcontainers[postgres]" jinja2 cryptography numpy protobuf
       - name: Lancer la suite de contrat
         env:
           PYTHONPATH: src

@@ -62,6 +62,7 @@ msgstr ""
 
 #: machincast/access.py
 #: machincast/player/broadcast.py
+#: machincast/player/loss_rules.py
 #: machincast/player/outputs.py
 #, python-brace-format
 msgid "{path}: {error}"
@@ -2626,6 +2627,7 @@ msgstr ""
 
 #: machincast/interface/blank_cards_page.py
 #: machincast/interface/fine_settings.py
+#: machincast/interface/transition_fields.py
 #: machincast/interface/ui/sound_card.ui
 msgid "Play without the detected silences"
 msgstr "Toujours jouer sans les silences en début et en fin"
@@ -2963,6 +2965,7 @@ msgid "{day} {month} {year}"
 msgstr "{day} {month} {year}"
 
 #: machincast/interface/calendar.py
+#: machincast/interface/transitions.py
 #: machincast/interface/window.py
 #: machincast/webserver/hour_grid.py
 msgid " and "
@@ -3248,8 +3251,9 @@ msgid "full check impossible: {error}"
 msgstr "vérification complète impossible : {error}"
 
 #: machincast/interface/choice.py
-msgid "Cancel the addition"
-msgstr "Annuler l'ajout"
+#, python-brace-format
+msgid "Add {plural}"
+msgstr "Ajouter des {plural}"
 
 #: machincast/interface/choice.py
 #, python-brace-format
@@ -3261,14 +3265,31 @@ msgstr ""
 "plusieurs)."
 
 #: machincast/interface/choice.py
-#: machincast/interface/ui/choice.ui
-msgid "Add"
-msgstr "Ajouter"
+msgid "Cancel the addition"
+msgstr "Annuler l'ajout"
 
 #: machincast/interface/choice.py
 #, python-brace-format
-msgid "Add {plural}"
-msgstr "Ajouter des {plural}"
+msgid "Choose among the {plural}"
+msgstr "Choisir parmi les {plural}"
+
+#: machincast/interface/choice.py
+#, python-brace-format
+msgid "Choose one of the {plural} already in the database."
+msgstr "Choisir un élément parmi les {plural} déjà en base."
+
+#: machincast/interface/choice.py
+msgid "Choose"
+msgstr "Choisir"
+
+#: machincast/interface/choice.py
+msgid "Cancel the choice"
+msgstr "Annuler le choix"
+
+#: machincast/interface/choice.py
+#: machincast/interface/ui/choice.ui
+msgid "Add"
+msgstr "Ajouter"
 
 #: machincast/interface/clipboard.py
 msgid "Copy"
@@ -3701,6 +3722,7 @@ msgstr ""
 "compte."
 
 #: machincast/interface/default_screen.py
+#: machincast/interface/transition_mixer.py
 #, python-brace-format
 msgid "starts in {duration}"
 msgstr "début dans {duration}"
@@ -4921,6 +4943,12 @@ msgstr "Chevauche l'événement « {name} », de même priorité, le {date}."
 msgid "“{name}”"
 msgstr "« {name} »"
 
+#: machincast/interface/excerpt_gstreamer.py
+#: machincast/player/engine.py
+#, python-brace-format
+msgid "no sound within {delay:g} s"
+msgstr "aucun son en {delay:g} s"
+
 #: machincast/interface/expandable.py
 msgid "Click on the title to expand or collapse"
 msgstr "Cliquer sur le titre pour déplier ou replier"
@@ -5083,6 +5111,26 @@ msgid "Another feed is already called “{name}”."
 msgstr "Un autre feed s'appelle déjà « {name} »."
 
 #: machincast/interface/fine_settings.py
+msgid "Playback"
+msgstr "Lecture"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade"
+msgstr "Fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade point"
+msgstr "Point de fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade position"
+msgstr "Position du fade"
+
+#: machincast/interface/fine_settings.py
+msgid "Fade durations"
+msgstr "Durées de fade"
+
+#: machincast/interface/fine_settings.py
 #: machincast/interface/sound_card.py
 msgid "According to the global settings"
 msgstr "Selon les réglages globaux"
@@ -5116,30 +5164,11 @@ msgid "One moment, recalculations in progress"
 msgstr "Un instant, recalculs en cours"
 
 #: machincast/interface/fine_settings.py
-msgid "Playback"
-msgstr "Lecture"
-
-#: machincast/interface/fine_settings.py
-msgid "Fade"
-msgstr "Fade"
-
-#: machincast/interface/fine_settings.py
-msgid "Fade point"
-msgstr "Point de fade"
-
-#: machincast/interface/fine_settings.py
-msgid "Fade position"
-msgstr "Position du fade"
-
-#: machincast/interface/fine_settings.py
-msgid "Fade durations"
-msgstr "Durées de fade"
-
-#: machincast/interface/fine_settings.py
 msgid "Back to previous settings"
 msgstr "Revenir aux précédents réglages"
 
 #: machincast/interface/fine_settings.py
+#: machincast/interface/transitions.py
 msgid " s"
 msgstr " s"
 
@@ -6781,6 +6810,7 @@ msgid "Where to copy machincast.toml"
 msgstr "Où copier machincast.toml"
 
 #: machincast/interface/preferences.py
+#: machincast/interface/transition_pieces.py
 msgid "Default settings"
 msgstr "Réglages par défaut"
 
@@ -6900,6 +6930,7 @@ msgid "Pre-listen output saved in {configuration}."
 msgstr "Sortie de pré-écoute enregistrée dans {configuration}."
 
 #: machincast/interface/preview.py
+#: machincast/interface/transitions.py
 #, python-brace-format
 msgid "Playback impossible: {error}"
 msgstr "Lecture impossible : {error}"
@@ -7277,10 +7308,12 @@ msgid "Listen to the sound on the pre-listen output, never on air"
 msgstr "Écouter le sonore sur la sortie de pré-écoute, jamais sur l'antenne"
 
 #: machincast/interface/sound_card.py
+#: machincast/interface/transition_fields.py
 msgid "start crossfade"
 msgstr "crossfade de début"
 
 #: machincast/interface/sound_card.py
+#: machincast/interface/transition_fields.py
 msgid "end crossfade"
 msgstr "crossfade de fin"
 
@@ -7678,6 +7711,10 @@ msgid "Help on the simulation"
 msgstr "Aide sur la simulation"
 
 #: machincast/interface/tab_help.py
+msgid "Help on the transitions"
+msgstr "Aide sur les enchaînements"
+
+#: machincast/interface/tab_help.py
 msgid "Help on the Airplay tab"
 msgstr "Aide sur l'onglet Airplay"
 
@@ -7859,6 +7896,274 @@ msgstr "au début détecté"
 #, python-brace-format
 msgid "file not found, {path}"
 msgstr "fichier introuvable, {path}"
+
+#: machincast/interface/transition_fields.py
+#, python-brace-format
+msgid ""
+"Set the default {crossfade} to {seconds}? {sounds} The broadcast takes it "
+"from the next sound on."
+msgstr ""
+"Régler le {crossfade} par défaut à {seconds} ? {sounds} La diffusion le "
+"prend dès le sonore suivant."
+
+#: machincast/interface/transition_fields.py
+#, python-brace-format
+msgid ""
+"Set the {crossfade} to {seconds} for all the sounds of the bank “{name}”, "
+"whatever their own?"
+msgstr ""
+"Régler le {crossfade} à {seconds} pour tous les sonores de la banque « "
+"{name} », quels que soient les leurs ?"
+
+#: machincast/interface/transition_fields.py
+#, python-brace-format
+msgid ""
+"Set the {crossfade} to {seconds} for the sounds of the bank “{name}” that "
+"have none? The others keep theirs{including}."
+msgstr ""
+"Régler le {crossfade} à {seconds} pour les sonores de la banque « {name} » "
+"qui n'en ont pas ? Les autres gardent le leur{including}."
+
+#: machincast/interface/transition_fields.py
+msgid ", including this one"
+msgstr ", dont celui-ci"
+
+#: machincast/interface/transition_fields.py
+#, python-brace-format
+msgid ""
+"It applies to the {count} sound that sets none itself, unless its bank "
+"gives it one."
+msgid_plural ""
+"It applies to the {count} sounds that set none themselves, unless their "
+"bank gives them one."
+msgstr[0] ""
+"Il vaut pour {count} sonore qui n'en règle pas lui-même, sauf si sa banque "
+"lui en donne un."
+msgstr[1] ""
+"Il vaut pour {count} sonores qui n'en règlent pas eux-mêmes, sauf si leur "
+"banque leur en donne un."
+
+#: machincast/interface/transition_fields.py
+msgid "Save for…"
+msgstr "Enregistrer pour…"
+
+#: machincast/interface/transition_fields.py
+msgid "Back to the saved settings"
+msgstr "Revenir aux réglages enregistrés"
+
+#: machincast/interface/transition_fields.py
+msgid "Save for the bank"
+msgstr "Enregistrer pour la banque"
+
+#: machincast/interface/transition_fields.py
+msgid "Cancel the saving for the bank"
+msgstr "Annuler l'enregistrement pour la banque"
+
+#: machincast/interface/transition_fields.py
+msgid "Save by default"
+msgstr "Enregistrer par défaut"
+
+#: machincast/interface/transition_fields.py
+msgid "Cancel the saving of the default settings"
+msgstr "Annuler l'enregistrement des réglages par défaut"
+
+#: machincast/interface/transition_mixer.py
+msgid "ended"
+msgstr "fini"
+
+#: machincast/interface/transition_mixer.py
+#, python-brace-format
+msgid "ends in {duration}"
+msgstr "fin dans {duration}"
+
+#: machincast/interface/transition_mixer.py
+#, python-brace-format
+msgid "started {duration} ago"
+msgstr "débuté il y a {duration}"
+
+#: machincast/interface/transition_mixer.py
+msgid "Mixer"
+msgstr "Mixette"
+
+#: machincast/interface/transition_mixer.py
+msgid ""
+"What the crossfades do to the volume of each sound; nothing is set here"
+msgstr ""
+"Ce que les crossfades font du volume de chaque sonore ; rien ne se règle ici"
+
+#: machincast/interface/transition_mixer.py
+msgid "Volume of the outgoing sound"
+msgstr "Volume du sonore sortant"
+
+#: machincast/interface/transition_mixer.py
+msgid "Volume of the incoming sound"
+msgstr "Volume du sonore entrant"
+
+#: machincast/interface/transition_mixer.py
+msgid "Cross-fader, from the outgoing sound to the incoming one"
+msgstr "Cross-fader, du sonore sortant à l'entrant"
+
+#: machincast/interface/transition_mixer.py
+msgid "Hands off! I'm the one doing the mix!"
+msgstr "Pas touche ! C'est moi qui fais le mix !"
+
+#: machincast/interface/transition_mixer.py
+msgid "Level of the outgoing sound"
+msgstr "Niveau du sonore sortant"
+
+#: machincast/interface/transition_mixer.py
+msgid "Level of the mix"
+msgstr "Niveau du mélange"
+
+#: machincast/interface/transition_mixer.py
+msgid "Level of the incoming sound"
+msgstr "Niveau du sonore entrant"
+
+#: machincast/interface/transition_pieces.py
+msgid "By default"
+msgstr "Par défaut"
+
+#: machincast/interface/transition_pieces.py
+#, python-brace-format
+msgid "{frequency} Hz tone"
+msgstr "Son à {frequency} Hz"
+
+#: machincast/interface/transition_pieces.py
+msgid "Only a file whose duration is known can be tried: not a stream."
+msgstr "Seul un fichier dont la durée est connue s'essaie : pas un stream."
+
+#: machincast/interface/transition_pieces.py
+msgid "Settings of the sound"
+msgstr "Réglages du sonore"
+
+#: machincast/interface/transition_pieces.py
+msgid "This sound"
+msgstr "Ce sonore"
+
+#: machincast/interface/transition_pieces.py
+#, python-brace-format
+msgid "Settings of the bank “{name}”"
+msgstr "Réglages de la banque « {name} »"
+
+#: machincast/interface/transition_pieces.py
+#, python-brace-format
+msgid "The bank “{name}”"
+msgstr "La banque « {name} »"
+
+#: machincast/interface/transition_pieces.py
+#, python-brace-format
+msgid "Unreadable sound: {error}"
+msgstr "Sonore illisible : {error}"
+
+#: machincast/interface/transitions.py
+#: machincast/interface/window.py
+msgid "Transitions"
+msgstr "Enchaînements"
+
+#: machincast/interface/transitions.py
+#, python-brace-format
+msgid ""
+"The two sounds do not overlap, they are played end to end, at full volume: "
+"{reasons}."
+msgstr ""
+"Les deux sonores ne se superposent pas, ils se jouent bout à bout, à plein "
+"volume : {reasons}."
+
+#: machincast/interface/transitions.py
+msgid "Outgoing sound"
+msgstr "Sonore sortant"
+
+#: machincast/interface/transitions.py
+msgid "Incoming sound"
+msgstr "Sonore entrant"
+
+#: machincast/interface/transitions.py
+msgid "the outgoing sound has no end crossfade"
+msgstr "le sonore sortant n'a pas de crossfade de fin"
+
+#: machincast/interface/transitions.py
+msgid ""
+"the end crossfade of the outgoing sound falls after the end of its file"
+msgstr ""
+"le crossfade de fin du sonore sortant tombe après la fin de son fichier"
+
+#: machincast/interface/transitions.py
+msgid "the incoming sound has no start crossfade"
+msgstr "le sonore entrant n'a pas de crossfade de début"
+
+#: machincast/interface/transitions.py
+msgid ""
+"the start crossfade of the incoming sound falls before the start of its file"
+msgstr ""
+"le crossfade de début du sonore entrant tombe avant le début de son fichier"
+
+#: machincast/interface/transitions.py
+msgid "Choose a sound…"
+msgstr "Choisir un sonore…"
+
+#: machincast/interface/transitions.py
+msgid ""
+"The fades to try: those the sound has on its own, through one of its banks, "
+"or by default"
+msgstr ""
+"Les fondus à essayer : ceux du sonore seul, joué par une de ses banques, ou "
+"par défaut"
+
+#: machincast/interface/transitions.py
+msgid "A reference tone, instead of a sound"
+msgstr "Un son de référence, à la place d'un sonore"
+
+#: machincast/interface/transitions.py
+msgid "Swap the two sounds"
+msgstr "Permuter les deux sonores"
+
+#: machincast/interface/transitions.py
+msgid "Listen to the transition"
+msgstr "Écouter l'enchaînement"
+
+#: machincast/interface/transitions.py
+msgid "Stop listening"
+msgstr "Arrêter l'écoute"
+
+#: machincast/interface/transitions.py
+#, python-brace-format
+msgid "The two sounds overlap for {seconds}."
+msgstr "Les deux sonores se superposent pendant {seconds}."
+
+#: machincast/interface/transitions.py
+msgid "400 Hz"
+msgstr "400 Hz"
+
+#: machincast/interface/transitions.py
+msgid "1 kHz"
+msgstr "1 kHz"
+
+#: machincast/interface/transitions.py
+msgid "from"
+msgstr "de"
+
+#: machincast/interface/transitions.py
+msgid "before to"
+msgstr "avant à"
+
+#: machincast/interface/transitions.py
+msgid "after"
+msgstr "après"
+
+#: machincast/interface/transitions.py
+msgid "Listen to the transition on the pre-listen output, never on air"
+msgstr ""
+"Écouter l'enchaînement sur la sortie de pré-écoute, jamais sur l'antenne"
+
+#: machincast/interface/transitions.py
+#, python-brace-format
+msgid "{title}: {error}"
+msgstr "{title} : {error}"
+
+#: machincast/interface/transitions.py
+#, python-brace-format
+msgid "Settings not saved: {error}"
+msgstr "Réglages non enregistrés : {error}"
 
 #: machincast/interface/typical_week.py
 msgid "Every week"
@@ -8211,6 +8516,10 @@ msgstr "Moniteur de la sortie…"
 #: machincast/interface/window.py
 msgid "Open the Simulation tab"
 msgstr "Ouvrir l'onglet Simulation"
+
+#: machincast/interface/window.py
+msgid "Open the Transitions tab"
+msgstr "Ouvrir l'onglet Enchaînements"
 
 #: machincast/interface/window.py
 msgid "Open the Airplay tab"
@@ -8718,24 +9027,12 @@ msgid "the stream stopped before the end of its event"
 msgstr "le flux s'est arrêté avant la fin de son événement"
 
 #: machincast/player/broadcast.py
-msgid "dropped stream"
-msgstr "flux tombé"
-
-#: machincast/player/broadcast.py
 msgid "stream address without sound"
 msgstr "adresse de flux sans son"
 
 #: machincast/player/broadcast.py
 msgid "stream resumption"
 msgstr "reprise du flux"
-
-#: machincast/player/broadcast.py
-msgid "dead air in a sound"
-msgstr "blanc dans un sonore"
-
-#: machincast/player/broadcast.py
-msgid "blocked playback"
-msgstr "lecture bloquée"
 
 #: machincast/player/broadcast.py
 msgid "event start"
@@ -8752,23 +9049,6 @@ msgstr "début de séquence"
 #: machincast/player/broadcast.py
 msgid "sequence end"
 msgstr "fin de séquence"
-
-#: machincast/player/broadcast.py
-#, python-brace-format
-msgid ""
-"no sound for {guard_delay:g} seconds, without a player error: the "
-"connection stays open, but nothing arrives any more"
-msgstr ""
-"plus de son depuis {guard_delay:g} secondes, sans erreur du lecteur : la "
-"connexion reste ouverte, mais plus rien n'arrive"
-
-#: machincast/player/broadcast.py
-#, python-brace-format
-msgid ""
-"no sound {guard_delay:g} seconds after its start, the next sound is played"
-msgstr ""
-"aucun son {guard_delay:g} secondes après son démarrage, le sonore suivant "
-"est joué"
 
 #: machincast/player/broadcast.py
 #: machincast/player/history.py
@@ -8790,14 +9070,13 @@ msgid "analysis of the next sound"
 msgstr "analyse du prochain sonore"
 
 #: machincast/player/broadcast.py
-#, python-brace-format
-msgid ""
-"{message}, the stream leaves the on-air output until its sound comes back"
-msgstr "{message}, le stream laisse l'antenne jusqu'au retour de son son"
-
-#: machincast/player/broadcast.py
 msgid "reconnection abandoned"
 msgstr "reconnexion abandonnée"
+
+#: machincast/player/broadcast.py
+#, python-brace-format
+msgid "default crossfades changed: start {start}, end {end}"
+msgstr "crossfades par défaut changés : début {start}, fin {end}"
 
 #: machincast/player/broadcast.py
 msgid "analysis impossible"
@@ -8846,11 +9125,6 @@ msgstr ""
 
 #: machincast/player/broadcast.py
 #, python-brace-format
-msgid "{message}, the next sound is played"
-msgstr "{message}, le sonore suivant est joué"
-
-#: machincast/player/broadcast.py
-#, python-brace-format
 msgid "crash report context unavailable: {error}"
 msgstr "contexte du rapport de crash indisponible : {error}"
 
@@ -8883,25 +9157,8 @@ msgid "Sounds on air"
 msgstr "Sonores de l'antenne"
 
 #: machincast/player/broadcast_text.py
-msgid "digital silence"
-msgstr "silence numérique"
-
-#: machincast/player/broadcast_text.py
-msgid "of the sound"
-msgstr "du sonore"
-
-#: machincast/player/broadcast_text.py
-msgid "of its playback"
-msgstr "de sa lecture"
-
-#: machincast/player/broadcast_text.py
 msgid "Event / sequence / bank / sound / file"
 msgstr "Événement / séquence / banque / sonore / fichier"
-
-#: machincast/player/broadcast_text.py
-#, python-brace-format
-msgid "{sound}: dead air of {duration} s at {timecode} {ou}, {level}"
-msgstr "{sound} : blanc de {duration} s à {timecode} {ou}, {level}"
 
 #: machincast/player/broadcast_text.py
 msgid "Previous"
@@ -8910,11 +9167,6 @@ msgstr "Précédent"
 #: machincast/player/broadcast_text.py
 msgid "Playing now"
 msgstr "À l'antenne"
-
-#: machincast/player/broadcast_text.py
-#, python-brace-format
-msgid "average level {level:.1f} dB"
-msgstr "niveau moyen {level:.1f} dB"
 
 #: machincast/player/broadcast_text.py
 #, python-brace-format
@@ -8955,11 +9207,6 @@ msgstr ""
 #, python-brace-format
 msgid "audio input {device} not found"
 msgstr "entrée audio {device} introuvable"
-
-#: machincast/player/engine.py
-#, python-brace-format
-msgid "no sound within {delay:g} s"
-msgstr "aucun son en {delay:g} s"
 
 #: machincast/player/expiry.py
 msgid "expired sound"
@@ -9283,6 +9530,68 @@ msgstr "le feed n°{feed} n'existe pas"
 msgid "no active stream follows the feed “{name}”"
 msgstr "aucun stream actif ne suit le feed « {name} »"
 
+#: machincast/player/loss_rules.py
+msgid "dropped stream"
+msgstr "flux tombé"
+
+#: machincast/player/loss_rules.py
+msgid "blocked playback"
+msgstr "lecture bloquée"
+
+#: machincast/player/loss_rules.py
+msgid "dead air in a sound"
+msgstr "blanc dans un sonore"
+
+#: machincast/player/loss_rules.py
+msgid "digital silence"
+msgstr "silence numérique"
+
+#: machincast/player/loss_rules.py
+msgid "of the sound"
+msgstr "du sonore"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid ""
+"no sound for {guard_delay:g} seconds, without a player error: the "
+"connection stays open, but nothing arrives any more"
+msgstr ""
+"plus de son depuis {guard_delay:g} secondes, sans erreur du lecteur : la "
+"connexion reste ouverte, mais plus rien n'arrive"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid ""
+"no sound {guard_delay:g} seconds after its start, the next sound is played"
+msgstr ""
+"aucun son {guard_delay:g} secondes après son démarrage, le sonore suivant "
+"est joué"
+
+#: machincast/player/loss_rules.py
+msgid "of its playback"
+msgstr "de sa lecture"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid "{sound}: dead air of {duration} s at {timecode} {ou}, {level}"
+msgstr "{sound} : blanc de {duration} s à {timecode} {ou}, {level}"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid ""
+"{message}, the stream leaves the on-air output until its sound comes back"
+msgstr "{message}, le stream laisse l'antenne jusqu'au retour de son son"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid "average level {level:.1f} dB"
+msgstr "niveau moyen {level:.1f} dB"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid "{message}, the next sound is played"
+msgstr "{message}, le sonore suivant est joué"
+
 #: machincast/player/outputs.py
 msgid "inaccessible output"
 msgstr "sortie inaccessible"
@@ -9448,6 +9757,11 @@ msgstr "le compte d'une demande ne se donne que sur la socket de l'intranet"
 #: machincast/player/state.py
 msgid "the request does not say what to do"
 msgstr "la demande ne dit pas quoi faire"
+
+#: machincast/player/state.py
+#, python-brace-format
+msgid "a default crossfade lasts from 0 to 10 seconds: {seconds}"
+msgstr "un crossfade par défaut dure de 0 à 10 secondes : {seconds}"
 
 #: machincast/player/state.py
 #, python-brace-format
@@ -11890,16 +12204,16 @@ msgstr ""
 
 #: machincast/interface/ui/preferences.ui
 msgid ""
-"OK saves the service settings. Machin player takes the crossfades, the "
-"language of the services and the settings of the Audio and Plugins pages "
-"when it starts: if the broadcast service runs, OK then restarts it, with "
-"the password of an administrator; refused, the former settings come back."
+"OK saves the service settings. Machin player takes the default durations of "
+"the crossfades from the next sound on, and its other settings when it "
+"starts: if the broadcast service runs, OK then restarts it, with the "
+"password of an administrator; refused, the former settings come back."
 msgstr ""
-"OK enregistre les paramètres du service. Machin player prend les "
-"crossfades, la langue des services et les réglages des pages « Audio » et « "
-"Plugins » à son démarrage : si le service de diffusion tourne, OK le "
-"redémarre ensuite, avec le mot de passe d'un administrateur ; refusé, les "
-"paramètres précédents reviennent."
+"OK enregistre les paramètres du service. Machin player prend les durées par "
+"défaut des crossfades dès le sonore suivant, et ses autres réglages à son "
+"démarrage : si le service de diffusion tourne, OK le redémarre ensuite, "
+"avec le mot de passe d'un administrateur ; refusé, les paramètres "
+"précédents reviennent."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Audio"

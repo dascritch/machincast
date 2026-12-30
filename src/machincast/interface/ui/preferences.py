@@ -750,7 +750,7 @@ class Ui_PreferencesWindow(object):
 #if QT_CONFIG(tooltip)
         self.peak_limit.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Peak level above which the dynamics count as a peak, within 10 seconds of the sound's silences: a fade-in ends before the first one, a fade-out starts after the last one; 0 dB is the full scale. A sound can choose its own.", None))
 #endif // QT_CONFIG(tooltip)
-        self.explanation.setText(QCoreApplication.translate("PreferencesWindow", u"OK saves the service settings. Machin player takes the crossfades, the language of the services and the settings of the Audio and Plugins pages when it starts: if the broadcast service runs, OK then restarts it, with the password of an administrator; refused, the former settings come back.", None))
+        self.explanation.setText(QCoreApplication.translate("PreferencesWindow", u"OK saves the service settings. Machin player takes the default durations of the crossfades from the next sound on, and its other settings when it starts: if the broadcast service runs, OK then restarts it, with the password of an administrator; refused, the former settings come back.", None))
         self.pages.setTabText(self.pages.indexOf(self.page_crossfades), QCoreApplication.translate("PreferencesWindow", u"Sound adjustments", None))
         self.clipping_group.setTitle(QCoreApplication.translate("PreferencesWindow", u"Clipping", None))
         self.clipping.setText(QCoreApplication.translate("PreferencesWindow", u"Show the clipping light of the On air tab", None))

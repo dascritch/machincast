@@ -33,5 +33,5 @@ def _follow(repository: InputFeedsRepository, audio_input: AudioInput, feed: int
 	if feed is None:
 		repository.insert(audio_input.name, audio_input.device)
 		return []
-	repository.rename(feed, audio_input.name)
+	repository.change_name(feed, audio_input.name)
 	return []

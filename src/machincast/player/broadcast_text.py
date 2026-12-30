@@ -2,15 +2,12 @@
 ce qui est à l'antenne, et les lignes du rapport de crash de Machin player (crash_text)."""
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
-from machincast.i18n import N_, _
+from machincast.i18n import _
 from machincast.player.broadcast_plan import _lender_id, _seconds
 from machincast.player.broadcast_types import Parameters
-from machincast.player.engine import (
-	DeadAir,
-)
 from machincast.player.rundown import Choice, Cutoff
 from machincast.player.state import instant as iso
 from machincast.shared.grid import Occurrence
@@ -68,33 +65,6 @@ def _announces(
 		# Ce que les auditeurs verront (https://github.com/dascritch/machincast/issues/858).
 		announced["public_text"] = public_text
 	return announced
-
-
-def _dead_air_message(dead_air: DeadAir, parameters: Parameters) -> str:
-	"""« <fichier> : blanc de 10 s à 1:23,4 du sonore, niveau moyen -95,2 dB » ; un stream compte depuis le début de
-	sa lecture (https://github.com/dascritch/machincast/issues/122)."""
-	level = N_("digital silence")
-	if dead_air.level is not None:
-		level = N_("average level {level:.1f} dB").format(level=dead_air.level)
-	duration = f"{dead_air.duration.total_seconds():.1f}".removesuffix(".0")
-	ou = N_("of the sound")
-	if parameters.stream:
-		ou = N_("of its playback")
-	sound = (parameters.location) or (parameters.address)
-	return N_("{sound}: dead air of {duration} s at {timecode} {ou}, {level}").format(
-		sound=sound, duration=duration, timecode=_timecode(dead_air.position), ou=ou, level=level
-	)
-
-
-def _timecode(position: timedelta) -> str:
-	"""« 1:23.4 », ou « 1:02:03.4 » au-delà d'une heure : minutes, secondes et dixièmes, pour le log, en anglais."""
-	tenths = round(position.total_seconds() * 10)
-	hours, rest = divmod(tenths, 36000)
-	minutes, rest = divmod(rest, 600)
-	seconds = f"{rest // 10:02d}.{rest % 10}"
-	if hours > 0:
-		return f"{hours}:{minutes:02d}:{seconds}"
-	return f"{minutes}:{seconds}"
 
 
 SOUNDS_ON_AIR = _("Sounds on air")

@@ -237,3 +237,23 @@ def envelope(
 	if (duration is not None) and (end_crossfade > timedelta(0)):
 		points += [(max(duration - end_crossfade, points[-1][0]), 1.0), (duration, arrival)]
 	return points
+
+
+def overlay(outgoing_end_crossfade: timedelta, incoming_start_crossfade: timedelta) -> bool:
+	"""Deux sonores ne se superposent que si chacun a son crossfade, de fin pour l'un, de début pour l'autre."""
+	return (outgoing_end_crossfade > timedelta(0)) and (incoming_start_crossfade > timedelta(0))
+
+
+def sequencing(duration: timedelta, end_crossfade: timedelta, following_start_crossfade: timedelta) -> timedelta:
+	"""Après combien de temps le sonore suivant démarre : s'ils se superposent, à la fin moins sa montée, au plus tôt au
+	début du fondu de sortie (https://github.com/dascritch/machincast/issues/823)."""
+	if overlay(end_crossfade, following_start_crossfade):
+		return max(timedelta(0), duration - min(end_crossfade, following_start_crossfade))
+	return duration
+
+
+def entry_fade(previous_end_crossfade: timedelta, start_crossfade: timedelta) -> timedelta:
+	"""Durée de la montée du sonore entrant : son crossfade de début s'il se superpose au précédent, sinon rien."""
+	if not overlay(previous_end_crossfade, start_crossfade):
+		return timedelta(0)
+	return start_crossfade

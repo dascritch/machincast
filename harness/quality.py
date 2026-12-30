@@ -1,4 +1,5 @@
-"""Le commentaire de qualité d'une PR : ruff sur tout le dépôt, mypy sur `src/`.
+"""Le commentaire de qualité d'une PR : ruff sur tout le dépôt, mypy sur `src/`, et les règles d'architecture, comparées
+à leur référence (https://github.com/dascritch/machincast/issues/906).
 
 `python -m harness.quality --output qualite.md`
 
@@ -18,6 +19,7 @@ _PATTERNS = {
 	"ruff-check": r"Found (\d+) error",
 	"ruff-format": r"(\d+) files? would be reformatted",
 	"mypy": r"Found (\d+) error",
+	"architecture": r"Écarts de plus que la référence : (\d+)",
 }
 
 
@@ -60,7 +62,7 @@ def render(reports: list[Report]) -> str:
 		MARKER,
 		"## 🔍 Qualité du code",
 		"",
-		"Ruff sur tout le dépôt, mypy sur `src/`.",
+		"Ruff sur tout le dépôt, mypy sur `src/`, et les règles d'architecture : aucune n'a plus d'écarts que sa référence.",
 		"Un problème dans l'un de ces contrôles fait échouer le job de qualité.",
 		"",
 		"| Contrôle | Problèmes |",
@@ -100,11 +102,14 @@ REPORTS = (
 	("Ruff", ("ruff", "check", ".", "--output-format=concise"), "ruff-check"),
 	("Ruff format", ("ruff", "format", "--check", "."), "ruff-format"),
 	("Mypy", ("mypy", "--strict", "src/"), "mypy"),
+	("Architecture", ("python", "-m", "harness.architecture", "--summary"), "architecture"),
 )
 
 
 def main() -> None:
-	parser = argparse.ArgumentParser(prog="harness.quality", description="Qualité du code d'une PR : ruff et mypy.")
+	parser = argparse.ArgumentParser(
+		prog="harness.quality", description="Qualité du code d'une PR : ruff, mypy et architecture."
+	)
 	parser.add_argument("--output", help="écrit le commentaire dans ce fichier (sinon, sur la sortie)")
 	args = parser.parse_args()
 	reports = []
