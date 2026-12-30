@@ -75,6 +75,16 @@ VIRTUAL_OUTPUTS: tuple[AudioOutput, ...] = ("pipewire", "pulseaudio")
 """Les sorties dont l'antenne factice joue sur la carte virtuelle."""
 
 
+CAPTURE_BUFFERS = 16
+"""Les tampons que PipeWire réserve à une capture (https://github.com/dascritch/machincast/issues/1248). Le greffon de
+PipeWire 1.6 n'en demande qu'un, et en reçoit deux : pendant que la sortie attend l'heure de jouer, PipeWire n'a plus où
+écrire, et jette le son. Une entrée se joue alors hachée : un quart du son perdu à 1024 échantillons par cycle, la moitié
+à 256, les deux tiers à 128."""
+CAPTURE_BUFFERS_BOUNDS = (2, 32)
+"""Ce que PipeWire 1.6 accepte : à 33, la capture ne donne plus rien, et bloque le programme
+(https://github.com/dascritch/machincast/issues/1255)."""
+
+
 @dataclass(frozen=True)
 class AudioInput:
 	"""Une entrée de carte son que MachinCast peut passer à l'antenne (https://github.com/dascritch/machincast/issues/622) :
@@ -94,6 +104,8 @@ class Audio:
 	"""Périphérique de pré-écoute ; FACTICE pour l'entrée « sortie factice », qui désactive la pré-écoute."""
 	inputs: tuple[AudioInput, ...] = ()
 	"""Les entrées audio, [[audio.inputs]], dans l'ordre du fichier."""
+	capture_buffers: int = CAPTURE_BUFFERS
+	"""Les tampons réservés à chaque capture, sous PipeWire : une entrée audio, ou le port de monitoring de l'antenne."""
 
 	def on_air(self) -> tuple[AudioOutput, str | None]:
 		"""La sortie et le périphérique où joue l'antenne : la sortie factice, sans périphérique, sur l'entrée « sortie
@@ -467,7 +479,7 @@ class Configuration:
 # refusée, pour détecter les fautes de frappe.
 KEYS: dict[str, frozenset[str]] = {
 	"database": frozenset({"socket", "production", "test", "retention"}),
-	"audio": frozenset({"output", "device", "preview", "inputs"}),
+	"audio": frozenset({"output", "device", "preview", "inputs", "capture_buffers"}),
 	"outputs": frozenset({"csv", "pls", "html"}),
 	"metadata": frozenset({"hide", "public_text"}),
 	"player": frozenset({"state_socket", "intranet_socket"}),
@@ -1189,7 +1201,13 @@ def load(path: Path | None = None) -> Configuration:
 	return Configuration(
 		path=path,
 		database=database,
-		audio=Audio(output=output, device=device, preview=preview, inputs=reader.inputs(device, preview)),
+		audio=Audio(
+			output=output,
+			device=device,
+			preview=preview,
+			inputs=reader.inputs(device, preview),
+			capture_buffers=reader.whole("audio", "capture_buffers", CAPTURE_BUFFERS, CAPTURE_BUFFERS_BOUNDS),
+		),
 		outputs=outputs,
 		metadata=Metadata(
 			hide=reader.boolean("metadata", "hide"),

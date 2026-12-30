@@ -69,6 +69,12 @@ Fonctionnalité: Les entrées audio, choisies et nommées dans les Paramètres d
 		Quand la fenêtre des préférences de l'interface s'ouvre
 		Alors sa page « Audio » n'a pas de bloc « Entrées audio »
 
+	Scénario: Les entrées s'écoutent avec les tampons de la configuration, que la fenêtre laisse tels quels
+		https://github.com/dascritch/machincast/issues/1255 : audio.capture_buffers ne se règle que dans le fichier.
+		Quand la fenêtre des paramètres du service s'ouvre, sans entrée, avec 24 tampons par capture
+		Alors ses entrées s'écoutent avec 24 tampons
+		Et les paramètres gardent 24 tampons par capture
+
 	Scénario: Ajouter une entrée, la nommer : les paramètres la donnent, sans les espaces de son nom
 		Quand la fenêtre des paramètres du service s'ouvre, sans entrée
 		Et j'y ajoute l'entrée « Entrée ligne »

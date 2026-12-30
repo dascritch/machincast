@@ -41,6 +41,9 @@ preview = "alsa_output.usb-casque.analog-stereo"
 # source or ALSA device), and its name, that of its feed. They are chosen in Machin interface, Fichier → Paramètres
 # du service…, Audio page, which writes them here; with the service, they are reserved for its PipeWire.
 # inputs = [{ device = "alsa_input.usb-studio.analog-stereo", name = "Studio A" }]
+# Buffers that PipeWire reserves for each capture, an audio input or the monitoring of the on-air output, from 2 to 32.
+# To change only if a captured sound is choppy (TROUBLESHOOTING.md).
+# capture_buffers = 16
 
 [outputs]
 # Airplay as CSV (private output: every sound), one file per day: the day's date in ISO 8601 format is added to the
