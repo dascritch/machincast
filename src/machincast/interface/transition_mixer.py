@@ -42,9 +42,9 @@ def starting(played: float) -> str:
 
 
 class Side(QGroupBox):
-	"""Un des deux sonores : son titre, et où il en est."""
+	"""Un des deux sonores : son titre, où il en est, et ses réglages."""
 
-	def __init__(self, heading: str, parent: QWidget) -> None:
+	def __init__(self, heading: str, fields: QWidget, parent: QWidget) -> None:
 		super().__init__(heading, parent)
 		self.name = QLabel(self)
 		self.name.setWordWrap(True)
@@ -52,6 +52,7 @@ class Side(QGroupBox):
 		arrangement = QVBoxLayout(self)
 		arrangement.addWidget(self.name)
 		arrangement.addWidget(self.time)
+		arrangement.addWidget(fields)
 		arrangement.addStretch(1)
 
 

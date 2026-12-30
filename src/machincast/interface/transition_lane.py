@@ -51,7 +51,7 @@ def _drawn(excerpt: Excerpt, view: View, size: tuple[int, int], ratio: float, co
 
 class Lane(Timeline):
 	def __init__(self, parent: QWidget | None = None) -> None:
-		super().__init__(parent, locked=True)
+		super().__init__(parent)
 		self.view = View()
 		self.excerpt = EMPTY
 		self._draw = lru_cache(maxsize=1)(_drawn)

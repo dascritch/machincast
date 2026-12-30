@@ -2,11 +2,12 @@
 
 ![The transitions, their elements numbered as below](../../captures/aide/enchainements.png)
 
-This tab shows and plays how one sound follows another on air, without playing anything on air and without changing anything.
+This tab shows and plays how one sound follows another on air, without playing anything on air.
+A setting changed there is only tried; it applies on air once it is saved.
 It is shown with the **Transitions** plugin.
 The numbers refer to the image; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.
 
-1. **Outgoing sound**<!-- outgoing -->: the one that ends. Its track shows the seconds of the transition, with its fade, its detected silences and its sliders; a click on it listens from there.
+1. **Outgoing sound**<!-- outgoing -->: the one that ends. Its track shows the seconds of the transition, with its fade, its detected silences and its sliders; a click on it listens from there. A slider can be dragged: once dropped, it changes the setting, and the transition is placed again.
 2. **Incoming sound**<!-- incoming -->: the one that starts, on the same time, at the exact moment when the on-air output would start it.
 3. **Choose a sound…**<!-- choose -->: takes a file in the list of the sounds, with its search. A stream cannot be tried: it has neither start nor end.
 4. **400 Hz, 1 kHz**<!-- tone -->: a reference tone, instead of the sound, to hear only the other one and its fades.
@@ -16,6 +17,14 @@ The numbers refer to the image; **Help → Contextual help**, or <kbd>F1</kbd>, 
 8. **Before, after**<!-- before -->: from 2 to 5 seconds to listen to before the first fade, and after the last one.
 9. **Swap the two sounds**<!-- swap -->: the outgoing sound becomes the incoming one, each with its settings.
 10. **Mixer**<!-- mixer -->: what will happen on air, with nothing to set. Each fader gives the volume of a sound, the cross-fader which of the two dominates, and the VU meters the level of the outgoing sound, of the mix and of the incoming sound.
+11. **Settings of each sound**<!-- fields -->: those of the **Fine playback settings** table of the pre-listen, for the end of the outgoing sound and the start of the incoming one. With **Auto** unticked, the duration, the point and the position of the fade can be set.
+12. **Save for…**<!-- save -->: keeps the settings shown, for this sound or for one of its banks.
+13. **Back to the saved settings**<!-- revert -->: forgets the changes.
+
+A bank only keeps the duration of the crossfade, and for all its sounds: a question confirms it first.
+If it imposed its crossfade, it still does; otherwise, it applies to the sounds that have none, and the others keep theirs.
+The default settings are changed in **File → Broadcast service settings…**.
+A change that is not saved is forgotten as soon as another sound or other settings are chosen, the two sounds are swapped or the tab is closed.
 
 The place of the two sounds is not set here: it comes from their fades, as on air.
 A fade that falls outside its file is not heard: a sound played without its silences, but that has none at its start, thus loses its start crossfade, because it ends at the detected start.

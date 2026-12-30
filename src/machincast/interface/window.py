@@ -150,6 +150,7 @@ from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
 from machincast.interface.table_formats import TableFormats
+from machincast.interface.transition_fields import SavingPorts
 from machincast.interface.transition_pieces import TransitionPorts
 from machincast.interface.transitions import TransitionScreen
 from machincast.interface.ui.main_window import Ui_MainWindow
@@ -1200,6 +1201,7 @@ class MainWindow(QMainWindow):
 				sounds=self.ports.windows.preview,
 				plans=self.ports.tabs.on_air(self._metadata()).on_air,
 				uses=self.ports.cards.sound.uses,
+				saving=SavingPorts(self.ports.windows.fine_settings, self.ports.cards.bank.banks),
 				choose=self.ports.actions.choose,
 				playback=self.sound_ports.playback,
 				excerpts=self.sound_ports.excerpts,

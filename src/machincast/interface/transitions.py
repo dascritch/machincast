@@ -21,11 +21,13 @@ from machincast.i18n import _
 from machincast.interface import display, preferences, scrolling
 from machincast.interface.preview import READING, Player, Source, play_icon, stop_icon
 from machincast.interface.timeline import Plan, seconds
+from machincast.interface.transition_fields import Fields
 from machincast.interface.transition_lane import Lane, View
 from machincast.interface.transition_mixer import Mixer, Side, ending, starting
 from machincast.interface.transition_pieces import Piece, Tone, TransitionPorts, read_piece, tone_piece
 from machincast.interface.transition_rules import EMPTY, NO_MIX, RATE, Excerpt, Transition, mixed, transition
 from machincast.interface.wave_port import DecodingFailure
+from machincast.plugins.repository import Unreachable
 from machincast.shared.result import Err, Ok
 
 TITLE = _("Transitions")
@@ -48,6 +50,8 @@ INCOMING_UNHEARD = {
 }
 """Pourquoi un fondu ne s'entend pas, selon qu'il est réglé, et qu'il s'entend : placé après la fin détectée, ou avant le
 début détecté, il n'a rien où s'entendre sans silence de ce côté."""
+SLIDERS = {"start": {"start", "fade_in"}, "end": {"end", "fade_out"}}
+"""Les curseurs d'une piste : ceux du côté qui s'enchaîne."""
 NOWHERE = (0.0, -1.0)
 """La partie décodée d'un sonore dont rien n'est encore demandé."""
 
@@ -70,8 +74,10 @@ class Track(QWidget):
 	"""Un autre sonore, ou d'autres réglages."""
 	asked = Signal(object)
 	"""Un son de référence (Tone) est demandé."""
+	saving = Signal(int)
+	"""Ses réglages sont à enregistrer là où le sont ceux de ce rang (Piece.settings)."""
 
-	def __init__(self, heading: str, piece: Piece, parent: QWidget) -> None:
+	def __init__(self, heading: str, piece: Piece, parent: QWidget, *, entry: bool) -> None:
 		super().__init__(parent)
 		self.name = QLabel(self)
 		self.choose = QPushButton(_("Choose a sound…"), self)
@@ -82,8 +88,14 @@ class Track(QWidget):
 		self.settings.setToolTip(
 			_("The fades to try: those the sound has on its own, through one of its banks, or by default")
 		)
-		self.settings.currentIndexChanged.connect(self.changed)
+		self.settings.currentIndexChanged.connect(self._settle)
+		self.fields = Fields(self, entry=entry)
+		self.fields.edited.connect(self._edit)
+		self.fields.revert.clicked.connect(self._settle)
+		self.fields.menu.triggered.connect(lambda action: self.saving.emit(action.data()))
 		self.lane = Lane(self)
+		# Pendant le glissement, la piste garde son cadre : le suivre déplacerait le temps sous la souris.
+		self.lane.dropped_slider.connect(self._slide)
 		self.lane.setAccessibleName(heading)
 		self.commands = QHBoxLayout()
 		self.commands.addWidget(QLabel(f"<b>{heading}</b>", self))
@@ -117,21 +129,47 @@ class Track(QWidget):
 		self.name.setText(piece.title)
 		self.settings.blockSignals(True)
 		self.settings.clear()
-		self.settings.addItems([choice.name for choice in piece.settings])
+		self.fields.menu.clear()
+		for rank, choice in enumerate(piece.settings):
+			self.settings.addItem(choice.name)
+			action = self.fields.menu.addAction(choice.saving)
+			action.setData(rank)
+			action.setEnabled(choice.refusal == "")
+			action.setToolTip(choice.refusal)
 		self.settings.setCurrentIndex(min(setting, len(piece.settings) - 1))
 		self.settings.blockSignals(False)
+		self._settle()
+
+	def _settle(self) -> None:
+		"""Prend les réglages choisis, tels qu'enregistrés."""
+		rank = self.settings.currentIndex()
+		self.plan = self.piece.settings[rank].plan
+		self.fields.fill(self.piece.stored, self.plan, own=rank == 0)
+		self._change(edited=False)
+
+	def _edit(self) -> None:
+		"""Essaie les réglages que montrent les commandes."""
+		self.plan = self.fields.plan(preferences.crossfades())
+		self._change(edited=True)
+
+	def _change(self, *, edited: bool) -> None:
+		self.edited = edited
+		"""Des réglages changés ne sont pas enregistrés."""
+		self.fields.revert.setEnabled(edited)
 		self.changed.emit()
 
-	def plan(self) -> Plan:
-		return self.piece.settings[self.settings.currentIndex()].plan
+	def _slide(self, name: str, position: float) -> None:
+		"""Un fondu en auto ne se déplace pas : son curseur reprend alors sa place."""
+		self.fields.side.put_slider(name, position, self.plan.duration, preferences.crossfades())
+		self.changed.emit()
 
 	def show_part(self, view: View, *, fading: bool, decoder: ThreadPoolExecutor) -> None:
 		"""Cadre la piste sur cette partie du fichier, et la fait décoder s'il le faut. fading : les fondus s'appliquent ; sans
 		superposition, l'antenne n'en joue aucun, et la piste n'en montre pas."""
-		plan = self.plan()
+		plan, sliders = self.plan, self.plan.sliders()
 		start_crossfade, end_crossfade = plan.start_crossfade * fading, plan.end_crossfade * fading
 		self.lane.display(replace(plan, start_crossfade=start_crossfade, end_crossfade=end_crossfade), plan.duration)
-		self.lane.show_sliders(plan.sliders())
+		self.lane.show_sliders({name: sliders[name] for name in SLIDERS[self.fields.edge] & sliders.keys()})
 		self.lane.frame(view)
 		start, end = max(0.0, view.start), max(0.0, min(plan.duration, view.end))
 		if not (self._part[0] <= start <= end <= self._part[1]):
@@ -166,9 +204,10 @@ class TransitionScreen(QWidget):
 		self.refusal = ""
 		"""Pourquoi le dernier sonore choisi n'a pas été pris."""
 		defects = preferences.crossfades()
-		self.outgoing = Track(HEADINGS[0], tone_piece(LOW, defects), self)
-		self.incoming = Track(HEADINGS[1], tone_piece(HIGH, defects), self)
-		self.ending, self.starting = Side(HEADINGS[0], self), Side(HEADINGS[1], self)
+		self.outgoing = Track(HEADINGS[0], tone_piece(LOW, defects), self, entry=False)
+		self.incoming = Track(HEADINGS[1], tone_piece(HIGH, defects), self, entry=True)
+		self.ending = Side(HEADINGS[0], self.outgoing.fields, self)
+		self.starting = Side(HEADINGS[1], self.incoming.fields, self)
 		self.mixer = Mixer(self)
 		self.mix = NO_MIX
 		"""Le son de la dernière écoute."""
@@ -179,9 +218,13 @@ class TransitionScreen(QWidget):
 			track.changed.connect(self._prepare)
 			track.choose.clicked.connect(partial(self._choose, track))
 			track.asked.connect(partial(self._take, track))
+			track.saving.connect(partial(self._save, track))
 		# Les noms que l'aide contextuelle de l'onglet cherche.
 		self.outgoing.lane.setObjectName("outgoing")
 		self.incoming.lane.setObjectName("incoming")
+		self.outgoing.fields.side.silence.setObjectName("fields")
+		self.outgoing.fields.save.setObjectName("save")
+		self.outgoing.fields.revert.setObjectName("revert")
 		self.outgoing.lane.placed.connect(lambda position: self.play(position - self.played.outgoing.origin))
 		self.incoming.lane.placed.connect(lambda position: self.play(position - self.played.incoming.origin))
 		self._reading = QTimer(self)
@@ -243,7 +286,7 @@ class TransitionScreen(QWidget):
 
 	def _prepare(self) -> None:
 		"""Place les deux sonores selon leurs réglages ; l'écoute en cours ne les suivrait pas, elle s'arrête."""
-		first, second = self.outgoing.plan(), self.incoming.plan()
+		first, second = self.outgoing.plan, self.incoming.plan
 		self.played = transition(first.placement(), second.placement(), (first.gain, second.gain))
 		begin, end = self._begin(), self.played.ends + self.after.value()
 		outgoing, incoming = self.played.outgoing.origin, self.played.incoming.origin
@@ -262,7 +305,7 @@ class TransitionScreen(QWidget):
 		)
 		self.listen.setHidden(self.player.active())
 		self.stop.setVisible(self.player.active())
-		said = [summary(self.played, self.outgoing.plan(), self.incoming.plan()), self.refusal]
+		said = [summary(self.played, self.outgoing.plan, self.incoming.plan), self.refusal]
 		if self.player.error is not None:
 			said.append(_("Playback impossible: {error}").format(error=self.player.error))
 		self.message.setText("\n".join(filter(None, (*said, self.outgoing.error, self.incoming.error))))
@@ -306,11 +349,21 @@ class TransitionScreen(QWidget):
 
 	def refresh(self) -> None:
 		"""Relit en base les sonores choisis : leur fiche, une banque ou les réglages par défaut ont pu changer. L'écoute en
-		cours continue, et la relecture attend la suivante."""
+		cours continue, et la relecture attend la suivante ; un sonore dont un réglage est changé le garde."""
 		if self.player.active():
 			return
 		for track in (self.outgoing, self.incoming):
-			self._take(track, track.piece.source, track.settings.currentIndex())
+			if not track.edited:
+				self._take(track, track.piece.source, track.settings.currentIndex())
+
+	def _save(self, track: Track, rank: int) -> None:
+		"""Enregistre les réglages d'une piste, puis montre ce que la base en fait."""
+		try:
+			if track.piece.settings[rank].target.save(self.ports.saving, track.fields):
+				self._take(track, track.piece.source, rank)
+		except Unreachable as error:
+			self.refusal = _("Settings not saved: {error}").format(error=error)
+			self._show()
 
 	# ─── Écoute ────────────────────────────────────────────
 
