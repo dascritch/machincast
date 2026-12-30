@@ -54,14 +54,12 @@ class Lane(Timeline):
 		super().__init__(parent, locked=True)
 		self.view = View()
 		self.excerpt = EMPTY
-		self.fading = True
-		"""Les fondus s'appliquent : sans superposition, l'antenne n'en joue aucun."""
 		self._draw = lru_cache(maxsize=1)(_drawn)
 		"""Le dernier dessin, gardé tant que la tête de lecture seule se déplace."""
 		self.setMinimumHeight(HEIGHT)
 
-	def frame(self, view: View, *, fading: bool) -> None:
-		self.view, self.fading = view, fading
+	def frame(self, view: View) -> None:
+		self.view = view
 		self.update()
 
 	def show_excerpt(self, excerpt: Excerpt) -> None:
@@ -88,10 +86,6 @@ class Lane(Timeline):
 		file.addRect(start, 0, end - start, self.height())
 		painter.fillPath(shown.subtracted(file), veil)
 		super()._draw_areas(painter, colour)
-
-	def _draw_fades(self, painter: QPainter, colour: QColor) -> None:
-		if self.fading:
-			super()._draw_fades(painter, colour)
 
 	def awaited(self) -> int | None:
 		"""Le quadrillage couvre la piste tant que son extrait se décode."""

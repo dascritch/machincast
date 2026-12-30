@@ -11,7 +11,7 @@ from datetime import timedelta
 import numpy
 from numpy.typing import NDArray
 
-from machincast.shared.fades import NO_CROSSFADE, Placement, entry_fade, envelope, overlay, sequencing
+from machincast.shared.fades import Placement, entry_fade, envelope, overlay, sequencing
 
 RATE = 48000
 """Échantillons par seconde du mélange."""
@@ -107,8 +107,8 @@ def transition(outgoing: Placement, incoming: Placement, gains: tuple[float, flo
 	"""L'enchaînement de ces deux sonores, comme Machin player le joue. gains : ceux du sortant et de l'entrant, en dB."""
 	fade, rise = outgoing.output_fade, incoming.entry_fade
 	overlaps = overlay(fade, rise)
-	if not overlaps:
-		fade = NO_CROSSFADE
+	# Sans superposition, le sortant ne s'éteint pas : son fondu est multiplié par zéro.
+	fade *= overlaps
 	# Ce qui reste du sortant quand l'entrant démarre.
 	left = (outgoing.duration - sequencing(outgoing.duration, fade, rise)).total_seconds()
 	rise = entry_fade(fade, rise)

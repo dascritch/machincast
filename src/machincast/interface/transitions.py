@@ -10,6 +10,7 @@ l'interface. Leur mélange, calculé à l'écoute, se joue depuis la mémoire : 
 """
 
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import replace
 from functools import partial
 
 from PySide6.QtCore import QTimer, Signal
@@ -27,7 +28,7 @@ from machincast.interface.wave_port import DecodingFailure
 from machincast.shared.result import Err, Ok
 
 TITLE = _("Transitions")
-TONES = {400: _("400 Hz"), 1000: _("1 kHz")}
+LOW, HIGH = Tone(400), Tone(1000)
 """Les sons de référence proposés ; à l'ouverture, le premier sort et le second entre."""
 AROUND = (2, 5)
 """Les secondes à écouter avant l'enchaînement, et après, au moins et au plus."""
@@ -36,14 +37,16 @@ MARGIN = 5.0
 """Secondes décodées de part et d'autre de ce que montre une piste : un petit changement de réglage n'attend pas."""
 HEADINGS = (_("Outgoing sound"), _("Incoming sound"))
 SEPARATE = _("The two sounds do not overlap, they are played end to end, at full volume: {reasons}.")
-UNHEARD = {
-	("outgoing", False): _("the outgoing sound has no end crossfade"),
-	("outgoing", True): _("the end crossfade of the outgoing sound falls after the end of its file"),
-	("incoming", False): _("the incoming sound has no start crossfade"),
-	("incoming", True): _("the start crossfade of the incoming sound falls before the start of its file"),
+OUTGOING_UNHEARD = {
+	(False, False): _("the outgoing sound has no end crossfade"),
+	(True, False): _("the end crossfade of the outgoing sound falls after the end of its file"),
 }
-"""Pourquoi un fondu ne s'entend pas, selon son sonore, et qu'il est réglé ou non : placé après la fin détectée, ou avant
-le début détecté, il n'a rien où s'entendre sans silence de ce côté."""
+INCOMING_UNHEARD = {
+	(False, False): _("the incoming sound has no start crossfade"),
+	(True, False): _("the start crossfade of the incoming sound falls before the start of its file"),
+}
+"""Pourquoi un fondu ne s'entend pas, selon qu'il est réglé, et qu'il s'entend : placé après la fin détectée, ou avant le
+début détecté, il n'a rien où s'entendre sans silence de ce côté."""
 NOWHERE = (0.0, -1.0)
 """La partie décodée d'un sonore dont rien n'est encore demandé."""
 
@@ -52,12 +55,11 @@ def summary(played: Transition, outgoing: Plan, incoming: Plan) -> str:
 	"""La durée de la superposition, ou pourquoi les deux sonores se jouent bout à bout."""
 	if played.overlaps:
 		return _("The two sounds overlap for {seconds}.").format(seconds=seconds(played.outgoing.end))
-	fades = (
-		("outgoing", outgoing.end_crossfade > 0, outgoing.placement().output_fade),
-		("incoming", incoming.start_crossfade > 0, incoming.placement().entry_fade),
+	reasons = (
+		OUTGOING_UNHEARD.get((outgoing.end_crossfade > 0, bool(outgoing.placement().output_fade))),
+		INCOMING_UNHEARD.get((incoming.start_crossfade > 0, bool(incoming.placement().entry_fade))),
 	)
-	reasons = [UNHEARD[side, chosen] for side, chosen, heard in fades if not heard]
-	return SEPARATE.format(reasons=_(" and ").join(reasons))
+	return SEPARATE.format(reasons=_(" and ").join(filter(None, reasons)))
 
 
 class Track(QWidget):
@@ -86,7 +88,7 @@ class Track(QWidget):
 		self.commands.addWidget(QLabel(f"<b>{heading}</b>", self))
 		self.commands.addWidget(self.name, 1)
 		self.commands.addWidget(self.choose)
-		self.tones = [self._tone(Tone(frequency), text) for frequency, text in TONES.items()]
+		self.tones = (self._tone(LOW, _("400 Hz")), self._tone(HIGH, _("1 kHz")))
 		self.commands.addWidget(self.settings)
 		arrangement = QVBoxLayout(self)
 		arrangement.setContentsMargins(0, 0, 0, 0)
@@ -123,11 +125,13 @@ class Track(QWidget):
 		return self.piece.settings[self.settings.currentIndex()].plan
 
 	def show_part(self, view: View, *, fading: bool, decoder: ThreadPoolExecutor) -> None:
-		"""Cadre la piste sur cette partie du fichier, et la fait décoder s'il le faut."""
+		"""Cadre la piste sur cette partie du fichier, et la fait décoder s'il le faut. fading : les fondus s'appliquent ; sans
+		superposition, l'antenne n'en joue aucun, et la piste n'en montre pas."""
 		plan = self.plan()
-		self.lane.display(plan, plan.duration)
+		start_crossfade, end_crossfade = plan.start_crossfade * fading, plan.end_crossfade * fading
+		self.lane.display(replace(plan, start_crossfade=start_crossfade, end_crossfade=end_crossfade), plan.duration)
 		self.lane.show_sliders(plan.sliders())
-		self.lane.frame(view, fading=fading)
+		self.lane.frame(view)
 		start, end = max(0.0, view.start), max(0.0, min(plan.duration, view.end))
 		if not (self._part[0] <= start <= end <= self._part[1]):
 			self._part = (max(0.0, start - MARGIN), min(plan.duration, end + MARGIN))
@@ -161,10 +165,8 @@ class TransitionScreen(QWidget):
 		self.refusal = ""
 		"""Pourquoi le dernier sonore choisi n'a pas été pris."""
 		defects = preferences.crossfades()
-		self.outgoing, self.incoming = (
-			Track(heading, tone_piece(Tone(frequency), defects), self)
-			for heading, frequency in zip(HEADINGS, TONES, strict=True)
-		)
+		self.outgoing = Track(HEADINGS[0], tone_piece(LOW, defects), self)
+		self.incoming = Track(HEADINGS[1], tone_piece(HIGH, defects), self)
 		self.before, self.after = self._around(), self._around()
 		self._lay_out()
 		self._prepare()
@@ -206,10 +208,14 @@ class TransitionScreen(QWidget):
 		self.stop.clicked.connect(self.halt)
 		self.message = QLabel(self)
 		self.message.setWordWrap(True)
-		texts = [QLabel(text, self) for text in (_("from"), _("before to"), _("after"))]
 		commands = QHBoxLayout()
-		for item in (self.listen, self.stop, texts[0], self.before, texts[1], self.after, texts[2]):
-			commands.addWidget(item)
+		commands.addWidget(self.listen)
+		commands.addWidget(self.stop)
+		commands.addWidget(QLabel(_("from"), self))
+		commands.addWidget(self.before)
+		commands.addWidget(QLabel(_("before to"), self))
+		commands.addWidget(self.after)
+		commands.addWidget(QLabel(_("after"), self))
 		commands.addStretch(1)
 		commands.addWidget(self.swap)
 		arrangement = QVBoxLayout(self)
@@ -230,9 +236,10 @@ class TransitionScreen(QWidget):
 		first, second = self.outgoing.plan(), self.incoming.plan()
 		self.played = transition(first.placement(), second.placement(), (first.gain, second.gain))
 		begin, end = self._begin(), self.played.ends + self.after.value()
-		for track, voice in ((self.outgoing, self.played.outgoing), (self.incoming, self.played.incoming)):
-			view = View(voice.origin + begin, voice.origin + end)
-			track.show_part(view, fading=self.played.overlaps, decoder=self.decoder)
+		outgoing, incoming = self.played.outgoing.origin, self.played.incoming.origin
+		overlaps = self.played.overlaps
+		self.outgoing.show_part(View(outgoing + begin, outgoing + end), fading=overlaps, decoder=self.decoder)
+		self.incoming.show_part(View(incoming + begin, incoming + end), fading=overlaps, decoder=self.decoder)
 		self.halt()
 
 	def _show(self) -> None:
@@ -252,8 +259,9 @@ class TransitionScreen(QWidget):
 	def _show_head(self) -> None:
 		"""La tête de lecture, commune aux deux pistes ; aucune sans écoute."""
 		heads: tuple[float | None, float | None] = (None, None)
-		if self.player.active():
-			instant = self._since + ((self.player.position()) or (0.0))
+		position = self.player.position()
+		if position is not None:
+			instant = self._since + position
 			heads = (self.played.outgoing.origin + instant, self.played.incoming.origin + instant)
 		self.outgoing.lane.put_head(heads[0])
 		self.incoming.lane.put_head(heads[1])

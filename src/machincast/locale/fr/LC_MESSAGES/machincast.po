@@ -7930,14 +7930,6 @@ msgstr ""
 "volume : {reasons}."
 
 #: machincast/interface/transitions.py
-msgid "400 Hz"
-msgstr "400 Hz"
-
-#: machincast/interface/transitions.py
-msgid "1 kHz"
-msgstr "1 kHz"
-
-#: machincast/interface/transitions.py
 msgid "Outgoing sound"
 msgstr "Sonore sortant"
 
@@ -7999,9 +7991,12 @@ msgid "The two sounds overlap for {seconds}."
 msgstr "Les deux sonores se superposent pendant {seconds}."
 
 #: machincast/interface/transitions.py
-msgid "Listen to the transition on the pre-listen output, never on air"
-msgstr ""
-"Écouter l'enchaînement sur la sortie de pré-écoute, jamais sur l'antenne"
+msgid "400 Hz"
+msgstr "400 Hz"
+
+#: machincast/interface/transitions.py
+msgid "1 kHz"
+msgstr "1 kHz"
 
 #: machincast/interface/transitions.py
 msgid "from"
@@ -8014,6 +8009,11 @@ msgstr "avant à"
 #: machincast/interface/transitions.py
 msgid "after"
 msgstr "après"
+
+#: machincast/interface/transitions.py
+msgid "Listen to the transition on the pre-listen output, never on air"
+msgstr ""
+"Écouter l'enchaînement sur la sortie de pré-écoute, jamais sur l'antenne"
 
 #: machincast/interface/transitions.py
 #, python-brace-format
