@@ -15,6 +15,7 @@
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,7 @@ from machincast import templating
 from machincast.plugins.repository import Opener
 from machincast.webserver import live
 from machincast.webserver.app import Request
-from machincast.webserver.extensions import ACTIONS, Endpoint, Extension, HomeSection, Tools
+from machincast.webserver.extensions import ACTIONS, Endpoint, Extension, HomeSection, Tools, dto_schema
 from machincast_cartwall.buttons import Button, as_json, request
 from machincast_cartwall.buttons_repository import ButtonsRepository
 from machincast_cartwall.texts import t
@@ -35,6 +36,49 @@ REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 TEMPLATES = templating.Templates("machincast_cartwall", gettext=t)
 """Les gabarits du plugin, dans machincast_cartwall/templates/, traduits par t
 (https://github.com/dascritch/machincast/issues/736)."""
+
+
+@dataclass(frozen=True)
+class ButtonDTO:
+	"""Un bouton dans `GET /api/v1/plugins/cartwall/buttons`, tel que `buttons.as_json` le rend."""
+
+	id: int
+	label: str
+	colour: str
+	action: str
+	target: str | None
+	blank: str | None
+	usable: bool
+	reason: str | None
+
+
+@dataclass(frozen=True)
+class ButtonsDTO:
+	"""La réponse de `GET /api/v1/plugins/cartwall/buttons`."""
+
+	buttons: list[ButtonDTO]
+
+
+@dataclass(frozen=True)
+class PressedDTO:
+	"""La réponse 200 de `POST /api/v1/plugins/cartwall/press`."""
+
+	outcome: str
+
+
+@dataclass(frozen=True)
+class OutcomeDTO:
+	"""Les réponses 409 et 504 de `POST /api/v1/plugins/cartwall/press`."""
+
+	outcome: str
+	reason: str | None
+
+
+@dataclass(frozen=True)
+class PressErrorDTO:
+	"""Les réponses 400 et 404 de `POST /api/v1/plugins/cartwall/press`."""
+
+	error: str
 
 
 def _buttons(buttons: list[Button], *, active: bool) -> str:
@@ -119,8 +163,20 @@ def extension(open_buttons: Opener[ButtonsRepository]) -> Extension:
 	return Extension(
 		home=(HomeSection(cartwall.section, assets=("cartwall.css", "cartwall.js")),),
 		endpoints=(
-			Endpoint("GET", "buttons", cartwall.listed),
-			Endpoint("POST", "press", cartwall.press, role=ACTIONS),
+			Endpoint("GET", "buttons", cartwall.listed, responses={"200": dto_schema(ButtonsDTO)}),
+			Endpoint(
+				"POST",
+				"press",
+				cartwall.press,
+				role=ACTIONS,
+				responses={
+					"200": dto_schema(PressedDTO),
+					"400": dto_schema(PressErrorDTO),
+					"404": dto_schema(PressErrorDTO),
+					"409": dto_schema(OutcomeDTO),
+					"504": dto_schema(OutcomeDTO),
+				},
+			),
 		),
 		static=STATIC,
 	)

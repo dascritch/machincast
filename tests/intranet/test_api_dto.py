@@ -35,6 +35,7 @@ from machincast.webserver.catalogue_repository import (
 	SoundCard,
 	SoundSummary,
 )
+from machincast.webserver.extensions import Endpoint, Extension, Extensions, Tools, dto_schema
 from machincast.webserver.portal import Portal
 from tests.api_validation import breaking_changes, faults_of, open_objects
 from tests.asgi_client import Answer, call
@@ -399,7 +400,20 @@ class NoDatabaseApi:
 	answer: Answer | None = None
 
 
-def build_api(catalogue: InMemoryCatalogue, antenna_passed: InMemoryAntenna | None = None) -> NoDatabaseApi:
+@dataclass(frozen=True)
+class SonnerDTO:
+	"""La réponse d'une route de plugin factice, pour la tranche E."""
+
+	sonne: str
+
+
+async def _ring(tools: Tools, request: Any) -> tuple[int, Any]:
+	return 200, {"sonne": tools.session.user}
+
+
+def build_api(
+	catalogue: InMemoryCatalogue, antenna_passed: InMemoryAntenna | None = None, plugin: Extension | None = None
+) -> NoDatabaseApi:
 	"""L'API de l'intranet construite sur les doublures données, sans base."""
 	sessions = InMemorySessions()
 	identifier = sessions.add_account("regie", "tisane-au-micro")
@@ -414,7 +428,14 @@ def build_api(catalogue: InMemoryCatalogue, antenna_passed: InMemoryAntenna | No
 	clock = FixedClock(MOMENT)
 	portal = Portal(Settings(enabled=True), sessions)
 	api = ApiV1(portal, catalogue, antenna, Path("/absent/lecture.sock"), clock, grid_of=grid_of)
-	return NoDatabaseApi(Intranet({**portal.routes(), **api.routes()}))
+	routes = {**portal.routes(), **api.routes()}
+	if plugin is not None:
+		extensions = Extensions(
+			portal, Path("/absent/lecture.sock"), "Radio Thune", [("horloge", plugin)], grid_of=grid_of
+		)
+		api.plugin_operations = extensions.operations
+		routes = {**routes, **extensions.api_routes()}
+	return NoDatabaseApi(Intranet(routes))
 
 
 @given("l'API de l'intranet sur les doublures, avec une fiche de sonore", target_fixture="api")
@@ -445,6 +466,12 @@ def antenna_api() -> NoDatabaseApi:
 	antenna.incident_list.append(sample_incident())
 	antenna.play_list.append(sample_play())
 	return build_api(InMemoryCatalogue(), antenna)
+
+
+@given("l'API de l'intranet sur les doublures, avec une route de plugin à DTO", target_fixture="api")
+def plugin_api() -> NoDatabaseApi:
+	extension = Extension(endpoints=(Endpoint("GET", "sonner", _ring, responses={"200": dto_schema(SonnerDTO)}),))
+	return build_api(InMemoryCatalogue(), plugin=extension)
 
 
 @when(parsers.parse("je demande à l'API sans base « {request} », avec le jeton « {value} »"))

@@ -13,6 +13,7 @@ import re
 import socket
 import threading
 from collections.abc import Iterator
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +25,7 @@ from google.protobuf import json_format
 from machincast_cartwall import intranet
 from pytest_bdd import given, parsers, scenarios, then, when
 from tests import webserver_ports
+from tests.api_validation import faults_of
 from tests.asgi_client import call
 from tests.intranet.test_intranet_api import (
 	Api,
@@ -433,6 +435,19 @@ def is_unknown(asked: Asked, reason: str) -> None:
 @then(parsers.parse("c'est une erreur, {status:d} : « {message} »"))
 def is_error(asked: Asked, status: int, message: str) -> None:
 	assert (asked.status, asked.value) == (status, {"error": message})
+
+
+@then(parsers.parse("la réponse répond au schéma déclaré de la route « {path} »"))
+def declared_schema(asked: Asked, path: str) -> None:
+	extension = intranet.extension(lambda: nullcontext(None))
+	declared = None
+	for endpoint in extension.endpoints:
+		if endpoint.path == path:
+			declared = endpoint.responses
+	assert declared is not None
+	schema = declared[str(asked.status)]
+	faults = faults_of(asked.value, schema, {"components": {"schemas": {}}})
+	assert faults == [], faults
 
 
 # ─── Le plugin ─────────────────────────────────────────────

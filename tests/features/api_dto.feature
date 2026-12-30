@@ -102,3 +102,8 @@ Fonctionnalité: Les DTO de l'API v1 traduisent les objets des ports
 		Alors la réponse sans base respecte le schéma de « GET /api/v1/events/4 »
 		Quand je demande à l'API sans base « GET /api/v1/events?after=0&limit=10 », avec le jeton « jeton-de-regie »
 		Alors la réponse sans base respecte le schéma de « GET /api/v1/events »
+
+	Scénario: Une route de plugin déclare le schéma de sa réponse et y répond
+		Étant donné l'API de l'intranet sur les doublures, avec une route de plugin à DTO
+		Quand je demande à l'API sans base « GET /api/v1/plugins/horloge/sonner », avec le jeton « jeton-de-regie »
+		Alors la réponse sans base respecte le schéma de « GET /api/v1/plugins/horloge/sonner »
