@@ -434,7 +434,7 @@ def build_api(
 			portal, Path("/absent/lecture.sock"), "Radio Thune", [("horloge", plugin)], grid_of=grid_of
 		)
 		api.plugin_operations = extensions.operations
-		routes = {**routes, **extensions.routes()}
+		routes = {**routes, **extensions.api_routes()}
 	return NoDatabaseApi(Intranet(routes))
 
 
