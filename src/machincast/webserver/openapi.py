@@ -5,6 +5,7 @@ et ses réponses, puis les routes des plugins activés (machincast.webserver.ext
 étiquette, et le rôle qu'elle demande. Le jeton se donne en « Authorization: Bearer », ou dans le cookie de la session.
 """
 
+from datetime import date
 from typing import Any
 
 from machincast import __version__
@@ -12,8 +13,11 @@ from machincast.i18n import _
 from machincast.webserver.api_dto import (
 	BankCardDTO,
 	BankSummaryDTO,
+	CalendarEntryDTO,
 	EventCardDTO,
 	EventSummaryDTO,
+	IncidentDTO,
+	LiveDTO,
 	SequenceCardDTO,
 	SequenceSummaryDTO,
 	SoundCardDTO,
@@ -74,6 +78,30 @@ def _operation(
 	return found
 
 
+def _items_schema(kind: str, item: dict[str, Any]) -> dict[str, Any]:
+	"""Le schéma d'une réponse qui ne donne que ses éléments, sous leur nom."""
+	return {
+		"type": "object",
+		"properties": {kind: {"type": "array", "items": item}},
+		"required": [kind],
+		"additionalProperties": False,
+	}
+
+
+def _calendar_schema() -> dict[str, Any]:
+	"""Le schéma du calendrier : ses jours et ses occurrences."""
+	return {
+		"type": "object",
+		"properties": {
+			"from": schema_of(date),
+			"to": schema_of(date),
+			"events": {"type": "array", "items": schema_of(CalendarEntryDTO)},
+		},
+		"required": ["from", "to", "events"],
+		"additionalProperties": False,
+	}
+
+
 def _page_schema(kind: str, item: dict[str, Any]) -> dict[str, Any]:
 	"""Le schéma d'une page : ses éléments, et `next`, l'identifiant de la page suivante ou null."""
 	return {
@@ -113,7 +141,9 @@ def _cards(paths: dict[str, Any]) -> None:
 def core_paths() -> dict[str, Any]:
 	"""Les chemins de /api/v1."""
 	paths: dict[str, Any] = {
-		"/api/v1/live": {"get": _operation(_("The live broadcast"), _("The broadcast, now."))},
+		"/api/v1/live": {
+			"get": _operation(_("The live broadcast"), _("The broadcast, now."), schema=schema_of(LiveDTO))
+		},
 		"/api/v1/calendar": {
 			"get": _operation(
 				_("The occurrences of the events of the days [from, to["),
@@ -123,9 +153,16 @@ def core_paths() -> dict[str, Any]:
 					_query("to", _("The day after the last one."), "string"),
 					_query("format", _("html, for HTML hCalendar."), "string"),
 				],
+				_calendar_schema(),
 			)
 		},
-		"/api/v1/incidents": {"get": _operation(_("The incidents, the most recent first"), _("The incidents."))},
+		"/api/v1/incidents": {
+			"get": _operation(
+				_("The incidents, the most recent first"),
+				_("The incidents."),
+				schema=_items_schema("incidents", schema_of(IncidentDTO)),
+			)
+		},
 		"/api/v1/openapi.json": {"get": _operation(_("This OpenAPI schema"), _("The schema."))},
 	}
 	paths["/api/v1/calendar"]["get"]["responses"]["400"] = error(_("Unreadable period."))
