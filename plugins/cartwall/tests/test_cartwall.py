@@ -15,7 +15,6 @@ import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
-from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +23,7 @@ import pytest
 from google.protobuf import json_format
 from machincast_cartwall import intranet
 from pytest_bdd import given, parsers, scenarios, then, when
+from tests import webserver_ports
 from tests.asgi_client import call
 from tests.intranet.test_intranet_api import (
 	Api,
@@ -47,7 +47,6 @@ from machincast.configuration import Intranet as Settings
 from machincast.plugins import schema
 from machincast.plugins.manifest import read
 from machincast.plugins.points import Points
-from machincast.shared.grid_postgres import PostgresGrid
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.framing import Frames, framed
 from machincast.webserver.app import Intranet, Request
@@ -196,10 +195,10 @@ def application(socket_path: Path, player: FakePlayer) -> Api:
 	clock = FixedClock(NOW)
 	points = Points()
 	machincast_cartwall.register(plugin("Machin_webserver", points))
-	portal = Portal(Settings(enabled=True), connect)
-	grid_of = partial(PostgresGrid, points=points)
-	pages = Pages(portal, connect, socket_path, "Radio Thune", clock, grid_of=grid_of)
-	extensions = Extensions(portal, connect, socket_path, "Radio Thune", points.collect(POINT), grid_of=grid_of)
+	portal = Portal(Settings(enabled=True), webserver_ports.sessions(connect))
+	grid_of = webserver_ports.grid_reader(connect, points)
+	pages = Pages(portal, webserver_ports.antenna(connect), socket_path, "Radio Thune", clock, grid_of=grid_of)
+	extensions = Extensions(portal, socket_path, "Radio Thune", points.collect(POINT), grid_of=grid_of)
 	pages.navigation = extensions.navigation
 	pages.home_sections = extensions.home
 	routes = {**portal.routes(), **pages.routes(), **extensions.api_routes(), **extensions.page_routes()}
@@ -385,7 +384,7 @@ def _call(asked: Asked, stage: Stage, player: FakePlayer, user: str, route: tupl
 	"""Appelle la route du plugin à ce chemin, avec ce corps, dans une session du compte."""
 	path, body = route
 	(endpoint,) = [each for each in intranet.extension(stage.memory.opened).endpoints if each.path == path]
-	tools = Tools(Session(1, user, "actions", "valid", None), _never, player.path, _never)
+	tools = Tools(Session(1, user, "actions", "valid", None), player.path, _never)
 	request = Request(endpoint.method, f"/api/v1/plugins/cartwall/{path}", body=body)
 	asked.status, asked.value = asyncio.run(endpoint.handle(tools, request))
 

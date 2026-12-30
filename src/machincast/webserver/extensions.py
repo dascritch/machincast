@@ -41,7 +41,7 @@ from machincast.shared.protocol import player_pb2 as contract
 from machincast.webserver import agenda, live, openapi, rendering, template
 from machincast.webserver.api import answer, error
 from machincast.webserver.app import Request, Response, Route, redirect
-from machincast.webserver.portal import Connect, GridOf, Portal
+from machincast.webserver.portal import GridOf, Portal
 from machincast.webserver.sessions import Session
 
 log = logging.getLogger(__name__)
@@ -72,7 +72,6 @@ class Tools:
 	(https://github.com/dascritch/machincast/issues/1175)."""
 
 	session: Session
-	_connect: Connect
 	_state_socket: Path
 	_grid_of: GridOf
 
@@ -96,8 +95,8 @@ class Tools:
 		now = SystemClock().now()
 
 		def read() -> list[dict[str, Any]]:
-			with self._connect() as connection:
-				return agenda.week(self._grid_of(connection), first, now)
+			with self._grid_of() as grid:
+				return agenda.week(grid, first, now)
 
 		return await asyncio.to_thread(read)
 
@@ -198,7 +197,6 @@ class Extensions:
 	def __init__(
 		self,
 		portal: Portal,
-		connect: Connect,
 		state_socket: Path,
 		radio: str,
 		found: list[tuple[str, object]],
@@ -206,7 +204,6 @@ class Extensions:
 		grid_of: GridOf,
 	) -> None:
 		self.portal = portal
-		self.connect = connect
 		self.grid_of = grid_of
 		self.state_socket = state_socket
 		self.radio = radio
@@ -227,7 +224,7 @@ class Extensions:
 		scripts, pour l'en-tête de la page ; une section en échec est consignée, et laissée."""
 		sections = []
 		heads = []
-		tools = Tools(session, self.connect, self.state_socket, self.grid_of)
+		tools = Tools(session, self.state_socket, self.grid_of)
 		for name, extension in self.extensions:
 			for section in extension.home:
 				rendered = None
@@ -296,7 +293,7 @@ class Extensions:
 				return redirect("/validation")
 			if found.state != "valid":
 				return redirect("/login")
-			tools = Tools(found, self.connect, self.state_socket, self.grid_of)
+			tools = Tools(found, self.state_socket, self.grid_of)
 			state = await tools.state()
 			frame: dict[str, Any] = {
 				"radio": self.radio,
@@ -319,7 +316,7 @@ class Extensions:
 				return error(401, _("A valid session is required."))
 			if not allowed(found, endpoint.role):
 				return error(403, _("This account cannot act on the antenna."))
-			status, value = await endpoint.handle(Tools(found, self.connect, self.state_socket, self.grid_of), request)
+			status, value = await endpoint.handle(Tools(found, self.state_socket, self.grid_of), request)
 			return answer(status, value)
 
 		return route

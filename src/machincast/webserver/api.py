@@ -16,12 +16,17 @@ Sous /api/v1, en GET seulement, pour une session valide, quel que soit le rôle 
 
 Un nouveau chemin d'une version publiée garde les autres tels quels ; un changement de sens ou de forme ouvre
 /api/v2.
+
+Le catalogue et l'antenne passée se lisent par leurs ports (machincast.webserver.catalogue_repository,
+machincast.webserver.antenna_repository), que leurs adaptateurs PostgreSQL réalisent
+(https://github.com/dascritch/machincast/issues/1177).
 """
 
 import asyncio
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from ipaddress import IPv4Address, IPv6Address
@@ -31,10 +36,17 @@ from urllib.parse import parse_qs
 
 from machincast.clock import Clock, SystemClock
 from machincast.i18n import _
-from machincast.webserver import calendar, live, openapi, queries
+from machincast.webserver import calendar, live, openapi
+from machincast.webserver.antenna_repository import AntennaRepository
 from machincast.webserver.app import JSON, Request, Response, Route, page
-from machincast.webserver.portal import Connect, GridOf, Portal
-from machincast.webserver.queries import Connection
+from machincast.webserver.catalogue_repository import (
+	DEFAULT_LIMIT,
+	MAXIMUM_LIMIT,
+	Card,
+	CatalogueRepository,
+	Summary,
+)
+from machincast.webserver.portal import GridOf, Portal
 
 PREFIX = "/api/v1/"
 CARD = re.compile(r"(?P<kind>events|sequences|banks|sounds)(?:/(?P<identifier>\d{1,18}))?")
@@ -86,10 +98,18 @@ class ApiV1:
 	"""Les routes de /api/v1."""
 
 	def __init__(
-		self, portal: Portal, connect: Connect, state_socket: Path, clock: Clock | None = None, *, grid_of: GridOf
+		self,
+		portal: Portal,
+		catalogue: CatalogueRepository,
+		antenna: AntennaRepository,
+		state_socket: Path,
+		clock: Clock | None = None,
+		*,
+		grid_of: GridOf,
 	) -> None:
 		self.portal = portal
-		self.connect = connect
+		self.catalogue = catalogue
+		self.antenna = antenna
 		self.grid_of = grid_of
 		self.state_socket = state_socket
 		self.clock = (clock) or (SystemClock())
@@ -99,12 +119,12 @@ class ApiV1:
 	def routes(self) -> dict[tuple[str, str], Route]:
 		return {("GET", f"{PREFIX}*"): self.respond}
 
-	async def _database[T](self, action: Callable[[Connection], T]) -> T:
-		def run() -> T:
-			with self.connect() as connection:
-				return action(connection)
+	async def _live_answer(self, instant: datetime) -> dict[str, Any]:
+		def read() -> dict[str, Any]:
+			with self.grid_of() as grid:
+				return live.live(self.antenna, grid, self.state_socket, instant)
 
-		return await asyncio.to_thread(run)
+		return await asyncio.to_thread(read)
 
 	async def respond(self, request: Request) -> Response:
 		"""Une session valide d'abord, puis le chemin demandé."""
@@ -113,18 +133,14 @@ class ApiV1:
 		path = request.path[len(PREFIX) :].rstrip("/")
 		if path == "live":
 			instant = self.clock.now()
-			return answer(
-				200,
-				await self._database(
-					lambda connection: live.live(connection, self.grid_of(connection), self.state_socket, instant)
-				),
-			)
+			return answer(200, await self._live_answer(instant))
 		if path == "calendar":
 			return await self._calendar(request)
 		if path == "openapi.json":
 			return answer(200, openapi.document(self.plugin_operations()))
 		if path == "incidents":
-			return answer(200, {"incidents": await self._database(queries.incidents)})
+			found = await asyncio.to_thread(self.antenna.incidents)
+			return answer(200, {"incidents": [asdict(entry) for entry in found]})
 		matched = CARD.fullmatch(path)
 		if matched is None:
 			return error(404, _("Unknown path of the API."))
@@ -144,32 +160,61 @@ class ApiV1:
 				),
 			)
 		first, last = chosen
-		found = await self._database(lambda connection: calendar.entries(self.grid_of(connection), first, last))
+
+		def read() -> list[dict[str, Any]]:
+			with self.grid_of() as grid:
+				return calendar.entries(grid, first, last)
+
+		found = await asyncio.to_thread(read)
 		if parse_qs(request.query).get("format") == ["html"]:
 			return page(_("Calendar"), calendar.hcalendar(found))
 		return answer(200, {"from": first, "to": last, "events": found})
 
+	def _card_of(self, kind: str, identifier: int) -> Card | None:
+		match kind:
+			case "sounds":
+				return self.catalogue.sound(identifier)
+			case "banks":
+				return self.catalogue.bank(identifier)
+			case "sequences":
+				return self.catalogue.sequence(identifier)
+			case "events":
+				return self.catalogue.event(identifier)
+			case _:
+				raise KeyError(kind)
+
 	async def _card(self, kind: str, identifier: int) -> Response:
-		found = await self._database(lambda connection: queries.card(connection, kind, identifier))
+		found = await asyncio.to_thread(self._card_of, kind, identifier)
 		if found is None:
 			return error(404, _("No such element."))
-		return answer(200, found)
+		return answer(200, asdict(found))
+
+	def _page_of(self, kind: str, after: int, limit: int) -> Sequence[Summary]:
+		match kind:
+			case "sounds":
+				return self.catalogue.sounds(after, limit)
+			case "banks":
+				return self.catalogue.banks(after, limit)
+			case "sequences":
+				return self.catalogue.sequences(after, limit)
+			case "events":
+				return self.catalogue.events(after, limit)
+			case _:
+				raise KeyError(kind)
 
 	async def _page(self, kind: str, request: Request) -> Response:
 		given = parse_qs(request.query)
 		after = _number(given, "after", 0, 2**62)
-		limit = _number(given, "limit", queries.DEFAULT_LIMIT, queries.MAXIMUM_LIMIT)
+		limit = _number(given, "limit", DEFAULT_LIMIT, MAXIMUM_LIMIT)
 		if (after is None) or (limit is None) or (limit == 0):
 			return error(
 				400,
-				_("after is an identifier, and limit a number from 1 to {maximum}.").format(
-					maximum=queries.MAXIMUM_LIMIT
-				),
+				_("after is an identifier, and limit a number from 1 to {maximum}.").format(maximum=MAXIMUM_LIMIT),
 			)
 		# Une ligne de plus que demandé dit s'il y a une page suivante.
-		rows = await self._database(lambda connection: queries.page(connection, kind, after, limit + 1))
+		rows = await asyncio.to_thread(self._page_of, kind, after, limit + 1)
 		following = None
 		if len(rows) > limit:
 			rows = rows[:limit]
-			following = rows[-1]["id"]
-		return answer(200, {kind: rows, "next": following})
+			following = rows[-1].id
+		return answer(200, {kind: [asdict(row) for row in rows], "next": following})
