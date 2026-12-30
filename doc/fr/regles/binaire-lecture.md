@@ -86,11 +86,14 @@ Le binaire tourne comme service systemd.
 	Un démarrage attend la pré-lecture d'un sonore rogné dans le fil de la diffusion, qui ne fait rien d'autre pendant ce temps : jamais plus de `STARTUP_DELAY` à la fois.
 - Une voie qui n'atteint pas l'état PLAYING dans `GUARD_DELAY` est bloquée (`Track.blocked`, [#281](https://github.com/dascritch/machincast/issues/281)) : la diffusion la coupe, termine son passage en incident `lecture bloquée` et joue le suivant.
 	L'horloge des voies est `time.monotonic`, injectée (`AudioEngine(clock=…)`) : les scénarios la remplacent ; toute voie (`PlaybackTrack`) répond à `blocked`, la voie simulée jamais.
-- Un seul délai de garde, `GUARD_DELAY` (10 s, celui de la connexion d'un flux HTTP/1.1, `CONNECTION_DELAY_SECONDS`), dans tous les cas ([#278](https://github.com/dascritch/machincast/issues/278)) : lecture bloquée au démarrage, stream gelé (`Track.frozen`, position qui n'avance plus, demandée à chaque pas), sonde sans son.
-	Un stream gelé est un flux tombé (`Broadcast._discard_frozen_stream`), même sans erreur de GStreamer.
+- Le sonore à l'antenne qui ne donne plus de son, bloqué, gelé ou en blanc, est un événement typé de `machincast.player.loss_rules` ([#774](https://github.com/dascritch/machincast/issues/774)) : `observed` le donne, au plus un par pas, `transition` dit ce qui en découle, et `Broadcast._follow_loss` l'applique.
+	Son ordre avec les autres événements d'un même pas, ses échéances et le propriétaire de son état : [ADR 774](../developpement/adr-774-sonore-sans-son.md).
+	Une nouvelle cause de perte s'y ajoute, jamais dans `Broadcast`.
+- Un seul délai de garde, `loss_rules.GUARD_DELAY` (10 s, celui de la connexion d'un flux HTTP/1.1, `CONNECTION_DELAY_SECONDS`), dans tous les cas ([#278](https://github.com/dascritch/machincast/issues/278)) : lecture bloquée au démarrage, stream gelé (`Track.frozen`, position qui n'avance plus, demandée à chaque pas), sonde sans son.
+	Un stream gelé est un flux tombé, même sans erreur de GStreamer.
 	Les flux se lisent en HTTP/1.1 (`SOUP_FORCE_HTTP1`, `machincast/__init__.py`) ; un nouveau programme qui lit des flux importe le paquet `machincast` avant GStreamer, ce que fait tout module du projet.
 - Blanc dans un sonore ([#122](https://github.com/dascritch/machincast/issues/122)) : le niveau se mesure dans la voie, par un élément `level` avant `volume` (`Track.dead_air`, `Track.heard`, lus à `handle_messages`) ; toute voie (`PlaybackTrack`) y répond, la voie simulée jamais en blanc.
-	La diffusion ne regarde que le sonore en cours (`Broadcast._handle_dead_air`).
+	La diffusion ne regarde que le sonore en cours (`Broadcast._follow_loss`).
 	Avec `DeadAirSettings.fallback`, un stream en blanc garde sa voie comme sonde (`Probe.dead_air`), qui ne reprend qu'avec du son.
 	Le moteur reçoit la durée et le seuil (`AudioEngine(dead_air=…)`), la diffusion le passage au secours (`Broadcast(dead_air=…)`), tous deux de `configuration.dead_air`.
 	Un blanc n'est ni un silence ([#291](https://github.com/dascritch/machincast/issues/291)) ni l'alerte `blanc`.
@@ -173,7 +176,7 @@ Aucune écriture en base, aucune sortie sonore, état tenu en mémoire, graine r
 - Le prochain sonore est réservé au début de chaque passage (`Scheduler.reserve`, sans alerte de blanc), et revalidé avant d'être joué (`Scheduler.validate`).
 - Sortie audio GStreamer choisie dans la configuration (ALSA, PulseAudio, PipeWire).
 
-- **Découpage de `Broadcast`** ([#440](https://github.com/dascritch/machincast/issues/440)) : `player/broadcast.py` garde la machine à états ; les types (`Parameters`, `Playback`, `Planned`…, `crossfade`) sont à `broadcast_types.py`, les textes annoncés à `broadcast_text.py`, le calcul du plan et des horizons à `broadcast_plan.py`, et les interruptions (avancer, interrompre, couper par secours ou par feed) à `interruptions.py` (`Broadcast.interruptions`).
+- **Découpage de `Broadcast`** ([#440](https://github.com/dascritch/machincast/issues/440)) : `player/broadcast.py` garde la machine à états ; les types (`Parameters`, `Playback`, `Planned`…, `crossfade`) sont à `broadcast_types.py`, les textes annoncés à `broadcast_text.py`, le calcul du plan et des horizons à `broadcast_plan.py`, la perte du sonore à l'antenne à `loss_rules.py` ([#774](https://github.com/dascritch/machincast/issues/774)), et les interruptions (avancer, interrompre, couper par secours ou par feed) à `interruptions.py` (`Broadcast.interruptions`).
 	Un comportement neuf va dans le module de sa responsabilité.
 - Une insertion à la main ([#530](https://github.com/dascritch/machincast/issues/530)) ne coupe pas le sonore en cours : `Scheduler.insertion` nomme le passage après lequel elle joue, et ses passages n'ont pas d'élément d'événement (`rundown.INSERTED`, `event_item_id` vide).
 	La suite de la liste se lit par `History.last_item`, qui ignore ces passages ; une séquence insérée se poursuit par `Scheduler._inserted`, d'après son dernier élément de séquence.

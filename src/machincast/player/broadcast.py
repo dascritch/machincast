@@ -116,7 +116,6 @@ from machincast.player.broadcast_plan import (
 from machincast.player.broadcast_text import (
 	SOUNDS_ON_AIR,
 	_announces,
-	_dead_air_message,
 	_display,
 	_event_announcement,
 	crash_text,
@@ -132,7 +131,6 @@ from machincast.player.broadcast_types import (
 	Reserve,
 )
 from machincast.player.engine import (
-	GUARD_DELAY,
 	Engine,
 	PlaybackTrack,
 	TrackOptions,
@@ -141,6 +139,7 @@ from machincast.player.engine import (
 )
 from machincast.player.history import IN_DATABASE, History
 from machincast.player.interruptions import Interruptions
+from machincast.player.loss_rules import DROPPED_STREAM, Leaves, observed, transition
 from machincast.player.outputs import Outputs, OutputsPublisher
 from machincast.player.publication import state_message
 from machincast.player.publisher import AirplayPublisherPort
@@ -187,22 +186,9 @@ EXPIRY_CHECK = timedelta(minutes=1)
 """Intervalle entre deux vérifications de tous les sonores (fin de période de diffusion)."""
 
 STOPPED_STREAM = N_("the stream stopped before the end of its event")
-DROPPED_STREAM = N_("dropped stream")
 STREAM_ADDRESS_FAILED = N_("stream address without sound")
 """Une adresse du feed d'un stream sans son, laissée pour la suivante (https://github.com/dascritch/machincast/issues/805)."""
-FROZEN_STREAM = N_(
-	"no sound for {guard_delay:g} seconds, without a player error: the connection stays open, "
-	"but nothing arrives any more"
-).format(guard_delay=GUARD_DELAY.total_seconds())
-"""Le message d'un stream gelé (https://github.com/dascritch/machincast/issues/278)."""
 STREAM_RESUMPTION = N_("stream resumption")
-DEAD_AIR_IN_SOUND = N_("dead air in a sound")
-"""Incident d'un sonore qui ne donne plus de son à l'antenne (https://github.com/dascritch/machincast/issues/122)."""
-BLOCKED_PLAYBACK = N_("blocked playback")
-"""Incident d'un sonore dont le lecteur n'a pas démarré (https://github.com/dascritch/machincast/issues/281)."""
-BLOCKED_PLAYER = N_("no sound {guard_delay:g} seconds after its start, the next sound is played").format(
-	guard_delay=GUARD_DELAY.total_seconds()
-)
 
 
 def _buffered_stream(parameters: Parameters) -> str | None:
@@ -401,9 +387,7 @@ class Broadcast:
 		self._audio.handle_messages()
 		self._note_switched_addresses(instant)
 		self._finish_stopped_tracks(instant)
-		self._discard_blocked_playback(instant)
-		self._discard_frozen_stream(instant)
-		self._handle_dead_air(instant)
+		self._follow_loss(instant)
 		self._pump_analyses(instant)
 		if self.state is not None:
 			for asks in self.state.requests():
@@ -745,77 +729,37 @@ class Broadcast:
 		if (self.current is not None) and (self.current.track.state != "playing"):
 			self.current = None
 
-	def _discard_blocked_playback(self, instant: datetime) -> None:
-		"""Un sonore dont le lecteur n'a pas démarré ne jouera rien : son passage se termine en incident, et le sonore
-		suivant prend sa place, comme après un sonore fini (https://github.com/dascritch/machincast/issues/281). Un
-		stream a son propre délai de connexion, et sa chute son repli : il n'est pas concerné."""
+	def _follow_loss(self, instant: datetime) -> None:
+		"""Le sonore à l'antenne qui ne donne plus de son : au plus un événement par pas, et sa transition
+		(machincast.player.loss_rules, https://github.com/dascritch/machincast/issues/774). Un sonore sortant n'est pas
+		concerné : il laisse déjà l'antenne."""
 		current = self.current
-		if (current is None) or (current.parameters.stream) or (not current.track.blocked()):
+		if (current is None) or ((loss := observed(current)) is None):
 			return
-		current.track.cut()
-		self._finish(
-			current.play,
-			instant,
-			error=N_("{path}: {error}").format(path=current.parameters.location, error=BLOCKED_PLAYER),
-			kind=BLOCKED_PLAYBACK,
-		)
-		self.current = None
-
-	def _discard_frozen_stream(self, instant: datetime) -> None:
-		"""Un stream qui ne donne plus de son pendant le délai de garde est tombé, même si le lecteur ne le dit pas
-		(https://github.com/dascritch/machincast/issues/278) : comme pour un flux arrêté, son passage se termine en
-		incident, le secours ou l'événement inférieur prend l'antenne, et la sonde le reconnectera."""
-		current = self.current
-		if (current is None) or (not current.parameters.stream) or (current.off) or (not current.track.frozen()):
-			return
-		current.track.cut()
-		error = N_("{path}: {error}").format(path=current.parameters.address, error=FROZEN_STREAM)
-		self._finish(current.play, instant, error=error, kind=DROPPED_STREAM)
-		self._suspend(current, instant)
-		self.current = None
-
-	def _handle_dead_air(self, instant: datetime) -> None:
-		"""Un blanc dans le sonore en cours est noté (https://github.com/dascritch/machincast/issues/122) ; avec
-		DeadAirSettings.secours, le fichier laisse l'antenne au sonore suivant, et le stream à son secours, sa voie
-		gardée
-		pour reprendre l'antenne quand son son revient. Un sonore sortant, comme un stream qui s'éteint à la fin de son
-		événement, n'est pas concerné : il laisse déjà l'antenne."""
-		current = self.current
-		if current is None:
-			return
-		dead_air = current.track.dead_air()
-		if dead_air is None:
-			return
-		parameters = current.parameters
-		message = _dead_air_message(dead_air, parameters)
-		if not self.dead_air.fallback:
+		following = transition(loss, current.parameters, fallback=self.dead_air.fallback)
+		if isinstance(following, Leaves):
+			self._leave_air(current, following, instant)
+		else:
 			self.airplay_port.record(
 				"incident",
-				DEAD_AIR_IN_SOUND,
-				message,
+				following.kind,
+				following.message,
 				instant,
 				sound=current.choice.sound,
 				event=current.choice.occurrence.event.id,
 			)
-			return
-		if not parameters.stream:
-			current.track.cut()
-			self._finish(
-				current.play,
-				instant,
-				error=N_("{message}, the next sound is played").format(message=message),
-				kind=DEAD_AIR_IN_SOUND,
-			)
-			self.current = None
-			return
-		# La voie se tait, mais reste ouverte : elle sert de sonde, et reprendra l'antenne avec son son.
-		current.track.fade(0.0, NO_CROSSFADE)
-		error = N_("{message}, the stream leaves the on-air output until its sound comes back").format(message=message)
-		self._finish(current.play, instant, error=error, kind=DEAD_AIR_IN_SOUND)
-		self._suspend(current, instant)
-		probe = self.probe
-		assert probe is not None
-		probe.track, probe.dead_air = current.track, True
+
+	def _leave_air(self, playback: Playback, leaves: Leaves, instant: datetime) -> None:
+		"""Le sonore perdu laisse l'antenne au même pas, comme après un sonore fini, ou comme un flux tombé."""
+		probe = None
+		if leaves.listening:
+			probe = playback.track
+			probe.fade(0.0, NO_CROSSFADE)
+		else:
+			playback.track.cut()
+		self._finish(playback.play, instant, error=leaves.error, kind=leaves.kind)
+		if playback.parameters.stream:
+			self._suspend(playback, instant, probe)
 		self.current = None
 
 	@staticmethod
@@ -1138,10 +1082,11 @@ class Broadcast:
 		else:
 			self.in_waiting = choice
 
-	def _suspend(self, playback: Playback, instant: datetime) -> None:
+	def _suspend(self, playback: Playback, instant: datetime, track: PlaybackTrack | None = None) -> None:
 		"""Stream tombé : l'ordonnanceur le remplace, et la sonde le reconnectera. Un stream qui tombe pendant la
 		suspension d'un autre, comme son secours quand le réseau tombe, remplace sa suspension : la sonde du premier se
-		ferme, et le log le dit (https://github.com/dascritch/machincast/issues/565)."""
+		ferme, et le log le dit (https://github.com/dascritch/machincast/issues/565). track : la voie du stream en
+		blanc, muette, qui sert de sonde."""
 		previous = self.probe
 		if previous is not None:
 			if previous.track is not None:
@@ -1158,7 +1103,9 @@ class Broadcast:
 			)
 		self.scheduler.suspend(playback.choice.occurrence, playback.parameters.fallback)
 		self.upcoming = []
-		self.probe = Probe(playback.choice, playback.parameters, instant + self.reconnection_delay, instant)
+		self.probe = Probe(
+			playback.choice, playback.parameters, instant + self.reconnection_delay, instant, track, track is not None
+		)
 
 	def _follow_probe(self, instant: datetime) -> None:
 		probe = self.probe
