@@ -705,7 +705,7 @@ def schema_of(hint: Any) -> dict[str, Any]:
 	if origin is tuple:
 		return {"type": "array", "items": schema_of(get_args(hint)[0])}
 	if origin is dict:
-		return {"type": "object"}
+		return {"type": "object", "additionalProperties": {}}
 	if (isinstance(hint, type)) and (is_dataclass(hint)):
 		return _object_schema(hint)
 	return _scalar_schema(hint)

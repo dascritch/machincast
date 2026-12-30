@@ -79,6 +79,12 @@ Fonctionnalité: Les DTO de l'API v1 traduisent les objets des ports
 		Quand je demande à l'API sans base « GET /api/v1/calendar », avec le jeton « jeton-de-regie »
 		Alors la réponse sans base respecte le schéma de « GET /api/v1/calendar »
 
+	Scénario: Le schéma OpenAPI est clos et reste compatible avec le contrat v1 figé
+		Étant donné l'API de l'intranet sur les doublures, avec une fiche de sonore
+		Quand je demande à l'API sans base « GET /api/v1/openapi.json », avec le jeton « jeton-de-regie »
+		Alors aucun schéma de réponse n'est un objet ouvert
+		Et le schéma reste compatible avec le contrat v1 figé
+
 	Scénario: L'API construite sur les doublures répond au schéma pour les sonores
 		Étant donné l'API de l'intranet sur les doublures, avec une fiche de sonore
 		Quand je demande à l'API sans base « GET /api/v1/sounds/1 », avec le jeton « jeton-de-regie »

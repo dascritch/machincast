@@ -137,6 +137,9 @@ Les réponses sont en JSON, en UTF-8 (`api.dumps`) : dates en ISO 8601, durées 
 - Les incidents passent par `IncidentDTO`, construit champ par champ depuis les objets du port de l'antenne passée ([#1176](https://github.com/dascritch/machincast/issues/1176)).
 - L'antenne en direct passe par `LiveDTO` : le sonore en cours (`PlayingSoundDTO`), les suivants (`PlannedSoundDTO`), les derniers passages (`PastPlayDTO`) et les événements autour (`LiveEventDTO`) gardent chacun leurs champs, `location` compris.
 - Le calendrier JSON passe par `CalendarEntryDTO` (avec `OnAirDTO` pour ses moments à l'antenne) : le HTML hCalendar de `/api/v1/calendar?format=html` garde le dict de `calendar.entries` pour ses gabarits.
+- Le schéma OpenAPI se déduit des mêmes DTO (`schema_of`), clos par `additionalProperties: false` ; seuls les objets libres par nature (`music_metadata`, les `paths` du document lui-même) déclarent `additionalProperties: {}`.
+- Un test compare le schéma servi au contrat v1 figé (`tests/intranet/api_v1_openapi.json`) et refuse toute évolution incompatible : chemin, opération, paramètre ou réponse retiré, champ retiré, type ou format changé, champ devenu requis, objet rouvert.
+- Une évolution compatible (un champ ou un chemin ajouté) passe le test sans relever de `/api/v2`.
 - Les sonores en cours et à venir viennent de la socket d'état de Machin player ([§ 5.4](5-binaire-lecture.md#54-socket-détat)), que le compte de MachinCast lit ; sans Machin player, `state` vaut `stopped`, sans sonore.
 - Les événements viennent de la grille (`shared.grid.plan`), sur la semaine d'avant et la semaine d'après : un événement avancé ou terminé à la main, que seul Machin player connaît, ne l'est pas ici ; une heure hors de cette période vaut `null`.
 - Les sessions de rôle `consult` et `actions` lisent toutes l'API ; les actions viendront dans une version suivante.

@@ -36,7 +36,7 @@ from machincast.webserver.catalogue_repository import (
 	SoundSummary,
 )
 from machincast.webserver.portal import Portal
-from tests.api_validation import faults_of
+from tests.api_validation import breaking_changes, faults_of, open_objects
 from tests.asgi_client import Answer, call
 from tests.doubles.antenna import InMemoryAntenna
 from tests.doubles.catalogue import InMemoryCatalogue
@@ -453,15 +453,42 @@ def ask_no_database(api: NoDatabaseApi, request: str, value: str) -> None:
 	api.answer = call(api.application, method, path, headers={"authorization": f"Bearer {value}"})
 
 
+def openapi_document(api: NoDatabaseApi) -> dict[str, Any]:
+	"""Le schéma OpenAPI servi par l'application sans base."""
+	schema_answer = call(api.application, "GET", "/api/v1/openapi.json", headers={"authorization": f"Bearer {TOKEN}"})
+	assert schema_answer.status == 200, schema_answer.text()
+	return json.loads(schema_answer.text())
+
+
 @then(parsers.parse("la réponse sans base respecte le schéma de « {operation} »"))
 def response_matches_schema(api: NoDatabaseApi, operation: str) -> None:
 	assert api.answer is not None
 	assert api.answer.status == 200, api.answer.text()
 	method, path = operation.split(" ", 1)
 	path = re.sub(r"/\d+$", "/{id}", path)
-	schema_answer = call(api.application, "GET", "/api/v1/openapi.json", headers={"authorization": f"Bearer {TOKEN}"})
-	assert schema_answer.status == 200, schema_answer.text()
-	document = json.loads(schema_answer.text())
+	document = openapi_document(api)
 	declared = document["paths"][path][method.lower()]["responses"]["200"]["content"]["application/json"]["schema"]
 	faults = faults_of(json.loads(api.answer.text()), declared, document)
+	assert faults == [], faults
+
+
+@then("aucun schéma de réponse n'est un objet ouvert")
+def closed_schemas(api: NoDatabaseApi) -> None:
+	document = openapi_document(api)
+	faults = []
+	for path, operations in document["paths"].items():
+		for method, operation in operations.items():
+			for code, response in operation["responses"].items():
+				schema = response.get("content", {}).get("application/json", {}).get("schema")
+				if schema is not None:
+					faults.extend(open_objects(schema, document, f"{method.upper()} {path} {code}"))
+	assert faults == [], faults
+
+
+@then("le schéma reste compatible avec le contrat v1 figé")
+def compatible_schema(api: NoDatabaseApi) -> None:
+	document = openapi_document(api)
+	baseline_path = Path(__file__).parent / "api_v1_openapi.json"
+	baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+	faults = breaking_changes(baseline, document)
 	assert faults == [], faults
