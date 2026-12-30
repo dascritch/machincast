@@ -151,9 +151,10 @@ Mise en œuvre ([#20](https://github.com/dascritch/machincast/issues/20), `machi
 	| `cut_by_fallback`, `cut_by_feed` | Couper l'antenne par un événement de secours, ou par le stream d'un feed ([#323](https://github.com/dascritch/machincast/issues/323)). |
 	| `reread_grid` | Relire la grille, après une session sautée ou rétablie ([#273](https://github.com/dascritch/machincast/issues/273)), ou une fiche enregistrée, supprimée ou restaurée ([#266](https://github.com/dascritch/machincast/issues/266), [§ 4.10](4-ordonnancement.md#410-playlist-immédiate)). |
 	| `regenerate` | Refaire le tirage du prochain sonore et des sonores à venir, même sans changement de la grille ([#858](https://github.com/dascritch/machincast/issues/858)). |
+	| `change_default_crossfades` | Prendre d'autres crossfades par défaut, de 0 à 10 secondes, sans redémarrer ([#1006](https://github.com/dascritch/machincast/issues/1006)) : le sonore à l'antenne garde les siens ; le prochain et les sonores à venir prennent les nouveaux. L'interface les écrit d'abord dans la configuration, que lira le prochain démarrage. |
 
 	Un fil par client les lit ; la diffusion les traite au début de son pas suivant, dans l'ordre d'arrivée.
-	protobuf vérifie les types ; `Machin player` vérifie le reste (`state.read_request`) : une commande connue, et l'identifiant de ce qu'elle vise.
+	protobuf vérifie les types ; `Machin player` vérifie le reste (`state.read_request`) : une commande connue, l'identifiant de ce qu'elle vise, et les bornes d'un crossfade.
 	Une demande illisible, incomplète ou inconnue est ignorée et signalée dans le journal du binaire (`demande ignorée sur la socket d'état`).
 	Une demande de plus de 4096 octets, ou dont la longueur est illisible, l'est aussi, et ferme la connexion : la suite des octets n'a plus de sens.
 	Seul le compte qui diffuse peut ouvrir la socket : il n'y a pas d'autre contrôle.

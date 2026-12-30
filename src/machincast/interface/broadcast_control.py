@@ -9,6 +9,7 @@ demande à Machin player de relire la grille. Les entrées de menu, la barre d'�
 fenêtre, qu'il met à jour.
 """
 
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject
@@ -36,6 +37,12 @@ SETTINGS_RESTORED = _(
 
 if TYPE_CHECKING:
 	from machincast.interface.window import MainWindow
+
+
+def _seconds(duration: timedelta | None) -> float | None:
+	if duration is None:
+		return None
+	return duration.total_seconds()
 
 
 class BroadcastControl(QObject):
@@ -115,6 +122,15 @@ class BroadcastControl(QObject):
 		ont pu changer."""
 		self.window.home.client.send(contract.Request(reread_grid=contract.RereadGrid()))
 		self.reread_fallback()
+
+	def tell_default_crossfades(self) -> None:
+		"""Machin player prend les crossfades par défaut de l'interface dès le sonore suivant, sans redémarrer
+		(https://github.com/dascritch/machincast/issues/1006) ; arrêté, il les lira dans la configuration."""
+		current = preferences.crossfades()
+		changed = contract.ChangeDefaultCrossfades(
+			start_seconds=_seconds(current.start), end_seconds=_seconds(current.end)
+		)
+		self.window.home.client.send(contract.Request(change_default_crossfades=changed))
 
 	def regenerate(self) -> None:
 		"""Demande à Machin player de refaire le tirage du prochain sonore et des sonores à venir, sans question

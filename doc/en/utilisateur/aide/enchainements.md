@@ -18,12 +18,13 @@ The numbers refer to the image; **Help → Contextual help**, or <kbd>F1</kbd>, 
 9. **Swap the two sounds**<!-- swap -->: the outgoing sound becomes the incoming one, each with its settings.
 10. **Mixer**<!-- mixer -->: what will happen on air, with nothing to set. Each fader gives the volume of a sound, the cross-fader which of the two dominates, and the VU meters the level of the outgoing sound, of the mix and of the incoming sound.
 11. **Settings of each sound**<!-- fields -->: those of the **Fine playback settings** table of the pre-listen, for the end of the outgoing sound and the start of the incoming one. With **Auto** unticked, the duration, the point and the position of the fade can be set.
-12. **Save for…**<!-- save -->: keeps the settings shown, for this sound or for one of its banks.
+12. **Save for…**<!-- save -->: keeps the settings shown, for this sound, for one of its banks, or by default.
 13. **Back to the saved settings**<!-- revert -->: forgets the changes.
 
 A bank only keeps the duration of the crossfade, and for all its sounds: a question confirms it first.
 If it imposed its crossfade, it still does; otherwise, it applies to the sounds that have none, and the others keep theirs.
-The default settings are changed in **File → Broadcast service settings…**.
+**By default** also only keeps the duration of the crossfade: it applies to all the sounds that set none themselves, unless their bank gives them one. The question says how many there are.
+The broadcast takes it from the next sound on, without restarting, and no password is asked.
 A change that is not saved is forgotten as soon as another sound or other settings are chosen, the two sounds are swapped or the tab is closed.
 
 The place of the two sounds is not set here: it comes from their fades, as on air.

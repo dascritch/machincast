@@ -228,15 +228,14 @@ class Settings:
 
 
 def service_changed(before: Settings, after: Settings) -> bool:
-	"""Vrai si un réglage que Machin player ne prend qu'à son redémarrage a changé : les durées et les positions des
-	crossfades, le type de sortie, la carte de l'antenne, le blanc dans un sonore
+	"""Vrai si un réglage que Machin player ne prend qu'à son redémarrage a changé : la durée maximale, les positions et le
+	seuil de pic des crossfades, dont il prend les durées par défaut en marche
+	(https://github.com/dascritch/machincast/issues/1006), le type de sortie, la carte de l'antenne, le blanc dans un sonore
 	(https://github.com/dascritch/machincast/issues/389), les plugins activés
 	(https://github.com/dascritch/machincast/issues/587), la langue des services
 	(https://github.com/dascritch/machincast/issues/855)."""
 	first, second = before.crossfades, after.crossfades
-	crossfades = (first.start, first.end, first.maximum, first.entry, first.output, first.peak_limit) != (
-		second.start,
-		second.end,
+	crossfades = (first.maximum, first.entry, first.output, first.peak_limit) != (
 		second.maximum,
 		second.entry,
 		second.output,
@@ -601,11 +600,8 @@ def write(path: Path, settings: Settings) -> None:
 	_write_backup(document, settings.backup_directory)
 	_write_intranet(document, settings.intranet)
 	_write_plugins(document, settings.plugins)
-	if "crossfades" not in document:
-		document.add("crossfades", tomlkit.table())
-	section = document["crossfades"]
-	assert isinstance(section, tomlkit.items.Table)
 	crossfades = settings.crossfades
+	section = _write_default_crossfades(document, crossfades)
 	section["granularity"] = crossfades.granularity
 	section["maximum"] = _seconds(crossfades.maximum)
 	section["fade_in_position"] = crossfades.entry
@@ -613,16 +609,6 @@ def write(path: Path, settings: Settings) -> None:
 	section["peak_limit"] = _count(crossfades.peak_limit)
 	write_audio(document, settings.output, settings.on_air, settings.preview)
 	write_inputs(document, settings.inputs)
-
-	def write_duration(duration: timedelta | None, key: str) -> None:
-		if duration is None:
-			if key in section:
-				del section[key]
-			return
-		section[key] = _seconds(duration)
-
-	for key, duration in (("start", crossfades.start), ("end", crossfades.end)):
-		write_duration(duration, key)
 	if "silences" not in document:
 		document.add("silences", tomlkit.table())
 	silences = document["silences"]
@@ -640,6 +626,28 @@ def write(path: Path, settings: Settings) -> None:
 	_write_grid(document, settings.first_day, settings.day_start)
 	_write_service(document, settings.language)
 	created_files.write_text(path, tomlkit.dumps(document))
+
+
+def write_default_crossfades(path: Path, settings: Crossfades) -> None:
+	"""Écrit les seules durées par défaut des crossfades dans le fichier de configuration
+	(https://github.com/dascritch/machincast/issues/1006)."""
+	document = tomlkit.parse(path.read_text(encoding="utf-8"))
+	_write_default_crossfades(document, settings)
+	created_files.write_text(path, tomlkit.dumps(document))
+
+
+def _write_default_crossfades(document: tomlkit.TOMLDocument, settings: Crossfades) -> tomlkit.items.Table:
+	"""crossfades.start et crossfades.end, dans leur section, qu'il rend ; une durée absente retire sa clé."""
+	if "crossfades" not in document:
+		document.add("crossfades", tomlkit.table())
+	section = document["crossfades"]
+	assert isinstance(section, tomlkit.items.Table)
+	for key, duration in (("start", settings.start), ("end", settings.end)):
+		if duration is None:
+			section.pop(key, None)
+		else:
+			section[key] = _seconds(duration)
+	return section
 
 
 def write_audio(

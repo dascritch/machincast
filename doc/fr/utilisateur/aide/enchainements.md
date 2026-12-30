@@ -18,12 +18,13 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 9. **Permuter les deux sonores**<!-- swap --> : le sortant devient l'entrant, chacun avec ses réglages.
 10. **Mixette**<!-- mixer --> : ce que l'antenne fera, sans rien à y régler. Chaque fader donne le volume d'un sonore, le cross-fader lequel des deux domine, et les VU-mètres le niveau du sortant, du mélange et de l'entrant.
 11. **Réglages de chaque sonore**<!-- fields --> : ceux du tableau **Paramètres fins de lecture** de la pré-écoute, pour la fin du sortant et le début de l'entrant. **Auto** décoché, la durée, le point et la position du fondu se règlent.
-12. **Enregistrer pour…**<!-- save --> : garde les réglages montrés, pour ce sonore ou pour une de ses banques.
+12. **Enregistrer pour…**<!-- save --> : garde les réglages montrés, pour ce sonore, pour une de ses banques, ou par défaut.
 13. **Revenir aux réglages enregistrés**<!-- revert --> : oublie les changements.
 
 Une banque ne garde que la durée du crossfade, et pour tous ses sonores : une question le confirme d'abord.
 Si elle imposait son crossfade, elle l'impose encore ; sinon, il vaut pour les sonores qui n'en ont pas, et les autres gardent le leur.
-Les réglages par défaut se changent dans **Fichier → Paramètres du service…**.
+**Par défaut** ne garde aussi que la durée du crossfade : elle vaut pour tous les sonores qui n'en règlent pas eux-mêmes, sauf si leur banque leur en donne un. La question dit combien ils sont.
+La diffusion la prend dès le sonore suivant, sans redémarrer, et aucun mot de passe n'est demandé.
 Un changement qui n'est pas enregistré est oublié dès qu'on choisit un autre sonore ou d'autres réglages, qu'on permute les deux sonores ou qu'on ferme l'onglet.
 
 La place des deux sonores ne se règle pas ici : elle vient de leurs fondus, comme à l'antenne.

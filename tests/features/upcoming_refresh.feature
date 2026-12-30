@@ -35,3 +35,16 @@ Fonctionnalité: Les sonores à venir suivent ce que l'équipe vient de corriger
 		Et l'interface demande à Machin player de relire la grille
 		Et la diffusion avance de 1 seconde
 		Alors le sonore « f3 » est annoncé pour 50 secondes
+
+	Scénario: Des crossfades par défaut changés valent dès le sonore suivant, sans redémarrer la diffusion
+		https://github.com/dascritch/machincast/issues/1006
+		Étant donné que le sonore « f3 » règle lui-même un crossfade de fin de 1 seconde
+		Quand la diffusion démarre sur un moteur simulé
+		Et la diffusion avance de 1 seconde
+		Et l'interface demande à Machin player des crossfades par défaut de 2 secondes au début et 4 secondes à la fin
+		Et la diffusion avance de 1 seconde
+		Alors le sonore « f2 » est annoncé avec un crossfade de 2 secondes au début et 4 secondes à la fin
+		Et le sonore « f3 » est annoncé avec un crossfade de 2 secondes au début et 1 seconde à la fin
+		Et le sonore en cours garde ses crossfades
+		Quand la diffusion avance de 61 secondes
+		Alors le sonore en cours a un crossfade de 2 secondes au début et 4 secondes à la fin

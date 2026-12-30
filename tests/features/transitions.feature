@@ -191,6 +191,10 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Quand les réglages enregistrés de l'entrant sont repris
 		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
 
+	Scénario: Un son de référence se règle comme un sonore
+		Quand la durée du fondu de l'entrant est réglée à 1 seconde
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
 	Scénario: Le fondu décoché, les deux sonores se jouent bout à bout
 		Quand le sonore « Départ lancé » est choisi pour l'entrant
 		Et le fondu de l'entrant est décoché
@@ -259,12 +263,45 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Alors la règle de la banque « Jingles » est « forced » avec 1 seconde
 		Et l'onglet dit « Les deux sonores se superposent pendant 3,00 s. »
 
-	Scénario: Les réglages par défaut ne s'enregistrent pas ici
+	Scénario: Les réglages par défaut s'enregistrent en disant combien de sonores ils changent
+		Étant donné que 812 fichiers ne règlent pas leur crossfade de début
 		Quand le sonore « Départ lancé » est choisi pour l'entrant
-		Alors l'entrant s'enregistre pour « Ce sonore », mais pas pour « Par défaut »
+		Et la durée du fondu de l'entrant est réglée à 4 secondes
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Alors la question dit « Régler le crossfade de début par défaut à 4,00 s ? »
+		Et la question dit « Il vaut pour 812 sonores qui n'en règlent pas »
+		Et le crossfade de début par défaut est de 4 secondes, et celui de fin de 3 secondes
+		Et l'entrant a les réglages « Réglages par défaut »
+		Et rien n'est enregistré pour un sonore
 
-	Scénario: Un son de référence ne s'enregistre pas
-		Alors l'entrant ne s'enregistre pour rien
+	Scénario: Un fondu décoché s'enregistre par défaut comme aucun crossfade
+		Quand le fondu de l'entrant est décoché
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Alors aucun crossfade de début n'est réglé par défaut
+
+	Scénario: L'autre sonore prend aussitôt le nouveau réglage par défaut
+		Quand la durée du fondu de l'entrant est réglée à 1 seconde
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Et les deux sonores sont permutés
+		Et les deux sonores sont permutés
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	Scénario: Un enregistrement par défaut se refuse
+		Quand la durée du fondu de l'entrant est réglée à 1 seconde
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et abandonnés
+		Alors le crossfade de début par défaut est de 2 secondes, et celui de fin de 3 secondes
+
+	Scénario: Un fichier de configuration qui ne s'écrit pas le dit, et garde les réglages
+		Étant donné que le fichier de configuration ne s'écrit pas
+		Quand la durée du fondu de l'entrant est réglée à 1 seconde
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Alors l'onglet dit « Réglages non enregistrés : disque plein »
+		Et l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	Scénario: Un son de référence ne s'enregistre que par défaut
+		Alors l'entrant s'enregistre pour « Par défaut »
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Alors l'entrant s'enregistre pour « Ce sonore, Par défaut »
 
 	Scénario: Un enregistrement que la base refuse le dit, et garde les réglages
 		Quand le sonore « Fin de bobine » est choisi pour le sortant

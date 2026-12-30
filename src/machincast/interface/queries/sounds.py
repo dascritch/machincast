@@ -10,7 +10,7 @@ from psycopg import sql
 from psycopg.rows import TupleRow, args_row, scalar_row
 from psycopg.types.json import Jsonb
 
-from machincast.interface.fine_settings_repository import StoredSettings
+from machincast.interface.fine_settings_repository import Edge, StoredSettings
 from machincast.interface.on_air_repository import StoredPlan
 from machincast.interface.sound_checks_repository import CheckedSound
 from machincast.interface.sound_uses_repository import PlayIncident, Relation, SoundPlay
@@ -212,6 +212,16 @@ def fine_settings(connection: Connection, sound: int) -> StoredSettings | None:
 	if line is None:
 		return None
 	return StoredSettings(*line)
+
+
+def files_without_crossfade(connection: Connection, edge: Edge) -> int:
+	"""Les fichiers qui ne règlent pas eux-mêmes leur crossfade de ce côté
+	(https://github.com/dascritch/machincast/issues/1006)."""
+	column = sql.Identifier(f"crossfade_{edge}")
+	(count,) = connection.cursor(row_factory=scalar_row).execute(
+		sql.SQL("SELECT count(*) FROM sounds WHERE type = 'file' AND {} IS NULL").format(column)
+	)
+	return int(count)
 
 
 def preview_row(connection: Connection, sound: int) -> TupleRow | None:

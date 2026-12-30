@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
-from machincast.interface.fine_settings_repository import StoredSettings
+from machincast.interface.fine_settings_repository import Edge, StoredSettings
 from machincast.plugins.repository import Unreachable
 
 
@@ -40,6 +40,10 @@ class InMemoryFineSettings:
 		known = self.sounds[sound]
 		kept = [name for name in known.edited_fields if name not in ("detected_start", "detected_end")]
 		self.sounds[sound] = replace(known, edited_fields=kept)
+
+	def without_crossfade(self, edge: Edge) -> int:
+		self._reach()
+		return [getattr(sound, f"crossfade_{edge}") for sound in self.sounds.values()].count(None)
 
 	def _reach(self) -> None:
 		if self.error != "":

@@ -247,7 +247,7 @@
        <item>
         <widget class="QLabel" name="explanation">
          <property name="text">
-          <string>OK saves the service settings. Machin player takes the crossfades, the language of the services and the settings of the Audio and Plugins pages when it starts: if the broadcast service runs, OK then restarts it, with the password of an administrator; refused, the former settings come back.</string>
+          <string>OK saves the service settings. Machin player takes the default durations of the crossfades from the next sound on, and its other settings when it starts: if the broadcast service runs, OK then restarts it, with the password of an administrator; refused, the former settings come back.</string>
          </property>
          <property name="wordWrap">
           <bool>true</bool>

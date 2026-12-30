@@ -29,7 +29,6 @@ TONE = timedelta(seconds=30)
 """La durée d'un son de référence."""
 WITHOUT_FADES = dict.fromkeys((ENTRY_KEY, OUTPUT_KEY, POINT_ENTRY_KEY, POINT_OUTPUT_KEY))
 """Les propriétés d'un sonore qui règlent ses fondus, aucune n'étant réglée."""
-ELSEWHERE = _("The default settings are changed in File → Broadcast service settings…")
 
 
 @dataclass(frozen=True)
@@ -52,8 +51,6 @@ class Setting:
 	target: Target
 	saving: str
 	"""Pour quoi ils s'enregistrent."""
-	refusal: str = ""
-	"""Pourquoi ils ne s'enregistrent pas d'ici ; vide sinon."""
 
 
 @dataclass(frozen=True)
@@ -104,7 +101,7 @@ def _own(plan: StoredPlan) -> StoredSettings:
 
 def _by_default(own: StoredPlan, defects: Crossfades) -> Setting:
 	bare = replace(own, crossfade_start=None, crossfade_end=None, properties={**own.properties, **WITHOUT_FADES})
-	return Setting(_("Default settings"), plan_of(bare, defects), DefaultTarget(), _("By default"), ELSEWHERE)
+	return Setting(_("Default settings"), plan_of(bare, defects), DefaultTarget(), _("By default"))
 
 
 def read_piece(ports: TransitionPorts, source: int | Tone, defects: Crossfades) -> Result[Piece, str]:

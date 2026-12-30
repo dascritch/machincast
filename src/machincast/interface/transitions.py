@@ -21,7 +21,7 @@ from machincast.i18n import _
 from machincast.interface import display, preferences, scrolling
 from machincast.interface.preview import READING, Player, Source, play_icon, stop_icon
 from machincast.interface.timeline import Plan, seconds
-from machincast.interface.transition_fields import Fields
+from machincast.interface.transition_fields import Fields, SoundTarget
 from machincast.interface.transition_lane import Lane, View
 from machincast.interface.transition_mixer import Mixer, Side, ending, starting
 from machincast.interface.transition_pieces import Piece, Tone, TransitionPorts, read_piece, tone_piece
@@ -134,17 +134,15 @@ class Track(QWidget):
 			self.settings.addItem(choice.name)
 			action = self.fields.menu.addAction(choice.saving)
 			action.setData(rank)
-			action.setEnabled(choice.refusal == "")
-			action.setToolTip(choice.refusal)
 		self.settings.setCurrentIndex(min(setting, len(piece.settings) - 1))
 		self.settings.blockSignals(False)
 		self._settle()
 
 	def _settle(self) -> None:
 		"""Prend les réglages choisis, tels qu'enregistrés."""
-		rank = self.settings.currentIndex()
-		self.plan = self.piece.settings[rank].plan
-		self.fields.fill(self.piece.stored, self.plan, own=rank == 0)
+		setting = self.piece.settings[self.settings.currentIndex()]
+		self.plan = setting.plan
+		self.fields.fill(self.piece.stored, self.plan, own=isinstance(setting.target, SoundTarget))
 		self._change(edited=False)
 
 	def _edit(self) -> None:
@@ -357,11 +355,13 @@ class TransitionScreen(QWidget):
 				self._take(track, track.piece.source, track.settings.currentIndex())
 
 	def _save(self, track: Track, rank: int) -> None:
-		"""Enregistre les réglages d'une piste, puis montre ce que la base en fait."""
+		"""Enregistre les réglages d'une piste, puis montre ce que l'antenne en fera, pour les deux : l'autre sonore peut
+		suivre la même banque, ou les mêmes réglages par défaut."""
 		try:
 			if track.piece.settings[rank].target.save(self.ports.saving, track.fields):
 				self._take(track, track.piece.source, rank)
-		except Unreachable as error:
+				self.refresh()
+		except (Unreachable, OSError) as error:
 			self.refusal = _("Settings not saved: {error}").format(error=error)
 			self._show()
 

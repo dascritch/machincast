@@ -16,7 +16,7 @@ from pytestqt.qtbot import QtBot
 from machincast.configuration import Audio, Crossfades
 from machincast.interface import dialogs, preferences
 from machincast.interface.banks_repository import StoredBank
-from machincast.interface.fine_settings_repository import StoredSettings
+from machincast.interface.fine_settings_repository import Edge, StoredSettings
 from machincast.interface.on_air_repository import StoredPlan
 from machincast.interface.playback_port import End, PlaybackFailure
 from machincast.interface.preview_repository import StoredSource
@@ -50,6 +50,7 @@ class SavedSettings:
 	def __init__(self) -> None:
 		self.plans: dict[tuple[int, int | None], StoredPlan] = {}
 		self.written: list[tuple[int, dict[str, object]]] = []
+		self.without: dict[Edge, int] = {"start": 0, "end": 0}
 		self.error = ""
 
 	def stored(self, sound: int) -> StoredSettings | None:
@@ -65,6 +66,9 @@ class SavedSettings:
 	def measure_silences_again(self, sound: int) -> None:
 		raise NotImplementedError
 
+	def without_crossfade(self, edge: Edge) -> int:
+		return self.without[edge]
+
 
 @dataclass
 class Bench:
@@ -79,6 +83,7 @@ class Bench:
 	excerpts: InMemoryExcerpts = field(default_factory=InMemoryExcerpts)
 	saved: SavedSettings = field(default_factory=SavedSettings)
 	banks: InMemoryBanks = field(default_factory=InMemoryBanks)
+	disk_error: str = ""
 	questions: list[str] = field(default_factory=list)
 	"""Ce que les fenêtres de confirmation ont demandé."""
 	identifiers: dict[str, int] = field(default_factory=dict)
@@ -100,6 +105,12 @@ class Bench:
 	) -> list[int]:
 		assert (category, one) == ("sound", True)
 		return self.chosen
+
+	def change_defaults(self, crossfades: Crossfades) -> None:
+		"""Ce que fait la fenêtre : le fichier de configuration, puis l'interface."""
+		if self.disk_error != "":
+			raise OSError(self.disk_error)
+		preferences.define(crossfades)
 
 	def track(self, side: str) -> Track:
 		if side.endswith("sortant"):
@@ -221,6 +232,16 @@ def silences(bench: Bench, title: str, start: str, end: str) -> None:
 	)
 
 
+@given(parsers.parse("{count:d} fichiers ne règlent pas leur crossfade de début"))
+def unset(bench: Bench, count: int) -> None:
+	bench.saved.without["start"] = count
+
+
+@given("le fichier de configuration ne s'écrit pas")
+def full_disk(bench: Bench) -> None:
+	bench.disk_error = "disque plein"
+
+
 # ─── L'onglet ──────────────────────────────────────────────
 
 
@@ -230,7 +251,7 @@ def opened(bench: Bench) -> None:
 		sounds=bench.sounds,
 		plans=bench.plans,
 		uses=bench.uses,
-		saving=SavingPorts(bench.saved, bench.banks),
+		saving=SavingPorts(bench.saved, bench.banks, bench.change_defaults),
 		choose=bench.choose,
 		playback=bench.playbacks,
 		excerpts=bench.excerpts,
@@ -330,7 +351,7 @@ def saved(bench: Bench, side: str, target: str, answer: str, monkeypatch: pytest
 	def confirm(
 		_parent: QWidget, _title: str, text: str, _button: str | None = None, cancel: str | None = None
 	) -> bool:
-		assert cancel == "Annuler l'enregistrement pour la banque"
+		assert str(cancel).startswith("Annuler l'enregistrement ")
 		bench.questions.append(text)
 		return answer == ", et confirmés"
 
@@ -459,16 +480,25 @@ def rule_of(bench: Bench, bank: str, rule: str, fade: str) -> None:
 	assert (found.name, found.crossfade_start_rule, found.crossfade_start) == (bank, rule, seconds(fade))
 
 
-@then(parsers.parse("l'entrant s'enregistre pour « {target} », mais pas pour « {other} »"))
-def targets(bench: Bench, target: str, other: str) -> None:
-	offered = {action.text(): action for action in bench.screen.incoming.fields.menu.actions()}
-	assert (offered[target].isEnabled(), offered[other].isEnabled()) == (True, False)
-	assert "Paramètres du service" in offered[other].toolTip()
+@then(parsers.parse("l'entrant s'enregistre pour « {targets} »"))
+def offered_targets(bench: Bench, targets: str) -> None:
+	assert ", ".join(action.text() for action in bench.screen.incoming.fields.menu.actions()) == targets
 
 
-@then("l'entrant ne s'enregistre pour rien")
-def no_target(bench: Bench) -> None:
-	assert not any(action.isEnabled() for action in bench.screen.incoming.fields.menu.actions())
+@then(parsers.parse("le crossfade de début par défaut est de {start:d} secondes, et celui de fin de {end:d} secondes"))
+def now_by_default(start: int, end: int) -> None:
+	found = preferences.crossfades()
+	assert (found.start, found.end) == (seconds(str(start)), seconds(str(end)))
+
+
+@then("aucun crossfade de début n'est réglé par défaut")
+def no_default_start() -> None:
+	assert preferences.crossfades().start is None
+
+
+@then("rien n'est enregistré pour un sonore")
+def no_sound_saved(bench: Bench) -> None:
+	assert bench.saved.written == []
 
 
 @then("l'écoute est offerte")

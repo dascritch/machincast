@@ -7,10 +7,11 @@ les étapes partagées, dont la demande de relire la grille, sont dans tests/bro
 from datetime import timedelta
 
 import psycopg
-from pytest_bdd import parsers, scenarios, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.player.broadcast_types import Parameters
-from tests.broadcast_steps import Bench, broadcast
+from machincast.shared.protocol import player_pb2 as contract
+from tests.broadcast_steps import Bench, _send, broadcast
 
 scenarios("upcoming_refresh.feature")
 
@@ -50,6 +51,53 @@ def trimmed(bench: Bench, empty_database: Connection, name: str, seconds: int) -
 		"UPDATE sounds SET silence_detection = true, detected_start = make_interval(secs => %s) WHERE id = %s",
 		(seconds, _id(bench, empty_database, name)),
 	)
+
+
+@given(
+	parsers.parse("le sonore « {name} » règle lui-même un crossfade de fin de {seconds:d} seconde"),
+)
+def own_crossfade(bench: Bench, empty_database: Connection, name: str, seconds: int) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET crossfade_end = make_interval(secs => %s) WHERE id = %s",
+		(seconds, _id(bench, empty_database, name)),
+	)
+
+
+@when(
+	parsers.parse(
+		"l'interface demande à Machin player des crossfades par défaut de {start:d} secondes au début et {end:d}"
+		" secondes à la fin"
+	)
+)
+def changed_defaults(bench: Bench, start: int, end: int) -> None:
+	changed = contract.ChangeDefaultCrossfades(start_seconds=start, end_seconds=end)
+	_send(bench, contract.Request(change_default_crossfades=changed))
+
+
+FADES = r"un crossfade de (?P<start>\d+) secondes? au début et (?P<end>\d+) secondes? à la fin"
+
+
+def _fades(parameters: Parameters) -> tuple[timedelta, timedelta]:
+	return (parameters.start_crossfade, parameters.end_crossfade)
+
+
+@then(parsers.re(rf"le sonore « (?P<name>[^»]+) » est annoncé avec {FADES}"))
+def announced_fades(bench: Bench, empty_database: Connection, name: str, start: str, end: str) -> None:
+	parameters = _announced(bench, _id(bench, empty_database, name))
+	assert _fades(parameters) == (timedelta(seconds=int(start)), timedelta(seconds=int(end)))
+
+
+@then(parsers.re(rf"le sonore en cours a {FADES}"))
+def current_fades(bench: Bench, start: str, end: str) -> None:
+	current = broadcast(bench).current
+	assert current is not None
+	assert _fades(current.parameters) == (timedelta(seconds=int(start)), timedelta(seconds=int(end)))
+
+
+@then("le sonore en cours garde ses crossfades")
+def kept_fades(bench: Bench) -> None:
+	"""Aucun, comme la configuration à son démarrage."""
+	current_fades(bench, "0", "0")
 
 
 @then(parsers.parse("le sonore « {name} » est annoncé avec l'artiste « {artist} » et le titre « {title} »"))

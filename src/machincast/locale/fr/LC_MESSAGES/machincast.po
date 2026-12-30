@@ -7899,6 +7899,15 @@ msgstr "fichier introuvable, {path}"
 #: machincast/interface/transition_fields.py
 #, python-brace-format
 msgid ""
+"Set the default {crossfade} to {seconds}? {sounds} The broadcast takes it "
+"from the next sound on."
+msgstr ""
+"Régler le {crossfade} par défaut à {seconds} ? {sounds} La diffusion le "
+"prend dès le sonore suivant."
+
+#: machincast/interface/transition_fields.py
+#, python-brace-format
+msgid ""
 "Set the {crossfade} to {seconds} for all the sounds of the bank “{name}”, "
 "whatever their own?"
 msgstr ""
@@ -7919,6 +7928,21 @@ msgid ", including this one"
 msgstr ", dont celui-ci"
 
 #: machincast/interface/transition_fields.py
+#, python-brace-format
+msgid ""
+"It applies to the {count} sound that sets none itself, unless its bank "
+"gives it one."
+msgid_plural ""
+"It applies to the {count} sounds that set none themselves, unless their "
+"bank gives them one."
+msgstr[0] ""
+"Il vaut pour {count} sonore qui n'en règle pas lui-même, sauf si sa banque "
+"lui en donne un."
+msgstr[1] ""
+"Il vaut pour {count} sonores qui n'en règlent pas eux-mêmes, sauf si leur "
+"banque leur en donne un."
+
+#: machincast/interface/transition_fields.py
 msgid "Save for…"
 msgstr "Enregistrer pour…"
 
@@ -7933,6 +7957,14 @@ msgstr "Enregistrer pour la banque"
 #: machincast/interface/transition_fields.py
 msgid "Cancel the saving for the bank"
 msgstr "Annuler l'enregistrement pour la banque"
+
+#: machincast/interface/transition_fields.py
+msgid "Save by default"
+msgstr "Enregistrer par défaut"
+
+#: machincast/interface/transition_fields.py
+msgid "Cancel the saving of the default settings"
+msgstr "Annuler l'enregistrement des réglages par défaut"
 
 #: machincast/interface/transition_mixer.py
 msgid "ended"
@@ -7985,12 +8017,6 @@ msgstr "Niveau du mélange"
 #: machincast/interface/transition_mixer.py
 msgid "Level of the incoming sound"
 msgstr "Niveau du sonore entrant"
-
-#: machincast/interface/transition_pieces.py
-msgid ""
-"The default settings are changed in File → Broadcast service settings…"
-msgstr ""
-"Les réglages par défaut se changent dans Fichier → Paramètres du service…"
 
 #: machincast/interface/transition_pieces.py
 msgid "By default"
@@ -9082,6 +9108,11 @@ msgid "reconnection abandoned"
 msgstr "reconnexion abandonnée"
 
 #: machincast/player/broadcast.py
+#, python-brace-format
+msgid "default crossfades changed: start {start}, end {end}"
+msgstr "crossfades par défaut changés : début {start}, fin {end}"
+
+#: machincast/player/broadcast.py
 msgid "analysis impossible"
 msgstr "analyse impossible"
 
@@ -9725,6 +9756,11 @@ msgstr "le compte d'une demande ne se donne que sur la socket de l'intranet"
 #: machincast/player/state.py
 msgid "the request does not say what to do"
 msgstr "la demande ne dit pas quoi faire"
+
+#: machincast/player/state.py
+#, python-brace-format
+msgid "a default crossfade lasts from 0 to 10 seconds: {seconds}"
+msgstr "un crossfade par défaut dure de 0 à 10 secondes : {seconds}"
 
 #: machincast/player/state.py
 #, python-brace-format
@@ -12167,16 +12203,16 @@ msgstr ""
 
 #: machincast/interface/ui/preferences.ui
 msgid ""
-"OK saves the service settings. Machin player takes the crossfades, the "
-"language of the services and the settings of the Audio and Plugins pages "
-"when it starts: if the broadcast service runs, OK then restarts it, with "
-"the password of an administrator; refused, the former settings come back."
+"OK saves the service settings. Machin player takes the default durations of "
+"the crossfades from the next sound on, and its other settings when it "
+"starts: if the broadcast service runs, OK then restarts it, with the "
+"password of an administrator; refused, the former settings come back."
 msgstr ""
-"OK enregistre les paramètres du service. Machin player prend les "
-"crossfades, la langue des services et les réglages des pages « Audio » et « "
-"Plugins » à son démarrage : si le service de diffusion tourne, OK le "
-"redémarre ensuite, avec le mot de passe d'un administrateur ; refusé, les "
-"paramètres précédents reviennent."
+"OK enregistre les paramètres du service. Machin player prend les durées par "
+"défaut des crossfades dès le sonore suivant, et ses autres réglages à son "
+"démarrage : si le service de diffusion tourne, OK le redémarre ensuite, "
+"avec le mot de passe d'un administrateur ; refusé, les paramètres "
+"précédents reviennent."
 
 #: machincast/interface/ui/preferences.ui
 msgid "Audio"

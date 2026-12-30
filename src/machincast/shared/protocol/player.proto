@@ -35,6 +35,8 @@ message Request {
 		RereadGrid reread_grid = 15;
 		// Refaire le tirage du prochain sonore et des sonores à venir.
 		Regenerate regenerate = 16;
+		// Changer les crossfades par défaut, qui valent dès le sonore suivant.
+		ChangeDefaultCrossfades change_default_crossfades = 17;
 	}
 }
 
@@ -103,6 +105,13 @@ message CutByFeed {
 message RereadGrid {}
 
 message Regenerate {}
+
+message ChangeDefaultCrossfades {
+	// Celui de début, de 0 à 10 secondes ; absent, un sonore n'en a pas par défaut.
+	optional double start_seconds = 1;
+	// Celui de fin, de même.
+	optional double end_seconds = 2;
+}
 
 // ─── Ce que Machin player envoie à ses clients ─────────────
 

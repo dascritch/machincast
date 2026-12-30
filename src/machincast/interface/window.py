@@ -1201,7 +1201,9 @@ class MainWindow(QMainWindow):
 				sounds=self.ports.windows.preview,
 				plans=self.ports.tabs.on_air(self._metadata()).on_air,
 				uses=self.ports.cards.sound.uses,
-				saving=SavingPorts(self.ports.windows.fine_settings, self.ports.cards.bank.banks),
+				saving=SavingPorts(
+					self.ports.windows.fine_settings, self.ports.cards.bank.banks, self._change_default_crossfades
+				),
 				choose=self.ports.actions.choose,
 				playback=self.sound_ports.playback,
 				excerpts=self.sound_ports.excerpts,
@@ -1747,12 +1749,21 @@ class MainWindow(QMainWindow):
 		if configuration is not None:
 			plugins.follow(configuration, plugins_page.INTERFACE)
 
+	def _change_default_crossfades(self, crossfades: Crossfades) -> None:
+		"""Les durées par défaut des crossfades changent sans le mot de passe d'un administrateur ni redémarrage de la
+		diffusion (https://github.com/dascritch/machincast/issues/1006) ; OSError si la configuration ne s'écrit pas."""
+		assert self.configuration is not None
+		preferences.write_default_crossfades(self.configuration, crossfades)
+		preferences.define(crossfades)
+		self.broadcast.tell_default_crossfades()
+
 	def apply_preferences(self, settings: preferences.Settings, *, for_player: bool = False) -> str:
 		"""Les réglages valent dans l'interface ; ce qu'en dit la barre d'état, et que Machin player en prendra à son
 		prochain démarrage s'il y en a pour lui (for_player)."""
 		assert self.configuration is not None
 		audio = self.audio
 		preferences.define(settings.crossfades)
+		self.broadcast.tell_default_crossfades()
 		preferences.define_retention(settings.retention)
 		self._show_team_link()
 		preferences.define_table_rows(settings.table_rows)

@@ -3,10 +3,11 @@
 
 Les commandes (Fields) sont celles du tableau « Paramètres fins de lecture » de la pré-écoute
 (machincast.interface.fine_settings), pour le seul côté qui sert à l'enchaînement : la fin du sortant, le début de l'entrant.
-Un réglage changé s'essaie aussitôt. Il ne s'enregistre que sur demande, pour une cible (Target) : le sonore, ou une de ses
-banques.
+Un réglage changé s'essaie aussitôt. Il ne s'enregistre que sur demande, pour une cible (Target) : le sonore, une de ses
+banques, ou tous les sonores, par défaut.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import Any, Protocol
@@ -15,14 +16,14 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QCheckBox, QFormLayout, QHBoxLayout, QMenu, QPushButton, QWidget
 
 from machincast.configuration import Crossfades
-from machincast.i18n import _
-from machincast.interface import dialogs
+from machincast.i18n import _, counted
+from machincast.interface import dialogs, preferences
 from machincast.interface.banks_repository import BanksRepository
 from machincast.interface.fine_settings import ROWS, Chosen, Side, as_stored, chosen_plan, save_differences
-from machincast.interface.fine_settings_repository import FineSettingsRepository, StoredSettings
+from machincast.interface.fine_settings_repository import Edge, FineSettingsRepository, StoredSettings
 from machincast.interface.timeline import Plan, seconds
 
-EDGES = {True: "start", False: "end"}
+EDGES: dict[bool, Edge] = {True: "start", False: "end"}
 """Le côté du sonore, dans les noms des réglages, selon que son début ou sa fin s'enchaîne."""
 CROSSFADES = {True: _("start crossfade"), False: _("end crossfade")}
 RULES = {"sound": "default"}
@@ -35,6 +36,7 @@ QUESTIONS = {
 		"theirs{including}."
 	),
 }
+BY_DEFAULT = _("Set the default {crossfade} to {seconds}? {sounds} The broadcast takes it from the next sound on.")
 INCLUDING = {True: _(", including this one"), False: ""}
 
 
@@ -50,7 +52,6 @@ class Fields(QWidget):
 		self.silences = QCheckBox(_("Play without the detected silences"), self)
 		self.save = QPushButton(_("Save for…"), self)
 		self.menu = QMenu(self.save)
-		self.menu.setToolTipsVisible(True)
 		self.save.setMenu(self.menu)
 		self.revert = QPushButton(_("Back to the saved settings"), self)
 		buttons = QHBoxLayout()
@@ -89,6 +90,10 @@ class Fields(QWidget):
 		found: timedelta | None = getattr(self.stored, f"crossfade_{self.edge}")
 		return found
 
+	def duration(self) -> timedelta:
+		"""Celle que montrent les commandes, nulle quand le fondu est décoché."""
+		return timedelta(seconds=self.side.seconds()) * self.side.fade.isChecked()
+
 	def chosen(self) -> Chosen:
 		"""Les réglages du sonore, ce côté tel que les commandes le montrent."""
 		shown = {f"detected_{self.edge}": self.side.played(), f"crossfade_{self.edge}": self.side.crossfade()}
@@ -103,13 +108,17 @@ class Fields(QWidget):
 class SavingPorts:
 	fine_settings: FineSettingsRepository
 	banks: BanksRepository
+	change_defaults: Callable[[Crossfades], None]
+	"""Fait valoir d'autres crossfades par défaut, dans la configuration, l'interface et la diffusion en marche ; lève
+	OSError si la configuration ne s'écrit pas."""
 
 
 class Target(Protocol):
 	"""Ce pour quoi des réglages s'enregistrent."""
 
 	def save(self, ports: SavingPorts, fields: Fields) -> bool:
-		"""Faux si l'utilisateur y renonce ; lève Unreachable quand la base ne répond pas."""
+		"""Faux si l'utilisateur y renonce ; lève Unreachable quand la base ne répond pas, OSError quand la configuration ne
+		s'écrit pas."""
 		...
 
 
@@ -134,10 +143,9 @@ class BankTarget:
 			return True
 		known = getattr(bank, f"crossfade_{fields.edge}_rule")
 		rule = RULES.get(known, known)
-		duration = side.seconds() * side.fade.isChecked()
 		question = QUESTIONS[rule].format(
 			crossfade=CROSSFADES[side.entry],
-			seconds=seconds(duration),
+			seconds=seconds(fields.duration().total_seconds()),
 			name=self.name,
 			including=INCLUDING[fields.crossfade() is not None],
 		)
@@ -146,7 +154,7 @@ class BankTarget:
 		if confirmed:
 			changes: dict[str, Any] = {
 				f"crossfade_{fields.edge}_rule": rule,
-				f"crossfade_{fields.edge}": timedelta(seconds=duration),
+				f"crossfade_{fields.edge}": fields.duration(),
 			}
 			ports.banks.update(self.bank, replace(bank, **changes))
 		return confirmed
@@ -154,7 +162,24 @@ class BankTarget:
 
 @dataclass(frozen=True)
 class DefaultTarget:
-	"""Les paramètres du service : ils demandent un administrateur, et redémarrent la diffusion."""
+	"""Les durées par défaut des paramètres du service, seules à changer sans administrateur ni redémarrage de la
+	diffusion."""
 
-	def save(self, _ports: SavingPorts, _fields: Fields) -> bool:
-		return False
+	def save(self, ports: SavingPorts, fields: Fields) -> bool:
+		"""Elles valent pour tous les sonores qui n'ont pas leur crossfade : la question dit combien."""
+		sounds = counted(
+			"It applies to the {count} sound that sets none itself, unless its bank gives it one.",
+			"It applies to the {count} sounds that set none themselves, unless their bank gives them one.",
+			ports.fine_settings.without_crossfade(fields.edge),
+		)
+		question = BY_DEFAULT.format(
+			crossfade=CROSSFADES[fields.side.entry],
+			seconds=seconds(fields.duration().total_seconds()),
+			sounds=sounds,
+		)
+		title, cancel = _("Save by default"), _("Cancel the saving of the default settings")
+		confirmed = dialogs.confirm_action(fields, title, question, cancel=cancel)
+		if confirmed:
+			changes: dict[str, Any] = {fields.edge: (fields.duration()) or (None)}
+			ports.change_defaults(replace(preferences.crossfades(), **changes))
+		return confirmed
