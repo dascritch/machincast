@@ -19,7 +19,8 @@ Un nouveau chemin d'une version publiée garde les autres tels quels ; un change
 
 Le catalogue et l'antenne passée se lisent par leurs ports (machincast.webserver.catalogue_repository,
 machincast.webserver.antenna_repository), que leurs adaptateurs PostgreSQL réalisent
-(https://github.com/dascritch/machincast/issues/1177).
+(https://github.com/dascritch/machincast/issues/1177). Les réponses passent par les DTO de l'API
+(machincast.webserver.api_dto, https://github.com/dascritch/machincast/issues/1176).
 """
 
 import asyncio
@@ -36,7 +37,7 @@ from urllib.parse import parse_qs
 
 from machincast.clock import Clock, SystemClock
 from machincast.i18n import _
-from machincast.webserver import calendar, live, openapi
+from machincast.webserver import api_dto, calendar, live, openapi
 from machincast.webserver.antenna_repository import AntennaRepository
 from machincast.webserver.app import JSON, Request, Response, Route, page
 from machincast.webserver.catalogue_repository import (
@@ -44,6 +45,8 @@ from machincast.webserver.catalogue_repository import (
 	MAXIMUM_LIMIT,
 	Card,
 	CatalogueRepository,
+	SoundCard,
+	SoundSummary,
 	Summary,
 )
 from machincast.webserver.portal import GridOf, Portal
@@ -187,6 +190,8 @@ class ApiV1:
 		found = await asyncio.to_thread(self._card_of, kind, identifier)
 		if found is None:
 			return error(404, _("No such element."))
+		if isinstance(found, SoundCard):
+			return answer(200, asdict(api_dto.sound_card(found)))
 		return answer(200, asdict(found))
 
 	def _page_of(self, kind: str, after: int, limit: int) -> Sequence[Summary]:
@@ -217,4 +222,10 @@ class ApiV1:
 		if len(rows) > limit:
 			rows = rows[:limit]
 			following = rows[-1].id
-		return answer(200, {kind: [asdict(row) for row in rows], "next": following})
+		listed = []
+		for row in rows:
+			if isinstance(row, SoundSummary):
+				listed.append(asdict(api_dto.sound_summary(row)))
+			else:
+				listed.append(asdict(row))
+		return answer(200, {kind: listed, "next": following})
