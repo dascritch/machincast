@@ -29,6 +29,7 @@ TONE = timedelta(seconds=30)
 """La durée d'un son de référence."""
 WITHOUT_FADES = dict.fromkeys((ENTRY_KEY, OUTPUT_KEY, POINT_ENTRY_KEY, POINT_OUTPUT_KEY))
 """Les propriétés d'un sonore qui règlent ses fondus, aucune n'étant réglée."""
+ELSEWHERE = _("The default settings are changed in File → Broadcast service settings…")
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,10 @@ class Setting:
 	name: str
 	plan: Plan
 	target: Target
+	saving: str
+	"""Pour quoi ils s'enregistrent."""
+	refusal: str = ""
+	"""Pourquoi ils ne s'enregistrent pas d'ici ; vide sinon."""
 
 
 @dataclass(frozen=True)
@@ -99,7 +104,7 @@ def _own(plan: StoredPlan) -> StoredSettings:
 
 def _by_default(own: StoredPlan, defects: Crossfades) -> Setting:
 	bare = replace(own, crossfade_start=None, crossfade_end=None, properties={**own.properties, **WITHOUT_FADES})
-	return Setting(_("Default settings"), plan_of(bare, defects), DefaultTarget())
+	return Setting(_("Default settings"), plan_of(bare, defects), DefaultTarget(), _("By default"), ELSEWHERE)
 
 
 def read_piece(ports: TransitionPorts, source: int | Tone, defects: Crossfades) -> Result[Piece, str]:
@@ -116,11 +121,12 @@ def _stored_piece(ports: TransitionPorts, sound: int, defects: Crossfades) -> Re
 	stored, own = ports.sounds.stored(sound), ports.plans.stored_plan(sound, None)
 	if (stored is None) or (own is None):
 		return Err(_("Only a file whose duration is known can be tried: not a stream."))
-	settings = [Setting(_("Settings of the sound"), plan_of(own, defects), SoundTarget(sound))]
+	settings = [Setting(_("Settings of the sound"), plan_of(own, defects), SoundTarget(sound), _("This sound"))]
 	for bank in [relation for relation in ports.uses.relations(sound) if relation.category == "bank"]:
 		name = _("Settings of the bank “{name}”").format(name=bank.name)
 		banked = (ports.plans.stored_plan(sound, bank.identifier)) or (own)
-		settings.append(Setting(name, plan_of(banked, defects), BankTarget(bank.identifier, bank.name)))
+		target, saving = BankTarget(bank.identifier, bank.name), _("The bank “{name}”").format(name=bank.name)
+		settings.append(Setting(name, plan_of(banked, defects), target, saving))
 	settings.append(_by_default(own, defects))
 	title = display.sound_name(stored.artist, stored.title, stored.location, stored.url)
 	# Un fichier de durée connue a toujours son emplacement.

@@ -7919,20 +7919,6 @@ msgid ", including this one"
 msgstr ", dont celui-ci"
 
 #: machincast/interface/transition_fields.py
-msgid "This sound"
-msgstr "Ce sonore"
-
-#: machincast/interface/transition_fields.py
-msgid "By default"
-msgstr "Par défaut"
-
-#: machincast/interface/transition_fields.py
-msgid ""
-"The default settings are changed in File → Broadcast service settings…"
-msgstr ""
-"Les réglages par défaut se changent dans Fichier → Paramètres du service…"
-
-#: machincast/interface/transition_fields.py
 msgid "Save for…"
 msgstr "Enregistrer pour…"
 
@@ -7947,11 +7933,6 @@ msgstr "Enregistrer pour la banque"
 #: machincast/interface/transition_fields.py
 msgid "Cancel the saving for the bank"
 msgstr "Annuler l'enregistrement pour la banque"
-
-#: machincast/interface/transition_fields.py
-#, python-brace-format
-msgid "The bank “{name}”"
-msgstr "La banque « {name} »"
 
 #: machincast/interface/transition_mixer.py
 msgid "ended"
@@ -8006,6 +7987,16 @@ msgid "Level of the incoming sound"
 msgstr "Niveau du sonore entrant"
 
 #: machincast/interface/transition_pieces.py
+msgid ""
+"The default settings are changed in File → Broadcast service settings…"
+msgstr ""
+"Les réglages par défaut se changent dans Fichier → Paramètres du service…"
+
+#: machincast/interface/transition_pieces.py
+msgid "By default"
+msgstr "Par défaut"
+
+#: machincast/interface/transition_pieces.py
 #, python-brace-format
 msgid "{frequency} Hz tone"
 msgstr "Son à {frequency} Hz"
@@ -8019,9 +8010,18 @@ msgid "Settings of the sound"
 msgstr "Réglages du sonore"
 
 #: machincast/interface/transition_pieces.py
+msgid "This sound"
+msgstr "Ce sonore"
+
+#: machincast/interface/transition_pieces.py
 #, python-brace-format
 msgid "Settings of the bank “{name}”"
 msgstr "Réglages de la banque « {name} »"
+
+#: machincast/interface/transition_pieces.py
+#, python-brace-format
+msgid "The bank “{name}”"
+msgstr "La banque « {name} »"
 
 #: machincast/interface/transition_pieces.py
 #, python-brace-format

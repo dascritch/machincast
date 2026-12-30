@@ -828,6 +828,8 @@ class Timeline(QWidget):
 	suivant (https://github.com/dascritch/machincast/issues/223) ; un simple clic ne l'ouvre plus
 	(https://github.com/dascritch/machincast/issues/732)."""
 	moved_slider = Signal(str, float)
+	dropped_slider = Signal(str, float)
+	"""Un curseur est posé à cette position du fichier."""
 	shape_drawn = Signal()
 	"""Un morceau de la forme d'onde vient d'être dessiné, et montré."""
 	"""Un curseur glissé, « debut » ou « fin », et sa position en secondes du fichier, bornée par l'autre curseur."""
@@ -1043,9 +1045,11 @@ class Timeline(QWidget):
 			self._follow(event.position().x())
 
 	def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+		"""Pose le curseur pris, sinon la tête de lecture que la souris déplaçait."""
 		if (self._taken_slider is not None) and (event.button() == Qt.MouseButton.LeftButton):
 			self._slide_slider(event.position().x())
-			self._taken_slider = None
+			dropped, self._taken_slider = self._taken_slider, None
+			self.dropped_slider.emit(dropped, self.sliders[dropped])
 			return
 		if not self.interactive:
 			super().mouseReleaseEvent(event)

@@ -69,8 +69,8 @@ EDGES = {"start": (0, 1.0), "end": (1, -1.0)}
 """Le début et la fin joués : le côté de leur silence, et le sens dont il se compte (depuis le début, ou depuis la fin)."""
 ROWS = (_("Playback"), _("Fade"), _("Fade point"), _("Fade position"), _("Fade durations"))
 """Ce que règle chaque commande d'un côté (Side.parts), dans leur ordre."""
-COLUMNS = ("detected_start", "detected_end", "crossfade_start", "crossfade_end")
-"""Les durées que le tableau règle, chacune une colonne du sonore."""
+COLUMNS = ("detected_start", "detected_end", "crossfade_start", "crossfade_end", "silence_detection")
+"""Ce que le tableau règle dans les colonnes du sonore."""
 
 
 @dataclass(frozen=True)
@@ -85,6 +85,8 @@ class Chosen:
 	"""None : non réglé à la main."""
 	points: Mapping[str, object]
 	"""Les points et les positions propres des fondus ; une valeur None retire la clé."""
+	silence_detection: bool
+	"""Le sonore se joue sans ses silences détectés."""
 
 
 def _silence(seconds: float) -> timedelta | None:
@@ -102,6 +104,7 @@ def as_stored(stored: StoredSettings) -> Chosen:
 		stored.crossfade_start,
 		stored.crossfade_end,
 		{},
+		stored.silence_detection,
 	)
 
 
@@ -113,14 +116,13 @@ def _seconds(value: object) -> float:
 	return 0.0
 
 
-def chosen_plan(stored: StoredSettings, chosen: Chosen, defects: Crossfades, *, silences: bool) -> Plan:
-	"""Le plan que ces réglages donnent au fichier ; silences : il est joué sans ses silences détectés. Ils sont manuels
-	s'ils ont été saisis, ou s'ils changent."""
+def chosen_plan(stored: StoredSettings, chosen: Chosen, defects: Crossfades) -> Plan:
+	"""Le plan que ces réglages donnent au fichier. Ses silences sont manuels s'ils ont été saisis, ou s'ils changent."""
 	return sound_plan(
 		stored.duration,
 		chosen.detected_start,
 		chosen.detected_end,
-		detection_silences=(silences) or (stored.banked),
+		detection_silences=(chosen.silence_detection) or (stored.banked),
 		start_crossfade=chosen.crossfade_start,
 		end_crossfade=chosen.crossfade_end,
 		defects=defects,
@@ -135,27 +137,27 @@ def chosen_plan(stored: StoredSettings, chosen: Chosen, defects: Crossfades, *, 
 	)
 
 
-def save_differences(
-	repository: FineSettingsRepository, sound: int, stored: StoredSettings, chosen: Chosen, *, silences: bool
-) -> bool:
+def save_differences(repository: FineSettingsRepository, sound: int, stored: StoredSettings, chosen: Chosen) -> bool:
 	"""Écrit les réglages changés, sans rien écrire s'il n'y en a pas (faux) : les colonnes modifiées s'ajoutent aux champs
 	que l'indexeur ne change plus ; les points et les positions sont des propriétés du sonore."""
 	known = as_stored(stored)
 	columns = {
-		name: getattr(chosen, name) for name in COLUMNS if not _same(getattr(chosen, name), getattr(known, name))
+		name: getattr(chosen, name)
+		for name in COLUMNS
+		if _to_tenths(getattr(chosen, name)) != _to_tenths(getattr(known, name))
 	}
-	if silences != stored.silence_detection:
-		columns["silence_detection"] = silences
 	points = {key: value for key, value in chosen.points.items() if stored.properties.get(key) != value}
-	if not ((columns) or (points)):
-		return False
-	repository.save(sound, columns, points)
-	return True
+	changed = bool((columns) or (points))
+	if changed:
+		repository.save(sound, columns, points)
+	return changed
 
 
-def _same(first: object, second: object) -> bool:
-	"""Deux durées égales au dixième, une durée nulle différant d'une durée non réglée (None)."""
-	return ((first is None) == (second is None)) and (_seconds(first) == _seconds(second))
+def _to_tenths(value: object) -> object:
+	"""Une durée se compare au dixième ; nulle, elle diffère d'une durée non réglée (None)."""
+	if isinstance(value, timedelta):
+		return _seconds(value)
+	return value
 
 
 def _line(controls: Sequence[QWidget]) -> QHBoxLayout:
@@ -408,11 +410,13 @@ class FineSettings(QWidget):
 		self._filling = False
 
 	def _plan(self, stored: StoredSettings, chosen: Chosen) -> Plan:
-		return chosen_plan(stored, chosen, self._defects, silences=self.silences.isChecked())
+		return chosen_plan(stored, chosen, self._defects)
 
 	def settings(self) -> Chosen:
 		start, end = self.sides
-		return Chosen(start.played(), end.played(), start.crossfade(), end.crossfade(), {**start.own(), **end.own()})
+		points = {**start.own(), **end.own()}
+		silences = self.silences.isChecked()
+		return Chosen(start.played(), end.played(), start.crossfade(), end.crossfade(), points, silences)
 
 	def _refresh(self) -> None:
 		"""Grise ce que le fade décoché désactive, puis envoie le plan que donnent les réglages."""
@@ -492,8 +496,6 @@ class FineSettings(QWidget):
 		"""Écrit les réglages changés, s'il y en a."""
 		if (self.sound is None) or (self._stored is None):
 			return
-		if save_differences(
-			self.repository, self.sound, self._stored, self.settings(), silences=self.silences.isChecked()
-		):
+		if save_differences(self.repository, self.sound, self._stored, self.settings()):
 			self.saved.emit(self.sound)
 			self._stored = self._fetch()

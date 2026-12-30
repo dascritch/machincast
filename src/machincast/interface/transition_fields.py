@@ -92,10 +92,11 @@ class Fields(QWidget):
 	def chosen(self) -> Chosen:
 		"""Les réglages du sonore, ce côté tel que les commandes le montrent."""
 		shown = {f"detected_{self.edge}": self.side.played(), f"crossfade_{self.edge}": self.side.crossfade()}
-		return replace(as_stored(self.stored), **shown, points=self.side.own())
+		silences = self.silences.isChecked()
+		return replace(as_stored(self.stored), **shown, points=self.side.own(), silence_detection=silences)
 
 	def plan(self, defects: Crossfades) -> Plan:
-		return chosen_plan(self.stored, self.chosen(), defects, silences=self.silences.isChecked())
+		return chosen_plan(self.stored, self.chosen(), defects)
 
 
 @dataclass(frozen=True)
@@ -107,14 +108,6 @@ class SavingPorts:
 class Target(Protocol):
 	"""Ce pour quoi des réglages s'enregistrent."""
 
-	@property
-	def label(self) -> str: ...
-
-	@property
-	def refusal(self) -> str:
-		"""Pourquoi rien ne s'y enregistre d'ici ; vide sinon."""
-		...
-
 	def save(self, ports: SavingPorts, fields: Fields) -> bool:
 		"""Faux si l'utilisateur y renonce ; lève Unreachable quand la base ne répond pas."""
 		...
@@ -123,13 +116,9 @@ class Target(Protocol):
 @dataclass(frozen=True)
 class SoundTarget:
 	sound: int
-	label: str = _("This sound")
-	refusal: str = ""
 
 	def save(self, ports: SavingPorts, fields: Fields) -> bool:
-		save_differences(
-			ports.fine_settings, self.sound, fields.stored, fields.chosen(), silences=fields.silences.isChecked()
-		)
+		save_differences(ports.fine_settings, self.sound, fields.stored, fields.chosen())
 		return True
 
 
@@ -137,11 +126,6 @@ class SoundTarget:
 class BankTarget:
 	bank: int
 	name: str
-	refusal: str = ""
-
-	@property
-	def label(self) -> str:
-		return _("The bank “{name}”").format(name=self.name)
 
 	def save(self, ports: SavingPorts, fields: Fields) -> bool:
 		"""Une banque ne règle que la durée du crossfade, pour tous ses sonores : elle se confirme."""
@@ -171,9 +155,6 @@ class BankTarget:
 @dataclass(frozen=True)
 class DefaultTarget:
 	"""Les paramètres du service : ils demandent un administrateur, et redémarrent la diffusion."""
-
-	label: str = _("By default")
-	refusal: str = _("The default settings are changed in File → Broadcast service settings…")
 
 	def save(self, _ports: SavingPorts, _fields: Fields) -> bool:
 		return False

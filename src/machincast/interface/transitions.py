@@ -94,7 +94,8 @@ class Track(QWidget):
 		self.fields.revert.clicked.connect(self._settle)
 		self.fields.menu.triggered.connect(lambda action: self.saving.emit(action.data()))
 		self.lane = Lane(self)
-		self.lane.dropped.connect(self._slide)
+		# Pendant le glissement, la piste garde son cadre : le suivre déplacerait le temps sous la souris.
+		self.lane.dropped_slider.connect(self._slide)
 		self.lane.setAccessibleName(heading)
 		self.commands = QHBoxLayout()
 		self.commands.addWidget(QLabel(f"<b>{heading}</b>", self))
@@ -131,10 +132,10 @@ class Track(QWidget):
 		self.fields.menu.clear()
 		for rank, choice in enumerate(piece.settings):
 			self.settings.addItem(choice.name)
-			action = self.fields.menu.addAction(choice.target.label)
+			action = self.fields.menu.addAction(choice.saving)
 			action.setData(rank)
-			action.setEnabled(choice.target.refusal == "")
-			action.setToolTip(choice.target.refusal)
+			action.setEnabled(choice.refusal == "")
+			action.setToolTip(choice.refusal)
 		self.settings.setCurrentIndex(min(setting, len(piece.settings) - 1))
 		self.settings.blockSignals(False)
 		self._settle()
