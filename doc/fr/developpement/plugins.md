@@ -101,6 +101,7 @@ Le manifest nomme la fonction, et le cœur ne connaît que des fonctions, jamais
 | Fonction | Ce qu'elle montre | Plugin livré |
 | --- | --- | --- |
 | `api` | l'onglet « API », et la page « Intranet » des paramètres du service | `api` |
+| `crossfades` | l'onglet « Enchaînements » | `crossfades` |
 | `feeds` | l'onglet « Feeds » | `feed` |
 | `public_titles` | le masquage de l'artiste et du titre et le nom public, dans les fiches | `public_title` |
 | `simulation` | l'onglet « Simulation » | `simulation` |

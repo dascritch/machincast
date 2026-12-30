@@ -10,6 +10,7 @@ from pathlib import Path
 
 from machincast.configuration import Audio
 from machincast.interface.playback_port import Destination, Format, News, PlaybackFailure
+from machincast.interface.transition_rules import RATE, Sound
 from machincast.shared.feed_access import Authentication
 from machincast.unavailable import INPUT_NOT_FOUND, Unavailable, check
 from tests.doubles.levels import SOUND
@@ -94,6 +95,9 @@ class InMemoryPlaybacks:
 		self, address: str, destination: Destination, *, buffer: float, authentication: Authentication | None
 	) -> InMemoryPlayback:
 		return self._open(address, destination, None)
+
+	def sound(self, sound: Sound, destination: Destination) -> InMemoryPlayback:
+		return self._open("son calculé", destination, len(sound) / RATE)
 
 	def on_air(self, audio: Audio, destination: Destination) -> InMemoryPlayback:
 		check(audio)

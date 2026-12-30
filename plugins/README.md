@@ -13,6 +13,7 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 - [calendar](calendar/README.md): the schedule of the coming weeks, exported to print it, by week or by day, in PDF, HTML or CSV ([#662](https://github.com/dascritch/machincast/issues/662)).
 - [cartwall](cartwall/README.md): the cartwall, touch buttons in Machin webserver that act on the antenna ([#512](https://github.com/dascritch/machincast/issues/512)).
 - [color_the_shows](color_the_shows/README.md): the colours of the shows by genre, or by priority, in the calendars and the airplay tables ([#628](https://github.com/dascritch/machincast/issues/628)).
+- [crossfades](crossfades/README.md): the « Transitions » tab, to see and hear how one sound follows another on air; virtual plugin ([#1006](https://github.com/dascritch/machincast/issues/1006)).
 - [feed](feed/README.md): the « Feeds » tab and their card, to use external feeds as a sound source; virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).
 - [loudness_normalization](loudness_normalization/README.md): the software normalisation of the loudness of the sounds, EBU R128, under a peak ceiling ([#43](https://github.com/dascritch/machincast/issues/43)).
 - [metadata](metadata/README.md): the metadata of the shows and of the station, links, texts, e-mail addresses and images, published by push and in the exported calendars ([#649](https://github.com/dascritch/machincast/issues/649)).

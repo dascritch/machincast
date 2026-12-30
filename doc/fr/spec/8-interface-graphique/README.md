@@ -69,3 +69,4 @@ Les titres des fenêtres et des questions n'en ont pas (`Action.title`, `without
 - [8.13 Feeds de streams](8.13-feeds.md)
 - [8.14 Duplication](8.14-duplication.md)
 - [8.15 Onglet API](8.15-onglet-api.md)
+- [8.16 Onglet Enchaînements](8.16-onglet-enchainements.md)

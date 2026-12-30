@@ -76,6 +76,7 @@ from machincast.interface.search import SearchScreen  # noqa: E402
 from machincast.interface.simulation import SimulationScreen, report  # noqa: E402
 from machincast.interface.sound_card import SoundCard  # noqa: E402
 from machincast.interface.sound_gstreamer import gstreamer_sound_ports  # noqa: E402
+from machincast.interface.transitions import TransitionScreen  # noqa: E402
 from machincast.interface.window import MainWindow  # noqa: E402
 from machincast.player.simulation import simulate  # noqa: E402
 from machincast.player.state import StateSocket  # noqa: E402
@@ -1178,7 +1179,7 @@ def _take_all(shown: Opened, directory: Path) -> dict[str, Path]:
 	return screenshots
 
 
-CLOSED = ("simulation", "airplay", "api", "search")
+CLOSED = ("simulation", "transitions", "airplay", "api", "search")
 """Les onglets qu'une image annotée ouvre, puis referme : les fiches aussi."""
 LISTS = {"list:sound": _("Sounds"), "list:bank": _("Banks"), "list:sequence": _("Sequences"), "list:event": _("Events")}
 
@@ -1209,6 +1210,7 @@ def show_kind(window: MainWindow, connection: Connection, kind: str) -> None:
 		"airplay": window._open_airplay,
 		"api": window._open_api,
 		"simulation": lambda: _simulate(window),
+		"transitions": lambda: _try_transition(window, connection),
 	}
 	if kind in openings:
 		openings[kind]()
@@ -1291,6 +1293,17 @@ def _simulate(window: MainWindow) -> None:
 	screen.count.setText(report(plays, len(anomalies)))
 	screen.period = (start, end)
 	screen.export.setEnabled(True)
+
+
+def _try_transition(window: MainWindow, connection: Connection) -> None:
+	"""« Respiration », puis « Café à minuit », dont les fichiers ont des silences, et les fiches des crossfades."""
+	window._open_transitions()
+	screen = _screen(window, TransitionScreen)
+	for track, sound in ((screen.outgoing, BREATHING), (screen.incoming, SOUNDS["cafe"])):
+		row = connection.execute("SELECT id FROM sounds WHERE title = %s", (sound.title,)).fetchone()
+		assert row is not None, sound
+		screen._take(track, int(row[0]))
+	wait(screen.listen.isEnabled)
 
 
 def every_language(arguments: list[str]) -> int:

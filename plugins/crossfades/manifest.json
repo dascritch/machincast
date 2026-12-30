@@ -1,0 +1,18 @@
+{
+	"name": "crossfades",
+	"version": "0.1.0",
+	"description": "See and hear how one sound follows another on air: the Transitions tab",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"virtual": true,
+	"offers": ["crossfades"],
+	"l10n": {
+		"en": {
+			"name": "Transitions"
+		},
+		"fr": {
+			"name": "Enchaînements",
+			"description": "Voir et entendre comment un sonore en suit un autre à l'antenne : l'onglet Enchaînements"
+		}
+	}
+}

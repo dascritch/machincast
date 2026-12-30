@@ -96,6 +96,7 @@ Les sonores s'enchaînent selon leurs **crossfades** :
 - **les deux sont nécessaires** : deux sonores ne se superposent que si le premier a un crossfade de fin **et** le second un crossfade de début. Sinon, le premier joue jusqu'au bout, puis le second démarre aussitôt, à plein volume ;
 - **d'où viennent les crossfades** : ceux qu'impose la banque qui a fourni le sonore ; sinon ceux de la fiche du sonore, s'ils y sont paramétrés (0 seconde en est un) ; sinon ceux que la banque applique à défaut ; sinon ceux des [paramètres du service](prise-en-main.md#page-ajustements-de-sonores) ; sinon aucun ;
 - **coupure nette** : au début d'un événement, le sonore en cours s'arrête aussitôt, sans fondu.
+- **les essayer** : l'onglet [Enchaînements](aide/enchainements.md), du plugin du même nom, montre et fait entendre l'enchaînement de deux sonores, sur la sortie de pré-écoute.
 
 Un fichier disparu au moment de le jouer n'est pas joué : l'incident `fichier introuvable` est noté, la diffusion passe au sonore suivant, et ne le repropose pas pendant une heure.
 

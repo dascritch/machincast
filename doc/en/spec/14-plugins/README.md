@@ -33,3 +33,4 @@ Developer guide: [Writing a plugin](../../developpement/plugins.md).
 - [14.26 The PHP implant, a sending mode of the push](14.26-implant-php.md)
 - [14.27 The other sending modes of the push](14.27-modes-denvoi.md)
 - [14.28 The LibreOffice and Excel spreadsheets](14.28-tableurs.md)
+- [14.29 The virtual plugin « crossfades »](14.29-enchainements.md)

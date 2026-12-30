@@ -45,6 +45,7 @@ def show_kind(interface: Context, kind: str) -> None:
 	openings = {
 		"calendar": opened._open_calendar,
 		"simulation": opened._open_simulation,
+		"transitions": opened._open_transitions,
 		"airplay": opened._open_airplay,
 		"api": opened._open_api,
 		"search": opened._open_search,

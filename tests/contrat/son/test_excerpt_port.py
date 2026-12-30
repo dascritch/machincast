@@ -1,0 +1,64 @@
+"""Suite de contrat du port des extraits d'un sonore (https://github.com/dascritch/machincast/issues/1006).
+
+Le même contrat se joue sur la doublure en mémoire et sur GStreamer, qui décode « silences.flac » : deux secondes de son,
+dont la première et la dernière demi-seconde sont silencieuses.
+"""
+
+from pathlib import Path
+
+import numpy
+import pytest
+
+from machincast.interface.excerpt_port import ExcerptPort
+from machincast.interface.transition_rules import RATE, Sound
+from machincast.interface.wave_port import DecodingFailure
+from tests.doubles.excerpts import InMemoryExcerpts
+
+SOUND_FILES = Path(__file__).parents[2] / "fichiers-sonores"
+SILENCES = SOUND_FILES / "silences.flac"
+
+
+@pytest.fixture(params=["memoire", "gstreamer"])
+def port(request: pytest.FixtureRequest) -> ExcerptPort:
+	if request.param == "memoire":
+		return InMemoryExcerpts()
+	return _gstreamer()
+
+
+def _gstreamer() -> ExcerptPort:
+	"""L'adaptateur ; sans GStreamer, comme dans le job « Contrat » de la CI, sa moitié est sautée : le job « Décodage
+	GStreamer » la joue."""
+	pytest.importorskip("gi")
+	from machincast.interface.excerpt_gstreamer import GStreamerExcerpts
+
+	return GStreamerExcerpts()
+
+
+def _onset(samples: Sound) -> float:
+	"""La seconde de l'extrait où le son commence."""
+	return float(numpy.argmax(numpy.abs(samples[:, 0]) > 0.01) / RATE)
+
+
+@pytest.mark.parametrize(("start", "duration", "onset"), [(0.0, 2.0, 0.5), (0.25, 1.0, 0.25), (1.0, 0.4, 0.0)])
+def test_un_extrait_commence_a_l_instant_demande(
+	port: ExcerptPort, start: float, duration: float, onset: float
+) -> None:
+	samples = port.decode(SILENCES, start, duration)
+
+	assert samples.shape == (round(duration * RATE), 2)
+	assert samples.dtype == numpy.float32
+	assert _onset(samples) == pytest.approx(onset, abs=0.01)
+	assert numpy.abs(samples).max() <= 1.0
+
+
+def test_au_dela_du_fichier_l_extrait_est_silencieux(port: ExcerptPort) -> None:
+	"""L'écran connaît la durée de la base, que le fichier n'a pas toujours au centième près."""
+	samples = port.decode(SILENCES, 1.9, 1.0)
+
+	assert samples.shape == (RATE, 2)
+	assert numpy.abs(samples).max() < 0.01
+
+
+def test_un_fichier_illisible_dit_pourquoi(port: ExcerptPort) -> None:
+	with pytest.raises(DecodingFailure):
+		port.decode(SOUND_FILES / "absent.flac", 0.0, 1.0)

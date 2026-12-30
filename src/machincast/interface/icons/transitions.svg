@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+	<title>Enchaînements : un sonore qui s'éteint pendant que l'autre monte</title>
+	<path fill="currentColor" d="M1 4 H8 L20 12 H16.4 L7.4 6 H1 Z"/>
+	<path fill="currentColor" d="M23 4 H16 L4 12 H7.6 L16.6 6 H23 Z"/>
+	<rect fill="currentColor" x="1" y="16" width="11" height="3" rx="1"/>
+	<rect fill="currentColor" x="10" y="20.5" width="13" height="3" rx="1"/>
+</svg>

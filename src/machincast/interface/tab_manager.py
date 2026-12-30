@@ -27,6 +27,7 @@ from machincast.interface.card import Card
 from machincast.interface.lists import List
 from machincast.interface.search import SearchScreen
 from machincast.interface.simulation import SimulationScreen
+from machincast.interface.transitions import TransitionScreen
 from machincast.plugins.repository import Unreachable
 
 log = logging.getLogger(__name__)
@@ -106,6 +107,8 @@ def screen_category(screen: QWidget) -> str:
 		return "grid"
 	if isinstance(screen, SimulationScreen):
 		return "simulation"
+	if isinstance(screen, TransitionScreen):
+		return "transitions"
 	if isinstance(screen, AirplayScreen):
 		return "airplay"
 	if isinstance(screen, ApiScreen):
@@ -257,6 +260,7 @@ class TabManager:
 			return screen.key()
 		for category, key in (
 			(SimulationScreen, "simulation"),
+			(TransitionScreen, "transitions"),
 			(AirplayScreen, "airplay"),
 			(ApiScreen, "api"),
 		):
@@ -460,13 +464,16 @@ class TabManager:
 		)
 
 	def _closable(self) -> list[QWidget]:
-		"""Les onglets qui se ferment, dans leur ordre : fiches, listes à la demande, recherche, simulation et airplay ;
+		"""Les onglets qui se ferment, dans leur ordre : fiches, listes à la demande, recherche, simulation, enchaînements et
+		airplay ;
 		jamais les onglets fixes."""
 		tabs = self.tabs
 		found: list[QWidget] = []
 		for index in range(tabs.count()):
 			screen = tabs.widget(index)
-			closing = isinstance(screen, (Card, SearchScreen, SimulationScreen, AirplayScreen, ApiScreen))
+			closing = isinstance(
+				screen, (Card, SearchScreen, SimulationScreen, TransitionScreen, AirplayScreen, ApiScreen)
+			)
 			on_demand = (isinstance(screen, List)) and (self.keys[screen] in ON_DEMAND)
 			if (screen is not None) and ((closing) or (on_demand)):
 				found.append(screen)

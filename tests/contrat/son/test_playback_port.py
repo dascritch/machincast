@@ -20,6 +20,7 @@ from machincast.interface.playback_port import (
 	PlaybackPort,
 	Tags,
 )
+from machincast.interface.transition_rules import tone
 from machincast.listening.level_reading import Reading
 from machincast.unavailable import WITHOUT_ALSA, WITHOUT_ON_AIR, Unavailable
 from tests.doubles.playback import InMemoryPlaybacks
@@ -73,7 +74,13 @@ def _input(port: PlaybackPort, _server: StreamServer) -> Playback:
 	return port.input(DUMMY, "studio", HEADPHONES)
 
 
-@pytest.fixture(params=[_file, _stream, _on_air, _input], ids=["fichier", "flux", "antenne", "entree"])
+def _computed(port: PlaybackPort, _server: StreamServer) -> Playback:
+	return port.sound(tone(400, 0, 1), HEADPHONES)
+
+
+@pytest.fixture(
+	params=[_file, _stream, _on_air, _input, _computed], ids=["fichier", "flux", "antenne", "entree", "son calcule"]
+)
 def playback(request: pytest.FixtureRequest, port: PlaybackPort, server: StreamServer) -> Iterator[Playback]:
 	open_: Callable[[PlaybackPort, StreamServer], Playback] = request.param
 	opened = open_(port, server)
@@ -203,6 +210,20 @@ def test_un_fichier_joue_jusqu_au_bout_le_dit() -> None:
 
 	assert _first(playback, End) == End()
 
+	playback.close()
+
+
+def test_un_son_calcule_joue_au_rythme_du_temps_reel_jusqu_au_bout() -> None:
+	"""Son niveau, mesuré au fil de la lecture, est celui du calcul : une crête à -18 dBFS."""
+	playback = _gstreamer().sound(tone(400, 0, 1), HEADPHONES)
+	started = time.monotonic()
+	playback.play()
+
+	assert _first(playback, Reading).peaks == pytest.approx([-18.0, -18.0], abs=0.1)
+	assert _until(playback.position) < 0.9
+	assert _first(playback, End) == End()
+
+	assert time.monotonic() - started == pytest.approx(1.0, abs=0.3)
 	playback.close()
 
 
