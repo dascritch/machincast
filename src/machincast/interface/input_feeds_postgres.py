@@ -26,7 +26,7 @@ class PostgresInputFeeds:
 		with transaction(self.connection):
 			queries.insert_input(self.connection, name, device)
 
-	def rename(self, identifier: int, name: str) -> None:
+	def change_name(self, identifier: int, name: str) -> None:
 		with transaction(self.connection):
 			queries.give_name(self.connection, identifier, name)
 
