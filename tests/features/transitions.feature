@@ -80,6 +80,41 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Quand l'écoute est arrêtée
 		Alors les pistes n'ont plus de tête de lecture, et l'écoute est offerte
 
+	Plan du scénario: La mixette montre le mélange que l'antenne fera
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le sonore « Départ lancé » est choisi pour l'entrant
+		Et l'enchaînement est écouté
+		Et la lecture en est à <lecture> secondes
+		Alors les faders sont à <sortant> % et <entrant> %, et le cross-fader à <cross> %
+		Et la mixette dit « <fin> » du sortant et « <début> » de l'entrant
+
+		Exemples:
+			| lecture | sortant | entrant | cross | fin            | début             |
+			| 1       | 100     | 0       | 0     | fin dans 6,0 s | début dans 5,0 s  |
+			| 5       | 50      | 0       | 25    | fin dans 2,0 s | début dans 1,0 s  |
+			| 6.5     | 12      | 50      | 69    | fin dans 0,5 s | débuté il y a 0,5 s |
+			| 8       | 0       | 100     | 100   | fini           | débuté il y a 2,0 s |
+
+	Scénario: Sans écoute, la mixette montre le début de l'enchaînement
+		Alors les faders sont à 100 % et 0 %, et le cross-fader à 0 %
+		Et les VU-mètres ne montrent rien
+
+	Scénario: Les VU-mètres montrent chaque sonore et leur mélange pendant l'écoute, et rien ensuite
+		Quand l'enchaînement est écouté
+		Et la lecture en est à 2 secondes
+		Alors les VU-mètres du sortant et du mélange montrent -21 dB, celui de l'entrant -60 dB
+		Quand la lecture en est à 7 secondes
+		Alors les VU-mètres de l'entrant et du mélange montrent -21 dB, celui du sortant -60 dB
+		Quand l'écoute est arrêtée
+		Alors les VU-mètres ne montrent rien
+
+	Scénario: La mixette ne se touche pas
+		Quand l'enchaînement est écouté
+		Et le fader du sortant est cliqué
+		Alors un message dit « Pas touche ! C'est moi qui fais le mix ! »
+		Et les faders sont à 100 % et 0 %, et le cross-fader à 0 %
+		Et la sortie de pré-écoute joue un son de 9 secondes
+
 	Scénario: Un clic sur une piste écoute à partir de là
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
 		Et le sonore « Départ lancé » est choisi pour l'entrant

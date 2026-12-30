@@ -22,8 +22,9 @@ from machincast.interface import display, preferences, scrolling
 from machincast.interface.preview import READING, Player, Source, play_icon, stop_icon
 from machincast.interface.timeline import Plan, seconds
 from machincast.interface.transition_lane import Lane, View
+from machincast.interface.transition_mixer import Mixer, Side, ending, starting
 from machincast.interface.transition_pieces import Piece, Tone, TransitionPorts, read_piece, tone_piece
-from machincast.interface.transition_rules import EMPTY, RATE, Excerpt, Transition, mixed, transition
+from machincast.interface.transition_rules import EMPTY, NO_MIX, RATE, Excerpt, Transition, mixed, transition
 from machincast.interface.wave_port import DecodingFailure
 from machincast.shared.result import Err, Ok
 
@@ -167,6 +168,10 @@ class TransitionScreen(QWidget):
 		defects = preferences.crossfades()
 		self.outgoing = Track(HEADINGS[0], tone_piece(LOW, defects), self)
 		self.incoming = Track(HEADINGS[1], tone_piece(HIGH, defects), self)
+		self.ending, self.starting = Side(HEADINGS[0], self), Side(HEADINGS[1], self)
+		self.mixer = Mixer(self)
+		self.mix = NO_MIX
+		"""Le son de la dernière écoute."""
 		self.before, self.after = self._around(), self._around()
 		self._lay_out()
 		self._prepare()
@@ -223,6 +228,11 @@ class TransitionScreen(QWidget):
 		arrangement.addWidget(self.incoming)
 		arrangement.addWidget(self.message)
 		arrangement.addLayout(commands)
+		desk = QHBoxLayout()
+		desk.addWidget(self.ending, 1)
+		desk.addWidget(self.mixer)
+		desk.addWidget(self.starting, 1)
+		arrangement.addLayout(desk)
 		arrangement.addStretch(1)
 		scrolling.Scrolling(self)
 		scrolling.prepare(self)
@@ -240,6 +250,8 @@ class TransitionScreen(QWidget):
 		overlaps = self.played.overlaps
 		self.outgoing.show_part(View(outgoing + begin, outgoing + end), fading=overlaps, decoder=self.decoder)
 		self.incoming.show_part(View(incoming + begin, incoming + end), fading=overlaps, decoder=self.decoder)
+		self.ending.name.setText(self.outgoing.piece.title)
+		self.starting.name.setText(self.incoming.piece.title)
 		self.halt()
 
 	def _show(self) -> None:
@@ -257,14 +269,19 @@ class TransitionScreen(QWidget):
 		self._show_head()
 
 	def _show_head(self) -> None:
-		"""La tête de lecture, commune aux deux pistes ; aucune sans écoute."""
+		"""La tête de lecture, commune aux deux pistes, et la mixette à cet instant. Sans écoute, il n'y a pas de tête, et la
+		mixette montre le début de l'enchaînement."""
+		instant, mix = self._begin(), NO_MIX
 		heads: tuple[float | None, float | None] = (None, None)
 		position = self.player.position()
 		if position is not None:
-			instant = self._since + position
+			instant, mix = self._since + position, self.mix
 			heads = (self.played.outgoing.origin + instant, self.played.incoming.origin + instant)
 		self.outgoing.lane.put_head(heads[0])
 		self.incoming.lane.put_head(heads[1])
+		self.mixer.show_mix(self.played.faders(instant), mix.readings(instant - self._begin()))
+		self.ending.time.setText(ending(self.played.outgoing.end - instant))
+		self.starting.time.setText(starting(instant))
 
 	def _choose(self, track: Track) -> None:
 		"""Le sonore choisi dans la liste des sonores."""
@@ -302,9 +319,9 @@ class TransitionScreen(QWidget):
 		if not self.listen.isEnabled():
 			return
 		self.listening.emit()
-		sound = mixed(
-			self.played, self.before.value(), self.after.value(), self.outgoing.excerpt, self.incoming.excerpt
-		)
+		around = (self.before.value(), self.after.value())
+		self.mix = mixed(self.played, *around, self.outgoing.excerpt, self.incoming.excerpt)
+		sound = self.mix.total
 		skipped = min(len(sound), max(0, round((instant - self._begin()) * RATE)))
 		self._since = self._begin() + skipped / RATE
 		titles = f"{self.outgoing.piece.title} → {self.incoming.piece.title}"
