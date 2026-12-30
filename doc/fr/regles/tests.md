@@ -183,6 +183,7 @@ Les scénarios qui ont besoin de la base appellent les fonctions Python avec une
 	Une fixture que plusieurs fichiers utilisent, comme `origin_palette`, est dans `tests/conftest.py`.
 	Une variable qu'un module de l'interface garde pour la session (`global`, comme la pré-écoute désactivée de `display` ou les préférences de `preferences`), que la fenêtre règle à son ouverture, se nomme dans `SESSION_STATE` de `tests/conftest.py`, dont la fixture `session_state` la remet après chaque scénario : sinon un scénario la laisse aux suivants, et leur résultat dépend de l'ordre des fichiers ([#346](https://github.com/dascritch/machincast/issues/346)).
 	Un scénario de `base.feature` vérifie qu'aucune ne manque.
+	Le presse-papiers se vide de même après chaque scénario, par la fixture `empty_clipboard` ([#1252](https://github.com/dascritch/machincast/issues/1252)).
 - Les scénarios qui ont besoin de `setfacl` (`acl`) ou de PipeWire sont ignorés sans eux : installer `acl`, `pipewire-bin`, `pipewire` et `wireplumber` pour les jouer (`install.sh --dev`).
 	Ceux des pannes de la carte virtuelle (`virtual_card_failures.feature`) imitent pw-cli et tournent partout.
 - La socket d'état d'un scénario est un vrai serveur du binaire lecture (`machincast.player.state.StateSocket`), ouvert dans le répertoire temporaire du scénario, qui y publie les états comme la diffusion.

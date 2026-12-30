@@ -2,20 +2,21 @@
 (https://github.com/dascritch/machincast/issues/129).
 
 La liste de la fiche est celle de ses éléments, ou celle des sonores d'une banque. Le presse-papiers est celui de
-l'application, vidé avant et après chaque scénario : sous la plateforme offscreen de
-Qt, des données laissées au presse-papiers font planter Python à sa sortie, après les tests. Les fiches s'ouvrent par les étapes de
+l'application, que tests/conftest.py vide après chaque scénario. Les fiches s'ouvrent par les étapes de
 tests/interface_steps.py ; celle du scénario est l'onglet ouvert.
 """
 
-from collections.abc import Iterator
+import subprocess
+import sys
+from pathlib import Path
 
-import pytest
 from PySide6.QtCore import QItemSelection, QItemSelectionModel, QMimeData, QPoint, Qt
 from PySide6.QtGui import QAction, QGuiApplication
 from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast.configuration import PROJECT_DIRECTORY
 from machincast.interface.bank_card import BankCard
 from machincast.interface.card import Card
 from machincast.interface.columns import Columns
@@ -33,14 +34,6 @@ then(parsers.re(r"les éléments de l'événement « (?P<name>[^»]+) » sont, d
 when(parsers.parse("je tape « {text} » dans le champ de recherche"))(type_)
 then(parsers.re(r"les résultats nommés sont (?P<names>aucun|«.+)"))(result_names)
 then(parsers.re(r"les sonores de la banque « (?P<name>[^»]+) » sont, dans l'ordre, (?P<titles>.+)"))(sounds_in_database)
-
-
-@pytest.fixture(autouse=True)
-def clipboard_emptied() -> Iterator[None]:
-	"""Le presse-papiers vidé avant et après chaque scénario."""
-	QGuiApplication.clipboard().clear()
-	yield
-	QGuiApplication.clipboard().clear()
 
 
 def card(interface: Context) -> Card:
@@ -223,3 +216,27 @@ def offered_entries(interface: Context, entries: str) -> None:
 		else:
 			text_list.append(action.text())
 	assert text_list == NAME.findall(entries)
+
+
+# ─── La fin des tests ──────────────────────────────────────
+
+LEFT_COPY = """
+from machincast.interface import clipboard
+
+
+def test_copy(qapp):
+	clipboard.put([clipboard.entry("sound", 1, None, None, "Habillage")], ["Habillage"])
+"""
+
+
+@when("un test, lancé à part, laisse une copie dans le presse-papiers", target_fixture="exit_code")
+def copy_left(tmp_path: Path) -> int:
+	file = tmp_path / "test_left_copy.py"
+	file.write_text(LEFT_COPY, encoding="utf-8")
+	command = [sys.executable, "-m", "pytest", "-q", "-p", "tests.conftest", "-p", "no:cacheprovider", str(file)]
+	return subprocess.run(command, cwd=PROJECT_DIRECTORY, capture_output=True, timeout=60).returncode
+
+
+@then("ses tests se terminent avec le code 0")
+def ended(exit_code: int) -> None:
+	assert exit_code == 0

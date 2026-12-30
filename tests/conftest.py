@@ -10,7 +10,7 @@ from typing import Any
 import psycopg
 import pytest
 from gi.repository import GLib
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QGuiApplication, QPalette
 from pytest_bdd.scenario import scenario_wrapper_template_registry
 
 from machincast import crash, plugins
@@ -106,6 +106,15 @@ def translated_screens(qapp: Any) -> None:
 	(https://github.com/dascritch/machincast/issues/360) : l'application de pytest-qt reçoit la traduction des écrans,
 	sans celle de Qt, qu'un scénario charge à part."""
 	translate_screens(qapp)
+
+
+@pytest.fixture(autouse=True)
+def empty_clipboard() -> Iterator[None]:
+	"""Le presse-papiers se vide après chaque scénario : sa copie ne passe pas au suivant. Hors écran, Qt ne détruit la
+	dernière copie qu'après l'arrêt de Python : laissée là, elle faisait planter la fin des tests, tous réussis
+	(https://github.com/dascritch/machincast/issues/1252)."""
+	yield
+	QGuiApplication.clipboard().clear()
 
 
 GSTREAMER_NOISE = ("range start is not smaller than end", "gst_value_collect_int_range: assertion")
