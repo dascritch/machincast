@@ -20,6 +20,7 @@ from machincast.clock import FixedClock
 from machincast.i18n import _
 from machincast.player.state import (
 	ADVANCE,
+	CHANGE_DEFAULT_CROSSFADES,
 	CUT_BY_FALLBACK,
 	CUT_BY_FEED,
 	INSERT,
@@ -37,6 +38,13 @@ from machincast.webserver import live
 from machincast.webserver.live import Answer, Outcome
 
 WAITING = 5.0
+
+
+def _crossfades(start: float | None = None, end: float | None = None) -> contract.Request:
+	changed = contract.ChangeDefaultCrossfades(start_seconds=start, end_seconds=end)
+	return contract.Request(change_default_crossfades=changed)
+
+
 ASKED = {
 	"sauter le sonore": (
 		contract.Request(interrupt=contract.Interrupt(item=contract.INTERRUPTION_SOUND)),
@@ -69,12 +77,20 @@ ASKED = {
 	),
 	"relire la grille": (contract.Request(reread_grid=contract.RereadGrid()), Request(command=REREAD_GRID)),
 	"refaire le tirage": (contract.Request(regenerate=contract.Regenerate()), Request(command=REGENERATE)),
+	"changer les crossfades par défaut": (
+		_crossfades(start=0, end=2.5),
+		Request(command=CHANGE_DEFAULT_CROSSFADES, start_crossfade=timedelta(0), end_crossfade=timedelta(seconds=2.5)),
+	),
+	"n'avoir aucun crossfade par défaut": (_crossfades(), Request(command=CHANGE_DEFAULT_CROSSFADES)),
 }
 REFUSED = {
 	"sans commande": contract.Request(),
 	"interrompre on ne sait quoi": contract.Request(interrupt=contract.Interrupt()),
 	"avancer sans dire quoi": contract.Request(advance=contract.Advance()),
 	"insérer sans dire quoi": contract.Request(insert=contract.Insert()),
+	"un crossfade par défaut négatif": _crossfades(start=-1),
+	"un crossfade par défaut trop long": _crossfades(end=10.5),
+	"un crossfade par défaut sans valeur": _crossfades(end=float("nan")),
 	"insérer avec un blanc inconnu": contract.Request(insert=contract.Insert(bank_id=5, blank=9)),  # type: ignore[arg-type]
 }
 SKIP = ASKED["sauter le sonore"][0]

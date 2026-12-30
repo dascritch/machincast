@@ -93,6 +93,7 @@ from machincast.configuration import Crossfades, DeadAirSettings, Metadata
 from machincast.conversion import boolean_or_none
 from machincast.i18n import N_, _
 from machincast.player import plugin_points
+from machincast.player import state as requests
 from machincast.player.airplay_repository import AirplayRepository
 from machincast.player.analysis import PER_STEP, Analyser, files_ahead
 from machincast.player.broadcast_plan import (
@@ -147,13 +148,7 @@ from machincast.player.saving import Play, PlayStart
 from machincast.player.schedule_repository import ScheduleRepository
 from machincast.player.sound_repository import PlayParameters, SoundRepository
 from machincast.player.state import (
-	ADVANCE,
-	CUT_BY_FALLBACK,
-	CUT_BY_FEED,
-	INSERT,
 	MINIMAL_PUBLICATION,
-	REGENERATE,
-	REREAD_GRID,
 	BusyStateSocket,
 	Request,
 	StateSocket,
@@ -650,6 +645,15 @@ class Broadcast:
 		self._public_context = {}
 		self._reserve(instant)
 		self._publish(instant)
+
+	def change_default_crossfades(self, start: timedelta | None, end: timedelta | None) -> None:
+		"""D'autres crossfades par défaut, sans redémarrer (https://github.com/dascritch/machincast/issues/1006) : le sonore
+		à l'antenne garde les siens, le prochain et les suivants prennent les nouveaux. L'interface les a déjà écrits dans la
+		configuration, que lira le prochain démarrage."""
+		self.crossfades = dataclasses.replace(self.crossfades, start=start, end=end)
+		log.info(_("default crossfades changed: start {start}, end {end}").format(start=start, end=end))
+		self._refresh_announced()
+		self._publish(self.clock.now())
 
 	def _refresh_announced(self) -> bool:
 		"""Le prochain sonore et les sonores à venir gardent leur tirage, mais relisent ce qu'il faut pour les jouer :
@@ -1335,29 +1339,27 @@ class Broadcast:
 
 	def _ask(self, asks: Request) -> None:
 		"""Une demande d'un client de la socket d'état, ou de celle de l'intranet."""
-		if asks.command == REGENERATE:
-			self.regenerate()
-			return
-		if asks.command == REREAD_GRID:
-			self.reread_grid()
-			self._grid_reread = self.clock.now()
-			# Un nom, un nom public ou une session ont pu changer, hors de l'empreinte de la grille : les plugins qui
-			# la publient la relisent (https://github.com/dascritch/machincast/issues/303).
-			self._tell(plugin_points.GRID_REREAD, {"instant": iso(self._grid_reread)})
-			return
-		if asks.command == ADVANCE:
-			self.interruptions.advance(asks.event)
-			return
-		if asks.command == CUT_BY_FALLBACK:
-			self.interruptions.cut_by_fallback(asks.event)
-			return
-		if asks.command == CUT_BY_FEED:
-			self.interruptions.cut_by_feed(asks.feed)
-			return
-		if asks.command == INSERT:
-			self.interruptions.insert(asks.sequence, asks.bank, asks.blank, sound=asks.sound)
-			return
-		self.interruptions.interrupt(asks.item)
+		match asks.command:
+			case requests.REGENERATE:
+				self.regenerate()
+			case requests.REREAD_GRID:
+				self.reread_grid()
+				self._grid_reread = self.clock.now()
+				# Un nom, un nom public ou une session ont pu changer, hors de l'empreinte de la grille : les plugins qui
+				# la publient la relisent (https://github.com/dascritch/machincast/issues/303).
+				self._tell(plugin_points.GRID_REREAD, {"instant": iso(self._grid_reread)})
+			case requests.CHANGE_DEFAULT_CROSSFADES:
+				self.change_default_crossfades(asks.start_crossfade, asks.end_crossfade)
+			case requests.ADVANCE:
+				self.interruptions.advance(asks.event)
+			case requests.CUT_BY_FALLBACK:
+				self.interruptions.cut_by_fallback(asks.event)
+			case requests.CUT_BY_FEED:
+				self.interruptions.cut_by_feed(asks.feed)
+			case requests.INSERT:
+				self.interruptions.insert(asks.sequence, asks.bank, asks.blank, sound=asks.sound)
+			case _:
+				self.interruptions.interrupt(asks.item)
 
 	# ─── Socket d'état (https://github.com/dascritch/machincast/issues/20) ───
 

@@ -310,7 +310,7 @@ Une fiche déjà enregistrée, ou une copie, garde ses valeurs. Un nouveau fichi
 
 Avec le service de diffusion installé, la fenêtre demande d'abord le mot de passe d'un administrateur, le vôtre si vous l'êtes. Sans lui, elle s'ouvre en consultation : tout s'y lit, rien ne s'y règle, et seul **Fermer** reste.
 
-La diffusion ne prend ses réglages qu'à son démarrage : les crossfades, la langue des services, et ceux des pages **Audio** et **Plugins**. S'ils ont changé, **OK** la redémarre : avec le service de diffusion en marche, le poste demande le mot de passe d'un administrateur. S'il est refusé, ou si le redémarrage échoue, les paramètres précédents reviennent, et la barre d'état le dit. `Machin demo` relance la sienne, sans mot de passe. Service arrêté, ou sans service ni `Machin demo`, ils valent au prochain démarrage de la diffusion.
+La diffusion prend les durées par défaut des crossfades dès le sonore suivant. Elle ne prend ses autres réglages qu'à son démarrage : la durée maximale, la position et le seuil de crête des crossfades, la langue des services, et ceux des pages **Audio** et **Plugins**. S'ils ont changé, **OK** la redémarre : avec le service de diffusion en marche, le poste demande le mot de passe d'un administrateur. S'il est refusé, ou si le redémarrage échoue, les paramètres précédents reviennent, et la barre d'état le dit. `Machin demo` relance la sienne, sans mot de passe. Service arrêté, ou sans service ni `Machin demo`, ils valent au prochain démarrage de la diffusion.
 
 ### Page Ajustements de sonores
 
@@ -320,7 +320,7 @@ La diffusion ne prend ses réglages qu'à son démarrage : les crossfades, la la
 | --- | --- |
 | Seuil de silence | De -100 à -0,1 dB, -40 dB par défaut : le niveau sous lequel le début et la fin d'un sonore sont un silence, mesuré par l'audit complet, et autour duquel se placent les fondus ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). Le changer lance aussitôt un **audit complet**, dans sa propre fenêtre, pour remesurer les silences ; si un audit complet tourne déjà, la barre d'état demande de le relancer à sa fin. |
 | Durée maximale | Le crossfade le plus long que proposent les fiches, la pré-écoute et la page **Réglages par défaut** : 10 secondes par défaut, et au plus, aucun fondu n'étant plus long en radio. |
-| Début par défaut, fin par défaut | Le crossfade d'un sonore qui n'en a pas, et que sa banque ne règle pas ([Enchaînements](antenne.md#enchaînements)). |
+| Début par défaut, fin par défaut | Le crossfade d'un sonore qui n'en a pas, et que sa banque ne règle pas ([Enchaînements](antenne.md#enchaînements)). Il se change aussi, sans le mot de passe d'un administrateur, depuis l'onglet [Enchaînements](aide/enchainements.md). |
 | Le fade-in, au début détecté | Pour un sonore joué sans ses silences : le fade-in `commence`, `est en cours` ou `se termine` (par défaut) au début détecté ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). |
 | Le fade-out, à la fin détectée | De même, à la fin détectée : `commence` (par défaut), `est en cours` ou `se termine`. |
 | Seuil de crête | De -100 à 0 dB, -10 dB par défaut : au-delà, la dynamique d'un sonore compte comme un pic, qu'un fondu ne recouvre pas. Le fade-in finit avant le premier pic des 10 secondes qui suivent le début, le fade-out commence après le dernier des 10 secondes qui précèdent la fin. Une fiche de [sonore](sonores.md#fiche-dun-sonore) peut avoir le sien, et une [banque](sonores.md#fiche-dune-banque) forcer ou interdire les fondus près d'une crête. |

@@ -38,7 +38,7 @@ import threading
 from _thread import LockType
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -46,11 +46,13 @@ from google.protobuf.message import DecodeError
 
 from machincast import service
 from machincast.clock import Clock, SystemClock
+from machincast.configuration import CROSSFADES_MAXIMUM
 from machincast.i18n import _
 from machincast.player.replies import Replies
 from machincast.protection import check_writing
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.framing import Frames, TooLong, framed
+from machincast.shared.protocol.reading import given
 
 if TYPE_CHECKING:
 	from machincast.player.sound_repository import SoundHealth
@@ -65,6 +67,8 @@ INTERRUPT = "interrupt"
 REREAD_GRID = "reread_grid"
 REGENERATE = "regenerate"
 """Refaire le prochain sonore et les sonores à venir (https://github.com/dascritch/machincast/issues/858)."""
+CHANGE_DEFAULT_CROSSFADES = "change_default_crossfades"
+"""Changer les crossfades par défaut (https://github.com/dascritch/machincast/issues/1006)."""
 ADVANCE = "advance"
 """Avancer l'événement suivant, nommé par son identifiant (https://github.com/dascritch/machincast/issues/257)."""
 CUT_BY_FALLBACK = "cut_by_fallback"
@@ -121,6 +125,9 @@ class Request:
 	(https://github.com/dascritch/machincast/issues/675)."""
 	blank: str | None = None
 	"""Pour une insertion : où elle demande un blanc, parmi INSERTION_BLANKS ; None, sans blanc."""
+	start_crossfade: timedelta | None = None
+	end_crossfade: timedelta | None = None
+	"""Pour un changement des crossfades par défaut : les nouveaux ; None, aucun de ce côté."""
 	origin: str = INTERFACE
 	"""La socket qui l'a reçue : INTERFACE ou INTRANET (https://github.com/dascritch/machincast/issues/549)."""
 	user: str | None = None
@@ -188,6 +195,13 @@ def _command(message: contract.Request) -> Request:
 			return Request(command=REREAD_GRID)
 		case "regenerate":
 			return Request(command=REGENERATE)
+		case "change_default_crossfades":
+			changed = message.change_default_crossfades
+			return Request(
+				command=CHANGE_DEFAULT_CROSSFADES,
+				start_crossfade=_crossfade(given(changed, "start_seconds")),
+				end_crossfade=_crossfade(given(changed, "end_seconds")),
+			)
 		case _:
 			raise ValueError(_("the request does not say what to do"))
 
@@ -197,6 +211,15 @@ def _identifier(value: int) -> int:
 	if value <= 0:
 		raise ValueError(_("the identifier of what the request aims at is missing"))
 	return value
+
+
+def _crossfade(seconds: float | None) -> timedelta | None:
+	"""La durée d'un crossfade par défaut ; ValueError hors des bornes de la configuration."""
+	if seconds is None:
+		return None
+	if not (0 <= seconds <= CROSSFADES_MAXIMUM.total_seconds()):
+		raise ValueError(_("a default crossfade lasts from 0 to 10 seconds: {seconds}").format(seconds=seconds))
+	return timedelta(seconds=seconds)
 
 
 def _insertion(insert: contract.Insert) -> Request:

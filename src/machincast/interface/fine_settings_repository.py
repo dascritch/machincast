@@ -5,7 +5,10 @@ tests.doubles.fine_settings."""
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
+
+type Edge = Literal["start", "end"]
+"""Le début ou la fin d'un sonore."""
 
 
 @dataclass(frozen=True)
@@ -45,4 +48,9 @@ class FineSettingsRepository(Protocol):
 	def measure_silences_again(self, sound: int) -> None:
 		"""Son début et sa fin joués ne sont plus saisis à la main : l'audit complet les mesurera de nouveau
 		(https://github.com/dascritch/machincast/issues/388)."""
+		...
+
+	def without_crossfade(self, edge: Edge) -> int:
+		"""Combien de fichiers en base ne règlent pas eux-mêmes ce crossfade
+		(https://github.com/dascritch/machincast/issues/1006)."""
 		...

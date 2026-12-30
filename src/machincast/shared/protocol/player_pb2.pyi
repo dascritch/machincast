@@ -74,7 +74,7 @@ PRIORITY_SPECIAL: Priority
 PRIORITY_BREAKING: Priority
 
 class Request(_message.Message):
-    __slots__ = ("user", "id", "interrupt", "insert", "advance", "cut_by_fallback", "cut_by_feed", "reread_grid", "regenerate")
+    __slots__ = ("user", "id", "interrupt", "insert", "advance", "cut_by_fallback", "cut_by_feed", "reread_grid", "regenerate", "change_default_crossfades")
     USER_FIELD_NUMBER: _ClassVar[int]
     ID_FIELD_NUMBER: _ClassVar[int]
     INTERRUPT_FIELD_NUMBER: _ClassVar[int]
@@ -84,6 +84,7 @@ class Request(_message.Message):
     CUT_BY_FEED_FIELD_NUMBER: _ClassVar[int]
     REREAD_GRID_FIELD_NUMBER: _ClassVar[int]
     REGENERATE_FIELD_NUMBER: _ClassVar[int]
+    CHANGE_DEFAULT_CROSSFADES_FIELD_NUMBER: _ClassVar[int]
     user: str
     id: str
     interrupt: Interrupt
@@ -93,7 +94,8 @@ class Request(_message.Message):
     cut_by_feed: CutByFeed
     reread_grid: RereadGrid
     regenerate: Regenerate
-    def __init__(self, user: _Optional[str] = ..., id: _Optional[str] = ..., interrupt: _Optional[_Union[Interrupt, _Mapping]] = ..., insert: _Optional[_Union[Insert, _Mapping]] = ..., advance: _Optional[_Union[Advance, _Mapping]] = ..., cut_by_fallback: _Optional[_Union[CutByFallback, _Mapping]] = ..., cut_by_feed: _Optional[_Union[CutByFeed, _Mapping]] = ..., reread_grid: _Optional[_Union[RereadGrid, _Mapping]] = ..., regenerate: _Optional[_Union[Regenerate, _Mapping]] = ...) -> None: ...
+    change_default_crossfades: ChangeDefaultCrossfades
+    def __init__(self, user: _Optional[str] = ..., id: _Optional[str] = ..., interrupt: _Optional[_Union[Interrupt, _Mapping]] = ..., insert: _Optional[_Union[Insert, _Mapping]] = ..., advance: _Optional[_Union[Advance, _Mapping]] = ..., cut_by_fallback: _Optional[_Union[CutByFallback, _Mapping]] = ..., cut_by_feed: _Optional[_Union[CutByFeed, _Mapping]] = ..., reread_grid: _Optional[_Union[RereadGrid, _Mapping]] = ..., regenerate: _Optional[_Union[Regenerate, _Mapping]] = ..., change_default_crossfades: _Optional[_Union[ChangeDefaultCrossfades, _Mapping]] = ...) -> None: ...
 
 class Interrupt(_message.Message):
     __slots__ = ("item",)
@@ -138,6 +140,14 @@ class RereadGrid(_message.Message):
 class Regenerate(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
+
+class ChangeDefaultCrossfades(_message.Message):
+    __slots__ = ("start_seconds", "end_seconds")
+    START_SECONDS_FIELD_NUMBER: _ClassVar[int]
+    END_SECONDS_FIELD_NUMBER: _ClassVar[int]
+    start_seconds: float
+    end_seconds: float
+    def __init__(self, start_seconds: _Optional[float] = ..., end_seconds: _Optional[float] = ...) -> None: ...
 
 class Publication(_message.Message):
     __slots__ = ("state", "reply")

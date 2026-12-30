@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.interface.fine_settings_repository import StoredSettings
+from machincast.interface.fine_settings_repository import Edge, StoredSettings
 from machincast.interface.queries import sounds as queries
 from machincast.interface.transaction_postgres import transaction
 
@@ -31,3 +31,7 @@ class PostgresFineSettings:
 	def measure_silences_again(self, sound: int) -> None:
 		with transaction(self.connection):
 			queries.forget_edited(self.connection, sound, ["detected_start", "detected_end"])
+
+	def without_crossfade(self, edge: Edge) -> int:
+		with transaction(self.connection):
+			return queries.files_without_crossfade(self.connection, edge)

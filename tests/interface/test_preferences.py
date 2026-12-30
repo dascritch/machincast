@@ -1118,6 +1118,18 @@ def change_peak_limit(before: str, after: str) -> bool:
 	return preferences.service_changed(first, second)
 
 
+@when(
+	parsers.parse("les paramètres du service passent de crossfades par défaut de {before:d} s à {after:d} s"),
+	target_fixture="restart_needed",
+)
+def change_default_durations(before: int, after: int) -> bool:
+	first, second = (
+		Settings(Crossfades(start=timedelta(seconds=each), end=timedelta(seconds=each)), None, TEST_PREVIEW)
+		for each in (before, after)
+	)
+	return preferences.service_changed(first, second)
+
+
 # ─── Durée de péremption (https://github.com/dascritch/machincast/issues/268) ───
 
 
@@ -1957,6 +1969,11 @@ def change_language(before: str, after: str) -> bool:
 	first = Settings(Crossfades(), None, TEST_PREVIEW, language=before)
 	second = Settings(Crossfades(), None, TEST_PREVIEW, language=after)
 	return preferences.service_changed(first, second)
+
+
+@then("le service n'est pas à redémarrer")
+def service_kept(restart_needed: bool) -> None:
+	assert not restart_needed
 
 
 @then("le service est à redémarrer")

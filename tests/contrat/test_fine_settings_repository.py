@@ -109,6 +109,14 @@ def test_measured_again_the_silences_are_the_indexer_s(case: Case) -> None:
 	assert settings.stored(FILE) == replace(SETTINGS, edited_fields=["title"])
 
 
+def test_the_files_without_their_own_crossfade_are_counted_side_by_side(case: Case) -> None:
+	"""FILE et BANKED règlent leur début, pas leur fin ; un stream ne compte pas."""
+	settings, _lose = case
+	assert (settings.without_crossfade("start"), settings.without_crossfade("end")) == (0, 2)
+	settings.save(FILE, {"crossfade_end": timedelta(0), "crossfade_start": None}, {})
+	assert (settings.without_crossfade("start"), settings.without_crossfade("end")) == (1, 1)
+
+
 def test_a_lost_database_is_unreachable(case: Case) -> None:
 	settings, lose = case
 	lose()
@@ -118,3 +126,5 @@ def test_a_lost_database_is_unreachable(case: Case) -> None:
 		settings.save(FILE, {"silence_detection": True}, {})
 	with pytest.raises(Unreachable):
 		settings.measure_silences_again(FILE)
+	with pytest.raises(Unreachable):
+		settings.without_crossfade("start")
