@@ -240,6 +240,7 @@ fichiers-machincast.txt
 
 # Commentaires de métriques et de qualité écrits par la CI (https://github.com/dascritch/machincast/issues/738)
 /metriques.md
+/perplexity.md
 /qualite.md
 _site/
 

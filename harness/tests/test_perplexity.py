@@ -116,3 +116,72 @@ def test_render_csv_has_one_line_per_segment() -> None:
 	lines = render_csv([report]).strip().splitlines()
 	assert len(lines) == 2
 	assert "src/x.py" in lines[1]
+
+
+def test_find_pr_returns_the_number_of_the_open_pr() -> None:
+	from harness.perplexity import find_pr
+
+	def run(args: list[str]) -> str:
+		return '[{"number": 1275}]'
+
+	assert find_pr(run, "dascritch/machincast", "dev/1274-perplexity") == 1275
+
+
+def test_find_pr_is_none_without_an_open_pr() -> None:
+	from harness.perplexity import find_pr
+
+	def run(args: list[str]) -> str:
+		return "[]"
+
+	assert find_pr(run, "dascritch/machincast", "dev/sans-pr") is None
+
+
+def test_publish_without_a_pr_posts_nothing() -> None:
+	from harness.perplexity import PublishResult, publish
+
+	calls: list[list[str]] = []
+
+	def run(args: list[str]) -> str:
+		calls.append(args)
+		return "[]"
+
+	result = publish(run, "dascritch/machincast", "dev/sans-pr", "# rapport")
+	assert result == PublishResult.NO_PR
+	for args in calls:
+		assert "comments" not in " ".join(args)
+
+
+def test_publish_posts_a_comment_on_the_pr() -> None:
+	from harness.perplexity import PublishResult, publish
+
+	posts: list[list[str]] = []
+
+	def run(args: list[str]) -> str:
+		if args[0] == "pr":
+			return '[{"number": 1275}]'
+		if "--method" in args and "POST" in args:
+			posts.append(args)
+			return "{}"
+		return "[]"
+
+	result = publish(run, "dascritch/machincast", "dev/1274-perplexity", "# rapport\n<!-- perplexity-du-code -->")
+	assert result == PublishResult.POSTED
+	assert len(posts) == 1
+
+
+def test_publish_updates_an_existing_comment() -> None:
+	from harness.perplexity import PublishResult, publish
+
+	patches: list[list[str]] = []
+
+	def run(args: list[str]) -> str:
+		if args[0] == "pr":
+			return '[{"number": 1275}]'
+		if "--method" in args and "PATCH" in args:
+			patches.append(args)
+			return "{}"
+		return '[{"id": 42, "body": "ancien\\n<!-- perplexity-du-code -->"}]'
+
+	result = publish(run, "dascritch/machincast", "dev/1274-perplexity", "# rapport\n<!-- perplexity-du-code -->")
+	assert result == PublishResult.UPDATED
+	assert len(patches) == 1

@@ -19,9 +19,11 @@ import csv
 import io
 import json
 import math
+import subprocess
 import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from enum import Enum, auto
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -146,6 +148,7 @@ def render_markdown(reports: list[FileReport]) -> str:
 				rows.append((report.path, segment))
 	rows.sort(key=lambda row: -(row[1].perplexity or 0.0))
 	lines = [
+		"<!-- perplexity-du-code -->",
 		"# Perplexité du code",
 		"",
 		"Un score bas signifie un code très prévisible pour le modèle ; un score haut un code qui le surprend.",
@@ -217,6 +220,67 @@ def _python_files(paths: list[str]) -> Iterator[Path]:
 			yield from sorted(path.rglob("*.py"))
 
 
+MARKER = "<!-- perplexity-du-code -->"
+
+
+class PublishResult(Enum):
+	"""L'issue d'une publication : rien sans PR ouverte, un commentaire créé ou mis à jour sinon."""
+
+	NO_PR = auto()
+	POSTED = auto()
+	UPDATED = auto()
+
+
+def gh_run(args: list[str]) -> str:
+	"""Lance gh et donne sa sortie standard, avec un délai : une API lente ne bloque pas l'outil."""
+	completed = subprocess.run(["gh", *args], capture_output=True, text=True, check=True, timeout=60)
+	return completed.stdout
+
+
+def find_pr(run: Callable[[list[str]], str], repo: str, branch: str) -> int | None:
+	"""Le numéro de la PR ouverte pour la branche, rien sans elle."""
+	output = run(["pr", "list", "--repo", repo, "--head", branch, "--state", "open", "--json", "number"])
+	found = json.loads(output)
+	if not found:
+		return None
+	return int(found[0]["number"])
+
+
+def publish(run: Callable[[list[str]], str], repo: str, branch: str, body: str) -> PublishResult:
+	"""Publie le rapport en commentaire de la PR de la branche, en mettant à jour le commentaire existant."""
+	pr = find_pr(run, repo, branch)
+	if pr is None:
+		return PublishResult.NO_PR
+	comments = json.loads(run(["api", f"repos/{repo}/issues/{pr}/comments"]))
+	for comment in comments:
+		if MARKER in str(comment.get("body", "")):
+			run(["api", "--method", "PATCH", f"repos/{repo}/issues/comments/{comment['id']}", "-f", f"body={body}"])
+			return PublishResult.UPDATED
+	run(["api", "--method", "POST", f"repos/{repo}/issues/{pr}/comments", "-f", f"body={body}"])
+	return PublishResult.POSTED
+
+
+def current_branch() -> str:
+	completed = subprocess.run(
+		["git", "branch", "--show-current"], capture_output=True, text=True, check=True, timeout=10
+	)
+	return completed.stdout.strip()
+
+
+def upstream_remote() -> str:
+	"""Le dépôt amont au sens des règles du projet : `upstream` s'il existe, `origin` sinon."""
+	completed = subprocess.run(
+		["git", "remote", "get-url", "upstream"], capture_output=True, text=True, check=False, timeout=10
+	)
+	url = completed.stdout.strip()
+	if not url:
+		completed = subprocess.run(
+			["git", "remote", "get-url", "origin"], capture_output=True, text=True, check=True, timeout=10
+		)
+		url = completed.stdout.strip()
+	return url.removesuffix(".git").split("github.com/", 1)[-1].split("github.com:", 1)[-1]
+
+
 def main() -> int:
 	parser = argparse.ArgumentParser(
 		description="La perplexité du code Python, mesurée par un modèle de langage local."
@@ -225,6 +289,11 @@ def main() -> int:
 	parser.add_argument("--model", default=DEFAULT_MODEL, help="modèle HuggingFace local ou à télécharger")
 	parser.add_argument("--format", choices=["md", "csv", "json"], default="md", help="format du rapport")
 	parser.add_argument("--output", help="fichier du rapport ; la sortie standard sans lui")
+	parser.add_argument(
+		"--publish",
+		action="store_true",
+		help="publie le rapport Markdown en commentaire de la PR de la branche courante",
+	)
 	args = parser.parse_args()
 
 	scorer = hugging_face_scorer(args.model)
@@ -244,11 +313,27 @@ def main() -> int:
 	if args.format == "md":
 		rendered = render_markdown(reports)
 
+	if args.publish:
+		_publish_report(rendered)
+		return 0
 	if args.output:
 		Path(args.output).write_text(rendered, encoding="utf-8")
 	else:
 		sys.stdout.write(rendered)
 	return 0
+
+
+def _publish_report(rendered: str) -> None:
+	"""Écrit `perplexity.md` à la racine de la copie de travail, ignoré par git, et le publie si une PR est ouverte."""
+	report_path = Path("perplexity.md")
+	report_path.write_text(rendered, encoding="utf-8")
+	result = publish(gh_run, upstream_remote(), current_branch(), rendered)
+	if result == PublishResult.NO_PR:
+		print(f"Pas de PR ouverte pour la branche courante : le rapport reste dans {report_path.resolve()}")
+	else:
+		print(
+			f"Rapport publié en commentaire de la PR ({result.name.lower()}) ; copie locale dans {report_path.resolve()}"
+		)
 
 
 if __name__ == "__main__":

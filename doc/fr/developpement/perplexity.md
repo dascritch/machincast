@@ -36,6 +36,16 @@ python3 -m venv ~/.venvs/perplexity
 ~/.venvs/perplexity/bin/python -m harness.perplexity src/ --model Qwen/Qwen2.5-Coder-1.5B
 ```
 
+## Publier le rapport en commentaire de PR
+
+```bash
+~/.venvs/perplexity/bin/python -m harness.perplexity src/ --publish
+```
+
+L'option `--publish` écrit le rapport Markdown dans `perplexity.md`, à la racine de la copie de travail — git l'ignore, il n'entre jamais dans un commit — puis cherche la PR ouverte de la branche courante sur le dépôt amont.
+Si la PR existe, le rapport y est publié en commentaire ; un rapport déjà publié est mis à jour, repéré par sa balise `<!-- perplexity-du-code -->`, au lieu d'empiler les commentaires.
+Sans PR ouverte, rien n'est envoyé : la commande dit seulement où se trouve le rapport local.
+
 Le modèle par défaut est `Qwen/Qwen2.5-Coder-0.5B`, téléchargé au premier lancement. Le modèle se choisit dans sa version de base, sans instruction : la perplexité se mesure sur du texte brut. L'outil est générique : tout chemin de fichiers ou de répertoires Python convient, y compris hors du dépôt.
 
 ## Ce que le rapport donne
