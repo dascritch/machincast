@@ -240,8 +240,3 @@ class PostgresSessions:
 		"""La déconnexion : la session devient invalide."""
 		with self.connect() as connection, connection.transaction():
 			queries.end(connection, fingerprint(value))
-
-	def browser_logged_in(self) -> bool:
-		"""Une connexion par le navigateur, à l'intranet, a déjà eu lieu."""
-		with self.connect() as connection, connection.transaction():
-			return queries.browser_logged_in(connection)

@@ -62,7 +62,3 @@ class SessionRepository(Protocol):
 	def end(self, value: str) -> None:
 		"""La déconnexion : la session de ce jeton devient invalide."""
 		...
-
-	def browser_logged_in(self) -> bool:
-		"""Une connexion par le navigateur, à l'intranet, a déjà eu lieu."""
-		...

@@ -132,7 +132,6 @@ def test_a_pending_session_is_validated_by_its_code(case: Case) -> None:
 	valid = case.repository.find("jeton-de-regie")
 	assert valid is not None
 	assert (valid.state, valid.expires_at is not None) == ("valid", True)
-	assert case.repository.browser_logged_in() is True
 
 
 def test_an_unaccepted_connection_waits(case: Case) -> None:
@@ -186,7 +185,7 @@ def test_a_valid_session_is_found_then_invalidated(case: Case) -> None:
 	case.repository.open_valid(identifier, "jeton-de-regie", 12, CLIENT)
 	found = case.repository.find("jeton-de-regie")
 	assert found is not None
-	assert (found.state, case.repository.browser_logged_in()) == ("valid", True)
+	assert found.state == "valid"
 	case.repository.end("jeton-de-regie")
 	ended = case.repository.find("jeton-de-regie")
 	assert ended is not None

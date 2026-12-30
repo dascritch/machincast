@@ -297,9 +297,6 @@ class InMemorySessions:
 			stored.code = None
 			stored.ended_at = self._now()
 
-	def browser_logged_in(self) -> bool:
-		return any(stored.origin == "intranet" for stored in self.sessions)
-
 	def accept(self, value: str) -> None:
 		"""Comme « Accepter » au pupitre : la session à valider peut recevoir son code."""
 		stored = self._session(value)
