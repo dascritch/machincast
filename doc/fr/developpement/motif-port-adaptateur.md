@@ -34,6 +34,9 @@ Le code métier reçoit des valeurs, jamais une ligne de base : une lecture renv
 [#772](https://github.com/dascritch/machincast/issues/772) étend `ScheduleRepository` et ajoute `SoundRepository` et `AirplayRepository`, de même forme.
 
 [#1014](https://github.com/dascritch/machincast/issues/1014) ajoute `GridRepository` (`src/machincast/shared/grid_repository.py`), la grille, que tous les binaires partagent : `ScheduleRepository` en hérite, comme son adaptateur et sa doublure héritent des siens.
+[#1177](https://github.com/dascritch/machincast/issues/1177) donne au serveur web trois ports : `SessionRepository` (`webserver/sessions_repository.py`), `CatalogueRepository` (`webserver/catalogue_repository.py`), qui rend des objets métier typés (`SoundCard`, `EventCard`…) pour les DTO de l'API, et `AntennaRepository` (`webserver/antenna_repository.py`), les passages et incidents de l'antenne passée, proche de l'`AirplayRepository` du player.
+Leurs adaptateurs sont `webserver/*_postgres.py`, leurs doublures dans `tests/doubles/` et leurs suites de contrat dans `tests/contrat/` ; `GridRepository` et les dépôts des plugins restent distincts.
+Le port catalogue est venu en premier, pour servir le chantier des DTO ([#1176](https://github.com/dascritch/machincast/issues/1176)).
 Le point d'entrée de l'interface donne l'adaptateur à la fenêtre principale, qui le passe au calendrier, aux fiches et à la vérification de la grille.
 
 [#1005](https://github.com/dascritch/machincast/issues/1005) ajoute le premier port de l'interface, `SearchRepository` (`src/machincast/interface/search_repository.py`), pour l'onglet Recherche et la liste des sonores ; [#1009](https://github.com/dascritch/machincast/issues/1009) l'étend aux autres listes. Il diffère des autres sur deux points :

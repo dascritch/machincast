@@ -19,19 +19,17 @@ reconnaît un analyseur de journal (fail2ban), puis le nom saisi (shown), jamais
 WARNING.
 
 Le cookie de session est Secure, HttpOnly, SameSite=Strict ; le même jeton sert l'API, en cookie ou en
-« Authorization: Bearer ». Les accès à la base passent par asyncio.to_thread : une connexion par requête, au rôle
-machincast_webserver.
+« Authorization: Bearer ». Les accès à la base passent par le port SessionRepository, dans asyncio.to_thread : en
+production, une connexion par requête, au rôle machincast_webserver.
 """
 
 import asyncio
 import logging
 import time
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from typing import Any
-
-import psycopg
-from psycopg.rows import TupleRow
 
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Intranet as Settings
@@ -40,12 +38,11 @@ from machincast.shared.grid_repository import GridRepository
 from machincast.webserver import rendering, sessions
 from machincast.webserver.app import HTML, TITLE, Request, Response, Route, redirect
 from machincast.webserver.sessions import COOKIE, Session
+from machincast.webserver.sessions_repository import SessionRepository
 
-Connection = psycopg.Connection[TupleRow]
-Connect = Callable[[], Connection]
-GridOf = Callable[[Connection], GridRepository]
-"""La grille lue par une connexion, que chaque demande ouvre
-(https://github.com/dascritch/machincast/issues/1014)."""
+GridOf = Callable[[], AbstractContextManager[GridRepository]]
+"""De quoi ouvrir la grille, dans le contexte d'une demande : chaque demande ouvre sa connexion et la referme
+(https://github.com/dascritch/machincast/issues/1014, https://github.com/dascritch/machincast/issues/1177)."""
 
 log = logging.getLogger(__name__)
 
@@ -189,7 +186,7 @@ class Portal:
 	def __init__(
 		self,
 		settings: Settings,
-		connect: Connect,
+		session_repository: SessionRepository,
 		throttle: Throttle | None = None,
 		codes: Throttle | None = None,
 		*,
@@ -197,7 +194,7 @@ class Portal:
 		key: str | None = None,
 	) -> None:
 		self.settings = settings
-		self.connect = connect
+		self.session_repository = session_repository
 		self.clock: Clock = (clock) or (SystemClock())
 		"""L'heure des codes de l'application d'authentification (https://github.com/dascritch/machincast/issues/601)."""
 		self.key = key
@@ -219,19 +216,12 @@ class Portal:
 			("POST", "/logout"): self.logout,
 		}
 
-	async def _database[T](self, action: Callable[[Connection], T]) -> T:
-		def run() -> T:
-			with self.connect() as connection:
-				return action(connection)
-
-		return await asyncio.to_thread(run)
-
 	async def session(self, request: Request) -> Session | None:
 		"""La session de la requête, quel que soit son état ; None sans jeton connu."""
 		value = bearer(request)
 		if value is None:
 			return None
-		return await self._database(lambda connection: sessions.find(connection, value))
+		return await asyncio.to_thread(self.session_repository.find, value)
 
 	async def valid(self, request: Request) -> Session | None:
 		"""La session valide de la requête ; None sinon."""
@@ -262,7 +252,7 @@ class Portal:
 				).format(address=address, name=shown(name))
 			)
 			return login_page(_("Too many failed attempts: wait a quarter of an hour."), status=429)
-		user = await self._database(lambda connection: sessions.authenticate(connection, name, password))
+		user = await asyncio.to_thread(self.session_repository.authenticate, name, password)
 		if user is None:
 			self.throttle.failed(address)
 			log.warning(
@@ -276,12 +266,12 @@ class Portal:
 		previous = bearer(request)
 		if previous is not None:
 			# Se reconnecter du même navigateur abandonne sa session d'avant, à valider ou valide.
-			await self._database(lambda connection: sessions.end(connection, previous))
+			await asyncio.to_thread(self.session_repository.end, previous)
 		browser = request.cookie(sessions.BROWSER_COOKIE)
-		known = await self._database(lambda connection: sessions.known_browser(connection, user, browser))
+		known = await asyncio.to_thread(self.session_repository.known_browser, user, browser)
 		desk, with_code, totp = self._steps(known=known)
 		if totp:
-			ready = await self._database(lambda connection: sessions.has_authenticator(connection, user))
+			ready = await asyncio.to_thread(self.session_repository.has_authenticator, user)
 			if not ready:
 				log.warning(
 					_("[{address}] intranet connection refused, user “{name}”: no authentication app").format(
@@ -316,10 +306,14 @@ class Portal:
 		desk, with_code, totp = steps
 		value = sessions.token()
 		minutes = self.settings.validation
-		given = await self._database(
-			lambda connection: sessions.open_pending(
-				connection, user, value, minutes, client, with_code=with_code, steps=(desk, totp)
-			)
+		given = await asyncio.to_thread(
+			self.session_repository.open_pending,
+			user,
+			value,
+			minutes,
+			client,
+			with_code=with_code,
+			steps=(desk, totp),
 		)
 		if given is None:
 			log.info(
@@ -349,7 +343,7 @@ class Portal:
 		(https://github.com/dascritch/machincast/issues/601)."""
 		hours = self.settings.session
 		value = sessions.token()
-		await self._database(lambda connection: sessions.open_valid(connection, user, value, hours, client))
+		await asyncio.to_thread(self.session_repository.open_valid, user, value, hours, client)
 		if known:
 			log.info(
 				_("[{address}] intranet connection of “{name}”, from a known browser").format(
@@ -367,7 +361,7 @@ class Portal:
 	async def _remember(self, value: str) -> tuple[str, str]:
 		"""Le navigateur de cette session valide, retenu pour son compte (https://github.com/dascritch/machincast/issues/601) :
 		le cookie qui le dit."""
-		browser = await self._database(lambda connection: sessions.remember_browser(connection, value))
+		browser = await asyncio.to_thread(self.session_repository.remember_browser, value)
 		return browser_cookie(browser)
 
 	async def validation_form(self, request: Request) -> Response:
@@ -380,12 +374,12 @@ class Portal:
 			return redirect("/login")
 		if found.state == "valid":
 			return redirect("/")
-		chosen = await self._database(lambda connection: sessions.stage(connection, value))
+		chosen = await asyncio.to_thread(self.session_repository.stage, value)
 		if chosen == "invalid":
 			return redirect("/login")
 		if chosen != "ready":
 			return validation_page(stage=chosen)
-		outcome = await self._database(lambda connection: sessions.validate(connection, self._validation(value, None)))
+		outcome = await asyncio.to_thread(self.session_repository.validate, self._validation(value, None))
 		if outcome == "valid":
 			return await self._validated(request.client, found.user, value)
 		return redirect("/login")
@@ -413,7 +407,7 @@ class Portal:
 			return redirect("/login")
 		address = request.client
 		name = shown(found.user)
-		chosen = await self._database(lambda connection: sessions.stage(connection, value))
+		chosen = await asyncio.to_thread(self.session_repository.stage, value)
 		if self._codes_blocked(address, found.user):
 			log.warning(
 				_(
@@ -423,7 +417,7 @@ class Portal:
 			)
 			return validation_page(_("Too many wrong codes: wait a quarter of an hour."), 429, stage=chosen)
 		given = request.form().get("code", "")
-		outcome = await self._database(lambda connection: sessions.validate(connection, self._validation(value, given)))
+		outcome = await asyncio.to_thread(self.session_repository.validate, self._validation(value, given))
 		if outcome == "waiting":
 			return validation_page(
 				_(
@@ -465,5 +459,5 @@ class Portal:
 	async def logout(self, request: Request) -> Response:
 		value = bearer(request)
 		if value is not None:
-			await self._database(lambda connection: sessions.end(connection, value))
+			await asyncio.to_thread(self.session_repository.end, value)
 		return redirect("/login", [cookie("", 0)])

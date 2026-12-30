@@ -12,7 +12,6 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +34,7 @@ from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet
 from machincast.webserver.pages import Pages
 from machincast.webserver.portal import Portal
+from tests import webserver_ports
 from tests.asgi_client import Answer, call
 from tests.database_fixtures import sample_database_parameters
 from tests.interface_steps import NAME, Connection, identifier
@@ -71,12 +71,15 @@ def socket_path(tmp_path: Path) -> Path:
 @given(parsers.parse("l'API de l'intranet sur la base de test, à « {moment} »"), target_fixture="api")
 def application(socket_path: Path, moment: str) -> Iterator[Api]:
 	clock = FixedClock(datetime.fromisoformat(moment).astimezone())
-	portal = Portal(Settings(enabled=True), connect)
-	grid_of = partial(PostgresGrid, points=plugins.active().points)
-	pages = Pages(portal, connect, socket_path, "Radio Thune", clock, grid_of=grid_of)
+	sessions = webserver_ports.sessions(connect)
+	catalogue = webserver_ports.catalogue(connect)
+	antenna = webserver_ports.antenna(connect)
+	grid_of = webserver_ports.grid_reader(connect, plugins.active().points)
+	portal = Portal(Settings(enabled=True), sessions)
+	pages = Pages(portal, antenna, socket_path, "Radio Thune", clock, grid_of=grid_of)
 	routes = {
 		**portal.routes(),
-		**ApiV1(portal, connect, socket_path, clock, grid_of=grid_of).routes(),
+		**ApiV1(portal, catalogue, antenna, socket_path, clock, grid_of=grid_of).routes(),
 		**pages.routes(),
 	}
 	built = Api(Intranet(routes), socket_path, clock.now(), extra={"pages": pages})

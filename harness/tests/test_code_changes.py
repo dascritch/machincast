@@ -58,7 +58,7 @@ def test_un_module_de_l_ordonnanceur_rejoue_les_deux_suites() -> None:
 
 
 def test_un_module_hors_des_imports_du_contrat_ne_le_rejoue_pas() -> None:
-	running = _running("src/machincast/webserver/app.py")
+	running = _running("src/machincast/webserver/nginx.py")
 	assert "contrat" not in running
 	assert {"metriques", "qualite"} <= running
 

@@ -20,7 +20,10 @@ Connect = Callable[[], Connection]
 POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""
 DATABASE = "contrat_interface"
-EMPTIED = "events, sequences, banks, sounds, feeds, log, api_users"
+EMPTIED = (
+	"events, sequences, banks, sounds, feeds, log, airplay, api_users, api_sessions, api_browsers,"
+	" bank_directories, bank_sounds, event_items, sequence_items, event_skips"
+)
 
 
 @functools.cache

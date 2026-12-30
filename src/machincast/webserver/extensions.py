@@ -40,8 +40,9 @@ from machincast.plugins.repository import Opener
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.webserver import agenda, live, openapi, rendering, template
 from machincast.webserver.api import answer, error
+from machincast.webserver.api_dto import schema_of
 from machincast.webserver.app import Request, Response, Route, redirect
-from machincast.webserver.portal import Connect, GridOf, Portal
+from machincast.webserver.portal import GridOf, Portal
 from machincast.webserver.sessions import Session
 
 log = logging.getLogger(__name__)
@@ -72,7 +73,6 @@ class Tools:
 	(https://github.com/dascritch/machincast/issues/1175)."""
 
 	session: Session
-	_connect: Connect
 	_state_socket: Path
 	_grid_of: GridOf
 
@@ -96,8 +96,8 @@ class Tools:
 		now = SystemClock().now()
 
 		def read() -> list[dict[str, Any]]:
-			with self._connect() as connection:
-				return agenda.week(self._grid_of(connection), first, now)
+			with self._grid_of() as grid:
+				return agenda.week(grid, first, now)
 
 		return await asyncio.to_thread(read)
 
@@ -132,6 +132,12 @@ class Page:
 	"""Ses feuilles de style (.css) et ses scripts (.js), parmi les fichiers statiques du plugin."""
 
 
+def dto_schema(dto_type: type) -> dict[str, Any]:
+	"""Le schéma OpenAPI d'un DTO de plugin, déduit de sa définition comme ceux du cœur
+	(https://github.com/dascritch/machincast/issues/1176)."""
+	return schema_of(dto_type)
+
+
 @dataclass(frozen=True)
 class Endpoint:
 	method: str
@@ -141,6 +147,8 @@ class Endpoint:
 	role: str = CONSULT
 	summary: str = ""
 	"""Son résumé, dans le schéma OpenAPI de l'API (https://github.com/dascritch/machincast/issues/602)."""
+	responses: dict[str, dict[str, Any]] | None = None
+	"""Ses réponses par code de statut : le schéma de chacune, déduit d'un DTO par `dto_schema`."""
 
 
 @dataclass(frozen=True)
@@ -170,10 +178,20 @@ ROLE_NAMES = {CONSULT: _("consult"), "actions": _("API actions")}
 
 def _operation(name: str, method: str, path: str, endpoint: Endpoint) -> dict[str, Any]:
 	"""Une route d'un plugin, dans le schéma OpenAPI (https://github.com/dascritch/machincast/issues/602)."""
-	responses: dict[str, Any] = {
-		"200": {"description": _("The answer of the plugin."), "content": {"application/json": {"schema": {}}}},
-		"401": openapi.error(_("No valid session.")),
-	}
+	responses: dict[str, Any] = {}
+	declared = endpoint.responses
+	if declared is None:
+		responses["200"] = {
+			"description": _("The answer of the plugin."),
+			"content": {"application/json": {"schema": {}}},
+		}
+	else:
+		for code, schema in declared.items():
+			responses[code] = {
+				"description": _("The answer of the plugin."),
+				"content": {"application/json": {"schema": schema}},
+			}
+	responses["401"] = openapi.error(_("No valid session."))
 	if endpoint.role != CONSULT:
 		responses["403"] = openapi.error(_("This account cannot act on the antenna."))
 	return {
@@ -198,7 +216,6 @@ class Extensions:
 	def __init__(
 		self,
 		portal: Portal,
-		connect: Connect,
 		state_socket: Path,
 		radio: str,
 		found: list[tuple[str, object]],
@@ -206,7 +223,6 @@ class Extensions:
 		grid_of: GridOf,
 	) -> None:
 		self.portal = portal
-		self.connect = connect
 		self.grid_of = grid_of
 		self.state_socket = state_socket
 		self.radio = radio
@@ -227,7 +243,7 @@ class Extensions:
 		scripts, pour l'en-tête de la page ; une section en échec est consignée, et laissée."""
 		sections = []
 		heads = []
-		tools = Tools(session, self.connect, self.state_socket, self.grid_of)
+		tools = Tools(session, self.state_socket, self.grid_of)
 		for name, extension in self.extensions:
 			for section in extension.home:
 				rendered = None
@@ -296,7 +312,7 @@ class Extensions:
 				return redirect("/validation")
 			if found.state != "valid":
 				return redirect("/login")
-			tools = Tools(found, self.connect, self.state_socket, self.grid_of)
+			tools = Tools(found, self.state_socket, self.grid_of)
 			state = await tools.state()
 			frame: dict[str, Any] = {
 				"radio": self.radio,
@@ -319,7 +335,7 @@ class Extensions:
 				return error(401, _("A valid session is required."))
 			if not allowed(found, endpoint.role):
 				return error(403, _("This account cannot act on the antenna."))
-			status, value = await endpoint.handle(Tools(found, self.connect, self.state_socket, self.grid_of), request)
+			status, value = await endpoint.handle(Tools(found, self.state_socket, self.grid_of), request)
 			return answer(status, value)
 
 		return route
