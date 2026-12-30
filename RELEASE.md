@@ -4,7 +4,7 @@
 
 Published versions, most recent first. Procedure: [doc/fr/developpement/release.md](doc/en/developpement/release.md).
 
-## 0.9.4 — 2026-12-21
+## 0.9.4 — 2026-12-30
 
 A release that polishes the broadcast: fades are fixed and shown, waveforms no longer freeze the interface, the grid is set by day and by week, the intranet calendar fits on a phone, and the first-steps assistant starts right after the installation.
 
@@ -51,6 +51,7 @@ A release that polishes the broadcast: fades are fixed and shown, waveforms no l
 - The preview window and the Antenna tab look alike: digital font for the countdowns, « Restart » button, shared VU meter ([#732](https://github.com/dascritch/machincast/issues/732), [#796](https://github.com/dascritch/machincast/issues/796)).
 - The card of a feed: backup addresses, authentication by account and password or by token, preview, buffer and connection errors ([#795](https://github.com/dascritch/machincast/issues/795), [#803](https://github.com/dascritch/machincast/issues/803), [#804](https://github.com/dascritch/machincast/issues/804), [#805](https://github.com/dascritch/machincast/issues/805)).
 - Ctrl+Q closes the interface, Ctrl+W the tab or the window, windows open at a readable size, the help cursor and the middle click on the tabs ([#854](https://github.com/dascritch/machincast/issues/854)).
+- Showing the shortcuts, by holding Ctrl or Alt, no longer damages the menus: closing a tab or switching tabs afterwards works as usual ([#735](https://github.com/dascritch/machincast/issues/735)).
 - Useless buttons are hidden; the « Sequence » column only appears when there are sequences, the « Event » column with at least two events; small appearance settings ([#737](https://github.com/dascritch/machincast/issues/737), [#819](https://github.com/dascritch/machincast/issues/819), [#898](https://github.com/dascritch/machincast/issues/898)).
 - The windows of plugins no longer have a « Close » button: « Save » is greyed until a field has changed ([#959](https://github.com/dascritch/machincast/issues/959)).
 - The search of the Sounds and Search tabs is paginated ([#857](https://github.com/dascritch/machincast/issues/857)).

@@ -7,7 +7,7 @@ d'abord, titrée « ## <version> — <AAAA-MM-JJ> », la même que dans RELEASE.
 section n'est pas montré. Procédure : doc/fr/developpement/release.md.
 -->
 
-## 0.9.4 — 2026-12-21
+## 0.9.4 — 2026-12-30
 
 - **Les fondus** se corrigent : un sonore trop fort à son bord ne se fond plus, la position du fondu se règle dans sa fiche, et l'onglet Antenne montre, pendant un crossfade, le sonore sortant à gauche et l'entrant à droite.
 - **Les formes d'onde** ne figent plus l'interface, même pour un sonore de plus d'une heure : elles se dessinent en tâche de fond et se gardent d'une ouverture à l'autre.
