@@ -3,7 +3,7 @@
 À lire avant toute modification de `src/` ou de `plugins/` ([#738](https://github.com/dascritch/machincast/issues/738)).
 Ces règles reprennent les décisions déjà appliquées depuis [#773](https://github.com/dascritch/machincast/issues/773). Le pourquoi et les exemples sont dans le [motif port, adaptateurs et suite de contrat](../developpement/motif-port-adaptateur.md) et le [mémo de découplage](../developpement/memo-decouplage-ports-adaptateurs.md).
 
-Le code existant ne suit pas encore ces règles partout. Un changement ne doit pas aggraver l'écart. Le [contrôle d'architecture](#vérification) du harnais compte les écarts, et refuse une PR qui enfreint une règle déjà suivie partout. Un exemple de code de l'existant ne vaut pas permission.
+Le code existant ne suit pas encore ces règles partout. Un changement ne doit pas aggraver l'écart. Le [contrôle d'architecture](#vérification) du harnais compte les écarts, et refuse une PR qui en ajoute. Un exemple de code de l'existant ne vaut pas permission.
 
 ## Vocabulaire
 
@@ -54,7 +54,7 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 ## Dépendances en boucle
 
 19. **Aucune dépendance en boucle**, entre modules ni entre paquets ([#1199](https://github.com/dascritch/machincast/issues/1199)).
-	Le contrôle suit les imports de tête de module et ceux des fonctions, hors `TYPE_CHECKING`, et avertit tant qu'il reste des boucles.
+	Le contrôle suit les imports de tête de module et ceux des fonctions, hors `TYPE_CHECKING`, et avertit tant qu'il reste des boucles, sans en accepter une de plus que la [référence](#vérification).
 	Deux modules qui dépendent l'un de l'autre ne se testent, ne se déplacent et ne se comprennent qu'ensemble.
 	Un import dans une fonction évite l'erreur au chargement, mais la boucle reste, et compte.
 	Pour défaire une boucle : mettre ce que les deux partagent dans un troisième module, ou faire dépendre l'un des deux d'un port.
@@ -63,7 +63,18 @@ Le code existant ne suit pas encore ces règles partout. Un changement ne doit p
 
 `python -m harness.architecture` compte les écarts à ces règles ; la CI et `bin/Machin dev-test` jouent les mêmes contrôles ([où sont les écarts](#où-sont-les-écarts)).
 
-Pour une règle qui a encore des écarts, il avertit seulement : rien ne refuse encore une PR qui en ajoute un. Ce sera l'objet de [#906](https://github.com/dascritch/machincast/issues/906), qui comparera le compte à celui de `preprod`. D'ici là, la relecture y veille, et une PR qui ajoute un écart inévitable l'explique dans sa description.
+**Une PR n'ajoute pas d'écart** ([#906](https://github.com/dascritch/machincast/issues/906)).
+La référence, `harness/architecture_baseline.json`, garde le nombre d'écarts de chaque règle qui en a encore, fichier par fichier.
+
+- Plus d'écarts que la référence : le contrôle échoue, et donne la règle, puis les écarts des fichiers qui en ont gagné, avec leur ligne.
+	Le nouveau est parmi eux.
+- Autant d'écarts : il réussit, même si du code est passé d'un fichier à un autre.
+- Moins d'écarts : il réussit, et propose de baisser la référence.
+	Le faire dans la même PR, sans quoi une autre pourrait reprendre la place gagnée.
+
+`python -m harness.architecture --update-baseline` réécrit la référence, dans les deux sens.
+Un écart de plus, inévitable, s'accepte ainsi : la hausse se voit dans le diff de la PR, et sa description la justifie.
+Si deux PR changent la référence, celle qui est fusionnée en second la réécrit après son `git rebase`.
 
 Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dans `src/machincast` :
 
@@ -79,7 +90,7 @@ Point de départ au 16 décembre 2026, hors adaptateurs et points d'entrée, dan
 
 Des tests lisent le code, règle par règle, comme ceux d'ArchUnit ([#1160](https://github.com/dascritch/machincast/issues/1160), `harness/architecture.py`, [`architecture.feature`](../../../tests/features/architecture.feature)) :
 
-- une règle qui a encore des écarts **avertit** sans échouer : l'avertissement dit combien, et dans quels fichiers ;
+- une règle qui a encore des écarts **avertit** : combien, et dans quels fichiers ; elle échoue s'il y en a plus que dans la référence ;
 - une règle suivie partout **échoue** au premier écart : un port sans adaptateur ni suite de contrat (4), `plugins.active()` dans `player/` (9), un plugin cherché par son nom (10), Qt hors des écrans et une règle métier qui importe Qt ou GStreamer (12), `shared/` qui dépend d'un binaire (14), la connexion dans une charge utile (15), une question de Machin player aux plugins qui n'est pas d'un type figé, un module de plugin de Machin player qui garde un état, importe `machincast.player` ou lance un fil ou un processus (17), un cycle d'imports au chargement entre modules (18).
 
 Les règles 12 à 14 valent aussi pour une dépendance qui passe par un autre module, et la règle 19 pour une boucle ([#1199](https://github.com/dascritch/machincast/issues/1199), `harness/dependencies.py`).
@@ -99,11 +110,13 @@ src/machincast/indexer/__main__.py:90 : indexer.__main__:90 → interface.indexi
 python -m harness.architecture                    # chaque écart, avec son fichier et sa ligne
 python -m harness.architecture --summary          # une ligne par règle
 python -m harness.architecture --rule connexion   # une seule règle
+python -m harness.architecture --update-baseline  # réécrit la référence
 python -m harness.architecture --hotspots         # les 10 fichiers à découpler en premier ; --hotspots 50, les 50
 ```
 
 Par où commencer : [les fichiers à découpler en premier](../developpement/metriques.md#les-fichiers-à-découpler-en-premier).
 
 La CI les joue à chaque PR (job « Règles du code »), et donne le compte dans son résumé.
+Le commentaire de qualité de la PR le donne aussi ([la CI](../developpement/metriques.md#la-ci)).
 Claude Code joue les règles qui échouent après chaque fichier de `player/` ou de plugin qu'il modifie ([agent de code](../developpement/agent.md#le-contrôle-après-chaque-modification)).
-Une règle qui n'a plus d'écart le dit : la passer à `blocking=True` dans `harness/architecture.py`, et la déplacer dans `architecture.feature`.
+Une règle qui n'a plus d'écart le dit : la passer à `blocking=True` dans `harness/architecture.py`, la déplacer dans `architecture.feature`, et réécrire la référence.

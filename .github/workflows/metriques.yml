@@ -126,7 +126,8 @@ jobs:
     needs: changements
     if: needs.changements.outputs.qualite == 'true'
     runs-on: ubuntu-latest
-    # Un défaut de lint ou de type fait échouer le job ; déclaré comme check requis, il refuse la fusion.
+    # Un défaut de lint ou de type, ou un écart d'architecture de plus que la référence (https://github.com/dascritch/machincast/issues/906),
+    # fait échouer le job ; déclaré comme check requis, il refuse la fusion.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -134,11 +135,11 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: constraints.txt
-      - name: Installer les dépendances de typage
+      - name: Installer les dépendances de typage, et grimp pour les règles d'architecture
         # Tout ce que mypy demande, sans PyGObject : ses stubs suffisent, et le paquet réel exigerait cairo et les
         # bibliothèques système. Les stubs s'installent donc seuls, sans leurs dépendances.
         run: |
-          pip install -c constraints.txt PySide6 psycopg python-magic tomlkit numpy jinja2 cryptography packaging hypercorn yoyo-migrations dukpy protobuf types-protobuf mypy ruff
+          pip install -c constraints.txt PySide6 psycopg python-magic tomlkit numpy jinja2 cryptography packaging hypercorn yoyo-migrations dukpy protobuf types-protobuf mypy ruff grimp
           pip install -c constraints.txt --no-deps PyGObject-stubs
       - name: Calculer le commentaire de qualité
         # Sort en erreur dès qu'un contrôle trouve un problème.

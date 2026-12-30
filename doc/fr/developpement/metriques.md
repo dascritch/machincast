@@ -84,7 +84,7 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 
 - **Jobs concernés** : dit, pour chaque job, si la PR touche ce qu'il vérifie (`python -m harness.code_changes`). Un job que la PR ne concerne pas est sauté, ce qu'un check requis accepte. Les portées :
   - Métriques de code : le Python de `src/machincast` et `harness/` ;
-  - Qualité du code : tout fichier Python du dépôt ;
+  - Qualité du code : tout fichier Python du dépôt, et `harness/architecture_baseline.json` ;
   - pour chacun, son workflow, `pyproject.toml`, `constraints.txt` et `harness/code_changes.py`.
 
   Une PR de documentation seule, ou qui ne touche qu'à `install.sh` ou au wrapper, ne lance aucun de ces deux jobs. Les jobs Documentation et Harnais, eux, tournent à chaque PR. Un lancement à la main les lance tous.
@@ -93,7 +93,8 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 - **Métriques de code** : calcule le commentaire, l'ajoute au résumé du job et le publie en commentaire de PR, en mettant à jour le commentaire existant.
   Il est informatif (`continue-on-error`) : les chiffres ne refusent jamais une PR.
   Une PR ouverte depuis un fork ne peut pas écrire de commentaire, le jeton y est en lecture seule : ses mesures restent dans le résumé du job.
-- **Qualité du code** : `ruff check` et `ruff format --check` sur tout le dépôt, `mypy --strict` sur `src/`, publiés dans un second commentaire.
+- **Qualité du code** : `ruff check` et `ruff format --check` sur tout le dépôt, `mypy --strict` sur `src/`, et les règles d'architecture (`python -m harness.architecture --summary`), publiés dans un second commentaire.
+  Pour l'architecture, un problème est un écart de plus que la [référence](../regles/architecture.md#vérification) ([#906](https://github.com/dascritch/machincast/issues/906)) ; le nombre d'écarts de chaque règle est dans le détail.
   Un défaut fait échouer le job ; pour qu'il refuse la fusion, il faut le déclarer comme check requis dans le ruleset du dépôt.
   Le commentaire est publié même en échec, pour expliquer pourquoi.
 
