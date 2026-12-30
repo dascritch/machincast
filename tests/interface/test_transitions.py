@@ -7,12 +7,13 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.configuration import Audio, Crossfades
-from machincast.interface import preferences
+from machincast.interface import dialogs, preferences
 from machincast.interface.on_air_repository import StoredPlan
 from machincast.interface.playback_port import End, PlaybackFailure
 from machincast.interface.preview_repository import StoredSource
@@ -53,6 +54,8 @@ class Bench:
 	"""Ce que rend la fenêtre du choix."""
 	halted: list[bool] = field(default_factory=list)
 	"""Les demandes d'arrêt de la fenêtre de pré-écoute."""
+	messages: list[str] = field(default_factory=list)
+	"""Les fenêtres d'information."""
 	opened: TransitionScreen | None = None
 
 	@property
@@ -239,9 +242,10 @@ def listened(bench: Bench) -> None:
 	bench.screen.listen.click()
 
 
-@when(parsers.parse("la lecture en est à {position:d} secondes"))
-def progress(bench: Bench, position: int) -> None:
+@when(parsers.parse("la lecture en est à {position:g} secondes"))
+def progress(bench: Bench, position: float) -> None:
 	bench.playback.head = position
+	bench.screen._show_head()
 
 
 @when("la lecture arrive au bout")
@@ -260,6 +264,16 @@ def failed(bench: Bench) -> None:
 def clicked(bench: Bench, side: str, position: str) -> None:
 	bench.settle()
 	bench.track(side).lane.placed.emit(float(position))
+
+
+@when("le fader du sortant est cliqué")
+def touched(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Là où la souris le trouverait : le fader laisse passer le clic à la mixette."""
+	monkeypatch.setattr(dialogs, "inform", lambda _parent, _title, text: bench.messages.append(text))
+	mixer = bench.screen.mixer
+	at = mixer.outgoing.geometry().center()
+	under = (mixer.childAt(at)) or (mixer)
+	bench.qtbot.mouseClick(under, Qt.MouseButton.LeftButton, pos=under.mapFrom(mixer, at))
 
 
 @when("l'écoute est arrêtée")
@@ -340,6 +354,42 @@ def heads(bench: Bench, first: str, second: str) -> None:
 def no_head(bench: Bench) -> None:
 	assert (bench.screen.outgoing.lane.head, bench.screen.incoming.lane.head) == (None, None)
 	assert bench.screen.listen.isVisible()
+
+
+@then(parsers.parse("les faders sont à {outgoing:d} % et {incoming:d} %, et le cross-fader à {cross:d} %"))
+def faders(bench: Bench, outgoing: int, incoming: int, cross: int) -> None:
+	mixer = bench.screen.mixer
+	assert [mixer.outgoing.value(), mixer.incoming.value(), mixer.cross.value()] == [outgoing, incoming, cross]
+
+
+@then(parsers.parse("la mixette dit « {end} » du sortant et « {start} » de l'entrant"))
+def times(bench: Bench, end: str, start: str) -> None:
+	assert (bench.screen.ending.time.text(), bench.screen.starting.time.text()) == (end, start)
+
+
+@then("les VU-mètres ne montrent rien")
+def silent_meters(bench: Bench) -> None:
+	assert [meter.levels for meter in bench.screen.mixer.meters] == [[], [], []]
+
+
+@then(
+	parsers.re(
+		r"les VU-mètres (?P<loud>du sortant|de l'entrant) et du mélange montrent (?P<level>-\d+) dB, celui"
+		r" (du sortant|de l'entrant) (?P<other>-\d+) dB"
+	)
+)
+def meters(bench: Bench, loud: str, level: str, other: str) -> None:
+	"""Dans l'ordre de la mixette : le sortant, le mélange, l'entrant ; un VU-mètre ne descend pas sous son plancher."""
+	expected = [int(level), int(level), int(other)]
+	if loud == "de l'entrant":
+		expected.reverse()
+	shown = [round(max(meter.FLOOR, *meter.levels)) for meter in bench.screen.mixer.meters]
+	assert shown == expected
+
+
+@then(parsers.parse("un message dit « {text} »"))
+def message(bench: Bench, text: str) -> None:
+	assert bench.messages == [text]
 
 
 @then("la lecture est arrêtée")

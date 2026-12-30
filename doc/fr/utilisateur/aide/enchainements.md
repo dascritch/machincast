@@ -15,6 +15,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 7. **Écouter l'enchaînement**<!-- listen --> : le joue sur la sortie de pré-écoute, jamais sur l'antenne, et arrête la fenêtre de pré-écoute. La tête de lecture avance sur les deux pistes.
 8. **Avant, après**<!-- before --> : de 2 à 5 secondes à écouter avant le premier fondu, et après le dernier.
 9. **Permuter les deux sonores**<!-- swap --> : le sortant devient l'entrant, chacun avec ses réglages.
+10. **Mixette**<!-- mixer --> : ce que l'antenne fera, sans rien à y régler. Chaque fader donne le volume d'un sonore, le cross-fader lequel des deux domine, et les VU-mètres le niveau du sortant, du mélange et de l'entrant.
 
 La place des deux sonores ne se règle pas ici : elle vient de leurs fondus, comme à l'antenne.
 Un fondu qui tombe hors de son fichier ne s'entend pas : un sonore joué sans ses silences, mais qui n'en a pas au début, perd ainsi son crossfade de début, parce qu'il se termine au début détecté.

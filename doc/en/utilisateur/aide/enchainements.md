@@ -15,6 +15,7 @@ The numbers refer to the image; **Help → Contextual help**, or <kbd>F1</kbd>, 
 7. **Listen to the transition**<!-- listen -->: plays it on the pre-listen output, never on air, and stops the pre-listen window. The playhead moves on both tracks.
 8. **Before, after**<!-- before -->: from 2 to 5 seconds to listen to before the first fade, and after the last one.
 9. **Swap the two sounds**<!-- swap -->: the outgoing sound becomes the incoming one, each with its settings.
+10. **Mixer**<!-- mixer -->: what will happen on air, with nothing to set. Each fader gives the volume of a sound, the cross-fader which of the two dominates, and the VU meters the level of the outgoing sound, of the mix and of the incoming sound.
 
 The place of the two sounds is not set here: it comes from their fades, as on air.
 A fade that falls outside its file is not heard: a sound played without its silences, but that has none at its start, thus loses its start crossfade, because it ends at the detected start.

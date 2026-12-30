@@ -8,7 +8,17 @@ from datetime import timedelta
 import numpy
 import pytest
 
-from machincast.interface.transition_rules import EMPTY, RATE, Excerpt, Transition, measured, mixed, tone, transition
+from machincast.interface.transition_rules import (
+	EMPTY,
+	RATE,
+	Excerpt,
+	Transition,
+	loudness,
+	measured,
+	mixed,
+	tone,
+	transition,
+)
 from machincast.shared.fades import Placement
 
 
@@ -72,7 +82,7 @@ def test_end_to_end_the_outgoing_sound_plays_at_full_volume() -> None:
 
 
 def test_the_mix_adds_both_sounds_at_their_volume(crossfaded: Transition) -> None:
-	sound = mixed(crossfaded, 2.0, 3.0, constant(0.4, 50, 10), constant(0.2, 0, 10))
+	sound = mixed(crossfaded, 2.0, 3.0, constant(0.4, 50, 10), constant(0.2, 0, 10)).total
 	assert sound.shape == (round(9 * RATE), 2)
 	at = {instant: sound[round((instant + 2) * RATE)].tolist() for instant in (-1, 1, 2, 5)}
 	assert at[-1] == pytest.approx([0.4, 0.4])
@@ -83,9 +93,38 @@ def test_the_mix_adds_both_sounds_at_their_volume(crossfaded: Transition) -> Non
 
 def test_the_mix_applies_the_gain_of_each_sound() -> None:
 	found = transition(placed(60), placed(30), gains=(-20.0, 0.0))
-	sound = mixed(found, 2.0, 2.0, constant(0.5, 50, 10), constant(0.5, 0, 10))
+	sound = mixed(found, 2.0, 2.0, constant(0.5, 50, 10), constant(0.5, 0, 10)).total
 	assert sound[RATE].tolist() == pytest.approx([0.05, 0.05])
 	assert sound[3 * RATE].tolist() == pytest.approx([0.5, 0.5])
+
+
+@pytest.mark.parametrize(
+	("instant", "outgoing", "incoming", "cross"),
+	[
+		(-61.0, 0.0, 0.0, 0.5),
+		(-1.0, 1.0, 0.0, 0.0),
+		(1.0, 0.75, 0.25, 0.25),
+		(3.0, 0.25, 0.75, 0.75),
+		(5.0, 0.0, 1.0, 1.0),
+		(31.0, 0.0, 0.0, 0.5),
+	],
+)
+def test_the_faders_follow_the_volumes(
+	crossfaded: Transition, instant: float, outgoing: float, incoming: float, cross: float
+) -> None:
+	"""Le cross-fader va du sortant à l'entrant ; au milieu, leurs volumes sont égaux."""
+	assert crossfaded.faders(instant) == pytest.approx((outgoing, incoming, cross))
+
+
+def test_the_meters_measure_what_was_just_heard() -> None:
+	"""À la moitié de la pleine échelle, -6 dB ; une mesure ne remonte que de quelques centièmes de seconde."""
+	sound = numpy.zeros((2 * RATE, 2), dtype=numpy.float32)
+	sound[RATE:, 0] = 0.5
+	assert loudness(sound, 0.0).levels == []
+	assert loudness(sound, 1.0).peaks == pytest.approx([-120, -120])
+	assert loudness(sound, 1.5).levels == pytest.approx([-6.02, -120], abs=0.01)
+	assert loudness(sound, 1.5).peaks == pytest.approx([-6.02, -120], abs=0.01)
+	assert loudness(sound, 9.0).levels == []
 
 
 def test_an_excerpt_is_silent_outside_what_was_decoded() -> None:

@@ -11,12 +11,18 @@ from datetime import timedelta
 import numpy
 from numpy.typing import NDArray
 
+from machincast.listening.level_reading import Reading
 from machincast.shared.fades import Placement, entry_fade, envelope, overlay, sequencing
 
 RATE = 48000
 """Échantillons par seconde du mélange."""
 TONE_LEVEL = 10 ** (-18 / 20)
 """La crête d'un son de référence : -18 dBFS, le niveau d'alignement d'une radio."""
+
+METERED = 0.05
+"""Secondes de son que mesure un VU-mètre : le temps entre deux relèves de la lecture."""
+SILENT = 1e-6
+"""Le niveau d'un silence, -120 dB : son logarithme existe."""
 
 Sound = NDArray[numpy.float32]
 """Un son stéréo : une ligne par échantillon, une colonne par canal."""
@@ -90,6 +96,42 @@ class Transition:
 	ends: float
 	"""Le dernier finit."""
 
+	def faders(self, instant: float) -> tuple[float, float, float]:
+		"""Le volume du sortant, celui de l'entrant, et le cross-fader : de 0, le sortant seul, à 1, l'entrant seul, au
+		milieu quand leurs volumes sont égaux."""
+		at = numpy.array([instant])
+		outgoing, incoming = float(self.outgoing.volume(at)[0]), float(self.incoming.volume(at)[0])
+		return outgoing, incoming, (1 + incoming - outgoing) / 2
+
+
+@dataclass(frozen=True, eq=False)
+class Mix:
+	"""Le son de l'enchaînement, et ce que chaque sonore y apporte."""
+
+	outgoing: Sound
+	incoming: Sound
+	total: Sound
+
+	def readings(self, position: float) -> tuple[Reading, Reading, Reading]:
+		"""Ce que montrent les VU-mètres du sortant, du mélange et de l'entrant, à cette position de la lecture."""
+		return loudness(self.outgoing, position), loudness(self.total, position), loudness(self.incoming, position)
+
+
+NOTHING = numpy.zeros((0, 2), dtype=numpy.float32)
+NO_MIX = Mix(NOTHING, NOTHING, NOTHING)
+"""Rien ne s'écoute."""
+
+
+def loudness(sound: Sound, position: float) -> Reading:
+	"""Le niveau moyen et la crête de chaque canal, en décibels, de ce qui vient de se jouer ; vide hors du son."""
+	last = round(position * RATE)
+	heard = numpy.abs(sound[max(0, last - round(METERED * RATE)) : last])
+	if len(heard) == 0:
+		return Reading([], [])
+	means = numpy.sqrt(numpy.square(heard).mean(axis=0))
+	levels, peaks = (20 * numpy.log10(numpy.maximum(found, SILENT)) for found in (means, heard.max(axis=0)))
+	return Reading(levels.tolist(), peaks.tolist())
+
 
 def _voice(placement: Placement, at: float, rise: timedelta, fall: timedelta, gain: float) -> Voice:
 	"""Le sonore dont la lecture commence à cet instant, avec cette montée et cette extinction."""
@@ -121,11 +163,12 @@ def transition(outgoing: Placement, incoming: Placement, gains: tuple[float, flo
 	)
 
 
-def mixed(played: Transition, before: float, after: float, outgoing: Excerpt, incoming: Excerpt) -> Sound:
+def mixed(played: Transition, before: float, after: float, outgoing: Excerpt, incoming: Excerpt) -> Mix:
 	"""Le son de l'enchaînement, de before secondes avant son début à after secondes après sa fin."""
 	begin = played.begins - before
 	frames = round((played.ends + after - begin) * RATE)
-	return played.outgoing.heard(outgoing, begin, frames) + played.incoming.heard(incoming, begin, frames)
+	first, second = played.outgoing.heard(outgoing, begin, frames), played.incoming.heard(incoming, begin, frames)
+	return Mix(first, second, first + second)
 
 
 def tone(frequency: float, start: float, duration: float) -> Excerpt:

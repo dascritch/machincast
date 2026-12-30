@@ -3720,6 +3720,7 @@ msgstr ""
 "compte."
 
 #: machincast/interface/default_screen.py
+#: machincast/interface/transition_mixer.py
 #, python-brace-format
 msgid "starts in {duration}"
 msgstr "début dans {duration}"
@@ -7891,6 +7892,58 @@ msgstr "au début détecté"
 #, python-brace-format
 msgid "file not found, {path}"
 msgstr "fichier introuvable, {path}"
+
+#: machincast/interface/transition_mixer.py
+msgid "Level of the outgoing sound"
+msgstr "Niveau du sonore sortant"
+
+#: machincast/interface/transition_mixer.py
+msgid "Level of the mix"
+msgstr "Niveau du mélange"
+
+#: machincast/interface/transition_mixer.py
+msgid "Level of the incoming sound"
+msgstr "Niveau du sonore entrant"
+
+#: machincast/interface/transition_mixer.py
+msgid "ended"
+msgstr "fini"
+
+#: machincast/interface/transition_mixer.py
+#, python-brace-format
+msgid "ends in {duration}"
+msgstr "fin dans {duration}"
+
+#: machincast/interface/transition_mixer.py
+#, python-brace-format
+msgid "started {duration} ago"
+msgstr "débuté il y a {duration}"
+
+#: machincast/interface/transition_mixer.py
+msgid "Mixer"
+msgstr "Mixette"
+
+#: machincast/interface/transition_mixer.py
+msgid ""
+"What the crossfades do to the volume of each sound; nothing is set here"
+msgstr ""
+"Ce que les crossfades font du volume de chaque sonore ; rien ne se règle ici"
+
+#: machincast/interface/transition_mixer.py
+msgid "Volume of the outgoing sound"
+msgstr "Volume du sonore sortant"
+
+#: machincast/interface/transition_mixer.py
+msgid "Volume of the incoming sound"
+msgstr "Volume du sonore entrant"
+
+#: machincast/interface/transition_mixer.py
+msgid "Cross-fader, from the outgoing sound to the incoming one"
+msgstr "Cross-fader, du sonore sortant à l'entrant"
+
+#: machincast/interface/transition_mixer.py
+msgid "Hands off! I'm the one doing the mix!"
+msgstr "Pas touche ! C'est moi qui fais le mix !"
 
 #: machincast/interface/transition_pieces.py
 #, python-brace-format
