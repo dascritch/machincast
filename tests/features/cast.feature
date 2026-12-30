@@ -157,9 +157,10 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 		Alors le plugin reçoit « cast.sound_start » une deuxième fois
 		Et le plugin a reçu « cast.air_stop » 0 fois
 
-	Plan du scénario: Au retour de Machin player, Machin cast se relance si la configuration a changé
+	Plan du scénario: Au retour de Machin player, Machin cast se relance si un réglage qui le concerne a changé
 		https://github.com/dascritch/machincast/issues/1122 : les paramètres du service valent au redémarrage de la diffusion, les plugins
-		activés compris, et Machin cast ne les lit qu'à son lancement.
+		activés compris, et Machin cast ne les lit qu'à son lancement. Sa relance coupe les streams : une entrée audio, la
+		pré-écoute ou un réglage de l'interface ne la demandent pas (https://github.com/dascritch/machincast/issues/1254).
 		Étant donné Machin player ouvre l'antenne, et joue « Café à minuit »
 		Et Machin cast est lancé
 		Et le plugin reçoit « cast.sound_start »
@@ -169,9 +170,13 @@ Fonctionnalité: Machin cast suit l'antenne et la raconte aux plugins (https://g
 		Alors <suite>
 
 		Exemples:
-			| configuration                       | suite                                                  |
-			| le fichier de configuration change  | Machin cast rend le code 0, et demande à se relancer   |
-			| le fichier de configuration est relu | le plugin reçoit « cast.sound_start » une deuxième fois |
+			| configuration                                      | suite                                                   |
+			| la configuration change la durée d'un blanc        | Machin cast rend le code 0, et demande à se relancer    |
+			| la configuration change la carte de l'antenne      | Machin cast rend le code 0, et demande à se relancer    |
+			| la configuration change les entrées audio          | le plugin reçoit « cast.sound_start » une deuxième fois |
+			| la configuration change la pré-écoute              | le plugin reçoit « cast.sound_start » une deuxième fois |
+			| la configuration change les lignes d'un tableau    | le plugin reçoit « cast.sound_start » une deuxième fois |
+			| la configuration ne change rien                    | le plugin reçoit « cast.sound_start » une deuxième fois |
 
 	Scénario: Un second Machin cast sur la même antenne refuse de démarrer
 		Deux programmes enverraient chacun leur stream et leurs publications.

@@ -268,11 +268,23 @@ def closes(air: Air) -> None:
 	air.player.shut_down()
 
 
-@when(parsers.re("le fichier de configuration (?P<fate>change|est relu)"))
+SETTINGS = {
+	"change la durée d'un blanc": ("[outputs]", "[dead_air]\nduration = 7\n\n[outputs]"),
+	"change la carte de l'antenne": ('output = "dummy"', 'output = "pipewire"\ndevice = "carte-2"'),
+	"change les entrées audio": ("[outputs]", '[[audio.inputs]]\nname = "Studio"\ndevice = "studio"\n\n[outputs]'),
+	"change la pré-écoute": ('preview = "preecoute-factice"', 'preview = "dummy"'),
+	"change les lignes d'un tableau": ("[outputs]", "[interface]\ntable_rows = 500\n\n[outputs]"),
+	"ne change rien": ("[outputs]", "# Une remarque.\n[outputs]"),
+}
+
+
+@when(parsers.re("la configuration (?P<fate>change .+|ne change rien)"))
 def settings(air: Air, fate: str) -> None:
 	path = air.configuration().path
-	added = {"change": "\n# un réglage de plus\n", "est relu": ""}[fate]
-	path.write_text(path.read_text(encoding="utf-8") + added, encoding="utf-8")
+	before, after = SETTINGS[fate]
+	text = path.read_text(encoding="utf-8")
+	assert text.count(before) == 1
+	path.write_text(text.replace(before, after), encoding="utf-8")
 
 
 @when("Machin cast est arrêté")
