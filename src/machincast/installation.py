@@ -349,25 +349,33 @@ DUMMY_ON_AIR = _(
 	"--service again"
 )
 
+VIRTUAL_ON_AIR = _(
+	"on air on the virtual output ({plugins}): the broadcast service can use it, without any sound on this computer; "
+	"if it should play some, choose a sound card in Machin interface, File → Broadcast service settings…, Audio page"
+)
+
 PULSEAUDIO_ON_AIR = _(
 	"on air on the PulseAudio output: the broadcast service plays through its own PipeWire; choose the "
 	"PipeWire output in Machin interface, File → Broadcast service settings…, Audio page, then run ./install.sh --service again"
 )
+REFUSED_ON_AIR: dict[AudioOutput, str] = {"dummy": DUMMY_ON_AIR, "pulseaudio": PULSEAUDIO_ON_AIR}
+"""Les sorties où le service de diffusion ne joue pas, et pourquoi."""
 
 
 def _on_air(configuration: Configuration) -> int:
 	"""Le service de diffusion d'un poste dédié joue toujours sur une carte son : jamais sur la sortie factice, ni sur
 	l'entrée « Sortie factice » de l'antenne (https://github.com/dascritch/machincast/issues/339). Il joue par son
-	propre PipeWire, sans serveur PulseAudio (https://github.com/dascritch/machincast/issues/381)."""
+	propre PipeWire, sans serveur PulseAudio (https://github.com/dascritch/machincast/issues/381). Un plugin peut diffuser
+	l'antenne sans carte son, par la sortie virtuelle (https://github.com/dascritch/machincast/issues/822)."""
 	audio = configuration.audio
-	virtual = all([audio.virtual_on_air(), plugin_registry.virtual_outputs(configuration) != []])
-	if all([audio.dummy_on_air(), not virtual]):
-		log.error(DUMMY_ON_AIR)
-		return FAILURE_CODE
-	if audio.output == "pulseaudio":
-		log.error(PULSEAUDIO_ON_AIR)
-		return FAILURE_CODE
+	names = plugin_registry.virtual_outputs(configuration)
+	if all([audio.virtual_on_air(), audio.output == "pipewire", names != []]):
+		log.info(VIRTUAL_ON_AIR.format(plugins=", ".join(names)))
+		return 0
 	output, device = audio.on_air()
+	if output in REFUSED_ON_AIR:
+		log.error(REFUSED_ON_AIR[output])
+		return FAILURE_CODE
 	if device is None:
 		log.warning(
 			_(
