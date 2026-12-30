@@ -4,13 +4,14 @@
 
 Published versions, most recent first. Procedure: [doc/fr/developpement/release.md](doc/en/developpement/release.md).
 
-## 0.9.4 — 2026-12-21
+## 0.9.4 — 2026-12-30
 
 A release that polishes the broadcast: fades are fixed and shown, waveforms no longer freeze the interface, the grid is set by day and by week, the intranet calendar fits on a phone, and the first-steps assistant starts right after the installation.
 
 ### To know before updating
 
 - **The backup of the database** is now a text SQL file, which `psql` replays and which can be edited; the old `.dump` backups are not taken back ([#922](https://github.com/dascritch/machincast/issues/922)).
+- **The intranet and its API** only open with their plugins: on a machine where the intranet is switched on, tick « API », and « Web space » for its pages, in the « Plugins » tab of the service settings; until then, Machin webserver does not start, and says why ([#999](https://github.com/dascritch/machincast/issues/999)).
 - **The database** gains a migration, which lets each binary read the applied migrations to check that a plugin is installed: `Machin maintenance-db`, or `./install.sh`, applies it, after a backup ([#759](https://github.com/dascritch/machincast/issues/759)).
 - **The waveforms** are kept in a cache on disk, in the XDG cache of the account, capped, and which no longer writes below 10 % of free space: « Maintenance → Disk space… » says where it is, what it takes and whether it is blocked ([#945](https://github.com/dascritch/machincast/issues/945), [#947](https://github.com/dascritch/machincast/issues/947)).
 - **The plugin of coloured waveforms** is called `spectrum_wave` ([#807](https://github.com/dascritch/machincast/issues/807), [#853](https://github.com/dascritch/machincast/issues/853)).
@@ -46,9 +47,11 @@ A release that polishes the broadcast: fades are fixed and shown, waveforms no l
 - The Antenna tab: the current and next sounds prefixed with their state, countdowns without a skipped second, refreshed every tenth of a second, the start time in red, the right upcoming names, refreshed metadata, the colours of upcoming sounds, the played bounds, the fades and the applied gain, and « Regenerate the next titles » ([#793](https://github.com/dascritch/machincast/issues/793), [#801](https://github.com/dascritch/machincast/issues/801), [#858](https://github.com/dascritch/machincast/issues/858), [#934](https://github.com/dascritch/machincast/issues/934), [#941](https://github.com/dascritch/machincast/issues/941)).
 - Waveforms no longer freeze the interface, whatever the length of the sound: rendering in cache, decoding one at a time, drawing in the background, duration read in the file, refresh at each minute of sound, image taken back from one timeline to the other, and measures kept on disk ([#943](https://github.com/dascritch/machincast/issues/943), [#945](https://github.com/dascritch/machincast/issues/945), [#947](https://github.com/dascritch/machincast/issues/947), [#949](https://github.com/dascritch/machincast/issues/949), [#951](https://github.com/dascritch/machincast/issues/951), [#953](https://github.com/dascritch/machincast/issues/953), [#957](https://github.com/dascritch/machincast/issues/957)).
 - The card of a sound moves the playback and fade cursors on the timeline, and the preview locks its settings during a new analysis of the sound ([#937](https://github.com/dascritch/machincast/issues/937), [#939](https://github.com/dascritch/machincast/issues/939)).
+- Pre-listening to a sound records nothing as long as its fine playback settings are left alone; there, a click on « Fade in » or « Fade out » sets the fade by hand, and « Default values » gives it back to the bank and to the service settings ([#1222](https://github.com/dascritch/machincast/issues/1222)).
 - The preview window and the Antenna tab look alike: digital font for the countdowns, « Restart » button, shared VU meter ([#732](https://github.com/dascritch/machincast/issues/732), [#796](https://github.com/dascritch/machincast/issues/796)).
 - The card of a feed: backup addresses, authentication by account and password or by token, preview, buffer and connection errors ([#795](https://github.com/dascritch/machincast/issues/795), [#803](https://github.com/dascritch/machincast/issues/803), [#804](https://github.com/dascritch/machincast/issues/804), [#805](https://github.com/dascritch/machincast/issues/805)).
 - Ctrl+Q closes the interface, Ctrl+W the tab or the window, windows open at a readable size, the help cursor and the middle click on the tabs ([#854](https://github.com/dascritch/machincast/issues/854)).
+- Showing the shortcuts, by holding Ctrl or Alt, no longer damages the menus: closing a tab or switching tabs afterwards works as usual ([#735](https://github.com/dascritch/machincast/issues/735)).
 - Useless buttons are hidden; the « Sequence » column only appears when there are sequences, the « Event » column with at least two events; small appearance settings ([#737](https://github.com/dascritch/machincast/issues/737), [#819](https://github.com/dascritch/machincast/issues/819), [#898](https://github.com/dascritch/machincast/issues/898)).
 - The windows of plugins no longer have a « Close » button: « Save » is greyed until a field has changed ([#959](https://github.com/dascritch/machincast/issues/959)).
 - The search of the Sounds and Search tabs is paginated ([#857](https://github.com/dascritch/machincast/issues/857)).

@@ -900,7 +900,8 @@ def intranet_unit(directory: Path = PROJECT_DIRECTORY) -> str:
 	"""L'unité du serveur intranet (https://github.com/dascritch/machincast/issues/538), sous son propre compte,
 	machincast-webserver, hors du groupe du service de diffusion, dont le rôle PostgreSQL n'endosse que
 	machincast_webserver (https://github.com/dascritch/machincast/issues/549). Elle démarre avec le poste ; Machin webserver
-	s'arrête aussitôt, code 4, tant que intranet.enabled n'est pas vrai, sans que systemd le relance. La page
+	s'arrête aussitôt, code 4, tant que intranet.enabled n'est pas vrai, ou que le plugin « api » n'est pas activé
+	(https://github.com/dascritch/machincast/issues/999), sans que systemd le relance. La page
 	« Intranet » des paramètres du service la redémarre ou l'arrête, ce que permet la règle polkit, et nginx la suit
 	(nginx_unit). Elle n'écrit que dans son répertoire d'état, son journal (INTRANET_LOG) et le répertoire de la socket
 	que joint nginx."""

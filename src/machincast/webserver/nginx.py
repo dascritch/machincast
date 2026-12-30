@@ -8,17 +8,19 @@ que seuls leurs deux comptes ouvrent, avec l'adresse, l'hôte et le protocole qu
 lui-même est remplacé.
 
 C'est un nginx à part : ni la configuration, ni la marche d'un nginx ou d'un Apache du poste ne sont touchées ; intranet.system_nginx
-choisit celui du poste à sa place (machincast.webserver.system_nginx). Une requête en clair n'obtient aucune réponse. Il refuse de démarrer, avec le même code que Machin webserver, tant que intranet.enabled n'est pas vrai.
+choisit celui du poste à sa place (machincast.webserver.system_nginx). Une requête en clair n'obtient aucune réponse. Il
+refuse de démarrer, avec le même code que Machin webserver, tant que intranet.enabled n'est pas vrai, ou que le plugin
+« api » n'est pas activé (https://github.com/dascritch/machincast/issues/999) : il garderait sinon le port ouvert, sans rien derrière.
 """
 
 import ipaddress
 import logging
 import os
 import textwrap
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
-from machincast import service
+from machincast import plugins, service
 from machincast.cli import launch
 from machincast.configuration import Configuration, Intranet
 from machincast.i18n import _
@@ -115,10 +117,12 @@ def _linked(target: Path, link: Path) -> None:
 	link.symlink_to(target)
 
 
-def prepare(directory: Path, settings: Intranet) -> int:
-	"""Le certificat de l'intranet, prêt dans directory ; le code de sortie."""
-	if not settings.enabled:
-		log.error(_("the intranet is switched off: intranet.enabled, or the « Intranet » page of the service settings"))
+def prepare(directory: Path, settings: Intranet, offered: Collection[str]) -> int:
+	"""Le certificat de l'intranet, prêt dans directory ; le code de sortie. offered : les fonctions qu'activent les
+	plugins de la configuration."""
+	refusal = process.refusal(settings, offered)
+	if refusal != "":
+		log.error(refusal)
 		return process.DISABLED_CODE
 	try:
 		chosen = pair(settings)
@@ -144,7 +148,7 @@ def runtime() -> Path:
 def prepared(found: Configuration, _options: object) -> int:
 	"""Tout est prêt pour le nginx de MachinCast ; ou celui du poste a servi l'intranet, jusqu'à l'arrêt de l'unité."""
 	settings, directory = found.intranet, runtime()
-	code = prepare(directory, settings)
+	code = prepare(directory, settings, plugins.enabled_functions(found))
 	if code != 0:
 		return code
 	socket = service.web_socket(system_nginx=settings.system_nginx)

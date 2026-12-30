@@ -2,6 +2,7 @@
 (https://github.com/dascritch/machincast/issues/1183)."""
 
 import http.client
+import json
 import os
 import re
 import signal
@@ -9,7 +10,7 @@ import socket
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -74,10 +75,11 @@ def marks(text: str) -> list[str]:
 	return re.findall(r"« ([^»]*) »", text)
 
 
-def write_configuration(context: Context, section: str) -> Path:
+def write_configuration(context: Context, section: str, plugins: Sequence[str] = ("api", "web_space")) -> Path:
+	"""Avec les plugins que l'intranet demande (https://github.com/dascritch/machincast/issues/999), ou d'autres."""
 	path = context.directory / "machincast.toml"
 	text = sample_configuration_path().read_text(encoding="utf-8")
-	path.write_text(f"{text}\n{section}", encoding="utf-8")
+	path.write_text(f"{text}\n[plugins]\nenabled = {json.dumps(plugins)}\n{section}", encoding="utf-8")
 	return path
 
 

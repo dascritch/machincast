@@ -143,8 +143,10 @@ enabled = ["cartwall"]
 Without editing the file, the “Plugins” tab of the “Broadcast service settings…” (menu “File”) lists each plugin, with its name and its version; unfolded, its description and, if it cannot be enabled, why, for instance its table missing until its `install.sh` has been run; its box enables or disables it, in `[plugins] enabled`, without touching the settings of the plugins ([#587](https://github.com/dascritch/machincast/issues/587)).
 The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings. A plugin reports there what asks for action in its window, after its name, with the warning icon: « Push… — PHP implant to generate again: site », for instance ([#781](https://github.com/dascritch/machincast/issues/781)).
 A « virtual » plugin brings no code: it offers or hides a function of MachinCast, to simplify the interface ([#374](https://github.com/dascritch/machincast/issues/374)). It is disabled as long as you do not tick it.
+The intranet and its API only open to the network with theirs, « API » and « Web space », even switched on ([#999](https://github.com/dascritch/machincast/issues/999)).
 Ticking a plugin also ticks those it requires, and unticking one unticks those that require it ([#374](https://github.com/dascritch/machincast/issues/374)).
 Enabling takes effect when each program starts: restart the broadcast, the indexing, the interface and the intranet server.
+When the “Broadcast service settings…” are validated, the intranet, if switched on, restarts by itself when a plugin that concerns it is ticked or unticked ([#999](https://github.com/dascritch/machincast/issues/999)).
 Each program only loads the plugins that concern it, and only if they can be enabled: a version of MachinCast that suits them, the plugins they require, their libraries, their programs and their tables.
 A plugin set aside is so in the journal of the program (`Machin logs` for the broadcast), with its reasons, for instance `plugin “cartwall” not loaded: the program “ffmpeg” is missing`; the program starts anyway.
 A misspelled plugin name, or one given twice, refuses the configuration (code 2).
@@ -259,4 +261,4 @@ The [help of the tab](../utilisateur/aide/api.md) describes each of its elements
 	A disabled or deleted account no longer connects.
 - There is no password recovery: a forgotten password is changed here.
 - MachinCast never keeps a password, only its salted scrypt hash: even the database does not allow finding it.
-- The accounts are only used once the intranet server is switched on ([#538](https://github.com/dascritch/machincast/issues/538)): see [Intranet server](commandes.md#intranet-server-machin-webserver).
+- The accounts are only used once the intranet server is switched on ([#538](https://github.com/dascritch/machincast/issues/538)) and the « API » plugin enabled ([#999](https://github.com/dascritch/machincast/issues/999)): see [Intranet server](commandes.md#intranet-server-machin-webserver).

@@ -12,7 +12,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -181,7 +181,9 @@ def passes_everything(context: Context, written: list[str]) -> None:
 # ─── Son lancement ─────────────────────────────────────────
 
 
-def _launch_nginx(context: Context, section: str, **environment: str) -> None:
+def _launch_nginx(
+	context: Context, section: str, plugins: Sequence[str] = ("api", "web_space"), **environment: str
+) -> None:
 	"""Comme l'unité machincast-nginx.service. Lancé par root, comme dans un conteneur, nginx passerait ses requêtes sous
 	un autre compte, ce que ne fait jamais l'unité : root les garde."""
 	runtime = context.directory / "nginx"
@@ -191,7 +193,7 @@ def _launch_nginx(context: Context, section: str, **environment: str) -> None:
 		same_account.write_text(f"#!/bin/sh\nexec {nginx.NGINX} -g 'user root;' \"$@\"\n", encoding="utf-8")
 		same_account.chmod(0o755)
 		environment.setdefault(nginx.NGINX_ENVIRONMENT, str(same_account))
-	path = write_configuration(context, f"[intranet]\n{section}\n")
+	path = write_configuration(context, f"[intranet]\n{section}\n", plugins)
 	command = [sys.executable, "-m", "machincast.webserver.nginx", "--config", str(path)]
 	context.front = intranet_launch.launch(context, command, RUNTIME_DIRECTORY=str(runtime), **environment)
 
@@ -199,6 +201,11 @@ def _launch_nginx(context: Context, section: str, **environment: str) -> None:
 @when("je lance nginx pour l'intranet éteint")
 def launch_disabled(context: Context) -> None:
 	_launch_nginx(context, "enabled = false")
+
+
+@when("je lance nginx pour l'intranet allumé, sans aucun plugin")
+def launch_without_plugin(context: Context) -> None:
+	_launch_nginx(context, "enabled = true", ())
 
 
 @when("je lance nginx avec un certificat donné qui n'existe pas")

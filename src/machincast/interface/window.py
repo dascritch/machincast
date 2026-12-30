@@ -1578,7 +1578,7 @@ class MainWindow(QMainWindow):
 			text = " ".join([text, *self._input_feeds(settings.inputs)]).strip()
 		if hidden_nodes(audio) != hidden_nodes(self.audio):
 			self._reserve_cards()
-		if preferences.intranet_changed(shown_list, settings):
+		if preferences.intranet_changed(shown_list, settings, plugins_page.loaded_by("Machin_webserver", offered)):
 			# Le serveur intranet prend ses réglages (https://github.com/dascritch/machincast/issues/538).
 			chosen = settings.intranet
 			self.intranet_switch.apply(enabled=chosen.enabled, addresses=reachable_at(chosen.address, chosen.port))

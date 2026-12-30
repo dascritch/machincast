@@ -25,7 +25,7 @@ from machincast.webserver.app import Request, Response
 from tests import intranet_launch
 from tests.asgi_client import Answer, call
 from tests.database_fixtures import sample_configuration_path
-from tests.intranet_launch import EXECUTABLE, STARTUP, Context, ask, free_port, write_configuration
+from tests.intranet_launch import EXECUTABLE, STARTUP, Context, ask, free_port, marks, write_configuration
 from tests.timestamp import without_timestamp
 
 context = intranet_launch.context
@@ -134,7 +134,18 @@ def given_certificate(context: Context, certificate_: str, key: str) -> None:
 # ─── Serveur ───────────────────────────────────────────────
 
 
-@when(parsers.re(r"(?P<who>je|le service) lance Machin webserver avec l'intranet (?P<state>allumé|éteint)"))
+@when(parsers.re(r"je lance Machin webserver avec l'intranet allumé, et les plugins (?P<names>aucun|«.+)"))
+def launch_with(context: Context, names: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/999"""
+	context.port = free_port()
+	enabled = marks(names)
+	path = write_configuration(context, f"[intranet]\nenabled = true\nport = {context.port}\n", enabled)
+	context.process = intranet_launch.launch(context, [str(EXECUTABLE), "--config", str(path)])
+	if "api" in enabled:
+		intranet_launch.wait_until(context.process, lambda: intranet_launch.to_port(context))
+
+
+@when(parsers.re(r"(?P<who>je|le service) lance Machin webserver avec l'intranet (?P<state>allumé|éteint)$"))
 def launch(context: Context, who: str, state: str) -> None:
 	"""Le service donne --service ; sans lui, l'adresse d'écoute ne compte pas
 	(https://github.com/dascritch/machincast/issues/1183)."""

@@ -1,7 +1,8 @@
 """Machin_webserver : le serveur intranet et son API (https://github.com/dascritch/machincast/issues/538).
 
 Éteint par défaut : il refuse de démarrer tant que intranet.enabled n'est pas vrai, ce que règle la page « Intranet »
-des paramètres du service.
+des paramètres du service, et sans le plugin « api » (https://github.com/dascritch/machincast/issues/999) ; ses pages,
+elles, demandent aussi « web_space ».
 
 Avec --service, l'option de son unité systemd, il n'ouvre aucun port : il ne répond qu'à nginx, qui a le réseau, le HTTPS
 et le certificat (machincast.webserver.nginx), par une socket Unix. Lancé autrement, à la main, par l'interface ou Machin
@@ -18,7 +19,7 @@ import asyncio
 import dataclasses
 import logging
 import signal
-from collections.abc import Callable, Sequence
+from collections.abc import Collection, Sequence
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -37,13 +38,13 @@ from machincast.i18n import _
 from machincast.maintenance import stay_open
 from machincast.service import INTRANET_UNIT_FILE, web_socket
 from machincast.shared.grid_postgres import PostgresGrid
-from machincast.webserver import network, process, queries, rendering
+from machincast.webserver import network, process, rendering
 from machincast.webserver.api import ApiV1
 from machincast.webserver.app import Intranet as Application
 from machincast.webserver.extensions import POINT, Extensions
 from machincast.webserver.pages import Pages
 from machincast.webserver.portal import Portal
-from machincast.webserver.process import DISABLED_CODE
+from machincast.webserver.process import DISABLED_CODE, WEB_SPACE
 
 log = logging.getLogger(__name__)
 
@@ -97,21 +98,9 @@ def guarded(settings: Intranet, *, production: bool) -> Intranet:
 	return settings
 
 
-def _web_space(connect: Callable[[], psycopg.Connection[TupleRow]]) -> bool:
-	"""Les pages de l'espace web sont servies : un plugin les active, ou une connexion par le navigateur a déjà eu lieu ;
-	une base qui ne répond pas les sert (https://github.com/dascritch/machincast/issues/374)."""
-	if "web_space" in plugins.active().offered:
-		return True
-	try:
-		with connect() as connection, connection.transaction():
-			return queries.browser_logged_in(connection)
-	except psycopg.Error as error:
-		log.error(_("unreadable web space usage: {error}").format(error=error))
-		return True
-
-
-def application(configuration: Configuration) -> Application:
-	"""L'application de l'intranet, sur la base de production, au rôle machincast_webserver."""
+def application(configuration: Configuration, offered: Collection[str]) -> Application:
+	"""L'application de l'intranet, sur la base de production, au rôle machincast_webserver. offered : les fonctions
+	qu'activent les plugins chargés ; elles seules ouvrent ses pages (https://github.com/dascritch/machincast/issues/999)."""
 	database = configuration.database
 
 	def connect() -> psycopg.Connection[TupleRow]:
@@ -146,9 +135,9 @@ def application(configuration: Configuration) -> Application:
 	for plugin in plugins.active().plugins.values():
 		directories.append(plugin.directory)
 	rendering.configure(rendering.plugin_directories(directories))
-	routes = {**portal.routes(), **api.routes(), **pages.shared_routes(), **extensions.routes()}
-	if _web_space(connect):
-		routes.update(pages.routes())
+	routes = {**portal.routes(), **api.routes(), **pages.shared_routes(), **extensions.api_routes()}
+	if WEB_SPACE in offered:
+		routes.update({**pages.routes(), **extensions.page_routes()})
 	return Application(routes)
 
 
@@ -169,20 +158,21 @@ def own_options(analyser: argparse.ArgumentParser) -> None:
 
 def run(configuration: Configuration, options: argparse.Namespace) -> int:
 	"""serve, et, avec --keep-open, le terminal gardé ouvert sur l'erreur qui l'arrête."""
-	code = serve_intranet(configuration, service=options.service)
+	code = serve_intranet(configuration, plugins.active().offered, service=options.service)
 	if (code != 0) and (options.keep_open):
 		stay_open(STOPPED_ON_ERROR)
 	return code
 
 
-def serve_intranet(configuration: Configuration, *, service: bool) -> int:
-	"""Éteint, s'arrête aussitôt ; allumé, dit où il répond, puis sert jusqu'à SIGTERM ou SIGINT, son PID noté : nginx
+def serve_intranet(configuration: Configuration, offered: Collection[str], *, service: bool) -> int:
+	"""Éteint, ou sans le plugin « api », s'arrête aussitôt ; allumé, dit où il répond, puis sert jusqu'à SIGTERM ou SIGINT, son PID noté : nginx
 	seulement, lancé par son service, ou le poste seulement. Le code de sortie."""
 	settings = configuration.intranet
-	if not settings.enabled:
-		log.error(_("the intranet is switched off: intranet.enabled, or the « Intranet » page of the service settings"))
+	refusal = process.refusal(settings, offered)
+	if refusal != "":
+		log.error(refusal)
 		return DISABLED_CODE
-	served: Any = application(configuration)
+	served: Any = application(configuration, offered)
 	config = on_this_computer(settings.port)
 	said = _("intranet on {address}, for this computer only").format(address=network.local(settings.port))
 	if service:

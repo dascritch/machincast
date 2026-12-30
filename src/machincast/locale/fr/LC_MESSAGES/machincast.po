@@ -6020,11 +6020,11 @@ msgstr ""
 
 #: machincast/interface/intranet_switch.py
 msgid ""
-"It is switched off in machincast.toml of the MachinCast directory, which "
-"the service reads."
+"It is switched off, or its “API” plugin is not enabled, in machincast.toml "
+"of the MachinCast directory, which the service reads."
 msgstr ""
-"Il est éteint dans le machincast.toml du répertoire de MachinCast, que lit "
-"le service."
+"Il est éteint, ou son plugin « API » n'est pas activé, dans le "
+"machincast.toml du répertoire de MachinCast, que lit le service."
 
 #: machincast/interface/items.py
 #, python-brace-format
@@ -10623,15 +10623,6 @@ msgstr ""
 "fenêtre qu'ouvre l'interface"
 
 #: machincast/webserver/__main__.py
-#: machincast/webserver/nginx.py
-msgid ""
-"the intranet is switched off: intranet.enabled, or the « Intranet » page of "
-"the service settings"
-msgstr ""
-"l'intranet est éteint : intranet.enabled, ou la page « Intranet » des "
-"paramètres du service"
-
-#: machincast/webserver/__main__.py
 #, python-brace-format
 msgid "intranet on {address}, for this computer only"
 msgstr "intranet sur {address}, pour ce poste seulement"
@@ -10640,11 +10631,6 @@ msgstr "intranet sur {address}, pour ce poste seulement"
 #, python-brace-format
 msgid "intranet behind nginx, on {socket}"
 msgstr "intranet derrière nginx, sur {socket}"
-
-#: machincast/webserver/__main__.py
-#, python-brace-format
-msgid "unreadable web space usage: {error}"
-msgstr "usage de l'espace web illisible : {error}"
 
 #: machincast/webserver/api.py
 #: machincast/webserver/extensions.py
@@ -11110,6 +11096,24 @@ msgid ""
 msgstr ""
 "[{address}] connexion à l'intranet refusée, compte « {name} » : pas "
 "d'application d'authentification"
+
+#: machincast/webserver/process.py
+msgid ""
+"the intranet is switched off: intranet.enabled, or the « Intranet » page of "
+"the service settings"
+msgstr ""
+"l'intranet est éteint : intranet.enabled, ou la page « Intranet » des "
+"paramètres du service"
+
+#: machincast/webserver/process.py
+msgid ""
+"the intranet does not start without the plugin “api”, and has no pages "
+"without the plugin “web_space”: plugins.enabled, or the “Plugins” page of "
+"the service settings"
+msgstr ""
+"l'intranet ne démarre pas sans le plugin « api », et n'a pas de pages sans "
+"le plugin « web_space » : plugins.enabled, ou la page « Plugins » des "
+"paramètres du service"
 
 #: machincast/webserver/system_nginx.py
 msgid "intranet served by the nginx of the computer"
