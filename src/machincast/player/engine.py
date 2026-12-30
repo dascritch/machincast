@@ -12,7 +12,7 @@ permet, comme « default » avec dmix).
   à ce moment-là (enchainement).
 - Les deux sonores ne se superposent que si le sortant a un crossfade de fin et l'entrant un crossfade de début.
   Sinon, le sortant joue jusqu'au bout à plein volume (delete_output_fade), et l'entrant démarre ensuite,
-  à plein volume (entry_fade).
+  à plein volume (machincast.shared.fades.entry_fade).
 - Coupure nette : toutes les voies s'arrêtent aussitôt (début d'un événement, spec § 4.2).
 - Stream (https://github.com/dascritch/machincast/issues/16) : la voie lit une adresse HTTP, sans durée connue.
   Elle peut démarrer muette, le temps de vérifier que le flux arrive, puis monter (fondu) ; elle s'éteint en fondu
@@ -132,26 +132,6 @@ def mean_level(measures: list[tuple[float, float]]) -> float | None:
 	if level < NUMERIC_SILENCE:
 		return None
 	return level
-
-
-def overlay(outgoing_end_crossfade: timedelta, incoming_start_crossfade: timedelta) -> bool:
-	"""Deux sonores ne se superposent que si chacun a son crossfade, de fin pour l'un, de début pour l'autre."""
-	return (outgoing_end_crossfade > timedelta(0)) and (incoming_start_crossfade > timedelta(0))
-
-
-def sequencing(duration: timedelta, end_crossfade: timedelta, following_start_crossfade: timedelta) -> timedelta:
-	"""Après combien de temps le sonore suivant démarre : s'ils se superposent, à la fin moins sa montée, au plus tôt au
-	début du fondu de sortie (https://github.com/dascritch/machincast/issues/823)."""
-	if overlay(end_crossfade, following_start_crossfade):
-		return max(timedelta(0), duration - min(end_crossfade, following_start_crossfade))
-	return duration
-
-
-def entry_fade(previous_end_crossfade: timedelta, start_crossfade: timedelta) -> timedelta:
-	"""Durée de la montée du sonore entrant : son crossfade de début s'il se superpose au précédent, sinon rien."""
-	if not overlay(previous_end_crossfade, start_crossfade):
-		return timedelta(0)
-	return start_crossfade
 
 
 def _effects(description: str | None) -> Gst.Bin | None:

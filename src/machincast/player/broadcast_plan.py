@@ -8,13 +8,10 @@ from datetime import datetime, timedelta
 
 from machincast.i18n import N_
 from machincast.player.broadcast_types import CUTOFF_HORIZON, PRIORITIES, Parameters, Playback
-from machincast.player.engine import (
-	PlaybackTrack,
-	overlay,
-	sequencing,
-)
+from machincast.player.engine import PlaybackTrack
 from machincast.player.rundown import INSERTED, OUTSIDE_LIST, REPLAYED, Choice, Cutoff
 from machincast.player.saving import Play
+from machincast.shared.fades import overlay, sequencing
 from machincast.shared.grid import Occurrence
 
 log = logging.getLogger(__name__)
