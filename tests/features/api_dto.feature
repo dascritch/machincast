@@ -20,9 +20,50 @@ Fonctionnalité: Les DTO de l'API v1 traduisent les objets des ports
 		Alors les clés du DTO sont « id », « type », « artist », « title », « location », « stream_url », « state », « duration », « modified_at »
 		Et le DTO dit « title » « Café à minuit »
 
+	Scénario: La fiche d'une banque laisse « properties » et garde ses sonores et ses répertoires
+		Étant donné une fiche de banque du port catalogue
+		Quand je traduis la fiche de banque en DTO
+		Alors les clés du DTO sont « id », « internal_name », « public_name », « mode », « hide_metadata », « no_repeat », « modified_at », « crossfade_start_rule », « crossfade_start », « crossfade_end_rule », « crossfade_end », « min_duration », « max_duration », « silence_detection », « deleted_at », « items », « directories »
+		Et le DTO ne dit ni « properties »
+		Et le premier élément du DTO dit « name » « Les Gaufres – Café à minuit »
+		Et le premier répertoire du DTO dit « directory » « /srv/musique »
+
+	Scénario: La fiche d'une séquence laisse « properties » et garde ses éléments
+		Étant donné une fiche de séquence du port catalogue
+		Quand je traduis la fiche de séquence en DTO
+		Alors les clés du DTO sont « id », « internal_name », « public_name », « hide_metadata », « modified_at », « deleted_at », « items »
+		Et le DTO ne dit ni « properties »
+		Et le premier élément du DTO dit « name » « Café à minuit »
+
+	Scénario: La fiche d'un événement laisse « properties » et garde ses secours
+		Étant donné une fiche d'événement du port catalogue
+		Quand je traduis la fiche d'événement en DTO
+		Alors les clés du DTO sont « id », « internal_name », « public_name », « priority », « starts_at », « ends_at », « recurrence_days », « hide_metadata », « modified_at », « deleted_at », « end_of_list », « end_fallback_event_id », « stream_fallback_event_id », « items »
+		Et le DTO ne dit ni « properties »
+		Et le DTO dit « end_fallback_event_id » « 3 »
+		Et le premier élément du DTO dit « name » « Rotation »
+
+	Scénario: Les listes des banques, des séquences et des événements gardent leurs champs
+		Étant donné les résumés du port catalogue
+		Quand je traduis les résumés en DTO
+		Alors les clés du DTO « banks » sont « id », « internal_name », « public_name », « mode », « no_repeat », « modified_at »
+		Et les clés du DTO « sequences » sont « id », « internal_name », « public_name », « modified_at »
+		Et les clés du DTO « events » sont « id », « internal_name », « public_name », « priority », « starts_at », « ends_at », « recurrence_days », « modified_at »
+
 	Scénario: L'API construite sur les doublures répond au schéma pour les sonores
 		Étant donné l'API de l'intranet sur les doublures, avec une fiche de sonore
 		Quand je demande à l'API sans base « GET /api/v1/sounds/1 », avec le jeton « jeton-de-regie »
 		Alors la réponse sans base respecte le schéma de « GET /api/v1/sounds/1 »
 		Quand je demande à l'API sans base « GET /api/v1/sounds », avec le jeton « jeton-de-regie »
 		Alors la réponse sans base respecte le schéma de « GET /api/v1/sounds »
+
+	Scénario: L'API construite sur les doublures répond au schéma pour le reste du catalogue
+		Étant donné l'API de l'intranet sur les doublures, avec le catalogue
+		Quand je demande à l'API sans base « GET /api/v1/banks/2 », avec le jeton « jeton-de-regie »
+		Alors la réponse sans base respecte le schéma de « GET /api/v1/banks/2 »
+		Quand je demande à l'API sans base « GET /api/v1/sequences/3 », avec le jeton « jeton-de-regie »
+		Alors la réponse sans base respecte le schéma de « GET /api/v1/sequences/3 »
+		Quand je demande à l'API sans base « GET /api/v1/events/4 », avec le jeton « jeton-de-regie »
+		Alors la réponse sans base respecte le schéma de « GET /api/v1/events/4 »
+		Quand je demande à l'API sans base « GET /api/v1/events?after=0&limit=10 », avec le jeton « jeton-de-regie »
+		Alors la réponse sans base respecte le schéma de « GET /api/v1/events »
