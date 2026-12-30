@@ -85,8 +85,8 @@ def test_a_new_input_has_its_feed_and_a_stream_that_follows_it(case: Case) -> No
 
 
 def test_a_feed_changes_its_name_alone(case: Case) -> None:
-	case.feeds.rename(STUDIO, "Plateau 2")
-	case.feeds.rename(RADIO, "Radio voisine")
+	case.feeds.change_name(STUDIO, "Plateau 2")
+	case.feeds.change_name(RADIO, "Radio voisine")
 	assert case.names() == {STUDIO: "Plateau 2", RADIO: "Radio voisine"}
 	assert case.feeds.feeds() == {"alsa.studio": STUDIO}
 
@@ -94,7 +94,7 @@ def test_a_feed_changes_its_name_alone(case: Case) -> None:
 def test_an_error_undoes_what_was_written_together(case: Case) -> None:
 	with pytest.raises(ZeroDivisionError), case.feeds.together():
 		case.feeds.insert("Studio B", "alsa.studio_b")
-		case.feeds.rename(STUDIO, "Plateau 2")
+		case.feeds.change_name(STUDIO, "Plateau 2")
 		raise ZeroDivisionError
 	assert (case.names(), case.streams(), case.feeds.feeds()) == (NAMES, {}, {"alsa.studio": STUDIO})
 
@@ -105,7 +105,7 @@ def test_a_lost_database_is_unreachable(case: Case) -> None:
 		case.feeds.feeds,
 		lambda: case.feeds.name_taken("Studio A", None),
 		lambda: case.feeds.insert("Studio B", "alsa.studio_b"),
-		lambda: case.feeds.rename(STUDIO, "Plateau 2"),
+		lambda: case.feeds.change_name(STUDIO, "Plateau 2"),
 	):
 		with pytest.raises(Unreachable):
 			operation()

@@ -36,7 +36,7 @@ class InMemoryInputFeeds:
 		self.devices[device] = identifier
 		self.streams[identifier] = name
 
-	def rename(self, identifier: int, name: str) -> None:
+	def change_name(self, identifier: int, name: str) -> None:
 		self._reach()
 		self.names[identifier] = name
 

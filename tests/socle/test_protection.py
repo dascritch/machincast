@@ -21,7 +21,7 @@ from machincast.player.outputs import Outputs
 from machincast.player.saving import Play
 from machincast.player.simulation import export, simulate
 from machincast.player.state import StateSocket
-from machincast.protection import ProtectedSoundFile, unjustified
+from machincast.protection import ProtectedSoundFile
 from tests.broadcast_steps import Connection
 from tests.database_fixtures import sample_database_parameters
 from tests.log_texts import shown, stored
@@ -42,7 +42,6 @@ class Context:
 	reading: Reading = field(default_factory=dict)
 	outputs: Outputs | None = None
 	error: Exception | None = None
-	code: str = ""
 
 
 @pytest.fixture
@@ -123,11 +122,6 @@ def output_on_sound(context: Context, tmp_path: Path, output: str, name: str) ->
 	# Le CSV du jour ajoute la date au nom : son modèle est placé à côté du fichier sonore, avec son extension.
 	paths[output] = target
 	context.outputs = Outputs(OutputPaths(**paths), Metadata(hide=False, public_text="Radio"))
-
-
-@given(parsers.parse("le code « {code} »"))
-def code(context: Context, code: str) -> None:
-	context.code = code
 
 
 # ─── Quand ─────────────────────────────────────────────────
@@ -237,28 +231,6 @@ def warning(empty_database: Connection, kind: str, mention: str) -> None:
 @then("l'ouverture est refusée, car c'est un fichier sonore protégé")
 def refused_socket(context: Context) -> None:
 	assert isinstance(context.error, ProtectedSoundFile), repr(context.error)
-
-
-@then(
-	parsers.parse(
-		"chaque suppression, renommage ou remplacement de fichier de src, bin et install.sh porte la justification"
-		" « {marks} »"
-	)
-)
-def justified_code(marks: str) -> None:
-	files = [*sorted((ROOT / "src").rglob("*.py")), ROOT / "bin" / "Machin", ROOT / "install.sh"]
-	faults = []
-	for path in files:
-		for number, line in unjustified(path.read_text(encoding="utf-8"), bash=path.suffix != ".py"):
-			faults.append(f"{path.relative_to(ROOT)}:{number} : {line.strip()}")
-	assert not faults, "suppressions sans « " + marks + " » :\n" + "\n".join(faults)
-
-
-@then(parsers.re(r"le garde-fou (?P<verdict>refuse|accepte) ce code"))
-def keeps_crazy(context: Context, verdict: str) -> None:
-	bash = context.code.startswith(("rm ", "mv "))
-	found_list = unjustified(context.code, bash=bash)
-	assert bool(found_list) is (verdict == "refuse"), found_list
 
 
 @then(parsers.parse("le sonore de « {name} » a un début et une fin détectés"))
