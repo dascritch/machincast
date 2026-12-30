@@ -5,6 +5,7 @@ Ce guide s'adresse aux développeurs de MachinCast. L'usage de l'interface est d
 - [Poste de développement](poste.md) : installer les outils, lancer les tests, refaire les captures d'écran du guide de l'antenne et des plugins.
 - [Agent de code](agent.md) : ce que le dépôt donne à Claude Code et aux autres agents, ce qui reste sur chaque poste, et comment l'entretenir ([#991](https://github.com/dascritch/machincast/issues/991)).
 - [Métriques de code](metriques.md) : le commentaire de chaque PR, ce que chaque chiffre mesure et comment lancer le harnais ([#738](https://github.com/dascritch/machincast/issues/738)).
+- [Perplexité du code](perplexity.md) : la prévisibilité du code pour un modèle de langage local, par fichier et par fonction, et comment lancer la mesure ([#1274](https://github.com/dascritch/machincast/issues/1274)).
 - [Publier une version](release.md) : préparer, vérifier et publier une release, ses nouveautés et son archive.
 - [Écrire un plugin](plugins.md) : son répertoire, son manifest, sa vérification, son activation et ses points d'extension ([#348](https://github.com/dascritch/machincast/issues/348)).
 - [Contrat des échanges avec Machin player](contrat-player.md) : les messages décrits en protobuf, leur code généré, et comment les faire évoluer ([#1088](https://github.com/dascritch/machincast/issues/1088)).

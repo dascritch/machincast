@@ -1,0 +1,118 @@
+"""Les tests de la mesure de perplexité (https://github.com/dascritch/machincast/issues/1274).
+
+Ils se lancent à part des scénarios de MachinCast, qui demandent PostgreSQL, Qt et GStreamer :
+
+	python -m pytest --noconftest harness/tests
+
+Le modèle de langage n'est jamais téléchargé par la suite : les tests injectent une doublure du scoreur.
+"""
+
+import json
+import math
+
+from harness.perplexity import (
+	FileReport,
+	Segment,
+	perplexity,
+	render_csv,
+	render_json,
+	render_markdown,
+	score_source,
+	segments,
+	windows,
+)
+
+
+def test_perplexity_is_the_exponential_of_the_mean_loss() -> None:
+	# Chacun des quatre tokens a une probabilité de 1/4 : la perte moyenne est ln(4), la perplexité 4.
+	assert math.isclose(perplexity(math.log(0.25) * 4, 4), 4.0)
+
+
+def test_perplexity_of_certain_tokens_is_one() -> None:
+	assert math.isclose(perplexity(0.0, 10), 1.0)
+
+
+def test_windows_cover_a_long_text_once() -> None:
+	assert list(windows(1000, 400, 400)) == [(0, 400), (400, 800), (800, 1000)]
+
+
+def test_windows_overlap_to_give_context() -> None:
+	assert list(windows(1000, 400, 300)) == [(0, 400), (300, 700), (600, 1000)]
+
+
+def test_windows_of_a_short_text_is_a_single_window() -> None:
+	assert list(windows(100, 400, 400)) == [(0, 100)]
+
+
+def test_segments_split_a_module_into_functions() -> None:
+	code = "def first():\n\treturn 1\n\n\ndef second():\n\treturn 2\n"
+	found = segments(code)
+	names = [segment.name for segment in found]
+	assert "<module>" in names
+	assert "first" in names
+	assert "second" in names
+
+
+def test_segments_qualify_methods_by_their_class() -> None:
+	code = "class Engine:\n\tdef play(self):\n\t\tpass\n"
+	found = segments(code)
+	names = [segment.name for segment in found]
+	assert "Engine.play" in names
+
+
+def test_a_function_segment_holds_its_source_lines() -> None:
+	code = "def first():\n\treturn 1\n\n\ndef second():\n\treturn 2\n"
+	found = segments(code)
+	first = [segment for segment in found if segment.name == "first"][0]
+	assert "return 1" in first.text
+	assert "return 2" not in first.text
+
+
+def test_score_source_uses_the_scorer_on_each_segment() -> None:
+	def scorer(text: str) -> tuple[int, float]:
+		return (10, -10.0)
+
+	report = score_source("src/x.py", "def f():\n\tpass\n", scorer)
+	scored = [segment for segment in report.segments if segment.perplexity is not None]
+	assert len(scored) > 0
+	for segment in scored:
+		assert math.isclose(segment.perplexity, math.e)
+
+
+def test_a_too_short_segment_is_not_scored() -> None:
+	def scorer(text: str) -> tuple[int, float]:
+		return (1, 0.0)
+
+	report = score_source("src/x.py", "def f():\n\tpass\n", scorer)
+	scored = [segment for segment in report.segments if segment.perplexity is not None and segment.name != "<module>"]
+	assert scored == []
+
+
+def test_render_json_writes_the_segments() -> None:
+	report = FileReport(
+		path="src/x.py", segments=[Segment(name="f", line=1, lines=3, text="", tokens=10, perplexity=4.0)]
+	)
+	data = json.loads(render_json([report]))
+	assert data[0]["path"] == "src/x.py"
+	assert data[0]["segments"][0]["perplexity"] == 4.0
+
+
+def test_render_markdown_sorts_by_decreasing_perplexity() -> None:
+	report = FileReport(
+		path="src/x.py",
+		segments=[
+			Segment(name="low", line=1, lines=3, text="", tokens=10, perplexity=2.0),
+			Segment(name="high", line=5, lines=3, text="", tokens=10, perplexity=40.0),
+		],
+	)
+	text = render_markdown([report])
+	assert text.index("high") < text.index("low")
+
+
+def test_render_csv_has_one_line_per_segment() -> None:
+	report = FileReport(
+		path="src/x.py", segments=[Segment(name="f", line=1, lines=3, text="", tokens=10, perplexity=4.0)]
+	)
+	lines = render_csv([report]).strip().splitlines()
+	assert len(lines) == 2
+	assert "src/x.py" in lines[1]
