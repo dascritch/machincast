@@ -216,6 +216,12 @@ BANK_REMOVAL = _("Only the banks containing one of the chosen sounds are offered
 
 class MainWindow(QMainWindow):
 	requested_detail = Signal(str, int)
+	preview_shown = Signal()
+	"""La fenêtre de pré-écoute vient au premier plan : l'onglet Enchaînements arrête son écoute."""
+	transition_heard = Signal()
+	"""L'onglet Enchaînements commence une écoute : la fenêtre de pré-écoute arrête la sienne."""
+	audio_changed = Signal(object)
+	"""D'autres réglages du son (configuration.Audio)."""
 	"""Écran de détail demandé : genre et identifiant de l'élément."""
 
 	def __init__(
@@ -1008,12 +1014,12 @@ class MainWindow(QMainWindow):
 			self.preview.saved.connect(self._stale_cards.add)
 			self.full_check.finished.connect(self.preview.fine.finish_audit)
 			self.preview.closed.connect(self._refresh_stale_cards)
+			self.transition_heard.connect(self.preview.halt)
 			self.destroyed.connect(self.preview.deleteLater)
 		return self.preview
 
 	def _show_preview(self, preview: PreviewWindow) -> None:
-		for transitions in self._screens(TransitionScreen):
-			transitions.halt()
+		self.preview_shown.emit()
 		preview.show()
 		preview.raise_()
 		preview.activateWindow()
@@ -1199,13 +1205,11 @@ class MainWindow(QMainWindow):
 				excerpts=self.sound_ports.excerpts,
 			)
 			transitions = TransitionScreen(ports, self.audio)
-			transitions.listening.connect(self._halt_preview)
+			transitions.listening.connect(self.transition_heard)
+			self.preview_shown.connect(transitions.halt)
+			self.audio_changed.connect(transitions.change_audio)
 			self.tab_manager.add_tab(transitions, _("Transitions"))
 		self.ui.tabs.setCurrentWidget(transitions)
-
-	def _halt_preview(self) -> None:
-		if self.preview is not None:
-			self.preview.halt()
 
 	def _open_airplay(self) -> None:
 		"""Un seul onglet Airplay (https://github.com/dascritch/machincast/issues/244) : celui qui est ouvert revient au
@@ -1777,8 +1781,7 @@ class MainWindow(QMainWindow):
 			self.preview.close()
 			self.preview.deleteLater()
 			self.preview = None
-		for transitions in self._screens(TransitionScreen):
-			transitions.change_audio(self.audio)
+		self.audio_changed.emit(self.audio)
 		self._flag_on_air()
 		self._follow_preview()
 		self.home.change_on_air(self.audio)

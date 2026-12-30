@@ -18,6 +18,7 @@ from machincast.interface.playback_port import End, PlaybackFailure
 from machincast.interface.preview_repository import StoredSource
 from machincast.interface.sound_uses_repository import Relation
 from machincast.interface.transition_pieces import TransitionPorts
+from machincast.interface.transition_rules import EMPTY
 from machincast.interface.transitions import Track, TransitionScreen
 from tests.doubles.excerpts import InMemoryExcerpts
 from tests.doubles.on_air import InMemoryOnAir
@@ -73,7 +74,8 @@ class Bench:
 	def settle(self) -> None:
 		"""Attend que les extraits soient décodés, ou refusés."""
 		tracks = (self.screen.outgoing, self.screen.incoming)
-		self.qtbot.waitUntil(lambda: all((track.excerpt is not None) or (track.error != "") for track in tracks))
+		self.qtbot.waitUntil(lambda: all((track.excerpt is not EMPTY) or (track.error != "") for track in tracks))
+		self.screen._follow()
 
 	@property
 	def playback(self) -> InMemoryPlayback:
@@ -245,13 +247,13 @@ def progress(bench: Bench, position: int) -> None:
 @when("la lecture arrive au bout")
 def ended(bench: Bench) -> None:
 	bench.playback.arriving.append(End())
-	bench.qtbot.waitUntil(lambda: bench.screen.playback is None)
+	bench.qtbot.waitUntil(lambda: not bench.screen.player.active())
 
 
 @when("la lecture échoue")
 def failed(bench: Bench) -> None:
 	bench.playback.failure = PlaybackFailure("carte son débranchée")
-	bench.qtbot.waitUntil(lambda: bench.screen.playback is None)
+	bench.qtbot.waitUntil(lambda: not bench.screen.player.active())
 
 
 @when(parsers.re(rf"la piste {SIDE} est cliquée à (?P<position>\d+) secondes?"))

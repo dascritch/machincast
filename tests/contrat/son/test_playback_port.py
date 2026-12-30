@@ -75,7 +75,7 @@ def _input(port: PlaybackPort, _server: StreamServer) -> Playback:
 
 
 def _computed(port: PlaybackPort, _server: StreamServer) -> Playback:
-	return port.sound(tone(400, 0, 1), HEADPHONES)
+	return port.sound(tone(400, 0, 1).samples, HEADPHONES)
 
 
 @pytest.fixture(
@@ -215,7 +215,7 @@ def test_un_fichier_joue_jusqu_au_bout_le_dit() -> None:
 
 def test_un_son_calcule_joue_au_rythme_du_temps_reel_jusqu_au_bout() -> None:
 	"""Son niveau, mesuré au fil de la lecture, est celui du calcul : une crête à -18 dBFS."""
-	playback = _gstreamer().sound(tone(400, 0, 1), HEADPHONES)
+	playback = _gstreamer().sound(tone(400, 0, 1).samples, HEADPHONES)
 	started = time.monotonic()
 	playback.play()
 

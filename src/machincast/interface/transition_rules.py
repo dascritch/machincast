@@ -30,18 +30,17 @@ class Excerpt:
 	start: float
 	"""L'instant de son premier échantillon dans le fichier, en secondes."""
 
-	def covers(self, start: float, end: float) -> bool:
-		"""À un échantillon près : sa fin est arrondie."""
-		return (self.start <= start) and (end <= self.start + (len(self.samples) + 1) / RATE)
-
 	def read(self, start: float, frames: int) -> Sound:
 		"""Ce nombre d'échantillons à partir de cet instant du fichier, silencieux hors de l'extrait."""
 		first = round((start - self.start) * RATE)
 		read = numpy.zeros((frames, 2), dtype=numpy.float32)
-		low, high = max(0, first), min(len(self.samples), first + frames)
-		if low < high:
-			read[low - first : high - first] = self.samples[low:high]
+		low, high = numpy.clip((first, first + frames), 0, len(self.samples))
+		read[low - first : high - first] = self.samples[low:high]
 		return read
+
+
+EMPTY = Excerpt(numpy.zeros((0, 2), dtype=numpy.float32), 0.0)
+"""Rien n'est encore décodé."""
 
 
 def measured(excerpt: Excerpt, start: float, end: float, columns: int) -> tuple[list[float], list[float]]:
@@ -129,8 +128,8 @@ def mixed(played: Transition, before: float, after: float, outgoing: Excerpt, in
 	return played.outgoing.heard(outgoing, begin, frames) + played.incoming.heard(incoming, begin, frames)
 
 
-def tone(frequency: float, start: float, duration: float) -> Sound:
-	"""Un son de référence, comme un extrait d'un fichier qui ne contiendrait que lui."""
+def tone(frequency: float, start: float, duration: float) -> Excerpt:
+	"""L'extrait d'un fichier qui ne contiendrait qu'un son de référence."""
 	instants = start + numpy.arange(round(duration * RATE)) / RATE
 	wave = TONE_LEVEL * numpy.sin(2 * numpy.pi * frequency * instants)
-	return numpy.column_stack((wave, wave)).astype(numpy.float32)
+	return Excerpt(numpy.column_stack((wave, wave)).astype(numpy.float32), start)

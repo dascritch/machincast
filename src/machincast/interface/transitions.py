@@ -18,15 +18,13 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QSpin
 from machincast.configuration import Audio
 from machincast.i18n import _
 from machincast.interface import display, preferences, scrolling
-from machincast.interface.playback_port import Destination, End, Playback, PlaybackFailure
-from machincast.interface.preview import READING, play_icon, stop_icon
+from machincast.interface.preview import READING, Player, Source, play_icon, stop_icon
 from machincast.interface.timeline import Plan, seconds
 from machincast.interface.transition_lane import Lane, View
 from machincast.interface.transition_pieces import Piece, Tone, TransitionPorts, read_piece, tone_piece
-from machincast.interface.transition_rules import RATE, Excerpt, Sound, Transition, mixed, transition
+from machincast.interface.transition_rules import EMPTY, RATE, Excerpt, Transition, mixed, transition
 from machincast.interface.wave_port import DecodingFailure
 from machincast.shared.result import Err, Ok
-from machincast.unavailable import Unavailable
 
 TITLE = _("Transitions")
 TONES = {400: _("400 Hz"), 1000: _("1 kHz")}
@@ -38,22 +36,27 @@ MARGIN = 5.0
 """Secondes décodées de part et d'autre de ce que montre une piste : un petit changement de réglage n'attend pas."""
 HEADINGS = (_("Outgoing sound"), _("Incoming sound"))
 SEPARATE = _("The two sounds do not overlap, they are played end to end, at full volume: {reasons}.")
-WITHOUT_FADE = (_("the outgoing sound has no end crossfade"), _("the incoming sound has no start crossfade"))
-FADE_OUTSIDE = (
-	_("the end crossfade of the outgoing sound falls after the end of its file"),
-	_("the start crossfade of the incoming sound falls before the start of its file"),
-)
-"""Un fondu placé après la fin détectée, ou avant le début détecté, n'a rien où s'entendre sans silence de ce côté."""
+UNHEARD = {
+	("outgoing", False): _("the outgoing sound has no end crossfade"),
+	("outgoing", True): _("the end crossfade of the outgoing sound falls after the end of its file"),
+	("incoming", False): _("the incoming sound has no start crossfade"),
+	("incoming", True): _("the start crossfade of the incoming sound falls before the start of its file"),
+}
+"""Pourquoi un fondu ne s'entend pas, selon son sonore, et qu'il est réglé ou non : placé après la fin détectée, ou avant
+le début détecté, il n'a rien où s'entendre sans silence de ce côté."""
+NOWHERE = (0.0, -1.0)
+"""La partie décodée d'un sonore dont rien n'est encore demandé."""
 
 
-def without_overlap(outgoing: Plan, incoming: Plan) -> str:
-	"""Pourquoi les deux sonores se jouent bout à bout."""
-	reasons = []
-	set_ones = (outgoing.end_crossfade, incoming.start_crossfade)
-	heard = (outgoing.placement().output_fade, incoming.placement().entry_fade)
-	for index, fade in enumerate(heard):
-		if not fade:
-			reasons.append({True: FADE_OUTSIDE, False: WITHOUT_FADE}[set_ones[index] > 0][index])
+def summary(played: Transition, outgoing: Plan, incoming: Plan) -> str:
+	"""La durée de la superposition, ou pourquoi les deux sonores se jouent bout à bout."""
+	if played.overlaps:
+		return _("The two sounds overlap for {seconds}.").format(seconds=seconds(played.outgoing.end))
+	fades = (
+		("outgoing", outgoing.end_crossfade > 0, outgoing.placement().output_fade),
+		("incoming", incoming.start_crossfade > 0, incoming.placement().entry_fade),
+	)
+	reasons = [UNHEARD[side, chosen] for side, chosen, heard in fades if not heard]
 	return SEPARATE.format(reasons=_(" and ").join(reasons))
 
 
@@ -67,11 +70,6 @@ class Track(QWidget):
 
 	def __init__(self, heading: str, piece: Piece, parent: QWidget) -> None:
 		super().__init__(parent)
-		self.piece = piece
-		self.excerpt: Excerpt | None = None
-		self.error = ""
-		self._decoding: tuple[float, Future[Sound]] | None = None
-		"""Le début de l'extrait qui se décode."""
 		self.name = QLabel(self)
 		self.choose = QPushButton(_("Choose a sound…"), self)
 		self.choose.setObjectName("choose")
@@ -89,8 +87,6 @@ class Track(QWidget):
 		self.commands.addWidget(self.name, 1)
 		self.commands.addWidget(self.choose)
 		self.tones = [self._tone(Tone(frequency), text) for frequency, text in TONES.items()]
-		for button in self.tones:
-			self.commands.addWidget(button)
 		self.commands.addWidget(self.settings)
 		arrangement = QVBoxLayout(self)
 		arrangement.setContentsMargins(0, 0, 0, 0)
@@ -103,13 +99,18 @@ class Track(QWidget):
 		button.setObjectName("tone")
 		button.setToolTip(_("A reference tone, instead of a sound"))
 		button.clicked.connect(lambda: self.asked.emit(tone))
+		self.commands.addWidget(button)
 		return button
 
-	def take(self, piece: Piece, setting: int = 0, excerpt: Excerpt | None = None) -> None:
-		"""Ce sonore, à la place du précédent, avec ces réglages ; le même, relu, garde son extrait."""
-		if (excerpt is None) and (piece.source == self.piece.source):
-			excerpt = self.excerpt
-		self.piece, self.excerpt, self.error, self._decoding = piece, excerpt, "", None
+	def take(self, piece: Piece, setting: int = 0) -> None:
+		"""Ce sonore, à la place du précédent, avec ces réglages."""
+		self.piece = piece
+		self.excerpt = EMPTY
+		self.error = ""
+		"""Pourquoi il ne se décode pas."""
+		self._part = NOWHERE
+		"""La partie du fichier qui se décode, ou qui l'est."""
+		self._decoded: Future[Excerpt] = Future()
 		self.name.setText(piece.title)
 		self.settings.blockSignals(True)
 		self.settings.clear()
@@ -127,28 +128,23 @@ class Track(QWidget):
 		self.lane.display(plan, plan.duration)
 		self.lane.show_sliders(plan.sliders())
 		self.lane.frame(view, fading=fading)
-		if not self._has(view):
-			start = max(0.0, view.start - MARGIN)
-			end = max(start, min(plan.duration, view.end + MARGIN))
-			self.excerpt = None
-			self._decoding = (start, decoder.submit(self.piece.decode, start, end - start))
+		start, end = max(0.0, view.start), max(0.0, min(plan.duration, view.end))
+		if not (self._part[0] <= start <= end <= self._part[1]):
+			self._part = (max(0.0, start - MARGIN), min(plan.duration, end + MARGIN))
+			self._decoded = decoder.submit(self.piece.decode, self._part[0], self._part[1] - self._part[0])
+			self.excerpt = EMPTY
 		self.lane.show_excerpt(self.excerpt)
 
-	def _has(self, view: View) -> bool:
-		excerpt, duration = self.excerpt, self.plan().duration
-		return (excerpt is not None) and (excerpt.covers(max(0.0, view.start), min(duration, view.end)))
-
-	def follow(self) -> bool:
-		"""Prend l'extrait dès qu'il est décodé ; vrai s'il vient d'arriver, ou d'échouer."""
-		if (self._decoding is None) or (not self._decoding[1].done()):
-			return False
-		(start, decoded), self._decoding = self._decoding, None
+	def follow(self) -> None:
+		"""Prend l'extrait dès qu'il est décodé, une seule fois."""
+		if not self._decoded.done():
+			return
+		decoded, self._decoded = self._decoded, Future()
 		try:
-			self.excerpt = Excerpt(decoded.result(), start)
+			self.excerpt = decoded.result()
 		except DecodingFailure as error:
 			self.error = _("{title}: {error}").format(title=self.piece.title, error=error)
 		self.lane.show_excerpt(self.excerpt)
-		return True
 
 
 class TransitionScreen(QWidget):
@@ -158,22 +154,20 @@ class TransitionScreen(QWidget):
 	def __init__(self, ports: TransitionPorts, audio: Audio, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
 		self.ports = ports
-		self.audio = audio
-		self.playback: Playback | None = None
-		"""L'écoute en cours."""
+		self.player = Player(audio.output, audio.preview, port=ports.playback)
 		self._since = 0.0
-		"""L'instant de l'enchaînement où elle a commencé."""
+		"""L'instant de l'enchaînement où l'écoute a commencé."""
 		self.decoder = ThreadPoolExecutor(max_workers=1, thread_name_prefix="transition")
 		self.refusal = ""
-		"""Pourquoi le dernier sonore choisi n'a pas été pris, ou pourquoi l'écoute a échoué."""
+		"""Pourquoi le dernier sonore choisi n'a pas été pris."""
 		defects = preferences.crossfades()
 		self.outgoing, self.incoming = (
 			Track(heading, tone_piece(Tone(frequency), defects), self)
 			for heading, frequency in zip(HEADINGS, TONES, strict=True)
 		)
 		self.before, self.after = self._around(), self._around()
-		self.played = self._transition()
 		self._lay_out()
+		self._prepare()
 		for track in (self.outgoing, self.incoming):
 			track.changed.connect(self._prepare)
 			track.choose.clicked.connect(partial(self._choose, track))
@@ -187,12 +181,11 @@ class TransitionScreen(QWidget):
 		self._reading.setInterval(READING)
 		self._reading.timeout.connect(self._follow)
 		self._reading.start()
-		self._prepare()
 
 	def change_audio(self, audio: Audio) -> None:
 		"""Les réglages du service ont changé : la sortie de pré-écoute, et les fondus par défaut."""
 		self.halt()
-		self.audio = audio
+		self.player = Player(audio.output, audio.preview, port=self.ports.playback)
 		self.refresh()
 
 	def _around(self) -> QSpinBox:
@@ -208,29 +201,25 @@ class TransitionScreen(QWidget):
 		self.swap = QPushButton(_("Swap the two sounds"), self)
 		self.swap.clicked.connect(self._swap)
 		self.listen = QPushButton(play_icon(), _("Listen to the transition"), self)
-		self.listen.clicked.connect(lambda: self.play())
+		self.listen.clicked.connect(lambda: self.play(self._begin()))
 		self.stop = QPushButton(stop_icon(), _("Stop listening"), self)
 		self.stop.clicked.connect(self.halt)
 		self.message = QLabel(self)
 		self.message.setWordWrap(True)
+		texts = [QLabel(text, self) for text in (_("from"), _("before to"), _("after"))]
 		commands = QHBoxLayout()
-		for item in (self.listen, self.stop, QLabel(_("from"), self), self.before, QLabel(_("before to"), self)):
-			commands.addWidget(item)
-		for item in (self.after, QLabel(_("after"), self)):
+		for item in (self.listen, self.stop, texts[0], self.before, texts[1], self.after, texts[2]):
 			commands.addWidget(item)
 		commands.addStretch(1)
 		commands.addWidget(self.swap)
 		arrangement = QVBoxLayout(self)
-		for part in (self.outgoing, self.incoming, self.message):
-			arrangement.addWidget(part)
+		arrangement.addWidget(self.outgoing)
+		arrangement.addWidget(self.incoming)
+		arrangement.addWidget(self.message)
 		arrangement.addLayout(commands)
 		arrangement.addStretch(1)
 		scrolling.Scrolling(self)
 		scrolling.prepare(self)
-
-	def _transition(self) -> Transition:
-		first, second = self.outgoing.plan(), self.incoming.plan()
-		return transition(first.placement(), second.placement(), (first.gain, second.gain))
 
 	def _begin(self) -> float:
 		"""L'instant où commence ce qui se montre et s'écoute."""
@@ -238,32 +227,41 @@ class TransitionScreen(QWidget):
 
 	def _prepare(self) -> None:
 		"""Place les deux sonores selon leurs réglages ; l'écoute en cours ne les suivrait pas, elle s'arrête."""
-		self.halt()
-		self.played = self._transition()
+		first, second = self.outgoing.plan(), self.incoming.plan()
+		self.played = transition(first.placement(), second.placement(), (first.gain, second.gain))
 		begin, end = self._begin(), self.played.ends + self.after.value()
 		for track, voice in ((self.outgoing, self.played.outgoing), (self.incoming, self.played.incoming)):
 			view = View(voice.origin + begin, voice.origin + end)
 			track.show_part(view, fading=self.played.overlaps, decoder=self.decoder)
-		self._show_state()
+		self.halt()
 
-	def _show_state(self) -> None:
-		ready = (self.outgoing.excerpt is not None) and (self.incoming.excerpt is not None)
+	def _show(self) -> None:
+		"""Montre où en sont les décodages et l'écoute, et la tête de lecture, commune aux deux pistes."""
+		ready = EMPTY not in (self.outgoing.excerpt, self.incoming.excerpt)
 		display.set_preview(
 			self.listen, active=ready, tooltip=_("Listen to the transition on the pre-listen output, never on air")
 		)
-		self.listen.setVisible(self.playback is None)
-		self.stop.setVisible(self.playback is not None)
-		text = without_overlap(self.outgoing.plan(), self.incoming.plan())
-		if self.played.overlaps:
-			text = _("The two sounds overlap for {seconds}.").format(seconds=seconds(self.played.outgoing.end))
-		errors = [self.refusal, self.outgoing.error, self.incoming.error]
-		self.message.setText("\n".join([text, *(error for error in errors if error != "")]))
+		self.listen.setHidden(self.player.active())
+		self.stop.setVisible(self.player.active())
+		said = [summary(self.played, self.outgoing.plan(), self.incoming.plan()), self.refusal]
+		if self.player.error is not None:
+			said.append(_("Playback impossible: {error}").format(error=self.player.error))
+		self.message.setText("\n".join(filter(None, (*said, self.outgoing.error, self.incoming.error))))
+		self._show_head()
+
+	def _show_head(self) -> None:
+		"""La tête de lecture, commune aux deux pistes ; aucune sans écoute."""
+		heads: tuple[float | None, float | None] = (None, None)
+		if self.player.active():
+			instant = self._since + ((self.player.position()) or (0.0))
+			heads = (self.played.outgoing.origin + instant, self.played.incoming.origin + instant)
+		self.outgoing.lane.put_head(heads[0])
+		self.incoming.lane.put_head(heads[1])
 
 	def _choose(self, track: Track) -> None:
 		"""Le sonore choisi dans la liste des sonores."""
-		chosen = self.ports.choose(self, "sound", "", one=True)
-		if chosen != []:
-			self._take(track, chosen[0])
+		for chosen in self.ports.choose(self, "sound", "", one=True):
+			self._take(track, chosen)
 
 	def _take(self, track: Track, source: int | Tone, setting: int = 0) -> None:
 		"""Le met sur la piste ; dit pourquoi si c'est impossible, le précédent restant."""
@@ -273,84 +271,50 @@ class TransitionScreen(QWidget):
 				track.take(piece, setting)
 			case Err(error=refusal):
 				self.refusal = refusal
-				self._show_state()
+		self._show()
 
 	def _swap(self) -> None:
-		first, second = [
-			(track.piece, track.settings.currentIndex(), track.excerpt) for track in (self.outgoing, self.incoming)
-		]
+		first = (self.outgoing.piece, self.outgoing.settings.currentIndex())
+		second = (self.incoming.piece, self.incoming.settings.currentIndex())
 		self.outgoing.take(*second)
 		self.incoming.take(*first)
 
 	def refresh(self) -> None:
 		"""Relit en base les sonores choisis : leur fiche, une banque ou les réglages par défaut ont pu changer. L'écoute en
 		cours continue, et la relecture attend la suivante."""
-		if self.playback is not None:
+		if self.player.active():
 			return
 		for track in (self.outgoing, self.incoming):
 			self._take(track, track.piece.source, track.settings.currentIndex())
 
 	# ─── Écoute ────────────────────────────────────────────
 
-	def play(self, instant: float | None = None) -> None:
-		"""Joue l'enchaînement, de cet instant, ou du début de ce qui se montre. Une écoute en cours est remplacée."""
-		self.halt()
-		outgoing, incoming = self.outgoing.excerpt, self.incoming.excerpt
-		if (outgoing is None) or (incoming is None) or (display.disabled_preview()):
+	def play(self, instant: float) -> None:
+		"""Joue l'enchaînement, à partir de cet instant. Une écoute en cours est remplacée."""
+		if not self.listen.isEnabled():
 			return
 		self.listening.emit()
-		self.refusal = ""
-		sound = mixed(self.played, self.before.value(), self.after.value(), outgoing, incoming)
-		self._since, skipped = self._begin(), 0
-		if instant is not None:
-			skipped = min(len(sound), max(0, round((instant - self._since) * RATE)))
-			self._since += skipped / RATE
-		try:
-			self.playback = self.ports.playback.sound(
-				sound[skipped:], Destination(self.audio.output, self.audio.preview)
-			)
-			self.playback.play()
-		except Unavailable as error:
-			self._fail(error)
-		self._show_state()
-
-	def _fail(self, error: Exception) -> None:
-		self.halt()
-		self.refusal = _("Playback impossible: {error}").format(error=error)
-		self._show_state()
+		sound = mixed(
+			self.played, self.before.value(), self.after.value(), self.outgoing.excerpt, self.incoming.excerpt
+		)
+		skipped = min(len(sound), max(0, round((instant - self._begin()) * RATE)))
+		self._since = self._begin() + skipped / RATE
+		titles = f"{self.outgoing.piece.title} → {self.incoming.piece.title}"
+		self.player.load(Source(TITLE, titles, True, None, sound=sound[skipped:]))
+		self.player.read()
+		self._show()
 
 	def halt(self) -> None:
-		if self.playback is not None:
-			self.playback.close()
-			self.playback = None
-			self._show_head()
-			self._show_state()
+		"""Arrête l'écoute, et oublie pourquoi la précédente a échoué."""
+		self.player.load(None)
+		self._show()
 
 	def _follow(self) -> None:
 		"""Relève les décodages et la lecture en cours."""
-		if any([self.outgoing.follow(), self.incoming.follow()]):
-			self._show_state()
-		if self.playback is None:
-			return
-		self._show_head()
-		try:
-			while (news := self.playback.read()) is not None:
-				if isinstance(news, End):
-					self.halt()
-					return
-		except PlaybackFailure as error:
-			self._fail(error)
-
-	def _show_head(self) -> None:
-		"""La tête de lecture, commune aux deux pistes ; aucune sans écoute."""
-		position = None
-		if self.playback is not None:
-			position = self.playback.position()
-		for track, voice in ((self.outgoing, self.played.outgoing), (self.incoming, self.played.incoming)):
-			head = None
-			if position is not None:
-				head = voice.origin + self._since + position
-			track.lane.put_head(head)
+		self.outgoing.follow()
+		self.incoming.follow()
+		self.player.read_off()
+		self._show()
 
 	def shut_down(self) -> None:
 		"""L'onglet se ferme : plus de lecture, ni de décodage."""

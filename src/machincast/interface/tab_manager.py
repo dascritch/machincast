@@ -96,6 +96,15 @@ def short_title(title: str) -> str:
 	return f"{title[: TAB_TITLE - 1].rstrip()}…"
 
 
+SINGLE: dict[type[QWidget], str] = {
+	SimulationScreen: "simulation",
+	TransitionScreen: "transitions",
+	AirplayScreen: "airplay",
+	ApiScreen: "api",
+}
+"""Les onglets qui se ferment et dont un seul s'ouvre : ce qui les désigne, comme genre et d'un lancement à l'autre."""
+
+
 def screen_category(screen: QWidget) -> str:
 	"""Le genre que montre un onglet, pour son icône (https://github.com/dascritch/machincast/issues/215) ; rien pour
 	l'onglet Antenne, les incidents et la recherche."""
@@ -105,15 +114,7 @@ def screen_category(screen: QWidget) -> str:
 		return screen.category
 	if isinstance(screen, Calendar):
 		return "grid"
-	if isinstance(screen, SimulationScreen):
-		return "simulation"
-	if isinstance(screen, TransitionScreen):
-		return "transitions"
-	if isinstance(screen, AirplayScreen):
-		return "airplay"
-	if isinstance(screen, ApiScreen):
-		return "api"
-	return ""
+	return SINGLE.get(type(screen), "")
 
 
 LEFT_TAB, RIGHT_TAB, FIRST_TAB, LAST_TAB = "Ctrl+PgUp", "Ctrl+PgDown", "Ctrl+Home", "Ctrl+End"
@@ -258,15 +259,7 @@ class TabManager:
 			return self.fixed[screen]
 		if isinstance(screen, SearchScreen):
 			return screen.key()
-		for category, key in (
-			(SimulationScreen, "simulation"),
-			(TransitionScreen, "transitions"),
-			(AirplayScreen, "airplay"),
-			(ApiScreen, "api"),
-		):
-			if isinstance(screen, category):
-				return key
-		return None
+		return SINGLE.get(type(screen))
 
 	def retain_tabs(self) -> None:
 		"""Les onglets ouverts, dans leur ordre, et l'onglet actif, dans les réglages des vues du compte."""
@@ -464,16 +457,13 @@ class TabManager:
 		)
 
 	def _closable(self) -> list[QWidget]:
-		"""Les onglets qui se ferment, dans leur ordre : fiches, listes à la demande, recherche, simulation, enchaînements et
-		airplay ;
+		"""Les onglets qui se ferment, dans leur ordre : fiches, listes à la demande, recherche et onglets uniques (SINGLE) ;
 		jamais les onglets fixes."""
 		tabs = self.tabs
 		found: list[QWidget] = []
 		for index in range(tabs.count()):
 			screen = tabs.widget(index)
-			closing = isinstance(
-				screen, (Card, SearchScreen, SimulationScreen, TransitionScreen, AirplayScreen, ApiScreen)
-			)
+			closing = isinstance(screen, (Card, SearchScreen, *SINGLE))
 			on_demand = (isinstance(screen, List)) and (self.keys[screen] in ON_DEMAND)
 			if (screen is not None) and ((closing) or (on_demand)):
 				found.append(screen)

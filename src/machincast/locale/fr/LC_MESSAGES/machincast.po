@@ -4941,12 +4941,6 @@ msgid "“{name}”"
 msgstr "« {name} »"
 
 #: machincast/interface/excerpt_gstreamer.py
-#: machincast/interface/playback_gstreamer.py
-#: machincast/interface/wave_gstreamer.py
-msgid "install gstreamer1.0-plugins-base and -good"
-msgstr "installer gstreamer1.0-plugins-base et -good"
-
-#: machincast/interface/excerpt_gstreamer.py
 #: machincast/player/engine.py
 #, python-brace-format
 msgid "no sound within {delay:g} s"
@@ -6580,6 +6574,11 @@ msgstr "Fichier de paramètres exporté dans {copy}."
 msgid "Parameters file export impossible: {error}"
 msgstr "Export du fichier de paramètres impossible : {error}"
 
+#: machincast/interface/playback_gstreamer.py
+#: machincast/interface/wave_gstreamer.py
+msgid "install gstreamer1.0-plugins-base and -good"
+msgstr "installer gstreamer1.0-plugins-base et -good"
+
 #: machincast/interface/plugin_presentation.py
 msgid "Documentation of the plugin"
 msgstr "Documentation du plugin"
@@ -7951,14 +7950,14 @@ msgid "the outgoing sound has no end crossfade"
 msgstr "le sonore sortant n'a pas de crossfade de fin"
 
 #: machincast/interface/transitions.py
-msgid "the incoming sound has no start crossfade"
-msgstr "le sonore entrant n'a pas de crossfade de début"
-
-#: machincast/interface/transitions.py
 msgid ""
 "the end crossfade of the outgoing sound falls after the end of its file"
 msgstr ""
 "le crossfade de fin du sonore sortant tombe après la fin de son fichier"
+
+#: machincast/interface/transitions.py
+msgid "the incoming sound has no start crossfade"
+msgstr "le sonore entrant n'a pas de crossfade de début"
 
 #: machincast/interface/transitions.py
 msgid ""
@@ -7995,6 +7994,16 @@ msgid "Stop listening"
 msgstr "Arrêter l'écoute"
 
 #: machincast/interface/transitions.py
+#, python-brace-format
+msgid "The two sounds overlap for {seconds}."
+msgstr "Les deux sonores se superposent pendant {seconds}."
+
+#: machincast/interface/transitions.py
+msgid "Listen to the transition on the pre-listen output, never on air"
+msgstr ""
+"Écouter l'enchaînement sur la sortie de pré-écoute, jamais sur l'antenne"
+
+#: machincast/interface/transitions.py
 msgid "from"
 msgstr "de"
 
@@ -8005,16 +8014,6 @@ msgstr "avant à"
 #: machincast/interface/transitions.py
 msgid "after"
 msgstr "après"
-
-#: machincast/interface/transitions.py
-msgid "Listen to the transition on the pre-listen output, never on air"
-msgstr ""
-"Écouter l'enchaînement sur la sortie de pré-écoute, jamais sur l'antenne"
-
-#: machincast/interface/transitions.py
-#, python-brace-format
-msgid "The two sounds overlap for {seconds}."
-msgstr "Les deux sonores se superposent pendant {seconds}."
 
 #: machincast/interface/transitions.py
 #, python-brace-format

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy
 
-from machincast.interface.transition_rules import RATE, Sound
+from machincast.interface.transition_rules import RATE, Excerpt
 from machincast.interface.wave_port import DecodingFailure
 
 SILENCE = 0.5
@@ -21,11 +21,11 @@ class InMemoryExcerpts:
 		"""Celle de chaque fichier, que le scénario règle."""
 		self.decoded: list[tuple[Path, float, float]] = []
 
-	def decode(self, path: Path, start: float, duration: float) -> Sound:
+	def decode(self, path: Path, start: float, duration: float) -> Excerpt:
 		if not path.is_file():
 			raise DecodingFailure(f"{path} n'existe pas")
 		self.decoded.append((path, start, duration))
 		instants = start + numpy.arange(round(duration * RATE)) / RATE
 		heard = (instants >= SILENCE) & (instants < self.durations.get(path, FILE) - SILENCE)
 		wave = 0.5 * numpy.sign(numpy.sin(2 * numpy.pi * 100 * instants) + 0.001) * heard
-		return numpy.column_stack((wave, wave)).astype(numpy.float32)
+		return Excerpt(numpy.column_stack((wave, wave)).astype(numpy.float32), start)

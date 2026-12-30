@@ -4,6 +4,7 @@ Le même contrat se joue sur la doublure en mémoire et sur GStreamer, qui déco
 dont la première et la dernière demi-seconde sont silencieuses.
 """
 
+import shutil
 from pathlib import Path
 
 import numpy
@@ -43,8 +44,10 @@ def _onset(samples: Sound) -> float:
 def test_un_extrait_commence_a_l_instant_demande(
 	port: ExcerptPort, start: float, duration: float, onset: float
 ) -> None:
-	samples = port.decode(SILENCES, start, duration)
+	excerpt = port.decode(SILENCES, start, duration)
+	samples = excerpt.samples
 
+	assert excerpt.start == start
 	assert samples.shape == (round(duration * RATE), 2)
 	assert samples.dtype == numpy.float32
 	assert _onset(samples) == pytest.approx(onset, abs=0.01)
@@ -53,10 +56,17 @@ def test_un_extrait_commence_a_l_instant_demande(
 
 def test_au_dela_du_fichier_l_extrait_est_silencieux(port: ExcerptPort) -> None:
 	"""L'écran connaît la durée de la base, que le fichier n'a pas toujours au centième près."""
-	samples = port.decode(SILENCES, 1.9, 1.0)
+	samples = port.decode(SILENCES, 1.9, 1.0).samples
 
 	assert samples.shape == (RATE, 2)
 	assert numpy.abs(samples).max() < 0.01
+
+
+def test_un_nom_de_fichier_peut_porter_espaces_guillemets_et_accents(port: ExcerptPort, tmp_path: Path) -> None:
+	path = tmp_path / 'L\'été "live" ! 100 %.flac'
+	shutil.copy(SILENCES, path)
+
+	assert _onset(port.decode(path, 0.0, 2.0).samples) == pytest.approx(0.5, abs=0.01)
 
 
 def test_un_fichier_illisible_dit_pourquoi(port: ExcerptPort) -> None:

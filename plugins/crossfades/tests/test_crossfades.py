@@ -92,7 +92,7 @@ def pre_listened(interface: Context, sound: int) -> None:
 def listened(qtbot: QtBot, screen: TransitionScreen) -> None:
 	qtbot.waitUntil(screen.listen.isEnabled)
 	screen.listen.click()
-	assert screen.playback is not None
+	assert screen.player.active()
 
 
 @when("ce sonore est choisi pour l'entrant de l'onglet Enchaînements")
@@ -125,7 +125,7 @@ def pre_listen_halted(interface: Context) -> None:
 
 @then("l'onglet Enchaînements est arrêté")
 def halted(screen: TransitionScreen) -> None:
-	assert screen.playback is None
+	assert not screen.player.active()
 
 
 @then(parsers.parse("l'entrant propose « {first} », « {second} », « {third} »"))

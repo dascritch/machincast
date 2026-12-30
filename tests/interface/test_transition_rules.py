@@ -8,7 +8,7 @@ from datetime import timedelta
 import numpy
 import pytest
 
-from machincast.interface.transition_rules import RATE, Excerpt, Transition, measured, mixed, tone, transition
+from machincast.interface.transition_rules import EMPTY, RATE, Excerpt, Transition, measured, mixed, tone, transition
 from machincast.shared.fades import Placement
 
 
@@ -94,7 +94,8 @@ def test_an_excerpt_is_silent_outside_what_was_decoded() -> None:
 	assert read[0, 0] == 0
 	assert read[RATE, 0] == 1
 	assert read[-1, 0] == 0
-	assert (excerpt.covers(10, 11), excerpt.covers(9.9, 11), excerpt.covers(10, 11.1)) == (True, False, False)
+	assert not excerpt.read(20, RATE).any()
+	assert not EMPTY.read(0, RATE).any()
 
 
 def test_a_drawing_measures_each_of_its_columns() -> None:
@@ -104,6 +105,6 @@ def test_a_drawing_measures_each_of_its_columns() -> None:
 
 
 def test_a_tone_keeps_its_phase_from_one_excerpt_to_the_next() -> None:
-	whole, end = tone(1000, 0, 2), tone(1000, 1, 1)
+	whole, end = tone(1000, 0, 2).samples, tone(1000, 1, 1).samples
 	assert numpy.abs(whole[RATE:] - end).max() < 0.001
 	assert numpy.abs(whole).max() == pytest.approx(10 ** (-18 / 20), abs=0.001)

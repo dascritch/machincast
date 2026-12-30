@@ -38,6 +38,10 @@ ONE = Texts(
 	_("Choose"),
 	_("Cancel the choice"),
 )
+MODES = {
+	False: (SEVERAL, QAbstractItemView.SelectionMode.ExtendedSelection),
+	True: (ONE, QAbstractItemView.SelectionMode.SingleSelection),
+}
 
 
 class Choice(QDialog):
@@ -50,9 +54,7 @@ class Choice(QDialog):
 		super().__init__(parent)
 		self.ui = Ui_Choice()
 		self.ui.setupUi(self)
-		texts, mode = SEVERAL, QAbstractItemView.SelectionMode.ExtendedSelection
-		if one:
-			texts, mode = ONE, QAbstractItemView.SelectionMode.SingleSelection
+		texts, mode = MODES[one]
 		self.setWindowTitle(texts.title.format(plural=source.plural))
 		explanation = texts.explanation.format(plural=source.plural)
 		self.ui.explanation.setText(f"{explanation} {remark}".strip())

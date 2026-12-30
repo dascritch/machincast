@@ -6,13 +6,14 @@ quelques secondes, le même temps que l'autre piste : sa forme d'onde vient du s
 """
 
 from dataclasses import dataclass
+from functools import lru_cache
+from typing import cast
 
-from PySide6.QtCore import QRectF, QSizeF
-from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath
 from PySide6.QtWidgets import QWidget
 
 from machincast.interface.timeline import Drawing, Timeline, draw_chunk
-from machincast.interface.transition_rules import Excerpt, measured
+from machincast.interface.transition_rules import EMPTY, Excerpt, measured
 
 HEIGHT = 110
 """Points de la piste en hauteur."""
@@ -28,21 +29,42 @@ class View:
 	end: float = 1.0
 
 
+def _drawn(excerpt: Excerpt, view: View, size: tuple[int, int], ratio: float, colour: int) -> QImage:
+	"""La forme d'onde de cette partie d'un extrait."""
+	width, height = size
+	peaks, means = measured(excerpt, view.start, view.end, width)
+	drawing = Drawing(
+		peaks=peaks,
+		means=means,
+		bands=[],
+		tint=None,
+		step=1.0,
+		extent=width,
+		width=width,
+		height=height,
+		ratio=ratio,
+		colour=QColor.fromRgba(colour),
+		first=0,
+	)
+	return cast(QImage, draw_chunk(drawing).image)
+
+
 class Lane(Timeline):
 	def __init__(self, parent: QWidget | None = None) -> None:
 		super().__init__(parent, locked=True)
 		self.view = View()
-		self.excerpt: Excerpt | None = None
+		self.excerpt = EMPTY
 		self.fading = True
 		"""Les fondus s'appliquent : sans superposition, l'antenne n'en joue aucun."""
-		self._image: tuple[tuple[object, ...], QImage] | None = None
+		self._draw = lru_cache(maxsize=1)(_drawn)
+		"""Le dernier dessin, gardé tant que la tête de lecture seule se déplace."""
 		self.setMinimumHeight(HEIGHT)
 
 	def frame(self, view: View, *, fading: bool) -> None:
 		self.view, self.fading = view, fading
 		self.update()
 
-	def show_excerpt(self, excerpt: Excerpt | None) -> None:
+	def show_excerpt(self, excerpt: Excerpt) -> None:
 		self.excerpt = excerpt
 		self.update()
 
@@ -52,46 +74,20 @@ class Lane(Timeline):
 	def seconds_to_x(self, value: float) -> float:
 		return (value - self.view.start) / (self.view.end - self.view.start) * self.width()
 
-	def _shape_image(self, colour: QColor) -> QImage | None:
-		"""La forme d'onde de l'extrait, redessinée quand elle change, pas à chaque déplacement de la tête de lecture."""
-		if self.excerpt is None:
-			return None
-		key = (self.excerpt, self.view, self.size(), self.devicePixelRatioF(), colour.rgba())
-		if (self._image is None) or (self._image[0] != key):
-			self._image = (key, self._drawn(self.excerpt, colour))
-		return self._image[1]
+	def _shape_image(self, colour: QColor) -> QImage:
+		size = (max(1, self.width()), max(1, self.height()))
+		return self._draw(self.excerpt, self.view, size, self.devicePixelRatioF(), colour.rgba())
 
-	def _drawn(self, excerpt: Excerpt, colour: QColor) -> QImage:
-		width = max(1, self.width())
-		peaks, means = measured(excerpt, self.view.start, self.view.end, width)
-		drawing = Drawing(
-			peaks=peaks,
-			means=means,
-			bands=[],
-			tint=None,
-			step=1.0,
-			extent=width,
-			width=width,
-			height=max(1, self.height()),
-			ratio=self.devicePixelRatioF(),
-			colour=QColor(colour),
-			first=0,
-		)
-		image = draw_chunk(drawing).image
-		assert image is not None
+	def _draw_areas(self, painter: QPainter, colour: QColor) -> None:
+		"""Un voile couvre ce qui n'est pas dans le fichier, avant et après lui."""
 		veil = QColor(colour)
 		veil.setAlpha(OUTSIDE_OPACITY)
-		with QPainter(image) as painter:
-			for outside in self._outside():
-				painter.fillRect(outside, veil)
-		return image
-
-	def _outside(self) -> tuple[QRectF, QRectF]:
-		"""La place de ce qui n'est pas dans le fichier, avant et après lui ; vide s'il n'y a rien."""
-		size = QSizeF(self.size())
-		before = QRectF(0, 0, max(0.0, self.seconds_to_x(0)), size.height())
-		after = QRectF(min(size.width(), self.seconds_to_x(self.extent())), 0, size.width(), size.height())
-		return before, after.intersected(QRectF(0, 0, size.width(), size.height()))
+		start, end = self.seconds_to_x(0), self.seconds_to_x(self.extent())
+		shown, file = QPainterPath(), QPainterPath()
+		shown.addRect(self.rect())
+		file.addRect(start, 0, end - start, self.height())
+		painter.fillPath(shown.subtracted(file), veil)
+		super()._draw_areas(painter, colour)
 
 	def _draw_fades(self, painter: QPainter, colour: QColor) -> None:
 		if self.fading:
@@ -99,6 +95,6 @@ class Lane(Timeline):
 
 	def awaited(self) -> int | None:
 		"""Le quadrillage couvre la piste tant que son extrait se décode."""
-		if self.excerpt is None:
+		if self.excerpt is EMPTY:
 			return 0
 		return None
