@@ -101,10 +101,7 @@ def read(connection: Connection, scope: str, name: str, key: str | None) -> Para
 
 def _secret_changes(changes: Mapping[str, Any]) -> bool:
 	"""Les changements donnent-ils un secret à écrire, et pas seulement à retirer ?"""
-	for value in changes.values():
-		if value is not None:
-			return True
-	return False
+	return any(value is not None for value in changes.values())
 
 
 def write(

@@ -9,8 +9,9 @@ code) :
 2. pas d'expression conditionnelle (un nœud IfExp), `a if b else c` : une valeur par défaut puis un `if`, ou un
    `if`/`else` développé (https://github.com/dascritch/machincast/issues/340) ;
 3. pas de `elif` : un `match`/`case`, un `return`, ou une conditionnelle développée ;
-4. pas de compréhension, de liste, d'ensemble, de dictionnaire, ni d'expression génératrice : une boucle `for`
-   développée, au besoin dans une fonction nommée ;
+4. une compréhension simple est permise : un seul `for`, au plus un `if` (https://github.com/dascritch/machincast/issues/845).
+   Pas de compréhension imbriquée, ni à plusieurs `for` ou `if` ; pas de `any()` ni de `all()` sur un générateur
+   qui filtre : une boucle `for` développée, au besoin dans une fonction nommée ;
 5. pas de `continue` : une sous-fonction dont on sort par un simple `return` dit de quelle boucle on s'échappe.
 
 Les parenthèses se lisent dans les jetons du source : le module ast ne les garde pas.
@@ -24,7 +25,8 @@ from dataclasses import dataclass
 OPERAND = "opérande sans parenthèses dans une condition enchaînée"
 TERNARY = "expression conditionnelle"
 ELIF = "elif"
-COMPREHENSION = "compréhension"
+COMPREHENSION = "compréhension trop complexe : imbriquée, à plusieurs for ou à plusieurs if"
+FILTERED_ANY = "any() ou all() sur un générateur qui filtre"
 CONTINUE = "continue"
 COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
 
@@ -111,9 +113,30 @@ def _node_faults(
 	if isinstance(node, ast.IfExp):
 		return [Fault(node.lineno, TERNARY)]
 	if isinstance(node, COMPREHENSIONS):
-		return [Fault(node.lineno, COMPREHENSION)]
+		return _comprehension_faults(node)
+	if (isinstance(node, ast.Call)) and (_filtered_any(node)):
+		return [Fault(node.lineno, FILTERED_ANY)]
 	if isinstance(node, ast.Continue):
 		return [Fault(node.lineno, CONTINUE)]
 	if (isinstance(node, ast.If)) and (_elif(node, lines)):
 		return [Fault(node.orelse[0].lineno, ELIF)]
 	return found_list
+
+
+def _comprehension_faults(node: ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp) -> list[Fault]:
+	"""Une compréhension simple reste permise : un seul for, au plus un if, aucune compréhension dedans."""
+	if (len(node.generators) != 1) or (len(node.generators[0].ifs) > 1):
+		return [Fault(node.lineno, COMPREHENSION)]
+	for inner in ast.walk(node):
+		if (inner is not node) and (isinstance(inner, COMPREHENSIONS)):
+			return [Fault(node.lineno, COMPREHENSION)]
+	return []
+
+
+def _filtered_any(node: ast.Call) -> bool:
+	"""Un any() ou un all() sur un générateur qui filtre : une boucle for développée dit mieux ce qu'elle décide."""
+	if (not isinstance(node.func, ast.Name)) or (node.func.id not in ("any", "all")):
+		return False
+	if (len(node.args) != 1) or (not isinstance(node.args[0], ast.GeneratorExp)):
+		return False
+	return len(node.args[0].generators[0].ifs) > 0

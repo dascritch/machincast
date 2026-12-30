@@ -20,6 +20,28 @@ Les scénarios Gherkin sont écrits en français (`# language: fr`).
 - Les scénarios marqués `@release` (marqueur pytest `release`) ne tournent pas avec `pytest` ni `bin/Machin dev-test` : lents ou avec un serveur à part, ils se lancent avant chaque version, par `pytest -m release`, et après une mise à jour de GStreamer ou de libsoup ([#278](https://github.com/dascritch/machincast/issues/278), [#208](https://github.com/dascritch/machincast/issues/208), [TROUBLESHOOTING.md](../../../TROUBLESHOOTING.fr.md#scénarios-à-lancer-avant-une-version)).
 - Un défaut de GStreamer se mesure hors du code de MachinCast, avec `python -m tests.gstreamer_measures` ([poste de développement](../developpement/poste.md#mesurer-les-blocages-de-gstreamer)), avant d'écrire ou de retirer un contournement.
 
+## Catégories de tests
+
+Les modules de `tests/` sont rangés par famille, et trois dossiers rassemblent ceux que la CI ne joue pas ([`tests/README.md`](../../../tests/README.md), qui liste aussi les échecs connus).
+
+- `integration_ci/` : joué par la CI à chaque push d'une PR (job `decodage` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)), sur l'exécuteur GitHub, sans carte son (décodage et tests d'intégration en mémoire, dont la diffusion sur moteur simulé, [#772](https://github.com/dascritch/machincast/issues/772)).
+- `contrat/` : joué par la CI à chaque push d'une PR (job `contrat` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml)) : une même suite pour chaque adaptateur d'un port, dont PostgreSQL, lancé par Testcontainers (dépôts de l'ordonnanceur, des sonores et de l'airplay, [#772](https://github.com/dascritch/machincast/issues/772), [#773](https://github.com/dascritch/machincast/issues/773)).
+- `interface/`, `lecture/`, `indexation/`, `intranet/`, `plugins/` et `socle/` : joués par la suite complète, lancée à la demande par déclenchement manuel de la CI, et sur un poste.
+- `poste/` et `long/` : hors CI, sur un poste de développement.
+- `release/` : `pytest -m release`, à la release candidate.
+
+Un module qui réclame une carte son, ou qui dure plus d'une minute, n'entre pas dans `integration_ci/`.
+
+Chaque job de la CI publie un rapport des tests au format JUnit ([#846](https://github.com/dascritch/machincast/issues/846)).
+Sur la PR, un check « Rapport · <job> » donne le nombre de tests réussis, échoués et ignorés.
+Pour les jobs `decodage` et `contrat`, il annote chaque test, par son titre, à son fichier et à sa ligne ; un test en échec y porte son message.
+La suite complète, des milliers de tests, n'annote que ses échecs.
+Le résumé du run, page Summary de GitHub Actions, liste chaque test, groupé par fichier, avec son résultat et sa durée.
+Pytest écrit pour cela le format `xunit1` (`-o junit_family=xunit1`) : son défaut, `xunit2`, perd le fichier et la ligne de chaque test.
+Un scénario pytest-bdd y est situé dans son fichier `.feature`, à la ligne de son titre, et non dans `pytest_bdd/scenario.py` où pytest-bdd génère sa fonction : `tests/conftest.py` corrige cet emplacement à la collecte ([`tests/junit_location.py`](../../../tests/junit_location.py)).
+Les fichiers XML, un par lancement de pytest ou de bats, se téléchargent dans les artefacts du run, `rapports-<job>`.
+Un nouveau lancement de pytest ou de bats en CI écrit son rapport dans `rapports/` (`--junitxml`, `--report-formatter junit`), ce que vérifie [`test_ci_reports.py`](../../../tests/integration_ci/test_ci_reports.py).
+
 ## Quels tests lancer
 
 Ce qui tourne dépend du moment ([#408](https://github.com/dascritch/machincast/issues/408)) : la suite complète dure plusieurs minutes, et la plupart de ses scénarios sont hors de la portée d'un ticket.
@@ -80,7 +102,7 @@ Les échecs qu'il trouve deviennent des tickets, ou des corrections dans le sien
 - Les tests qui demandent les vrais binaires sont ignorés si le venv du dépôt (`.venv`) n'existe pas.
 - `tests/wrapper/dev.bats` vérifie `Machin dev` et `Machin dev-test` avec des bouchons des outils, qui notent leurs appels ; `Machin dev` y reçoit ses commandes sur l'entrée standard, avec un `HOME` temporaire ([#77](https://github.com/dascritch/machincast/issues/77)).
 - `tests/screenshots.py` ([#128](https://github.com/dascritch/machincast/issues/128)) est l'outil de `Machin dev-screenshots`, pas un test : il remplit la base de test d'une démonstration et capture l'interface hors de l'écran.
-	`screenshots.feature` vérifie qu'il produit une image par capture, et que `doc/fr/captures` et le guide de l'antenne les ont toutes, et seulement elles.
+	`screenshots.feature` vérifie qu'il produit une image par capture, dans chaque langue, et que `doc/fr/captures`, `doc/en/captures` et le guide de l'antenne de leur langue les ont toutes, et seulement elles.
 - La couverture : `Machin dev-test --coverage`, sous-processus compris ([#438](https://github.com/dascritch/machincast/issues/438), [poste de développement](../developpement/poste.md)).
 - Toutes les vérifications d'un coup : `Machin dev-test`, qui lance ruff sans cache (un cache peut masquer un import mal rangé quand un module est créé après coup) ; celles d'un ticket : `Machin dev-test --scenarios …` ([Quels tests lancer](#quels-tests-lancer)).
 

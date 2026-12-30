@@ -2,7 +2,13 @@
 https://github.com/dascritch/machincast/issues/118, spec § 8.2).
 
 Un onglet de la fenêtre, ouvert depuis le menu « Affichage », qui montre à la fois ce qui est prévu et ce qui a été
-diffusé, en vue semaine (du lundi au dimanche) ou en vue jour, de 0 h à 24 h, jusqu'à 28 jours après aujourd'hui.
+diffusé, en vue semaine (du premier jour de la semaine, https://github.com/dascritch/machincast/issues/762) ou en vue
+jour, jusqu'à 28 jours après aujourd'hui. Un jour va de 0 h à 24 h, ou de l'heure réglée dans les paramètres du
+service, page « Grille », 2 h, 4 h ou 6 h, à la même heure le lendemain ([grid] day_start, machincast.shared.week,
+https://github.com/dascritch/machincast/issues/756, https://github.com/dascritch/machincast/issues/787) : une nuit de
+programmation se lit d'un seul tenant, avec la soirée qui la précède ; le nom du jour, le trait de l'heure actuelle et
+les clics suivent ce décalage. Il n'est que d'affichage : une émission du lundi à 2 h, dessinée dans la colonne du
+dimanche quand un jour commence à 4 h, commence toujours le lundi à 2 h.
 Il ne remonte pas avant la durée de péremption des préférences (https://github.com/dascritch/machincast/issues/269) :
 Machin purge efface de la base ce qui est plus vieux (https://github.com/dascritch/machincast/issues/268). En vue
 semaine, les jours d'avant sont grisés, vides.
@@ -33,12 +39,12 @@ jamais en boucle.
 """
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 
 import psycopg
 from psycopg.rows import TupleRow
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QLineF, QObject, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
 	QBrush,
 	QColor,
@@ -70,10 +76,12 @@ from machincast.clock import Clock
 from machincast.conversion import text_or_none
 from machincast.i18n import N_, _, ngettext, pgettext
 from machincast.interface import columns as views_settings
-from machincast.interface import dialogs, preferences
+from machincast.interface import dialogs, preferences, typical_week
 from machincast.interface.display import MONTH
+from machincast.interface.lists import event_notes
 from machincast.interface.queries import calendar as queries
 from machincast.interface.sessions import Session, move, moved_name, moved_overlap, overlapped, reinstate
+from machincast.shared import week as weeks
 from machincast.shared.colours import event_colour, mixed, readable_text
 from machincast.shared.grid import (
 	DAY_NAMES,
@@ -81,9 +89,11 @@ from machincast.shared.grid import (
 	Event,
 	Planned,
 	Priority,
+	own_events,
 	plan,
 	read_grid,
 	sessions,
+	slots,
 	wall_hour,
 )
 from machincast.shared.side_by_side import columns
@@ -135,8 +145,11 @@ ZOOMS = (4, 8, 12, 24)
 DEFAULT_ZOOM = 12
 MAGNIFIER = "🔍"
 ZOOM_TOOLTIP = _("Hours shown in the height of the grid; also Shift + wheel in the grid")
-VIEWS = ((_("Day"), False), (_("Week"), True))
-"""La liste déroulante des vues : son texte, et s'il s'agit de la vue semaine."""
+DAY_VIEW, WEEK_VIEW, TYPICAL_VIEW = "day", "week", "typical"
+VIEWS = ((_("Day"), DAY_VIEW), (_("Week"), WEEK_VIEW), (_("Typical week"), TYPICAL_VIEW))
+"""La liste déroulante des vues : son texte, et sa vue ; la semaine type dessine toute la grille, sans dates
+(machincast.interface.typical_week, https://github.com/dascritch/machincast/issues/757)."""
+TYPICAL_TITLE = _("Typical week: the whole grid, each recurring event on its days")
 TITLES = ((_("Private view"), False), (_("Displayed titles"), True))
 """Le nom des blocs : celui de l'événement, ou son titre affiché, son nom public
 (https://github.com/dascritch/machincast/issues/666)."""
@@ -188,29 +201,43 @@ def long_date(day: date) -> str:
 	return _("{date} {year}").format(date=day_and_month(day), year=day.year)
 
 
-def week_title(monday: date) -> str:
-	"""« Semaine du lundi 19 au dimanche 25 octobre 2026 » ; le mois, ou l'année, du lundi quand ils changent."""
-	sunday = monday + timedelta(days=6)
-	departure = number(monday)
-	if monday.year != sunday.year:
-		departure = _("{day} {month} {year}").format(day=departure, month=MONTH[monday.month - 1], year=monday.year)
+def week_title(first: date) -> str:
+	"""« Semaine du lundi 19 au dimanche 25 octobre 2026 », ou « Semaine du dimanche 18 au samedi 24 octobre 2026 »
+	selon le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ; le mois, ou l'année, du
+	premier jour quand ils changent."""
+	end = first + timedelta(days=6)
+	departure = number(first)
+	if first.year != end.year:
+		departure = _("{day} {month} {year}").format(day=departure, month=MONTH[first.month - 1], year=first.year)
 	else:
-		if monday.month != sunday.month:
-			departure = _("{day} {month}").format(day=departure, month=MONTH[monday.month - 1])
-	return _("Week from Monday {start} to Sunday {day} {month} {year}").format(
-		start=departure, day=number(sunday), month=MONTH[sunday.month - 1], year=sunday.year
+		if first.month != end.month:
+			departure = _("{day} {month}").format(day=departure, month=MONTH[first.month - 1])
+	return _("Week from {first_name} {start} to {last_name} {day} {month} {year}").format(
+		first_name=DAY_NAMES[first.weekday()],
+		start=departure,
+		last_name=DAY_NAMES[end.weekday()],
+		day=number(end),
+		month=MONTH[end.month - 1],
+		year=end.year,
 	)
 
 
 def schedule(day: date, moment: datetime) -> str:
-	"""« 07:00 », ou « 24:00 » pour la fin du jour."""
-	if moment == midnight(day + ONE_DAY):
+	"""« 07:00 », ou « 24:00 » pour la fin d'un jour qui finit à minuit."""
+	if (moment == opening(day + ONE_DAY)) and (moment.time() == time()):
 		return "24:00"
 	return f"{moment:%H:%M}"
 
 
 def midnight(day: date) -> datetime:
 	return datetime.combine(day, time())
+
+
+opening = weeks.opening
+"""Le début d'un jour du calendrier (https://github.com/dascritch/machincast/issues/756)."""
+grid_day = weeks.grid_day
+"""Le jour du calendrier où tombe un moment."""
+hour_label = weeks.hour_label
 
 
 def _cross(
@@ -239,6 +266,12 @@ class Block:
 	whole_day: bool
 	"""Dans la bande de la journée entière."""
 	public_name: str | None
+	rhythm: str | None = None
+	"""Sa récurrence, dans la semaine type (https://github.com/dascritch/machincast/issues/757) ; None dans une semaine
+	datée."""
+	share: float | None = None
+	"""Dans la semaine type, la part de la largeur du créneau que prend son bloc quand il y est seul
+	(https://github.com/dascritch/machincast/issues/856) ; None, toute."""
 
 	@property
 	def event(self) -> Event:
@@ -260,16 +293,24 @@ class Block:
 		return N_("partly plays")
 
 	def tooltip(self) -> str:
-		"""L'infobulle du bloc : l'événement, ses horaires, ses jours de retour, sa suppression et ce qui le masque."""
+		"""L'infobulle du bloc : l'événement, ses horaires, ses jours de retour, sa suppression et ce qui le masque ;
+		dans la semaine type, ses horaires et sa récurrence."""
 		event = self.event
 		name = event.name
 		if self.public_name:
 			name = f"{name} ({self.public_name})"
+		if self.rhythm is not None:
+			occurrence = self.planned.occurrence
+			assert (occurrence.start is not None) and (occurrence.end is not None)
+			hours = f"{occurrence.start:%H:%M} – {occurrence.end:%H:%M}"
+			return "\n".join([f"{name} — {NAMES[event.priority]}", hours, self.rhythm, OPEN])
 		lines = [f"{name} — {NAMES[event.priority]}", self._schedules()]
 		if event.days:
 			day_list = []
-			for day in sorted(event.days):
-				day_list.append(DAY_NAMES[day])
+			# Dans l'ordre de la semaine (https://github.com/dascritch/machincast/issues/762).
+			for day in weeks.ordered_days():
+				if day in event.days:
+					day_list.append(DAY_NAMES[day])
 			lines.append(_("Comes back on {days}").format(days=", ".join(day_list)))
 		if event.deleted_at is not None:
 			deleted = wall_hour(event.deleted_at)
@@ -368,13 +409,13 @@ class Strip:
 
 
 def split(planned_list: Iterable[Planned], days: list[date], public_names: dict[int, str | None]) -> list[Block]:
-	"""Les blocs de chaque jour : une occurrence qui passe minuit en donne un par jour qu'elle touche."""
+	"""Les blocs de chaque jour : une occurrence qui passe le début d'un jour en donne un par jour qu'elle touche."""
 	blocks = []
 	for planned in planned_list:
 		whole_day = (planned.occurrence.start is None) or (planned.end - planned.start >= ONE_DAY)
 
 		def add_block(day: date, planned: Planned, *, whole_day: bool) -> None:
-			start, end = max(planned.start, midnight(day)), min(planned.end, midnight(day + ONE_DAY))
+			start, end = max(planned.start, opening(day)), min(planned.end, opening(day + ONE_DAY))
 			if start >= end:
 				return
 			public_name = public_names.get(planned.occurrence.event.id)
@@ -382,6 +423,23 @@ def split(planned_list: Iterable[Planned], days: list[date], public_names: dict[
 
 		for day in days:
 			add_block(day, planned, whole_day=whole_day)
+	return sorted(blocks, key=lambda b: (b.day, b.start, RANKS[b.event.priority], b.event.id))
+
+
+def typical_blocks(connection: Connection, days: list[date]) -> list[Block]:
+	"""Les blocs de la semaine type sur ces jours : chaque événement récurrent à ses jours, avec sa récurrence, ou les
+	émissions qu'un créneau fait jouer, chacune avec sa règle (machincast.interface.typical_week,
+	https://github.com/dascritch/machincast/issues/757)."""
+	with connection.transaction():
+		events = own_events(connection)
+		public_names = {}
+		for identifier, public_name in queries.public_names(connection):
+			public_names[int(str(identifier))] = text_or_none(public_name)
+	notes = event_notes(connection)
+	blocks = []
+	for entry in typical_week.entries(events, slots(events), notes):
+		for block in split(typical_week.planned(entry, days), days, public_names):
+			blocks.append(replace(block, rhythm=entry.rhythm, share=entry.share))
 	return sorted(blocks, key=lambda b: (b.day, b.start, RANKS[b.event.priority], b.event.id))
 
 
@@ -429,7 +487,7 @@ def strips(plays: list[Play], days: list[date], now: datetime) -> list[Strip]:
 		def add_day(
 			day: date, arrival: datetime | None, count: int, departure: datetime, end: datetime, play: Play
 		) -> None:
-			day_start, day_end = max(departure, midnight(day)), min(end, midnight(day + ONE_DAY))
+			day_start, day_end = max(departure, opening(day)), min(end, opening(day + ONE_DAY))
 			if day_start >= day_end:
 				return
 			name = (play.name) or (DELETED_EVENT)
@@ -463,6 +521,30 @@ def colour_square(colour: QColor) -> QIcon:
 	return QIcon(image)
 
 
+class Title(QLabel):
+	"""Le titre de la période : trop long pour la barre, il se termine par « … » plutôt que d'élargir la fenêtre ; en
+	anglais, il la portait au-delà des 1280 pixels des captures. text() garde le titre entier, que l'infobulle montre
+	quand il est coupé."""
+
+	def minimumSizeHint(self) -> QSize:
+		hint = super().minimumSizeHint()
+		return QSize(self.fontMetrics().horizontalAdvance("…"), hint.height())
+
+	def shown(self) -> str:
+		"""Le titre tel qu'il s'affiche : entier, ou coupé par « … » à la largeur du libellé."""
+		return self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.contentsRect().width())
+
+	def paintEvent(self, _event: QPaintEvent) -> None:
+		shown = self.shown()
+		tooltip = ""
+		if shown != self.text():
+			tooltip = self.text()
+		if self.toolTip() != tooltip:
+			self.setToolTip(tooltip)
+		with QPainter(self) as painter:
+			painter.drawText(self.contentsRect(), int(self.alignment()), shown)
+
+
 class Calendar(QWidget):
 	opened = Signal(str, int, str)
 	"""Double-clic sur un bloc ou une bande : genre, identifiant et nom de son événement."""
@@ -477,26 +559,28 @@ class Calendar(QWidget):
 		super().__init__(parent)
 		self.connection = connection
 		self.clock = clock
-		self._week = True
-		self._start = self._monday(self._today())
+		self._view = WEEK_VIEW
+		self._day_start = weeks.day_start()
+		"""L'heure où commence un jour, à la dernière lecture : realign garde l'heure du haut quand elle change."""
+		self._start = self._week_start(self._today())
 		self._blocks: list[Block] = []
 		self._strips: list[Strip] = []
 		self.visible_hours = DEFAULT_ZOOM
-		self.top_hour: float = FIRST_HOUR
-		"""L'heure au bord haut de la grille, que gardent un zoom et un changement de taille."""
+		self.top_hour: float = (FIRST_HOUR - self._day_start) % 24
+		"""L'heure au bord haut de la grille, depuis le début du jour, que gardent un zoom et un changement de taille."""
 		self._adjustment = False
 		"""La hauteur de la grille change : la barre de défilement bouge, sans que l'heure du haut change."""
 		self.today = QPushButton(_("Today"))
 		self.previous = QPushButton(BEFORE)
 		self.following = QPushButton(AFTER)
-		self.title = QLabel()
+		self.title = Title()
 		font_face = self.title.font()
 		font_face.setBold(True)
 		self.title.setFont(font_face)
 		self.view = QComboBox()
-		for text, week in VIEWS:
-			self.view.addItem(text, week)
-		self.view.setToolTip(_("View of a day or a week"))
+		for text, view in VIEWS:
+			self.view.addItem(text, view)
+		self.view.setToolTip(_("View of a day, a week, or the typical week, the whole grid"))
 		self.titles = QComboBox()
 		for text, public in TITLES:
 			self.titles.addItem(text, public)
@@ -538,7 +622,7 @@ class Calendar(QWidget):
 		self.previous.clicked.connect(lambda: self._advance(-1))
 		self.following.clicked.connect(lambda: self._advance(1))
 		self.today.clicked.connect(self._come_back)
-		self.view.activated.connect(lambda index: self._change_view(week=VIEWS[index][1]))
+		self.view.activated.connect(lambda index: self._change_view(VIEWS[index][1]))
 		self.zoom.activated.connect(lambda index: self.zoom_in(ZOOMS[index]))
 		self.header = Header(self)
 		self.grid = Grid(self)
@@ -565,9 +649,12 @@ class Calendar(QWidget):
 
 	def block_name(self, block: Block) -> str:
 		"""Le nom d'un bloc : son nom public en « Titres affichés », s'il en a un ; le nom de l'événement sinon."""
+		name = block.event.name
 		if (self.public_titles()) and (block.public_name):
-			return block.public_name
-		return block.event.name
+			name = block.public_name
+		if block.rhythm:
+			return f"{name}\n{block.rhythm}"
+		return name
 
 	def _change_titles(self) -> None:
 		views = views_settings.settings()
@@ -620,14 +707,31 @@ class Calendar(QWidget):
 		return False
 
 	def _today(self) -> date:
-		return wall_hour(self.clock.now()).date()
+		"""Le jour du calendrier de maintenant : la veille, avant l'heure où commence un jour."""
+		return grid_day(self.now())
 
 	@staticmethod
-	def _monday(day: date) -> date:
-		return day - timedelta(days=day.weekday())
+	def _week_start(day: date) -> date:
+		"""Le premier jour de la semaine du jour, lundi ou dimanche (https://github.com/dascritch/machincast/issues/762)."""
+		return weeks.start(day)
 
 	def now(self) -> datetime:
 		return wall_hour(self.clock.now())
+
+	@property
+	def _week(self) -> bool:
+		"""Une vue de sept jours : la semaine, ou la semaine type."""
+		return self._view != DAY_VIEW
+
+	def typical(self) -> bool:
+		"""La semaine type : toute la grille, sans dates (https://github.com/dascritch/machincast/issues/757)."""
+		return self._view == TYPICAL_VIEW
+
+	def day_caption(self, day: date) -> str:
+		"""Le nom d'un jour en tête de sa colonne : « mardi 20 », ou « mardi » dans la semaine type."""
+		if self.typical():
+			return DAY_NAMES[day.weekday()]
+		return day_label(day)
 
 	def days(self) -> list[date]:
 		count = 1
@@ -643,8 +747,10 @@ class Calendar(QWidget):
 		return self._today() - timedelta(days=preferences.retention())
 
 	def outdated_days(self) -> list[date]:
-		"""Les jours montrés d'avant le premier jour : grisés, vides."""
-		outdated_days = []
+		"""Les jours montrés d'avant le premier jour : grisés, vides ; aucun dans la semaine type."""
+		outdated_days: list[date] = []
+		if self.typical():
+			return outdated_days
 		for day in self.days():
 			if day < self.first_day():
 				outdated_days.append(day)
@@ -690,31 +796,51 @@ class Calendar(QWidget):
 			if day not in outdated_list:
 				days.append(day)
 		self._blocks, self._strips = [], []
-		if days != []:
+		if self.typical():
+			self._reread_typical(self.days())
+		if (days != []) and (not self.typical()):
 			self._reread(days)
 		self._apply_filter()
 
+	def _reread_typical(self, days: list[date]) -> None:
+		"""Les blocs de la semaine type : chaque événement récurrent à ses jours, avec sa récurrence
+		(https://github.com/dascritch/machincast/issues/757)."""
+		self._blocks = typical_blocks(self.connection, days)
+
 	def _reread(self, days: list[date]) -> None:
-		de, a = midnight(days[0]), midnight(days[-1] + ONE_DAY)
+		de, a = opening(days[0]), opening(days[-1] + ONE_DAY)
 		with self.connection.transaction():
 			events = read_grid(self.connection, deleted_list=True)
 			public_names = {}
 			for identifier, public_name in queries.public_names(self.connection):
 				public_names[int(str(identifier))] = text_or_none(public_name)
 			plays = read_plays(self.connection, de, a, midnight(self.first_day()))
-		self._blocks = split(plan(events, de, a), days, public_names)
+		self._blocks = split(plan(events, de, a, weeks.day_start()), days, public_names)
 		self._strips = strips(plays, days, self.now())
 
 	def _apply_filter(self) -> None:
 		self.header.reread()
 		self.grid.update()
 
+	def realign(self) -> None:
+		"""Le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ou le début du jour
+		(https://github.com/dascritch/machincast/issues/756) ont pu changer : la vue semaine repart du premier jour de la
+		semaine qu'elle montrait, et la grille garde l'heure de son bord haut."""
+		if self._week:
+			self._start = self._week_start(self._start)
+		hour = weeks.day_start()
+		if hour != self._day_start:
+			self.top_hour = (self.top_hour + self._day_start - hour) % 24
+			self._day_start = hour
+			self._adjust_height()
+		self.refresh()
+
 	def show_week_of(self, day: date) -> None:
 		"""La semaine du jour, en vue semaine : celle de la session à reprogrammer
 		(https://github.com/dascritch/machincast/issues/670)."""
-		self._week = True
-		self.view.setCurrentIndex(max(self.view.findData(True), 0))
-		self._start = self._monday(day)
+		self._view = WEEK_VIEW
+		self.view.setCurrentIndex(max(self.view.findData(WEEK_VIEW), 0))
+		self._start = self._week_start(day)
 		self.refresh()
 
 	def _advance(self, direction: int) -> None:
@@ -724,18 +850,19 @@ class Calendar(QWidget):
 	def _come_back(self) -> None:
 		self._start = self._today()
 		if self._week:
-			self._start = self._monday(self._start)
+			self._start = self._week_start(self._start)
 		self.refresh()
 
-	def _change_view(self, *, week: bool) -> None:
-		"""La vue jour montre aujourd'hui s'il est dans la semaine montrée, sinon son lundi."""
+	def _change_view(self, view: str) -> None:
+		"""La vue jour montre aujourd'hui s'il est dans la semaine montrée, sinon son premier jour ; la semaine et la
+		semaine type partent du premier jour de la semaine."""
 		today = self._today()
-		if week:
-			self._start = self._monday(self._start)
+		if view != DAY_VIEW:
+			self._start = self._week_start(self._start)
 		else:
 			if today in self.days():
 				self._start = today
-		self._week = week
+		self._view = view
 		self.refresh()
 
 	# ─── Sessions sautées (https://github.com/dascritch/machincast/issues/273) ───
@@ -836,7 +963,7 @@ class Calendar(QWidget):
 			return
 		self._start = first
 		if self._week:
-			self._start = self._monday(first)
+			self._start = self._week_start(first)
 
 	def _present(self) -> None:
 		period = timedelta(days=len(self.days()))
@@ -851,10 +978,13 @@ class Calendar(QWidget):
 		# Une période se montre tant qu'elle touche les jours d'après le premier, et les PORTEE jours après aujourd'hui.
 		self.previous.setEnabled(self._start - timedelta(days=1) >= self.first_day())
 		self.following.setEnabled(self._start + period <= today + SCOPE)
-		text_list = []
-		for _text, week in VIEWS:
-			text_list.append(week)
-		self.view.setCurrentIndex(text_list.index(self._week))
+		self.today.setEnabled(True)
+		# La semaine type n'a pas de date : ni titre daté, ni navigation (https://github.com/dascritch/machincast/issues/757).
+		if self.typical():
+			self.title.setText(TYPICAL_TITLE)
+			for button in (self.today, self.previous, self.following):
+				button.setEnabled(False)
+		self.view.setCurrentIndex(max(self.view.findData(self._view), 0))
 
 
 def _day_x(widget: QWidget, count: int) -> list[float]:
@@ -921,7 +1051,7 @@ class Header(QWidget):
 	def labels(self) -> list[str]:
 		labels = []
 		for day in self.calendar.days():
-			labels.append(day_label(day))
+			labels.append(self.calendar.day_caption(day))
 		return labels
 
 	def reread(self) -> None:
@@ -987,9 +1117,9 @@ class Header(QWidget):
 					painter.fillRect(QRectF(x[index], 0, x[index + 1] - x[index], self.height()), OUTDATED)
 				painter.setPen(colour)
 				font_face = painter.font()
-				font_face.setBold(day == self.calendar.now().date())
+				font_face.setBold((day == grid_day(self.calendar.now())) and (not self.calendar.typical()))
 				painter.setFont(font_face)
-				painter.drawText(frame, Qt.AlignmentFlag.AlignCenter, day_label(day))
+				painter.drawText(frame, Qt.AlignmentFlag.AlignCenter, self.calendar.day_caption(day))
 			font_face = painter.font()
 			font_face.setBold(False)
 			painter.setFont(font_face)
@@ -999,7 +1129,7 @@ class Header(QWidget):
 
 def _day_share(frame: QRectF, block: Block, start: datetime, end: datetime) -> QRectF:
 	"""La part d'un bloc de la journée entière qui va de debut à fin, de gauche à droite."""
-	departure = midnight(block.day)
+	departure = opening(block.day)
 	left = frame.left() + frame.width() * (start - departure) / ONE_DAY
 	right = frame.left() + frame.width() * (end - departure) / ONE_DAY
 	return QRectF(left, frame.top(), right - left, frame.height())
@@ -1017,7 +1147,7 @@ class Grid(QWidget):
 		return _day_x(self, len(self.calendar.days()))
 
 	def _y(self, day: date, moment: datetime) -> float:
-		return (moment - midnight(day)) / timedelta(hours=1) * self.calendar.hour_height()
+		return (moment - opening(day)) / timedelta(hours=1) * self.calendar.hour_height()
 
 	def rectangle(self, item: Block | Strip) -> QRectF:
 		"""Le rectangle d'un bloc ou d'un passage dans la grille : sa colonne parmi celles du jour, ou la bande des passages."""
@@ -1034,14 +1164,19 @@ class Grid(QWidget):
 			if b.day == item.day:
 				same_day.append(b)
 		column, count = columns(same_day)[item]
-		share = (width * PLANNED_SHARE - GAP) / count
+		# Sans airplay, la semaine type donne toute la largeur aux blocs (https://github.com/dascritch/machincast/issues/757).
+		planned_share = PLANNED_SHARE
+		if self.calendar.typical():
+			planned_share = 1.0
+		share = (width * planned_share - GAP) / count
 		return QRectF(x[index] + GAP + column * share, top, share - 1, bottom - top)
 
 	def point(self, moment: datetime) -> QPointF:
-		"""Un point à l'heure dite, du côté des blocs prévus de son jour."""
+		"""Un point à l'heure dite, du côté des blocs prévus de son jour du calendrier."""
 		x = self._x()
-		index = self.calendar.days().index(moment.date())
-		return QPointF(x[index] + 2 * GAP, self._y(moment.date(), moment))
+		day = grid_day(moment)
+		index = self.calendar.days().index(day)
+		return QPointF(x[index] + 2 * GAP, self._y(day, moment))
 
 	def item_in(self, point: QPointF) -> Block | Strip | None:
 		items: list[Block | Strip] = [*self.calendar.strips(), *self.calendar.blocks()]
@@ -1056,7 +1191,7 @@ class Grid(QWidget):
 		x = self._x()
 		for index, day in enumerate(self.calendar.days()):
 			if x[index] <= point.x() < x[index + 1]:
-				return midnight(day) + timedelta(hours=point.y() / self.calendar.hour_height())
+				return opening(day) + timedelta(hours=point.y() / self.calendar.hour_height())
 		return None
 
 	def event(self, radio_event: QEvent) -> bool:
@@ -1091,12 +1226,32 @@ class Grid(QWidget):
 			self.calendar.zoom_in_notch(more_near=notch > 0)
 		event.accept()
 
+	def hour_labels(self) -> list[str]:
+		"""Les heures de la colonne de gauche, de haut en bas : « 04:00 » à « 03:00 », quand le jour commence à 4 h."""
+		labels = []
+		for hour in range(24):
+			labels.append(hour_label(hour))
+		return labels
+
+	def now_line(self) -> QLineF | None:
+		"""Le trait de l'heure actuelle, dans la colonne de son jour du calendrier ; aucun hors des jours montrés."""
+		now = self.calendar.now()
+		days = self.calendar.days()
+		day = grid_day(now)
+		if (day not in days) or (self.calendar.typical()):
+			return None
+		x = self._x()
+		index = days.index(day)
+		height = self._y(day, now)
+		return QLineF(QPointF(x[index], height), QPointF(x[index + 1], height))
+
 	def mousePressEvent(self, event: QMouseEvent) -> None:
 		"""Une heure libre, pas encore passée, propose un événement sur l'heure entière : 13:00 – 14:00 pour 13:37. Le
 		créneau d'une session sautée est libre."""
 		item = self.item_in(event.position())
 		free = (item is None) or ((isinstance(item, Block)) and (item.skipped))
-		if (event.button() != Qt.MouseButton.LeftButton) or (not free):
+		# La semaine type n'a pas de date où créer un événement (https://github.com/dascritch/machincast/issues/757).
+		if (event.button() != Qt.MouseButton.LeftButton) or (not free) or (self.calendar.typical()):
 			return
 		moment = self._moment_in(event.position())
 		if moment is None:
@@ -1114,12 +1269,13 @@ class Grid(QWidget):
 			line = QPen(self.palette().mid().color())
 			painter.setPen(line)
 			hour_height = self.calendar.hour_height()
+			labels = self.hour_labels()
 			for hour in range(25):
 				y = hour * hour_height
 				painter.drawLine(QPointF(MARGIN, y), QPointF(x[-1], y))
 				if hour < 24:
 					painter.setPen(self.palette().text().color())
-					painter.drawText(QRectF(0, y, MARGIN - GAP, 16), Qt.AlignmentFlag.AlignRight, f"{hour:02d}:00")
+					painter.drawText(QRectF(0, y, MARGIN - GAP, 16), Qt.AlignmentFlag.AlignRight, labels[hour])
 					painter.setPen(line)
 			for edge in x:
 				painter.drawLine(QPointF(edge, 0), QPointF(edge, 24 * hour_height))
@@ -1129,9 +1285,13 @@ class Grid(QWidget):
 			for day in self.calendar.outdated_days():
 				index = days.index(day)
 				painter.fillRect(QRectF(x[index], 0, x[index + 1] - x[index], 24 * hour_height), OUTDATED)
-			# Le passé de chaque jour, du côté de l'airplay : la place de ce qui a été diffusé.
-			for index, day in enumerate(days):
-				passes = min(max(now, midnight(day)), midnight(day + ONE_DAY))
+			# Le passé de chaque jour, du côté de l'airplay : la place de ce qui a été diffusé ; ni l'un ni l'autre dans la
+			# semaine type.
+			shown_days = days
+			if self.calendar.typical():
+				shown_days = []
+			for index, day in enumerate(shown_days):
+				passes = min(max(now, opening(day)), opening(day + ONE_DAY))
 				left = x[index] + (x[index + 1] - x[index]) * PLANNED_SHARE + GAP
 				background = QRectF(left, 0, x[index + 1] - GAP - left, self._y(day, passes))
 				painter.fillRect(background, self.palette().alternateBase())
@@ -1143,11 +1303,10 @@ class Grid(QWidget):
 				painter.fillRect(frame, colour)
 				painter.setPen(QPen(colour.darker(150)))
 				painter.drawRect(frame)
-			if now.date() in days:
-				index = days.index(now.date())
-				height = self._y(now.date(), now)
+			now_line = self.now_line()
+			if now_line is not None:
 				painter.setPen(QPen(QColor("#d03030"), 2))
-				painter.drawLine(QPointF(x[index], height), QPointF(x[index + 1], height))
+				painter.drawLine(now_line)
 
 	def _hour_share(self, frame: QRectF, block: Block, start: datetime, end: datetime) -> QRectF:
 		top, bottom = self._y(block.day, start), self._y(block.day, end)
@@ -1240,7 +1399,7 @@ def _upcoming(block: Block, now: datetime) -> bool:
 def _menu(calendar: "Calendar", block: Block | None, parent: QWidget) -> QMenu | None:
 	"""Le menu du clic droit sur un bloc : sauter une session à venir, la décaler, ou la rétablir ; aucun pour un autre
 	bloc."""
-	if (block is None) or (not _upcoming(block, calendar.now())):
+	if (block is None) or (not _upcoming(block, calendar.now())) or (calendar.typical()):
 		return None
 	menu = QMenu(parent)
 	if block.skipped:

@@ -1,0 +1,18 @@
+{#- Le cartouchier, sous l'antenne en direct de l'accueil de l'intranet (machincast_cartwall.intranet,
+https://github.com/dascritch/machincast/issues/512, https://github.com/dascritch/machincast/issues/736) : les boutons
+du compte, leur couleur posée par le script, la politique de contenu refusant un style dans la page ; grisés pour un
+compte qui ne fait que consulter, ou pour un bouton qui ne peut pas servir, sa raison en infobulle. -#}
+<section id="cartouchier" data-actif="{{ active|int }}">
+<h2>{{ _("Cartwall") }}</h2>
+{% if not active %}
+<p class="discret">{{ _("This account only consults: its buttons are for the accounts that can act on the antenna.") }}</p>
+{% endif %}
+<div class="cartes">
+{%- for button in buttons -%}
+<button type="button" class="carte" data-bouton="{{ button.id }}" data-couleur="{{ button.colour }}"
+{%- if button.unusable is not none %} title="{{ button.unusable }}"{% endif %}
+{%- if (button.unusable is not none) or (not active) %} disabled{% endif %}>{{ button.label }}</button>
+{%- endfor -%}
+</div>
+<p id="cartouchier-etat" role="status"></p>
+</section>

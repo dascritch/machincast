@@ -18,8 +18,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changements:
+    # Chaque job ne tourne que si la PR touche ce qu'il vérifie : ses tests, les fichiers qu'ils importent, son
+    # workflow, les dépendances (harness/code_changes.py). Un job sauté est accepté par un check requis. Un
+    # lancement à la main fait tout tourner.
+    name: Jobs concernés
+    runs-on: ubuntu-latest
+    outputs:
+      harnais: ${{ steps.filtre.outputs.harnais }}
+      metriques: ${{ steps.filtre.outputs.metriques }}
+      qualite: ${{ steps.filtre.outputs.qualite }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: filtre
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            python3 -m harness.code_changes --github-output "${GITHUB_OUTPUT}"
+          else
+            python3 -m harness.code_changes --base "${BASE_SHA}" --head "${HEAD_SHA}" --github-output "${GITHUB_OUTPUT}"
+          fi
+
+  documentation:
+    # Les sommaires et les liens de la documentation se vérifient à chaque PR, documentation seule comprise.
+    name: Documentation (sommaires, liens)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -c constraints.txt pytest
+      - run: python -m pytest --noconftest harness/tests/test_documentation_integrity.py
+
   harnais:
     name: Harnais (lint, types, tests)
+    needs: changements
+    if: needs.changements.outputs.harnais == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -36,7 +75,9 @@ jobs:
   metriques:
     name: Métriques de code
     runs-on: ubuntu-latest
-    needs: harnais
+    needs: [changements, harnais]
+    # Un harnais sauté (PR sans changement du harnais) laisse passer les métriques ; un harnais en échec, non.
+    if: ${{ !failure() && !cancelled() && needs.changements.outputs.metriques == 'true' }}
     # Informatif : les chiffres guident les refactorings, ils ne refusent jamais une PR.
     continue-on-error: true
     steps:
@@ -75,6 +116,8 @@ jobs:
 
   qualite:
     name: Qualité du code (ruff, mypy)
+    needs: changements
+    if: needs.changements.outputs.qualite == 'true'
     runs-on: ubuntu-latest
     # Un défaut de lint ou de type fait échouer le job ; déclaré comme check requis, il refuse la fusion.
     steps:

@@ -1,0 +1,32 @@
+{#- La page publique de la diffusion (machincast.player.outputs, https://github.com/dascritch/machincast/issues/19) :
+le sonore à l'antenne, puis les précédents, masquage appliqué ; sans JavaScript, rafraîchie toutes les « refresh »
+secondes. -#}
+{% extends "document.html.jinja" %}
+{% macro play(line) %}<time datetime="{{ line.iso }}">{{ line.hour }}</time> {{ line.text }}{% endmacro %}
+{% block head %}
+	<meta http-equiv="refresh" content="{{ refresh }}">
+{% endblock %}
+{% block title %}{{ _("{name}: on air").format(name=name) }}{% endblock %}
+{% block style %}
+		body { font-family: system-ui, sans-serif; margin: 1rem auto; max-width: 40rem; padding: 0 1rem; }
+		.en-cours p { font-size: 1.4rem; }
+		ol { list-style: none; padding: 0; }
+		time { font-variant-numeric: tabular-nums; margin-right: 0.5rem; opacity: 0.7; }
+{% endblock %}
+{% block body %}
+	<h1>{{ name }}</h1>
+	<section class="en-cours">
+		<h2>{{ _("On air") }}</h2>
+		<p>{% if on_air %}{{ play(on_air) }}{% else %}{{ name }}{% endif %}</p>
+	</section>
+	<section>
+		<h2>{{ _("Previously") }}</h2>
+		<ol class="precedents">
+{% for previous in previous_list %}
+			<li>{{ play(previous) }}</li>
+{% endfor %}
+		</ol>
+	</section>
+	{% set time %}<time datetime="{{ updated.iso }}">{{ updated.hour }}</time>{% endset %}
+	<footer><p>{{ _("Updated at {time}").format(time=time) }}</p></footer>
+{% endblock %}

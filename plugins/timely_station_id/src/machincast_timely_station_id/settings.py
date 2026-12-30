@@ -118,6 +118,16 @@ class StationSettings(QWidget):
 		self.save_button.clicked.connect(self.save)
 		self._layout()
 		self._read()
+		# « Enregistrer » n'est disponible qu'une fois un réglage changé (https://github.com/dascritch/machincast/issues/959).
+		self.save_button.setEnabled(False)
+		for signal in (
+			self.bank.currentIndexChanged,
+			self.watched.itemChanged,
+			self.minimum.valueChanged,
+			self.maximum.valueChanged,
+			self.placement.currentIndexChanged,
+		):
+			signal.connect(lambda *_: self.save_button.setEnabled(True))
 
 	def _spin(self, name: str) -> QSpinBox:
 		spin = QSpinBox(self)
@@ -196,5 +206,6 @@ class StationSettings(QWidget):
 			self.message.setText(t("The settings cannot be saved: {error}").format(error=error))
 			return False
 		self.current.settings = found
+		self.save_button.setEnabled(False)
 		self.message.setText(t("Saved. Restart the broadcast for Machin player to take them."))
 		return True

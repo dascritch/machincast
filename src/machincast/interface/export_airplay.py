@@ -14,12 +14,12 @@ Le CSV et le M3U s'écrivent en UTF-8, le CSV avec BOM pour les tableurs.
 """
 
 import csv
-import html
 import io
 from datetime import datetime, timedelta
 
+from machincast import templating
 from machincast.configuration import Metadata
-from machincast.i18n import _, current
+from machincast.i18n import _
 from machincast.player.outputs import YES_NO, Line, artist_and_title, public_text
 
 COLUMNS = (
@@ -109,46 +109,18 @@ def in_csv(lines: list[Line], metadata: Metadata) -> str:
 
 
 def in_html(lines: list[Line], metadata: Metadata, title: str, instant: datetime) -> str:
-	"""Les passages, avec leurs incidents, en une page HTML autonome exportée à cet instant."""
-	header_list = []
-	for header in HTML_HEADERS:
-		header_list.append(f"<th>{html.escape(header)}</th>")
-	headers = "".join(header_list)
-	line_list = []
+	"""Les passages, avec leurs incidents, en une page HTML autonome exportée à cet instant ; du gabarit
+	airplay.html.jinja (https://github.com/dascritch/machincast/issues/736)."""
+	rows = []
 	for line in lines:
-		value_list = []
-		for value in [*_values(line, metadata), _incident(line)]:
-			value_list.append(f"<td>{html.escape(value)}</td>")
-		line_list.append('\t\t\t<tr class="passage">' + "".join(value_list) + "</tr>")
-	rows = "\n".join(line_list)
-	exported = _("Exported on {time}").format(
-		time=f'<time datetime="{instant.isoformat()}">{html.escape(_hour(instant))}</time>'
+		rows.append([*_values(line, metadata), _incident(line)])
+	return templating.DOCUMENTS.render(
+		"airplay.html.jinja",
+		title=title,
+		headers=HTML_HEADERS,
+		rows=rows,
+		exported={"iso": instant.isoformat(), "hour": _hour(instant)},
 	)
-	return f"""<!DOCTYPE html>
-<html lang="{current()}">
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>{html.escape(title)}</title>
-	<style>
-		body {{ font-family: system-ui, sans-serif; margin: 1rem; }}
-		table {{ border-collapse: collapse; }}
-		th, td {{ border-bottom: 1px solid #ccc; padding: 0.2rem 0.5rem; text-align: left; vertical-align: top; }}
-		td:nth-child(-n+3) {{ font-variant-numeric: tabular-nums; white-space: nowrap; }}
-	</style>
-</head>
-<body>
-	<h1>{html.escape(title)}</h1>
-	<table>
-		<thead><tr>{headers}</tr></thead>
-		<tbody>
-{rows}
-		</tbody>
-	</table>
-	<footer><p>{exported}</p></footer>
-</body>
-</html>
-"""
 
 
 def in_m3u(lines: list[Line], metadata: Metadata) -> str:

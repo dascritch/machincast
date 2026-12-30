@@ -2,6 +2,9 @@
 
 import psycopg
 from psycopg.rows import TupleRow
+from psycopg.types.json import Jsonb
+
+from machincast.shared.crossfade_peak import ENTRY_RULE_KEY, OUTPUT_RULE_KEY
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -50,6 +53,26 @@ def read_bank(connection: Connection, bank: int) -> TupleRow | None:
 		" min_duration, max_duration, silence_detection FROM banks WHERE id = %s",
 		(bank,),
 	).fetchone()
+
+
+def fade_rules(connection: Connection, bank: int) -> tuple[str | None, str | None]:
+	"""Les règles de la banque pour son fade-in et son fade-out près d'une crête
+	(https://github.com/dascritch/machincast/issues/823), dans sa colonne properties ; None : sans règle."""
+	line = connection.execute(
+		"SELECT properties ->> %s, properties ->> %s FROM banks WHERE id = %s", (ENTRY_RULE_KEY, OUTPUT_RULE_KEY, bank)
+	).fetchone()
+	if line is None:
+		return None, None
+	return line[0], line[1]
+
+
+def write_fade_rules(connection: Connection, bank: int, entry: str | None, output: str | None) -> None:
+	"""Écrit les règles de la banque, ou en retire la clé d'une règle sans valeur ; ses autres propriétés sont gardées."""
+	given = {key: rule for key, rule in ((ENTRY_RULE_KEY, entry), (OUTPUT_RULE_KEY, output)) if rule is not None}
+	connection.execute(
+		"UPDATE banks SET properties = (properties - %s::text[]) || %s::jsonb WHERE id = %s",
+		([ENTRY_RULE_KEY, OUTPUT_RULE_KEY], Jsonb(given), bank),
+	)
 
 
 def directories(connection: Connection, bank: int) -> list[str]:

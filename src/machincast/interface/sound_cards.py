@@ -22,7 +22,9 @@ fait répondre des OnAirOutput, une ligne chacune, en lecture seule, sous l'ante
 
 Le service de diffusion (machincast.service.ServiceState), lu par la fenêtre qui ouvre le bloc :
 
-- installé, l'antenne ne prend pas la sortie factice : seule une installation provisoire, sans service, le peut ;
+- installé, l'antenne ne prend pas la sortie factice : seule une installation provisoire, sans service, le peut ; sauf
+  « Sortie virtuelle (streaming) » quand un plugin chargé fait quelque chose de l'antenne sans carte son (virtual_output
+  de son manifest, https://github.com/dascritch/machincast/issues/822), sur une sortie PipeWire ou PulseAudio ;
 - en marche, le type de sortie, la carte de l'antenne et son bouton « Tester » sont grisés, avec une infobulle qui dit
   d'arrêter la diffusion.
 
@@ -30,7 +32,7 @@ Le service de diffusion (machincast.service.ServiceState), lu par la fenêtre qu
 présenté au serveur audio comme « MachinCast interface », flux « Son de test ». Le pipeline change d'état par son
 pilote (machincast.interface.states.Pilot), jamais dans le fil de l'interface, et son bus est relevé par un minuteur
 de Qt. Pendant le son, les deux boutons « Tester » sont grisés ; le bloc dit le son en cours, puis s'il a été joué. Un
-bloc caché arrête son son de test.
+bloc caché arrête son son de test, sauf s'il est réaffiché aussitôt (l'assistant masque puis réaffiche sa page à chaque changement).
 """
 
 import logging
@@ -50,7 +52,7 @@ from PySide6.QtWidgets import QComboBox, QLabel, QPushButton, QWidget  # noqa: E
 from machincast import audio as audio_outputs  # noqa: E402
 from machincast import plugins, service, service_mixer  # noqa: E402
 from machincast.audio import Presentation, UnavailableAudioOutput  # noqa: E402
-from machincast.configuration import DUMMY, AudioOutput  # noqa: E402
+from machincast.configuration import DUMMY, VIRTUAL_OUTPUTS, AudioOutput  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.interface import states  # noqa: E402
 from machincast.interface.ui.sound_cards import Ui_SoundCards  # noqa: E402
@@ -77,6 +79,8 @@ TYPES: tuple[tuple[AudioOutput, str], ...] = (("pipewire", "PipeWire"), ("pulsea
 DUMMY_TYPE: tuple[AudioOutput, str] = ("dummy", _("Dummy, no sound"))
 """La sortie factice des essais : proposée seulement si elle est déjà configurée."""
 DUMMY_OUTPUT = _("Dummy output")
+VIRTUAL_OUTPUT = _("Virtual output ({plugins})")
+"""L'entrée de l'antenne sans carte son, quand des plugins la permettent (https://github.com/dascritch/machincast/issues/822)."""
 TO_FILL_IN = _("(to fill in)")
 """L'antenne, tant qu'elle n'a pas de carte : Machin player refuse alors de diffuser."""
 DUMMY_REFUSED = _(
@@ -235,10 +239,19 @@ class SoundCards(QWidget):
 		for choice in (self.ui.on_air, self.ui.preview):
 			choice.blockSignals(True)
 			choice.clear()
-		_fill(self.ui.on_air, on_air, audio_outputs.on_air_devices(self.chosen_output()))
+		_fill(self.ui.on_air, on_air, audio_outputs.on_air_devices(self.chosen_output()), self._on_air_label())
 		_fill(self.ui.preview, preview, found_list)
 		for choice in (self.ui.on_air, self.ui.preview):
 			choice.blockSignals(False)
+
+	def _on_air_label(self) -> str:
+		"""« Sortie factice » pour l'antenne, ou « Sortie virtuelle (streaming) » si des plugins la permettent."""
+		names = plugins.active().virtual_outputs
+		return {False: DUMMY_OUTPUT, True: VIRTUAL_OUTPUT.format(plugins=", ".join(names))}[names != []]
+
+	def _virtual(self) -> bool:
+		"""Des plugins permettent l'antenne sans carte son, sur une sortie qui sait la jouer."""
+		return all([plugins.active().virtual_outputs != [], self.chosen_output() in VIRTUAL_OUTPUTS])
 
 	def _change_type(self) -> None:
 		"""Les cartes du nouveau type : l'antenne reste à renseigner, sauf sur la sortie factice ; la pré-écoute garde
@@ -263,7 +276,7 @@ class SoundCards(QWidget):
 		"""Grise ce qui ne peut pas être choisi, et les boutons qui ne peuvent pas servir."""
 		ui = self.ui
 		on_air, preview = self.chosen_on_air(), self.chosen_preview()
-		_grey_out(ui.on_air, preview, refuse_dummy=self.service.installed)
+		_grey_out(ui.on_air, preview, refuse_dummy=all([self.service.installed, not self._virtual()]))
 		_grey_out(ui.preview, on_air, refuse_dummy=False)
 		locked = (self.service.installed) and (self.service.running)
 		for item in (ui.output, ui.on_air):
@@ -449,8 +462,14 @@ class SoundCards(QWidget):
 		self._refresh()
 
 	def hideEvent(self, event: QHideEvent) -> None:
-		self.halt()
+		"""Un assistant masque puis réaffiche sa page à chaque changement : le son ne s'arrête que si le bloc est encore
+		caché après ce tour de la boucle d'événements (https://github.com/dascritch/machincast/issues/372)."""
+		QTimer.singleShot(0, self, self._halt_if_hidden)
 		super().hideEvent(event)
+
+	def _halt_if_hidden(self) -> None:
+		if not self.isVisible():
+			self.halt()
 
 	def _say(self, text: str) -> None:
 		self.ui.trial.setText(text)
@@ -461,14 +480,19 @@ class SoundCards(QWidget):
 		return str(self.ui.trial.text())
 
 
-def _fill(choice: QComboBox, current: str | None, found_list: list[audio_outputs.Device]) -> None:
+def _fill(
+	choice: QComboBox,
+	current: str | None,
+	found_list: list[audio_outputs.Device],
+	dummy_label: str = DUMMY_OUTPUT,
+) -> None:
 	"""La carte configurée d'abord, « (introuvable) » si elle n'est pas sur le poste, « (à renseigner) » s'il n'y en a
 	pas ; puis les autres cartes du poste ; puis la sortie factice, si elle n'est pas déjà en tête."""
 	if current is None:
 		choice.addItem(TO_FILL_IN, None)
 	else:
 		if current == DUMMY:
-			choice.addItem(DUMMY_OUTPUT, DUMMY)
+			choice.addItem(dummy_label, DUMMY)
 		else:
 			name = _("{device} (not found)").format(device=current)
 			for p in found_list:
@@ -480,7 +504,7 @@ def _fill(choice: QComboBox, current: str | None, found_list: list[audio_outputs
 		if device.identifier != current:
 			choice.addItem(device.name, device.identifier)
 	if current != DUMMY:
-		choice.addItem(DUMMY_OUTPUT, DUMMY)
+		choice.addItem(dummy_label, DUMMY)
 	choice.setCurrentIndex(0)
 
 

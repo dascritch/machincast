@@ -18,6 +18,7 @@ Fonctionnalité: Titres des onglets et menu « Onglets »
 			| Fil de jour |             | background_programming |           |         |      |
 		Et la séquence « Une séquence au nom vraiment beaucoup trop long », sans nom public, avec rien
 		Et la séquence « Quarante caractères tout pile », sans nom public, avec rien
+		Et la grille a un événement borné
 
 	Scénario: Un titre de plus de 40 caractères est coupé, et son infobulle le donne en entier
 		Quand la fenêtre de l'interface s'ouvre

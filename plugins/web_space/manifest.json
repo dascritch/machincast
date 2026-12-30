@@ -1,0 +1,15 @@
+{
+	"name": "web_space",
+	"version": "0.1.0",
+	"description": "Open a private web space: the pages of the intranet (home, calendar, documentation)",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_webserver"],
+	"requires": {"plugins": {"api": ">=0.1"}},
+	"virtual": true,
+	"l10n": {
+		"fr": {
+			"name": "Espace web",
+			"description": "Ouvrir un espace web privatif : les pages de l'intranet (accueil, calendrier, documentation)"
+		}
+	}
+}

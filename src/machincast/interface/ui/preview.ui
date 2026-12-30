@@ -28,22 +28,19 @@
     </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="player" stretch="0,0,1,0">
+    <layout class="QHBoxLayout" name="player" stretch="0,0,0,1,0">
      <item>
-      <widget class="QToolButton" name="playback">
+      <widget class="QPushButton" name="playback">
        <property name="toolTip">
         <string>Play</string>
        </property>
-       <property name="accessibleName">
-        <string>Play</string>
-       </property>
        <property name="text">
-        <string notr="true">⏵</string>
+        <string>Play</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QToolButton" name="stop">
+      <widget class="QPushButton" name="stop">
        <property name="toolTip">
         <string comment="preview">Stop</string>
        </property>
@@ -51,7 +48,20 @@
         <string comment="preview">Stop</string>
        </property>
        <property name="text">
-        <string notr="true">⏹</string>
+        <string comment="preview">Stop</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="restart">
+       <property name="toolTip">
+        <string>Play again from the start</string>
+       </property>
+       <property name="accessibleName">
+        <string>Restart</string>
+       </property>
+       <property name="text">
+        <string>↺ Restart</string>
        </property>
       </widget>
      </item>
@@ -140,6 +150,9 @@
         </item>
         <item>
          <widget class="QCheckBox" name="as_on_air">
+          <property name="checked">
+           <bool>true</bool>
+          </property>
           <property name="toolTip">
            <string>Only play the part played on air, with its fades</string>
           </property>
@@ -166,93 +179,73 @@
    <item>
     <layout class="QFormLayout" name="information">
      <item row="0" column="0">
-      <widget class="QLabel" name="state_heading">
-       <property name="text">
-        <string>State</string>
-       </property>
-      </widget>
-     </item>
-     <item row="0" column="1">
-      <widget class="QLabel" name="state">
-       <property name="text">
-        <string notr="true">—</string>
-       </property>
-      </widget>
-     </item>
-     <item row="1" column="0">
       <widget class="QLabel" name="format_heading">
        <property name="text">
         <string>Format</string>
        </property>
       </widget>
      </item>
-     <item row="1" column="1">
-      <widget class="QLabel" name="format">
+     <item row="0" column="1">
+      <layout class="QHBoxLayout" name="format_line">
+       <item>
+        <widget class="QLabel" name="format">
+         <property name="text">
+          <string notr="true">—</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="format_separator_1">
+         <property name="text">
+          <string notr="true">·</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="bitrate">
+         <property name="text">
+          <string notr="true">—</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="format_separator_2">
+         <property name="text">
+          <string notr="true">·</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="sampling">
+         <property name="text">
+          <string notr="true">—</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="format_space">
+         <property name="orientation">
+          <enum>Qt::Orientation::Horizontal</enum>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="buffer_heading">
        <property name="text">
-        <string notr="true">—</string>
+        <string>Buffer</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="BufferGauge" name="buffer">
+       <property name="toolTip">
+        <string>Sound of the stream received in advance, ready to be played: a buffer that stays full keeps the stream going on an irregular network</string>
        </property>
       </widget>
      </item>
      <item row="2" column="0">
-      <widget class="QLabel" name="bitrate_heading">
-       <property name="text">
-        <string>Bitrate</string>
-       </property>
-      </widget>
-     </item>
-     <item row="2" column="1">
-      <widget class="QLabel" name="bitrate">
-       <property name="text">
-        <string notr="true">—</string>
-       </property>
-      </widget>
-     </item>
-     <item row="3" column="0">
-      <widget class="QLabel" name="sampling_heading">
-       <property name="text">
-        <string>Sampling</string>
-       </property>
-      </widget>
-     </item>
-     <item row="3" column="1">
-      <widget class="QLabel" name="sampling">
-       <property name="text">
-        <string notr="true">—</string>
-       </property>
-      </widget>
-     </item>
-     <item row="4" column="0">
-      <widget class="QLabel" name="channel_heading">
-       <property name="text">
-        <string>Channels</string>
-       </property>
-      </widget>
-     </item>
-     <item row="4" column="1">
-      <widget class="QLabel" name="channels">
-       <property name="text">
-        <string notr="true">—</string>
-       </property>
-      </widget>
-     </item>
-     <item row="5" column="0">
-      <widget class="QLabel" name="predecoded_heading">
-       <property name="text">
-        <string>Pre-decoded</string>
-       </property>
-      </widget>
-     </item>
-     <item row="5" column="1">
-      <widget class="QLabel" name="predecoded">
-       <property name="toolTip">
-        <string>Sound received and decoded in advance, ready to be played</string>
-       </property>
-       <property name="text">
-        <string notr="true">—</string>
-       </property>
-      </widget>
-     </item>
-     <item row="6" column="0">
       <widget class="QLabel" name="output_heading">
        <property name="text">
         <string>Output</string>
@@ -262,14 +255,14 @@
        </property>
       </widget>
      </item>
-     <item row="6" column="1">
+     <item row="2" column="1">
       <widget class="QComboBox" name="output">
        <property name="toolTip">
         <string>Pre-listen device, never the on-air one</string>
        </property>
       </widget>
      </item>
-    </layout>
+</layout>
    </item>
    <item>
     <widget class="QLabel" name="message">
@@ -283,6 +276,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>BufferGauge</class>
+   <extends>QProgressBar</extends>
+   <header>machincast/interface/buffer_gauge.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

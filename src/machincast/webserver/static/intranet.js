@@ -7,6 +7,8 @@
 
 (() => {
 	const RELECTURE = 5000;
+	// Le texte de la première heure est centré sur sa ligne : la grille s'ouvre un peu au-dessus, hors de l'en-tête.
+	const DEMI_LIGNE = 8;
 	const heure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 	const heureCourte = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 	let ecart = 0;
@@ -114,9 +116,15 @@
 
 	// La grille du calendrier s'ouvre à data-premiere-heure, comme celle de l'interface
 	// (https://github.com/dascritch/machincast/issues/580).
-	const grille = element("grille");
-	if (grille !== null) {
-		grille.scrollTop = (grille.scrollHeight * Number(grille.dataset.premiereHeure || 0)) / 24;
+	// Son en-tête reste en haut : la grille défile de la part de la hauteur d'un jour qui précède cette heure
+	// (https://github.com/dascritch/machincast/issues/758).
+	const grille = document.querySelector(".calendrier[data-premiere-heure]");
+	// Une ancre dans l'adresse (#jour-3-heure-07) garde la grille où elle l'a menée.
+	if ((grille !== null) && (window.location.hash === "")) {
+		const jour = Array.from(grille.querySelectorAll(".corps")).find((corps) => corps.offsetHeight > 0);
+		if (jour !== undefined) {
+			grille.scrollTop = (jour.offsetHeight * Number(grille.dataset.premiereHeure || 0)) / 24 - DEMI_LIGNE;
+		}
 	}
 
 	if (element("direct") !== null) {

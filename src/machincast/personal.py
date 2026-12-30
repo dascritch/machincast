@@ -85,10 +85,7 @@ def find(connection: psycopg.Connection[TupleRow]) -> Found:
 
 
 def _in_any(path: Path, directories: list[Path]) -> bool:
-	for directory in directories:
-		if _inside(path, directory):
-			return True
-	return False
+	return any(_inside(path, directory) for directory in directories)
 
 
 def _free(target: Path, taken: set[Path]) -> Path:

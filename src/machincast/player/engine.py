@@ -72,6 +72,8 @@ from machincast.audio import (  # noqa: E402
 from machincast.configuration import Audio, DeadAirSettings  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.shared.fades import envelope  # noqa: E402
+from machincast.shared.feed_access import Authentication  # noqa: E402
+from machincast.stream_access import authenticate, http_status  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -138,9 +140,10 @@ def overlay(outgoing_end_crossfade: timedelta, incoming_start_crossfade: timedel
 
 
 def sequencing(duration: timedelta, end_crossfade: timedelta, following_start_crossfade: timedelta) -> timedelta:
-	"""Après combien de temps le sonore suivant démarre : avant la fin du crossfade s'ils se superposent."""
+	"""Après combien de temps le sonore suivant démarre : s'ils se superposent, à la fin moins sa montée, au plus tôt au
+	début du fondu de sortie (https://github.com/dascritch/machincast/issues/823)."""
 	if overlay(end_crossfade, following_start_crossfade):
-		return max(timedelta(0), duration - end_crossfade)
+		return max(timedelta(0), duration - min(end_crossfade, following_start_crossfade))
 	return duration
 
 
@@ -192,6 +195,12 @@ class TrackOptions:
 	effects: str | None = None
 	"""Les effets du sonore, une description d'éléments GStreamer, entre son gain et son enveloppe de volume
 	(https://github.com/dascritch/machincast/issues/644) ; None : aucun."""
+	authentication: Authentication | None = None
+	"""L'authentification du flux d'un feed, donnée à sa source HTTP (https://github.com/dascritch/machincast/issues/804) ;
+	None : aucune."""
+	fallback_urls: tuple[str, ...] = ()
+	"""Les adresses de secours du feed, essayées dans l'ordre quand l'adresse du stream ne donne aucun son
+	(https://github.com/dascritch/machincast/issues/805)."""
 
 
 class Track:
@@ -300,6 +309,15 @@ class Track:
 		assert entry is not None
 		plugged.add_pad(Gst.GhostPad.new("sink", entry))
 
+		self.addresses: list[str] = []
+		"""Les adresses du stream, la sienne puis celles de secours de son feed
+		(https://github.com/dascritch/machincast/issues/805) ; vide pour un fichier ou une entrée audio."""
+		if (isinstance(path, str)) and (self.capture is None):
+			self.addresses = [path, *options.fallback_urls]
+		self.address_rank = 0
+		"""Le rang de l'adresse jouée : la voie reste sur celle qui donne du son."""
+		self._switched: list[tuple[str, str, str]] = []
+		"""Les adresses abandonnées pour la suivante, pas encore demandées (switched) : l'adresse, pourquoi, la suivante."""
 		self.buffer = None
 		"""Durée de la mémoire tampon du stream d'un feed ; None sinon."""
 		self.buffering = 0
@@ -318,7 +336,7 @@ class Track:
 			if not isinstance(path, str):
 				address = Gst.filename_to_uri(str(path.absolute()))
 			player.set_property("uri", address)
-			player.connect("source-setup", _set_source)
+			player.connect("source-setup", _set_source, options.authentication)
 		else:
 			_capture(cast(Gst.Pipeline, player), audio, self.capture, plugged)
 
@@ -473,7 +491,10 @@ class Track:
 		if position > self._last_position:
 			self._last_position, self._advance_at = position, now
 			return False
-		return now - self._advance_at >= self._grace()
+		if now - self._advance_at < self._grace():
+			return False
+		# Aucun son de cette adresse : la suivante, s'il en reste (https://github.com/dascritch/machincast/issues/805).
+		return not self._try_next(_("no sound within {delay:g} s").format(delay=self._grace()))
 
 	def dead_air(self) -> DeadAir | None:
 		"""Le premier blanc constaté dans le sonore depuis la dernière demande, une seule fois chacun
@@ -571,7 +592,9 @@ class Track:
 					if (structure is not None) and (structure.get_name() == "level"):
 						self._measure(structure)
 				case Gst.MessageType.ERROR:
-					error, _debug = message.parse_error()
+					error, debug = message.parse_error()
+					if self._try_next(_reason(error.message, debug)):
+						return
 					self.state, self.error = "error", error.message
 					self._player.set_state(Gst.State.NULL)
 				case _:
@@ -581,6 +604,36 @@ class Track:
 
 	def shut_down(self) -> None:
 		self._player.set_state(Gst.State.NULL)
+
+	def _try_next(self, reason: str) -> bool:
+		"""Une adresse qui n'a donné aucun son laisse la place à la suivante, depuis le début : la voie repart, sa
+		mémoire tampon vide (https://github.com/dascritch/machincast/issues/805). Faux s'il n'en reste pas, ou si la
+		voie a déjà joué du son : elle est alors tombée."""
+		following = self.address_rank + 1
+		if (following >= len(self.addresses)) or (self._last_position > timedelta(0)) or (self.buffering > 0):
+			return False
+		self._switched.append((self.addresses[self.address_rank], reason, self.addresses[following]))
+		self.address_rank = following
+		self._player.set_state(Gst.State.NULL)
+		# Les messages de l'adresse abandonnée ne valent pas pour la suivante.
+		bus = self._player.get_bus()
+		if bus is not None:
+			bus.set_flushing(True)
+			bus.set_flushing(False)
+		self._player.set_property("uri", self.addresses[following])
+		self._has_played = False
+		self.start()
+		return True
+
+	def switched(self) -> list[tuple[str, str, str]]:
+		"""Les adresses abandonnées depuis la dernière demande : l'adresse, pourquoi, la suivante essayée."""
+		found, self._switched = self._switched, []
+		return found
+
+
+def _reason(message: str, debug: str | None) -> str:
+	"""Pourquoi une adresse n'a rien donné : le code HTTP et son message, sinon le message de GStreamer."""
+	return (http_status(debug)) or (message.rstrip("."))
 
 
 def _capture(pipeline: Gst.Pipeline, audio: Audio, device: str, plugged: Gst.Element) -> None:
@@ -604,20 +657,19 @@ def present_input(audio: Audio) -> Callable[[str], bool]:
 	def present(device: str) -> bool:
 		if audio.output == "dummy":
 			return True
-		for seen in input_devices(audio.output):
-			if seen.identifier == device:
-				return True
-		return False
+		return any(seen.identifier == device for seen in input_devices(audio.output))
 
 	return present
 
 
-def _set_source(player: Gst.Element, source: Gst.Element) -> None:
-	"""Source HTTP d'un stream : pas de nouvelle tentative de la source elle-même, et un délai de réponse borné."""
+def _set_source(_player: Gst.Element, source: Gst.Element, authentication: Authentication | None = None) -> None:
+	"""Source HTTP d'un stream : pas de nouvelle tentative de la source elle-même, un délai de réponse borné, et
+	l'authentification de son feed (https://github.com/dascritch/machincast/issues/804)."""
 	if hasattr(source.props, "retries"):
 		source.set_property("retries", 0)
 	if hasattr(source.props, "timeout"):
 		source.set_property("timeout", CONNECTION_DELAY_SECONDS)
+	authenticate(source, authentication)
 
 
 class PlaybackTrack(Protocol):
@@ -654,8 +706,10 @@ class PlaybackTrack(Protocol):
 
 	def take_air(self) -> None: ...
 
+	def switched(self) -> list[tuple[str, str, str]]: ...
 
-class Engine(Protocol):
+
+class AudioPort(Protocol):
 	"""Ce que la diffusion attend du moteur : AudioEngine, ou le moteur simulé de la simulation."""
 
 	def play(
@@ -667,6 +721,10 @@ class Engine(Protocol):
 	def cut(self) -> None: ...
 
 	def shut_down(self) -> None: ...
+
+
+Engine = AudioPort
+"""Alias de transition (https://github.com/dascritch/machincast/issues/772)."""
 
 
 class AudioEngine:

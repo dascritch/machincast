@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from machincast.clock import Clock
 from machincast.i18n import date_and_hour, short_date
 from machincast.shared import grid
+from machincast.shared import week as first_day
 from machincast_alternation import queries, rotation
 from machincast_alternation.labels import listed, rule
 from machincast_alternation.queries import Connection
@@ -63,8 +64,10 @@ def hour(instant: datetime) -> str:
 def when(event: grid.Event) -> str:
 	"""« le mercredi de 20h à 21h », « le lundi et le mercredi de 20h à 21h », « le 02/12/2026 à partir de 20h »."""
 	days = []
-	for day in sorted(event.days):
-		days.append(t("on {day}").format(day=grid.DAY_NAMES[day].lower()))
+	# Dans l'ordre de la semaine, du premier jour réglé (https://github.com/dascritch/machincast/issues/762).
+	for day in first_day.ordered_days():
+		if day in event.days:
+			days.append(t("on {day}").format(day=grid.DAY_NAMES[day].lower()))
 	if (not days) and (event.start is not None):
 		days.append(t("on {day}").format(day=short_date(grid.wall_hour(event.start).date())))
 	hours = ""

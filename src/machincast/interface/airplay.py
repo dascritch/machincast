@@ -12,8 +12,13 @@ from datetime import datetime, timedelta
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.configuration import Metadata
 from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
 from machincast.interface.queries import airplay as queries
+from machincast.player.outputs import shown_text
+
+WITHOUT_METADATA = Metadata(hide=False, public_text="")
+"""Sans la configuration : rien n'est masqué, et sans texte public par défaut."""
 
 HOURS = 12
 """Heures de l'airplay que montre l'onglet Airplay, sans réglage du compte."""
@@ -41,6 +46,8 @@ class DisplayedPlay:
 	pour un élément supprimé depuis."""
 	location: str | None = None
 	"""Chemin du fichier, ou adresse du stream, recopié au passage (https://github.com/dascritch/machincast/issues/344)."""
+	public_text: str | None = None
+	"""Ce que les auditeurs ont vu du passage, masquage appliqué (https://github.com/dascritch/machincast/issues/858)."""
 
 
 def read_airplay(
@@ -48,6 +55,7 @@ def read_airplay(
 	since: datetime | None = None,
 	count: int | None = None,
 	until: datetime | None = None,
+	metadata: Metadata = WITHOUT_METADATA,
 ) -> list[DisplayedPlay]:
 	"""Passages commencés depuis cet instant, et jusqu'à until s'il est donné
 	(https://github.com/dascritch/machincast/issues/629), ou les derniers, du plus récent au plus ancien ; nombre au
@@ -58,6 +66,8 @@ def read_airplay(
 
 	def read_line(line: tuple[object, ...]) -> None:
 		start, end, duration, without_incident, artist, title, event, sequence, bank, *identifiers = line
+		*identifiers, public_name, e_mask, q_mask, b_mask, s_mask = identifiers
+		hidings = tuple(boolean_or_none(mask) for mask in (e_mask, q_mask, b_mask, s_mask))
 		if not isinstance(start, datetime):
 			return
 		if isinstance(end, datetime):
@@ -84,6 +94,9 @@ def read_airplay(
 				sequence_id=integer_or_none(identifiers[2]),
 				id_bank=integer_or_none(identifiers[3]),
 				location=text_or_none(identifiers[4]),
+				public_text=shown_text(
+					text_or_none(artist), text_or_none(title), text_or_none(public_name), hidings, metadata
+				),
 			)
 		)
 

@@ -1,6 +1,6 @@
 # Help on the list of sounds
 
-![The Sounds tab, its elements numbered as below](../../../fr/captures/aide/liste-sonores.png)
+![The Sounds tab, its elements numbered as below](../../captures/aide/liste-sonores.png)
 
 The Sounds tab gives all the sounds in the database, files and streams, by artist then by title.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

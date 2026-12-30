@@ -31,6 +31,26 @@ Fonctionnalité: La couleur d'un événement, qu'un plugin donne au calendrier e
 		Et la cellule de l'événement « Débat » d'un tableau d'airplay a un trait « #202060 »
 		Et la cellule de l'événement « Comptine » d'un tableau d'airplay n'a pas de trait
 
+	Scénario: Un sonore à venir de l'onglet Antenne porte le trait de la couleur de son événement, comme ceux à l'antenne et passés
+		https://github.com/dascritch/machincast/issues/858.
+
+		Étant donné le plugin « palette » qui colore :
+			| quoi  | couleur |
+			| Débat | #202060 |
+		Alors la cellule de l'événement « Débat » d'un sonore à venir de l'onglet Antenne a un trait « #202060 »
+		Et la cellule de l'événement « Comptine » d'un sonore à venir de l'onglet Antenne n'a pas de trait
+
+	Scénario: Dans la table de simulation, un sonore à venir porte le trait de la couleur de son événement
+		https://github.com/dascritch/machincast/issues/858 : les passages simulés sont des sonores futurs, qui prennent la
+		couleur de leur événement comme ceux de l'antenne et de l'airplay.
+
+		Étant donné le plugin « palette » qui colore :
+			| quoi  | couleur |
+			| Débat | #202060 |
+		Quand la table de simulation lit un passage de « Débat » et un autre de « Comptine »
+		Alors la cellule de l'événement « Débat » de la table de simulation a un trait « #202060 »
+		Et la cellule de l'événement « Comptine » de la table de simulation n'a pas de trait
+
 	Scénario: Une réponse qui n'est pas une couleur « #rrggbb » est ignorée
 		Étant donné le plugin « palette » qui colore :
 			| quoi  | couleur |

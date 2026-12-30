@@ -25,6 +25,9 @@ CAPS = f"audio/x-raw,format=F32LE,layout=interleaved,rate={RATE}"
 SUB_BLOCK = RATE // 10
 """Une tranche de 100 ms : quatre font un bloc de 400 ms, et un bloc avance d'une tranche (75 % de recouvrement)."""
 BLOCK = 4
+ZONE = 10
+"""Le nombre de secondes, après le silence du début et avant le silence de la fin d'un sonore, dont la crête est mesurée :
+aucun crossfade n'est plus long (https://github.com/dascritch/machincast/issues/823)."""
 ABSOLUTE_GATE = -70.0
 RELATIVE_GATE = -10.0
 OFFSET = -0.691
@@ -45,10 +48,26 @@ class Loudness:
 	"""La sonie intégrée EBU R128, en LUFS ; None pour un son trop court ou trop faible."""
 	peak: float | None
 	"""La crête absolue, en dBFS ; None pour un silence numérique."""
+	start_peaks: tuple[float | None, ...] = ()
+	"""La crête de chacune des secondes qui suivent le silence du début, dans l'ordre, en dBFS ; None pour un silence
+	numérique."""
+	end_peaks: tuple[float | None, ...] = ()
+	"""La crête de chacune des secondes qui précèdent le silence de la fin, de la dernière à la première, de même."""
+	start_from: int = 0
+	"""Les secondes du silence du début, que start_peaks saute."""
+	end_from: int = 0
+	"""Les secondes du silence de la fin, que end_peaks saute."""
 
 	def properties(self) -> dict[str, Any]:
 		"""Ce qui est rangé dans la colonne properties du sonore, sous la clé « loudness », au dixième près."""
-		return {"integrated": _tenth(self.integrated), "peak": _tenth(self.peak)}
+		return {
+			"integrated": _tenth(self.integrated),
+			"peak": _tenth(self.peak),
+			"start_from": self.start_from,
+			"start_peaks": [_tenth(level) for level in self.start_peaks],
+			"end_from": self.end_from,
+			"end_peaks": [_tenth(level) for level in self.end_peaks],
+		}
 
 
 def _tenth(value: float | None) -> float | None:
@@ -72,6 +91,10 @@ class Meter:
 	"""Ce que les sondes voient passer : la crête avant la pondération K, l'énergie de chaque tranche après."""
 
 	peak: float = 0.0
+	seconds: list[float] = field(default_factory=list)
+	"""La crête de chaque seconde entière du son, dans l'ordre."""
+	counted: int = 0
+	"""Le nombre d'échantillons par canal déjà vus."""
 	powers: list[float] = field(default_factory=list)
 	"""La puissance pondérée de chaque tranche de 100 ms, les canaux sommés selon leur poids."""
 	rest: numpy.ndarray | None = None
@@ -80,6 +103,16 @@ class Meter:
 	def note_peak(self, samples: numpy.ndarray) -> None:
 		if samples.size > 0:
 			self.peak = max(self.peak, float(numpy.max(numpy.abs(samples))))
+			self._note_seconds(numpy.max(numpy.abs(samples), axis=1))
+
+	def _note_seconds(self, absolute: numpy.ndarray) -> None:
+		"""Les crêtes par seconde : la plus forte valeur absolue de chaque trame, répartie entre les secondes qu'elle couvre."""
+		before = self.counted
+		self.counted += len(absolute)
+		for second in range(before // RATE, (self.counted - 1) // RATE + 1):
+			part = absolute[max(second * RATE - before, 0) : (second + 1) * RATE - before]
+			self.seconds.extend([0.0] * (second + 1 - len(self.seconds)))
+			self.seconds[second] = max(self.seconds[second], float(numpy.max(part)))
 
 	def note_weighted(self, samples: numpy.ndarray) -> None:
 		"""Des échantillons pondérés, par canal en colonnes."""
@@ -92,8 +125,21 @@ class Meter:
 			self.powers.extend((means @ weights(samples.shape[1])).tolist())
 		self.rest = samples[count * SUB_BLOCK :]
 
-	def result(self) -> Loudness:
-		return Loudness(integrated(self.powers), _decibels(self.peak))
+	def result(self, start_silence: float = 0.0, end_silence: float = 0.0) -> Loudness:
+		"""La mesure, dont les crêtes des ZONE secondes qui suivent le silence du début et précèdent celui de la fin,
+		comptés en secondes (https://github.com/dascritch/machincast/issues/823)."""
+		start_from = int(start_silence)
+		end_from = int(end_silence)
+		after = self.seconds[start_from : start_from + ZONE]
+		before = self.seconds[max(0, len(self.seconds) - end_from - ZONE) : max(0, len(self.seconds) - end_from)]
+		return Loudness(
+			integrated(self.powers),
+			_decibels(self.peak),
+			tuple(_decibels(peak) for peak in after),
+			tuple(_decibels(peak) for peak in reversed(before)),
+			start_from,
+			end_from,
+		)
 
 
 def _decibels(peak: float) -> float | None:
@@ -104,7 +150,8 @@ def _decibels(peak: float) -> float | None:
 
 def _lufs(power: numpy.ndarray) -> numpy.ndarray:
 	with numpy.errstate(divide="ignore"):
-		return OFFSET + 10 * numpy.log10(power)
+		level: numpy.ndarray = OFFSET + 10 * numpy.log10(power)
+	return level
 
 
 def integrated(powers: list[float]) -> float | None:

@@ -129,6 +129,9 @@ class RotationSettings(QWidget):
 		self.save_button.clicked.connect(self.save)
 		self._read()
 		self.event_choice.currentIndexChanged.connect(self._estimate)
+		# « Enregistrer » n'est disponible qu'une fois un réglage changé (https://github.com/dascritch/machincast/issues/959).
+		self.save_button.setEnabled(False)
+		self.event_choice.currentIndexChanged.connect(self._modified)
 
 	def _layout(self) -> None:
 		layout = QVBoxLayout(self)
@@ -169,6 +172,9 @@ class RotationSettings(QWidget):
 			self.message.setText(t("No event has a play list."))
 			self.save_button.setEnabled(False)
 		self._estimate()
+
+	def _modified(self) -> None:
+		self.save_button.setEnabled(self.event_choice.count() > 0)
 
 	def chosen(self) -> int | None:
 		"""L'événement estimé."""
@@ -223,6 +229,8 @@ class RotationSettings(QWidget):
 		row.watched.toggled.connect(lambda: self._follow(line))
 		row.target.valueChanged.connect(lambda: self._follow(line))
 		row.margin.valueChanged.connect(lambda: self._follow(line))
+		for signal in (row.watched.toggled, row.target.valueChanged, row.margin.valueChanged):
+			signal.connect(self._modified)
 		self._follow(line)
 
 	def _hours(self) -> QDoubleSpinBox:
@@ -261,5 +269,6 @@ class RotationSettings(QWidget):
 		except psycopg.Error as error:
 			self.message.setText(t("Without database: {error}").format(error=error))
 			return False
+		self.save_button.setEnabled(False)
 		self.message.setText(t("Saved."))
 		return True

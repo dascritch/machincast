@@ -59,7 +59,7 @@ from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _, date_and_hour
-from machincast.interface import display, preferences
+from machincast.interface import background_programming, display, preferences, public_title
 from machincast.interface.calendar import day_and_month, long_date
 from machincast.interface.card import ORANGE, Card, CardSection, Connection, Refusal, card_point, rank_of
 from machincast.interface.items import CATEGORY, FEED, ITEM, Buttons, ItemList
@@ -67,6 +67,7 @@ from machincast.interface.lists import EMPTY_EVENT, FALLBACK_NOT_LOCAL, calls_st
 from machincast.interface.queries import events as queries
 from machincast.interface.sessions import Session, next_skipped, overlapped, reinstate, started
 from machincast.interface.ui.event_card import Ui_EventCard
+from machincast.shared import week
 from machincast.shared.grid import DAYS, overlap, read_grid
 
 log = logging.getLogger(__name__)
@@ -162,6 +163,7 @@ class EventCard(Card):
 		self.ui = Ui_EventCard()
 		self.ui.setupUi(self)
 		ui = self.ui
+		public_title.conceal(ui.form, ui.public_name, ui.hiding)
 		self.plug(ui.save, ui.cancel, ui.delete, ui.message, ui.duplicate)
 		self._build_session_announcement()
 		for _value, text in PRIORITIES:
@@ -172,6 +174,12 @@ class EventCard(Card):
 		for day in DAYS:
 			day_list.append(getattr(ui, day))
 		self.days = day_list
+		# Les cases des jours, dans l'ordre de la semaine, du lundi ou du dimanche ; self.days reste dans celui de
+		# datetime.weekday() (https://github.com/dascritch/machincast/issues/762).
+		for index in week.ordered_days():
+			ui.day_layout.removeWidget(self.days[index])
+		for position, index in enumerate(week.ordered_days()):
+			ui.day_layout.insertWidget(position, self.days[index])
 		self.read_end_of_list = "replay"
 		"""La fin de liste lue, ou celle des fiches vierges : celle que reprend le choix dégrisé."""
 		self.next_day = QLabel(NEXT_DAY, ui.grid_group)
@@ -522,6 +530,19 @@ class EventCard(Card):
 			)
 		)
 
+	def prefill(self, preset: str, now: datetime) -> None:
+		"""Une nouvelle fiche préremplie par le bouton d'une invitation
+		(https://github.com/dascritch/machincast/issues/882) : « continuous », le fil musical ; « show », une émission
+		régulière, de la prochaine heure pleine, chaque semaine ce jour-là ; rien d'autre, la fiche vierge."""
+		ui = self.ui
+		if preset == "continuous":
+			ui.priority.setCurrentIndex(rank_of((*PRIORITIES, BREAKING), "background_programming"))
+			ui.internal_name.setText(background_programming.NAME)
+		if preset == "show":
+			start = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+			self.plan(start, start + timedelta(hours=1))
+			self.days[start.weekday()].setChecked(True)
+
 	def plan(self, start: datetime, end: datetime) -> None:
 		"""Les dates d'un nouvel événement demandé depuis le calendrier
 		(https://github.com/dascritch/machincast/issues/36) : la fiche est modifiée, rien n'est enregistré avant
@@ -552,8 +573,9 @@ class EventCard(Card):
 			day.setEnabled(with_start)
 
 	def _align_first_occurrence(self) -> None:
-		"""La première occurrence va au premier jour coché de la semaine de son début, du lundi au dimanche, à l'heure du
-		début, s'il n'est pas encore passé ; sinon, au premier jour coché qui suit. La fin la suit
+		"""La première occurrence va au premier jour coché de la semaine de son début, du premier jour de la semaine au
+		dernier (https://github.com/dascritch/machincast/issues/762), à l'heure du début, s'il n'est pas encore passé ;
+		sinon, au premier jour coché qui suit. La fin la suit
 		(https://github.com/dascritch/machincast/issues/606) : posé le jeudi 4 depuis la grille, un lundi 1, puis coché
 		le mercredi, l'événement commence le mercredi 3, et toutes ses sessions avec lui. Un début déjà passé, celui
 		d'un événement enregistré avant, va au premier jour coché de sa semaine, sans sauter au présent."""
@@ -566,10 +588,10 @@ class EventCard(Card):
 			return
 		start = cast(datetime, ui.start.dateTime().toPython())
 		now = self.clock.now().astimezone().replace(tzinfo=None)
-		monday = start.date() - timedelta(days=start.weekday())
+		first = week.start(start.date())
 		chosen = start.date()
 		for offset in range(2 * len(self.days)):
-			day = monday + timedelta(days=offset)
+			day = first + timedelta(days=offset)
 			candidate = datetime.combine(day, start.time())
 			if (day.weekday() in ticked) and ((start < now) or (candidate > now)):
 				chosen = day

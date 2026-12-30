@@ -1,0 +1,11 @@
+{#- Les feuilles de style et les scripts d'une page ou d'une section d'un plugin, de ses fichiers statiques
+(machincast.webserver.extensions, https://github.com/dascritch/machincast/issues/588,
+https://github.com/dascritch/machincast/issues/736). -#}
+{% for file in files %}
+{% if file.endswith(".css") %}
+<link rel="stylesheet" href="/plugins/{{ name }}/static/{{ file }}">
+{% endif %}
+{% if file.endswith(".js") %}
+<script src="/plugins/{{ name }}/static/{{ file }}" defer></script>
+{% endif %}
+{% endfor %}

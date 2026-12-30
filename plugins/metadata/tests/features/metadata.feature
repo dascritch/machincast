@@ -127,6 +127,17 @@ Fonctionnalité: Les métadonnées des émissions et de la radio
 			| sponsor | text | non                |                                |
 		Et le répertoire des documents est en base
 
+	Scénario: « Enregistrer » est grisé tant qu'un champ n'a pas changé, et le redevient une fois enregistré
+		https://github.com/dascritch/machincast/issues/959
+		Quand j'ouvre la fenêtre des métadonnées
+		Alors le bouton « Enregistrer » de la fenêtre des métadonnées est grisé
+		Quand j'ajoute le champ « sponsor », de type « Texte », sans valeur de la radio
+		Alors le bouton « Enregistrer » de la fenêtre des métadonnées est disponible
+		Quand j'enregistre la fenêtre des métadonnées
+		Alors le bouton « Enregistrer » de la fenêtre des métadonnées est grisé
+		Quand je retire le champ « sponsor »
+		Alors le bouton « Enregistrer » de la fenêtre des métadonnées est disponible
+
 	Plan du scénario: La fenêtre refuse un nom interne invalide ou en double, et une valeur de la radio invalide
 		Quand j'ouvre la fenêtre des métadonnées
 		Et j'ajoute le champ « <premier> », de type « <type> », qui prend la valeur de la radio « <valeur> »

@@ -12,7 +12,7 @@ import pytest
 from pytest_bdd import given, parsers, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast.player.state import REREAD_GRID, Request, StateSocket
+from machincast.player.state import REGENERATE, REREAD_GRID, Request, StateSocket
 from tests.interface_steps import Context
 from tests.waiting import quiet
 
@@ -66,6 +66,22 @@ def requested_rereading(player: Player, qtbot: QtBot) -> None:
 	quiet(qtbot, 100, reason="une seconde demande de relecture")
 	player.received_list += socket.requests()
 	assert player.received_list == [Request(command=REREAD_GRID)]
+
+
+@then("Machin player a reçu la demande de régénérer les prochains titres")
+def requested_regeneration(player: Player, qtbot: QtBot) -> None:
+	"""https://github.com/dascritch/machincast/issues/858 : une seule demande, sans relecture de la grille."""
+	socket = player.socket
+	assert socket is not None
+
+	def received() -> bool:
+		player.received_list += socket.requests()
+		return player.received_list != []
+
+	qtbot.waitUntil(received, timeout=5000)
+	quiet(qtbot, 100, reason="une seconde demande de régénération")
+	player.received_list += socket.requests()
+	assert player.received_list == [Request(command=REGENERATE)]
 
 
 @given("la socket d'état de Machin player ouverte pour l'interface")

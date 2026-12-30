@@ -20,10 +20,11 @@ from typing import Any
 
 from machincast import __version__
 from machincast.clock import Clock, SystemClock
-from machincast.i18n import _
+from machincast.i18n import _, documented
 
 # Sans Qt : machincast.interface.version ne lit que git, pour situer l'installation.
 from machincast.interface import version
+from machincast.shared import week
 from machincast.shortcut import ICON
 from machincast.webserver import agenda, calendar, home, live, rendering, template
 from machincast.webserver.app import Request, Response, Route, redirect
@@ -33,8 +34,10 @@ from machincast.webserver.sessions import Session
 
 log = logging.getLogger(__name__)
 
-SPECIFICATION = "doc/fr/spec.md#13-intranet-et-api"
-"""L'intranet et son API, dans la spécification."""
+SPECIFICATIONS = {"fr": "doc/fr/spec.md#13-intranet-et-api"}
+SPECIFICATION = SPECIFICATIONS.get(documented(), "doc/en/spec.md#13-intranet-and-api")
+"""L'intranet et son API, dans la spécification de la langue de la session
+(https://github.com/dascritch/machincast/issues/769)."""
 
 
 def guide() -> str:
@@ -47,7 +50,9 @@ def specification(address: str) -> str:
 	return address.replace(version.DOCUMENTATION, SPECIFICATION)
 
 
-def week_context(found: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False) -> dict[str, Any]:
+def week_context(
+	found: list[dict[str, Any]], first: date, now: datetime, *, details: bool = False, day_start: int = 0
+) -> dict[str, Any]:
 	"""Ce que calendar.html.jinja montre : l'agenda de la semaine de first, une seule couche d'événements à venir, en
 	grille horaire, tel qu'il est à now (machincast.webserver.agenda, https://github.com/dascritch/machincast/issues/599),
 	et les liens vers la semaine précédente, celle d'aujourd'hui et la suivante, qui gardent details, et celui qui
@@ -60,16 +65,28 @@ def week_context(found: list[dict[str, Any]], first: date, now: datetime, *, det
 		kept = "&details=1"
 		toggled = ""
 		toggle_text = _("Hide the hours and the priorities")
+	before = (first - timedelta(days=calendar.WEEK)).isoformat() + kept
+	after = (first + timedelta(days=calendar.WEEK)).isoformat() + kept
 	return {
 		"week_title": _("Week from {first} to {last}").format(
 			first=f"{first.day:02d}/{first.month:02d}", last=f"{last.day:02d}/{last.month:02d}/{last.year}"
 		),
-		"before": (first - timedelta(days=calendar.WEEK)).isoformat() + kept,
-		"after": (first + timedelta(days=calendar.WEEK)).isoformat() + kept,
+		"before": before,
+		"after": after,
 		"today": kept,
 		"toggle": first.isoformat() + toggled,
 		"toggle_text": toggle_text,
-		"agenda": rendering.html(agenda.render(agenda.items(found, now), first, now, details=details)),
+		"agenda": rendering.html(
+			agenda.render(
+				agenda.items(found, now),
+				first,
+				now,
+				details=details,
+				day_start=day_start,
+				before=f"/calendar?week={before}#jour-7",
+				after=f"/calendar?week={after}#jour-1",
+			)
+		),
 	}
 
 
@@ -124,6 +141,13 @@ class Pages:
 			("GET", "/"): self.home,
 			("GET", "/calendar"): self.calendar,
 			("GET", "/documentation"): self.documentation,
+			**self.shared_routes(),
+		}
+
+	def shared_routes(self) -> dict[tuple[str, str], Route]:
+		"""Les fichiers statiques et l'icône, que la connexion sert aussi sans le plugin virtuel « web_space »
+		(https://github.com/dascritch/machincast/issues/374)."""
+		return {
 			("GET", "/static/*"): template.static,
 			("GET", "/favicon"): self.favicon,
 		}
@@ -194,16 +218,21 @@ class Pages:
 		if isinstance(found, Response):
 			return found
 		now = self.clock.now().astimezone()
-		first = calendar.week(request.query, now.date())
+		# Les jours commencent à [grid] day_start : à 2 h 30, c'est encore la veille quand un jour commence à 4 h
+		# (https://github.com/dascritch/machincast/issues/787).
+		day_start = week.day_start()
+		first = calendar.week(request.query, (now - timedelta(hours=day_start)).date())
 		last = first + timedelta(days=calendar.WEEK)
-		entries = await self._database(lambda connection: calendar.entries(connection, first, last))
+		entries = await self._database(
+			lambda connection: calendar.entries(connection, first, last, day_start=day_start)
+		)
 		details = calendar.details(request.query)
 		return await self._framed(
 			found,
 			"calendar.html.jinja",
 			_("Calendar"),
 			"/calendar",
-			**week_context(entries, first, now, details=details),
+			**week_context(entries, first, now, details=details, day_start=day_start),
 		)
 
 	async def documentation(self, request: Request) -> Response:

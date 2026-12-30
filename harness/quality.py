@@ -52,10 +52,7 @@ def _problems(kind: str, output: str, returncode: int) -> int:
 
 
 def has_problems(reports: list[Report]) -> bool:
-	for report in reports:
-		if report.problems:
-			return True
-	return False
+	return any(report.problems for report in reports)
 
 
 def render(reports: list[Report]) -> str:

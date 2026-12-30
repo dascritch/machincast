@@ -7,8 +7,12 @@ sur le relais (machincast_streaming.icecast), et lui envoie le flux. À chaque s
 (« player.service_stop »), les fils s'arrêtent, et ferment leurs sources.
 
 Un échec, encodage impossible, relais injoignable ou qui refuse la source, coupure, est un incident au log, « stream
-failed », noté une fois tant que la destination échoue : le fil réessaie toutes les RETRY secondes, et un envoi
-réussi le réarme. Un titre refusé par l'administration du relais est consigné au journal, sans incident : le son
+failed », noté une fois tant que la destination échoue : le fil réessaie, sans relancer Machin player, après le délai
+de la destination (retry_delay, 10 secondes par défaut), au plus max_attempts fois de suite (3 par défaut), une perte du
+flux en cours comprise ; un envoi réussi le réarme. Les tentatives épuisées, le fil renonce : l'incident le dit, et la
+destination ne repart que changée dans la fenêtre du plugin, ou à la prochaine diffusion
+(https://github.com/dascritch/machincast/issues/822). Chaque changement de l'état du flux s'écrit, pour l'interface
+(machincast_streaming.states) ; un refus 403 ou 409 vérifie si le point de diffusion est déjà occupé, sur l'URL de sortie. Un titre refusé par l'administration du relais est consigné au journal, sans incident : le son
 passe. La station relit les destinations toutes les RELOAD secondes : une destination changée dans la fenêtre du
 plugin repart avec ses nouveaux réglages, une destination retirée ou désactivée s'arrête, une nouvelle démarre.
 """
@@ -16,15 +20,15 @@ plugin repart avec ses nouveaux réglages, une destination retirée ou désactiv
 import logging
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from typing import Any
 
 import psycopg
 
 from machincast.configuration import Audio
 from machincast.shared import parameters
-from machincast_streaming import icecast
+from machincast_streaming import icecast, states
 from machincast_streaming.destinations import FORMATS, Destination
 from machincast_streaming.encoding import Encoding, EncodingFailed
 from machincast_streaming.texts import t
@@ -33,8 +37,6 @@ log = logging.getLogger(__name__)
 
 FAILED = "stream failed"
 """Le type de l'incident au log, en anglais, comme ceux du cœur."""
-RETRY = 5.0
-"""Secondes entre deux essais d'une destination qui échoue."""
 RELOAD = 30.0
 """Secondes entre deux lectures des destinations."""
 PULL = 0.2
@@ -44,13 +46,14 @@ PULL = 0.2
 @dataclass
 class Shared:
 	"""Ce que les fils des destinations partagent : la sortie audio, le nom public par défaut, l'écriture des
-	incidents, l'horloge, et le délai entre deux essais."""
+	incidents, l'horloge, le délai entre deux essais, et l'écriture de l'état de chaque flux."""
 
 	audio: Callable[[], Audio]
 	public_text: str
 	incident: Callable[[str, datetime], None]
 	now: Callable[[], datetime]
-	retry: Callable[[], float] = lambda: RETRY
+	retry: Callable[[Destination], float] = lambda destination: float(destination.retry_delay)
+	publish: Callable[[states.State], None] = lambda _state: None
 
 
 def incident_message(name: str, reason: str) -> str:
@@ -70,6 +73,12 @@ class Streamer(threading.Thread):
 		self.new_title = False
 		self.failing = False
 		"""L'incident de l'échec en cours est noté : le prochain attend un envoi réussi."""
+		self.sending = False
+		"""Le flux est ouvert, et des données partent."""
+		self.attempt = 0
+		"""Les tentatives de suite depuis le dernier envoi réussi."""
+		self.state = states.State(destination.name, states.CONNECTING, alert=destination.alert)
+		"""Le dernier état écrit."""
 
 	def retitle(self, title: str) -> None:
 		with self.lock:
@@ -85,21 +94,79 @@ class Streamer(threading.Thread):
 			self.failing = True
 			self.shared.incident(incident_message(self.destination.name, reason), self.shared.now())
 
+	def publish(self, state: str, reason: str = "", until: datetime | None = None) -> None:
+		"""Écrit l'état du flux, pour l'interface ; une base injoignable ne le gêne pas."""
+		self.state = states.State(
+			self.destination.name,
+			state,
+			self.attempt,
+			self.destination.max_attempts,
+			reason,
+			until,
+			self.destination.alert,
+			self.shared.now(),
+		)
+		self.republish()
+
+	def republish(self) -> None:
+		try:
+			self.shared.publish(replace(self.state, at=self.shared.now()))
+		except (psycopg.Error, parameters.WrongSecretKey) as error:
+			log.debug(t("streaming: state unwritable: {error}").format(error=error))
+
+	def _reason(self, error: Exception) -> str:
+		"""Pourquoi la connexion a échoué ; un point refusé (403, 409) vérifie, sur l'URL de sortie, s'il est déjà
+		occupé."""
+		reason = str(error)
+		if (isinstance(error, icecast.Refused)) and (error.status in (403, 409)):
+			occupied = icecast.occupied(self.destination)
+			if occupied:
+				return (
+					reason
+					+ " — "
+					+ t("the mount is already taken by another source: it is on air at {url}").format(
+						url=self.destination.output_url
+					)
+				)
+		return reason
+
 	def run(self) -> None:
 		encoding: Encoding | None = None
 		while not self.stopping.is_set():
+			self.attempt += 1
+			self.sending = False
+			self.publish(states.CONNECTING)
 			try:
 				if encoding is None:
 					encoding = Encoding(self.destination, self.shared.audio())
 				self._send(encoding)
 			except (EncodingFailed, icecast.Refused) as error:
-				self._fail(str(error))
+				reason = self._reason(error)
+				self._fail(reason)
 				if (isinstance(error, EncodingFailed)) and (encoding is not None):
 					encoding.stop()
 					encoding = None
-				self.stopping.wait(self.shared.retry())
+				if self.stopping.is_set():
+					break
+				if self.attempt >= self.destination.max_attempts:
+					self._give_up(reason)
+					break
+				delay = self.shared.retry(self.destination)
+				self.publish(states.RETRY, reason, self.shared.now() + timedelta(seconds=delay))
+				self.stopping.wait(delay)
 		if encoding is not None:
 			encoding.stop()
+		if self.state.state != states.FAILED:
+			self.publish(states.STOPPED)
+
+	def _give_up(self, reason: str) -> None:
+		"""Les tentatives sont épuisées : un incident le dit, et le flux ne repart pas de lui-même."""
+		message = t("Unable to connect to the streaming server for {name}: {reason}").format(
+			name=self.destination.name, reason=reason
+		)
+		log.warning(message)
+		self.shared.incident(message, self.shared.now())
+		self.publish(states.FAILED, reason)
 
 	def _stream_name(self) -> str:
 		return (self.destination.stream_name) or (self.shared.public_text)
@@ -125,7 +192,11 @@ class Streamer(threading.Thread):
 						source.send(data)
 					except OSError as error:
 						raise icecast.Refused(t("the relay cut the source: {error}").format(error=error)) from None
-					self.failing = False
+					if not self.sending:
+						self.sending = True
+						self.failing = False
+						self.attempt = 0
+						self.publish(states.LIVE)
 		finally:
 			source.close()
 
@@ -168,6 +239,15 @@ class Station:
 	def _watch(self) -> None:
 		while not self.stopping.wait(self.reload()):
 			self.refresh()
+			self.heartbeat()
+
+	def heartbeat(self) -> None:
+		"""Redonne l'état de chaque flux, pour que l'interface voie que Machin player tourne
+		(machincast_streaming.states.STALE)."""
+		with self.lock:
+			streamers = list(self.streamers.values())
+		for streamer in streamers:
+			streamer.republish()
 
 	def refresh(self) -> None:
 		"""Les destinations relues : une destination changée repart, une retirée s'arrête, une nouvelle démarre ; une

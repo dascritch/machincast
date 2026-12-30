@@ -122,6 +122,11 @@ For a `healthy` file, the indexer reads the tags of the file during the decoding
 
 The fields follow the tags of the file: a tag removed from the file empties the field at the next run. **A field changed by hand in the interface is never overwritten again** by the indexer ([Card of a sound](../utilisateur/sonores.md#card-of-a-sound)). The tags of a defective file are not read, and the values in the database stay as they are.
 
+The texts of the tags are read as UTF-8 when they are valid UTF-8, even if the tag declares itself as Latin-1 ([#826](https://github.com/dascritch/machincast/issues/826)).
+Otherwise, for the ID3 tags (v1 and v2) of an MP3 and the INFO chunk of a WAV, the indexer reads them as ISO-8859-15, the Latin-1 of French texts, with « € », « Œ » and « œ ».
+To read these old tags another way, set the `GST_TAG_ENCODING` environment variable of the service, for instance `ISO-8859-1`: the indexer does not replace it.
+The Vorbis comments of FLAC and Ogg files are UTF-8 by standard, and are not guessed: an invalid text is ignored there, with its tag.
+
 ## Silence detection
 
 A file can start or end with silence: a passage under the threshold, a breath, the end of a reverb. Not to hear them on air, the broadcast can play a sound without them ([#146](https://github.com/dascritch/machincast/issues/146)). **The file is never modified**: only the durations of its silences are noted in the database ([Sound files are never modified](configuration.md#sound-files-are-never-modified)).

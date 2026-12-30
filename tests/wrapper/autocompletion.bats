@@ -30,9 +30,9 @@ completer() {
 	[[ "${output}" == *"-F _Machin"* ]]
 }
 
-@test "Machin <TAB> propose les binaires, maintenance-db, backup-db, restore-db, purge, grant-read, status et webserver compris, logs, tasks, banner, dev, dev-test et dev-screenshots" {
+@test "Machin <TAB> propose les binaires, maintenance-db, backup-db, restore-db, purge, grant-read, status, webserver et prepare compris, logs, tasks, banner, dev, dev-test et dev-screenshots" {
 	run completer Machin ""
-	[ "${output}" = "$(printf '%s\n' backup-db banner dev dev-screenshots dev-test grant-read indexer interface logs maintenance-db player purge restore-db status tasks webserver)" ]
+	[ "${output}" = "$(printf '%s\n' backup-db banner dev dev-screenshots dev-test grant-read indexer interface logs maintenance-db player prepare purge restore-db status tasks webserver)" ]
 }
 
 @test "Machin dev-test <TAB> propose --coverage et --scenarios, puis --scenarios après --coverage" {
@@ -81,12 +81,12 @@ completer() {
 	[ "${output}" = "captures-essai" ]
 }
 
-@test "Machin restore-db <TAB> propose les sauvegardes .dump et les répertoires, pas les autres fichiers" {
+@test "Machin restore-db <TAB> propose les sauvegardes .sql et les répertoires, pas les autres fichiers" {
 	cd "${BATS_TEST_TMPDIR}"
 	mkdir sauvegardes
-	touch sauvegarde.dump sauvegarde.txt
+	touch sauvegarde.sql sauvegarde.txt
 	run completer Machin restore-db sauve
-	[ "${output}" = "$(printf '%s\n' sauvegarde.dump sauvegardes)" ]
+	[ "${output}" = "$(printf '%s\n' sauvegarde.sql sauvegardes)" ]
 }
 
 @test "Machin --config <TAB> propose des fichiers" {

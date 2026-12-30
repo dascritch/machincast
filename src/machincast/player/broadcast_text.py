@@ -43,6 +43,7 @@ def _announces(
 	choice: Choice,
 	parameters: Parameters,
 	*,
+	public_text: str | None,
 	healthy: bool | None,
 	details: dict[str, Any],
 	start: datetime | None,
@@ -55,7 +56,7 @@ def _announces(
 		end = start + duration
 	if cutoff is not None:
 		end = cutoff.instant
-	return {
+	announced = {
 		**_display(choice, parameters),
 		**details,
 		"estimated_start": iso(start),
@@ -63,6 +64,10 @@ def _announces(
 		"estimated_end": iso(end),
 		"healthy": healthy,
 	}
+	if public_text is not None:
+		# Ce que les auditeurs verront (https://github.com/dascritch/machincast/issues/858).
+		announced["public_text"] = public_text
+	return announced
 
 
 def _dead_air_message(dead_air: DeadAir, parameters: Parameters) -> str:

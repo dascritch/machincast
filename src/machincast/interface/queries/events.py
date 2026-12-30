@@ -2,6 +2,7 @@
 
 import psycopg
 from psycopg.rows import TupleRow
+from psycopg.types.json import Jsonb
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -103,6 +104,18 @@ def background_programming_exists(connection: Connection) -> bool:
 	)
 
 
+def presence(connection: Connection) -> tuple[bool, bool]:
+	"""Un événement non supprimé existe, et l'un d'eux est borné dans le temps, par un début ou une fin : l'écran
+	vide de l'onglet Antenne et l'onglet Calendrier en dépendent (https://github.com/dascritch/machincast/issues/882)."""
+	with connection.transaction():
+		found = connection.execute(
+			"SELECT count(*) > 0, coalesce(bool_or(starts_at IS NOT NULL OR ends_at IS NOT NULL), false)"
+			" FROM events WHERE deleted_at IS NULL"
+		).fetchone()
+	assert found is not None
+	return bool(found[0]), bool(found[1])
+
+
 def names_like(connection: Connection, name: str) -> list[TupleRow]:
 	"""Les noms des événements non supprimés qui sont ce nom, ou ce nom suivi d'une espace et d'autre chose."""
 	return connection.execute(
@@ -112,6 +125,18 @@ def names_like(connection: Connection, name: str) -> list[TupleRow]:
 	).fetchall()
 
 
-def insert_background_programming(connection: Connection, name: str) -> None:
-	"""Un fil musical permanent et vide, à ce nom."""
-	connection.execute("INSERT INTO events (internal_name, priority) VALUES (%s, 'background_programming')", (name,))
+def insert_background_programming(connection: Connection, name: str, created_for: str) -> int:
+	"""Un fil musical permanent et vide, à ce nom, marqué du nom canonique, en anglais, qu'il remplace
+	(https://github.com/dascritch/machincast/issues/825) ; son identifiant."""
+	created = connection.execute(
+		"INSERT INTO events (internal_name, priority, properties) VALUES (%s, 'background_programming', %s)"
+		" RETURNING id",
+		(name, Jsonb({"automatically_created_for": created_for})),
+	).fetchall()
+	return int(str(created[0][0]))
+
+
+def names_and_identifiers(connection: Connection) -> list[TupleRow]:
+	"""Le nom et l'identifiant de chaque événement, pour retrouver celui d'un passage de la simulation
+	(https://github.com/dascritch/machincast/issues/858)."""
+	return connection.execute("SELECT internal_name, id FROM events").fetchall()

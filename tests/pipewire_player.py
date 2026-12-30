@@ -1,6 +1,6 @@
 """Un son continu sur une sortie PipeWire, dans un processus à part (https://github.com/dascritch/machincast/issues/384).
 
-Les scénarios du verrou des sorties (tests/test_locked_output.py) le lancent avec l'environnement de leur PipeWire à
+Les scénarios du verrou des sorties (tests/lecture/test_locked_output.py) le lancent avec l'environnement de leur PipeWire à
 part : sur un poste qui a son propre PipeWire, un pipewiresink créé dans le processus des tests rejoignait celui du
 poste, que le processus avait déjà joint, et jamais celui du scénario. Le processus écrit « prêt » une fois le
 pipeline lancé, puis « erreur : … » à toute erreur, et s'arrête à la fermeture de son entrée.

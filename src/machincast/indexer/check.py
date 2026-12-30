@@ -285,10 +285,7 @@ def absent_directories(connection: psycopg.Connection[TupleRow]) -> list[Path]:
 
 
 def _under(path: Path, directories: list[Path]) -> bool:
-	for directory in directories:
-		if path.is_relative_to(directory):
-			return True
-	return False
+	return any(path.is_relative_to(directory) for directory in directories)
 
 
 BATCH = 500

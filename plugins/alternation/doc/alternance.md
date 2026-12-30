@@ -73,6 +73,8 @@ Un clic droit sur une semaine propose :
 Le changement vaut aussitôt, sans enregistrer la fiche, et la barre d'état l'annonce.
 Dans l'onglet **Événements**, la colonne **Récurrence** dit le rythme : « mardi, 1er mardi du mois ».
 
+Dans la semaine type exportée par le plugin calendrier ([#856](https://github.com/dascritch/machincast/issues/856)), une émission qui ne passe qu'une fois toutes les 4 semaines, seule sur son créneau, n'en occupe que la moitié, pour montrer l'alternance : un événement d'un rythme « Une semaine sur quatre », ou une émission à un seul rang d'une rotation sur 4 semaines.
+
 ## Rediffuser un créneau en alternance
 
 Avec le plugin « Rediffusions » ([#664](https://github.com/dascritch/machincast/issues/664)), les rediffusions se règlent dans la fiche de l'événement méta : chacune rejoue l'émission que la rotation y a fait jouer, sous son nom, le jeudi « Sonia » après le mercredi de « Sonia », « Les ahuris » après celui des « Ahuris ».

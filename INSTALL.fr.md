@@ -85,8 +85,8 @@ cd ~/machincast
 Chaque version publiée a aussi son archive, `machincast-<version>.tar.gz`, dans les [releases du dépôt](https://github.com/dascritch/machincast/releases) ([#41](https://github.com/dascritch/machincast/issues/41)). Elle s'utilise de la même façon : la décompresser dans le répertoire choisi, puis lancer `./install.sh` depuis ce répertoire. Ses notes sont dans [RELEASE.md](RELEASE.fr.md).
 
 ```bash
-tar -xzf machincast-0.9.3.tar.gz -C ~
-mv ~/machincast-0.9.3 ~/machincast
+tar -xzf machincast-0.9.4.tar.gz -C ~
+mv ~/machincast-0.9.4 ~/machincast
 cd ~/machincast
 ```
 
@@ -365,6 +365,8 @@ git pull
 
 **Machin webserver** ([#654](https://github.com/dascritch/machincast/issues/654)). `Machin intranet` s'appelle désormais `Machin webserver`, et l'ancien nom n'est plus reconnu. `./install.sh` reprend un poste installé avant : il arrête et retire l'unité `machincast-intranet.service`, renomme le compte système, son groupe et les rôles PostgreSQL `machincast-intranet` et `machincast_intranet` en `machincast-webserver` et `machincast_webserver`, qui gardent leurs droits, et déplace le répertoire d'état, avec le certificat généré, en `/var/lib/machincast-webserver` ; `./install.sh --service` installe ensuite `machincast-webserver.service`. Le journal `Machin_intranet.log` reste ; le nouveau est `Machin_webserver.log`. À la main : `sudo -u postgres psql -c 'ALTER ROLE machincast_intranet RENAME TO machincast_webserver'`. Une sauvegarde d'avant se réimporte telle quelle.
 
+**Les plugins de l'intranet** ([#999](https://github.com/dascritch/machincast/issues/999)). Depuis MachinCast 0.9.4, l'intranet et son API ne s'ouvrent qu'avec leurs plugins, désactivés par défaut. Sur un poste où l'intranet est allumé, cocher **API**, et **Espace web** pour ses pages, dans l'onglet **Plugins** des **Paramètres du service…** ; ou les ajouter dans `machincast.toml` à ceux de la section `[plugins]`, `enabled = ["api", "web_space"]`, puis `sudo systemctl restart machincast-webserver`. Jusque-là, Machin webserver s'arrête aussitôt, code 4, et son journal dit pourquoi.
+
 **Noms anglais des commandes** ([#356](https://github.com/dascritch/machincast/issues/356)). `Machin lecture` s'appelle désormais `Machin player`, `Machin indexation` `Machin indexer`, `Machin dev-captures` `Machin dev-screenshots`, et leurs options sont en anglais (`--full-audit`, `--sound`, `--window`, `--force`, `--seed`, `--name`, `--directory`, `--backups`, `--keep-open`), comme celles d'`install.sh` (`--desktop`, `--no-desktop`, `--stop-programs`, `--leave-programs`, `--remove-service`) et les étapes de `python -m machincast.installation`. Les anciens noms ne sont plus reconnus : une installation existante se refait de zéro, `./install.sh --service` compris pour réécrire l'unité du service, qui lance `bin/Machin player`.
 
 **Schéma en anglais** ([#358](https://github.com/dascritch/machincast/issues/358)). Les tables, colonnes, types, valeurs et rôles de la base sont en anglais : `sounds`, `banks`, `events`, `event_items`, `airplay`, `log`…, rôles `machincast_player`, `machincast_indexer` et `machincast_interface`. Une base créée avec l'ancien schéma, aux noms français, ne se met pas à jour, et MachinCast ne la reconnaît plus ([#384](https://github.com/dascritch/machincast/issues/384)) : la sauvegarder si elle contient quelque chose d'utile, puis la recréer, base de test comprise. **Cela efface son contenu** : ce n'est possible que tant que MachinCast n'est pas en production. Les commandes de ce document utilisent les noms de bases du modèle, `machincast` et `machincast_test` : les remplacer par ceux de `database.production` et `database.test` dans `machincast.toml`.
@@ -383,7 +385,7 @@ Pour repartir vite après une panne, ou en changeant de poste ([#347](https://gi
 
 Sur le poste neuf, recopier les fichiers sonores aux mêmes chemins, et le `machincast.toml` copié, renommé en `machincast.toml`, dans le répertoire de MachinCast ; puis lancer `./install.sh`. **Quand il vient de créer la base de production**, et seulement alors, il demande s'il faut récupérer une base de données :
 
-- **sur un bureau graphique**, par une fenêtre de kdialog : **Oui, importer une sauvegarde** ouvre le sélecteur de fichiers, depuis le répertoire personnel, sur les sauvegardes `.dump` ; **Non, on repart de zéro** passe à la suite ;
+- **sur un bureau graphique**, par une fenêtre de kdialog : **Oui, importer une sauvegarde** ouvre le sélecteur de fichiers, depuis le répertoire personnel, sur les sauvegardes `.sql` ; **Non, on repart de zéro** passe à la suite ;
 - **sans affichage graphique**, comme par ssh, dans le terminal : `[o/N]`, puis le chemin du fichier, `~` compris ;
 - **sans terminal ni affichage**, rien n'est demandé, et rien n'est réimporté : `./install.sh --restore FICHIER` en réimporte une sans rien demander, et `--no-restore` ne la propose pas.
 

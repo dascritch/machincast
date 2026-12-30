@@ -59,6 +59,11 @@ CORE: dict[str, str] = {
 		"answers a QMenu or a QAction, or a list of them, put in the menu bar before the menu “Help” "
 		"(https://github.com/dascritch/machincast/issues/591)"
 	),
+	"interface.plugin_notice": (
+		"asked by Machin interface each time its “Plugins” menu opens, without data: the plugin answers a short text, "
+		"what asks for action in its window, shown on its entry with a warning icon, or None or an empty text for "
+		"nothing (https://github.com/dascritch/machincast/issues/781)"
+	),
 	"interface.events_list": (
 		"asked by Machin interface each time it reads the list of the Events tab, with “connection”: the plugin "
 		"answers a mapping from event identifiers to machincast.interface.lists.EventNote, the recurrence it shows, "
@@ -79,6 +84,13 @@ CORE: dict[str, str] = {
 		"asked by Machin interface when the context menu of a line of a list opens, with “menu”, “category”, "
 		"“identifiers” (the selection, or the clicked line), “clicked” and “parent”: the plugin adds its entries "
 		"to the menu (https://github.com/dascritch/machincast/issues/591)"
+	),
+	"interface.wave_tint": (
+		"asked by Machin interface each time it builds the waveform of a file, without data: the plugin answers a "
+		"machincast.interface.wave_tint.WaveTint, the frequency bands in Hz whose level the waveform measures by FFT, "
+		"and the colour it gives to each column of the timeline from the level of its bands, drawn with the opacities "
+		"of the peaks and of the mean level; without answer, the waveform is grey "
+		"(https://github.com/dascritch/machincast/issues/807)"
 	),
 	"player.before_choice": (
 		"asked by Machin player before each sound chosen in the list of the active event, forecast of the coming "
@@ -160,11 +172,22 @@ CORE: dict[str, str] = {
 		"machincast.interface.sound_cards.OnAirOutput, each an output of the antenna it makes, such as a stream, shown "
 		"read-only under the on-air sound card (https://github.com/dascritch/machincast/issues/386)"
 	),
+	"interface.banners": (
+		"asked by Machin interface every second, without data, for the banner above the tabs: the plugin answers a "
+		"list of texts, one line each, that cannot wait for its window to open, such as a stream failing; the banner "
+		"disappears when no plugin has any (machincast.interface.plugin_banners, "
+		"https://github.com/dascritch/machincast/issues/822)"
+	),
 	"interface.cut_menu": (
 		"asked by Machin interface each time it builds the submenu “Cut” of the on-air sound, in the menu “Broadcast” "
 		"and at the right click on a sound of the On-air tab, with “menu”, “connection”, “parent”, “modified_grid”, "
 		"which makes Machin player reread the grid, “announce”, which writes in the status bar, and “preview”, which "
 		"opens the pre-listen of a sound: the plugin adds its entries to the menu (https://github.com/dascritch/machincast/issues/473)"
+	),
+	"interface.launched": (
+		"asked by Machin interface once its window is shown, with “parent”, the window: a plugin may open its own "
+		"window to finish its setup, as the streaming plugin does for a first destination "
+		"(https://github.com/dascritch/machincast/issues/372)"
 	),
 	"interface.plugin_window": (
 		"asked by Machin interface, of one plugin, when its window opens from the menu “Plugins”, with “parent”, the "

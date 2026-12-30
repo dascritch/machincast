@@ -1,6 +1,6 @@
 # Help on the list of feeds
 
-![The Feeds tab, its elements numbered as below](../../../fr/captures/aide/liste-feeds.png)
+![The Feeds tab, its elements numbered as below](../../captures/aide/liste-feeds.png)
 
 The Feeds tab gives all the feeds, the reusable stream addresses, by name.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

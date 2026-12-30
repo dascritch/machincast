@@ -1,0 +1,496 @@
+"""Étapes des scénarios de la documentation d'installation (https://github.com/dascritch/machincast/issues/71)."""
+
+import re
+import shlex
+import subprocess
+import sys
+import tarfile
+import tomllib
+from pathlib import Path
+
+from pytest_bdd import parsers, scenarios, then, when
+
+from machincast.installation import ACTIONS
+from machincast.interface import version
+from tests.markdown import broken_anchors, broken_links, prose_lines, sentence_ends
+
+scenarios("documentation.feature")
+
+ROOT = Path(__file__).resolve().parents[2]
+INSTALLS = {"INSTALL.md": ROOT / "INSTALL.md", "INSTALL.fr.md": ROOT / "INSTALL.fr.md"}
+"""INSTALL.md, en anglais, et sa source française (https://github.com/dascritch/machincast/issues/355)."""
+SCRIPT = ROOT / "install.sh"
+CLAUDE = ROOT / "AGENTS.md"
+
+GRANT = re.compile(
+	r"GRANT machincast_player, machincast_indexer, machincast_interface, machincast_webserver TO .+? WITH INHERIT FALSE, SET TRUE"
+)
+# Options de createuser qui donneraient au compte des droits sur le serveur.
+PARTICULAR_RIGHTS = {"-d", "--createdb", "-r", "--createrole", "-s", "--superuser"}
+WRAPPERS = {"Machin", "bin/Machin", "/usr/local/bin/Machin", "/opt/machincast/bin/Machin"}
+
+
+def text(path: Path) -> str:
+	return path.read_text(encoding="utf-8")
+
+
+def commands(path: Path) -> list[list[str]]:
+	"""Commandes des blocs de code bash d'un fichier Markdown, lignes de continuation jointes, découpées en mots."""
+	blocks = re.findall(r"^```(?:bash|sh)\n(.*?)^```", text(path), flags=re.MULTILINE | re.DOTALL)
+	result = []
+	for block in blocks:
+
+		def add_commands(line) -> None:
+			line = line.split(" #", 1)[0].strip()
+			if (not line) or (line.startswith("#")):
+				return
+			for command in re.split(r"\s*(?:&&|\|\||;|\|)\s*", line):
+				if command:
+					result.append(shlex.split(command))
+
+		for line in block.replace("\\\n", " ").splitlines():
+			add_commands(line)
+	return result
+
+
+def apt_packages(path: Path) -> set[str]:
+	"""Paquets de la première commande apt install d'un fichier Markdown."""
+	for words in commands(path):
+		without_sudo = words
+		if words[:1] == ["sudo"]:
+			without_sudo = words[1:]
+		if without_sudo[:2] in (["apt", "install"], ["apt-get", "install"]):
+			apt_packages = set()
+			for word in without_sudo[2:]:
+				if not word.startswith("-"):
+					apt_packages.add(word)
+			return apt_packages
+	raise AssertionError(f"aucune commande apt install dans {path.name}")
+
+
+def script_packages() -> set[str]:
+	table = re.search(r"^PAQUETS=\((.*?)^\)", text(SCRIPT), flags=re.MULTILINE | re.DOTALL)
+	assert table, "tableau PAQUETS introuvable dans install.sh"
+	return set(table.group(1).split())
+
+
+@then(parsers.parse("{readme} contient un lien vers {install}"))
+def readme_link(readme: str, install: str) -> None:
+	assert f"]({install})" in text(ROOT / readme)
+
+
+@then(parsers.parse("la première commande apt de {document} installe les paquets d'install.sh"))
+def apt_install(document: str) -> None:
+	assert apt_packages(ROOT / document) == script_packages()
+
+
+@then(parsers.parse("chaque paquet apt d'install.sh figure dans un tableau de {document}"))
+def explained_packages(document: str) -> None:
+	line_list = []
+	for line in text(INSTALLS[document]).splitlines():
+		if line.startswith("|"):
+			line_list.append(line)
+	tables = "\n".join(line_list)
+	package_list = []
+	for package in script_packages():
+		if f"`{package}`" not in tables:
+			package_list.append(package)
+	absent_list = sorted(package_list)
+	assert not absent_list, absent_list
+
+
+@then(parsers.parse("{document}, install.sh et AGENTS.md accordent les trois rôles par le même GRANT"))
+def same_grant(document: str) -> None:
+	absent_list = []
+	for path in (INSTALLS[document], SCRIPT, CLAUDE):
+		if not GRANT.search(text(path)):
+			absent_list.append(path.name)
+	assert not absent_list, absent_list
+
+
+@then(parsers.parse("aucune commande createuser de {document} ne donne de droit particulier"))
+def createuser_without_right(document: str) -> None:
+	createuser = []
+	for words in commands(INSTALLS[document]):
+		if "createuser" in words:
+			createuser.append(words)
+	assert createuser, f"{document} ne cite pas createuser"
+	for words in createuser:
+		assert not PARTICULAR_RIGHTS & set(words), words
+
+
+@then(parsers.parse("chaque option d'install.sh citée dans {document} figure dans son aide"))
+def options_install(document: str) -> None:
+	help_ = subprocess.run([str(SCRIPT), "--help"], capture_output=True, text=True, check=True).stdout
+	cited_list = set()
+	for words in commands(INSTALLS[document]):
+		if words[:1] == ["./install.sh"]:
+			for word in words[1:]:
+				cited_list.add(word)
+	assert cited_list, f"{document} ne cite pas ./install.sh avec ses options"
+	option_list = []
+	for option in cited_list:
+		if option not in help_:
+			option_list.append(option)
+	unknown_list = sorted(option_list)
+	assert not unknown_list, unknown_list
+
+
+@then(parsers.parse("chaque commande Machin citée dans {document} appelle un binaire et des options qui existent"))
+def machin_commands(document: str) -> None:
+	pyproject = tomllib.loads(text(ROOT / "pyproject.toml"))
+	# Le module de chaque binaire, d'après son point d'entrée : Machin_player lance machincast.player
+	# (https://github.com/dascritch/machincast/issues/356).
+	modules = {}
+	for name, target in pyproject["project"]["scripts"].items():
+		modules[name.removeprefix("Machin_")] = target.split(":")[0].removesuffix(".__main__")
+	binaries = set(modules)
+	options_wrapper = {"--config", "-h", "--help", "--binaries"}
+	cited_list = []
+	for words in commands(INSTALLS[document]):
+		if (words[:1]) and (words[0] in WRAPPERS):
+			cited_list.append(words[1:])
+	assert cited_list, f"{document} ne cite aucune commande Machin"
+
+	def machin_arguments(arguments) -> None:
+		# Options du wrapper avant le binaire : --config FICHIER ou --config=FICHIER.
+		while (arguments) and (arguments[0].startswith("-")):
+			assert arguments[0].split("=")[0] in options_wrapper, arguments
+			if arguments[0] == "--config":
+				arguments = arguments[2:]
+			else:
+				arguments = arguments[1:]
+		if (not arguments) or (arguments[0] == "logs"):
+			return
+		binary, *options = arguments
+		assert binary in binaries, f"binaire inconnu : {binary}"
+		help_ = subprocess.run(
+			[sys.executable, "-m", modules[binary], "--help"], capture_output=True, text=True, check=True
+		).stdout
+		unknown_list = []
+		for option in options:
+			if (option.startswith("-")) and (option.split("=")[0] not in help_):
+				unknown_list.append(option)
+		assert not unknown_list, f"Machin {binary} : {unknown_list}"
+
+	for arguments in cited_list:
+		machin_arguments(arguments)
+
+
+@then(parsers.parse("chaque étape de machincast.installation citée dans {document} existe"))
+def installation_steps(document: str) -> None:
+	cited_list = []
+	for words in commands(INSTALLS[document]):
+		if "machincast.installation" in words[:-1]:
+			cited_list.append(words[words.index("machincast.installation") + 1])
+	assert cited_list, f"{document} ne cite aucune étape de machincast.installation"
+	unknown_list = sorted(set(cited_list) - set(ACTIONS))
+	assert not unknown_list, unknown_list
+
+
+@then(parsers.parse("chaque lien relatif de {document} mène à un fichier du dépôt"))
+def relative_links(document: str) -> None:
+	broken_list = broken_links(ROOT / document)
+	assert not broken_list, broken_list
+
+
+@then(parsers.parse("chaque ancre citée par {document} mène à un titre du fichier visé"))
+def valid_anchors(document: str) -> None:
+	broken_list = broken_anchors(ROOT / document)
+	assert not broken_list, broken_list
+
+
+@then("les règles de développement ont une section « Definition of done » qui exige la documentation humaine")
+def section_definition_of_done() -> None:
+	rules = text(ROOT / "doc" / "fr" / "regles" / "developpement.md")
+	section = re.search(r"^## Definition of done\n(.*?)(?=^## |\Z)", rules, flags=re.MULTILINE | re.DOTALL)
+	assert section, "section « Definition of done » absente"
+	assert "documentées pour les humains" in section.group(1)
+
+
+@then("les impératifs de AGENTS.md renvoient à la definition of done")
+def imperatives() -> None:
+	imperatives = text(CLAUDE).split("## Impératifs", 1)[1]
+	assert "doc/fr/regles/developpement.md#definition-of-done" in imperatives
+
+
+@then("le modèle de description de PR comporte la case « documentation humaine à jour »")
+def pr_model() -> None:
+	model = ROOT / ".github" / "pull_request_template.md"
+	assert model.exists(), "modèle de PR absent"
+	assert "- [ ] documentation humaine à jour" in text(model)
+
+
+# ─── Releases (https://github.com/dascritch/machincast/issues/208) ───
+
+README_VERSION = {
+	"README.md": "**Version {version}**, released on {date}",
+	"README.fr.md": "**Version {version}**, publiée le {date}",
+}
+"""La phrase qui donne la dernière version publiée, dans chaque langue (https://github.com/dascritch/machincast/issues/355)."""
+
+
+def published_list() -> list[version.News]:
+	return version.news(ROOT / "src" / "machincast" / "interface" / "news.md")
+
+
+def number(text: str) -> tuple[int, ...]:
+	"""« 0.9.0 » → (0, 9, 0) ; les suffixes (« 1.0.0rc1 ») ne comptent pas."""
+	count_list = []
+	for count in re.findall(r"\d+", text)[:3]:
+		count_list.append(int(count))
+	return tuple(count_list)
+
+
+@then("les nouveautés de l'interface ont une section par version, de la plus récente à la plus ancienne")
+def ordinates_sections() -> None:
+	sections = published_list()
+	versions = []
+	for section in sections:
+		versions.append(number(section.version))
+	assert versions == sorted(set(versions), reverse=True), versions
+	days = []
+	for section in sections:
+		days.append(section.published_at)
+	assert days == sorted(days, reverse=True), days
+	every_one = True
+	for section in sections:
+		if section.text == "":
+			every_one = False
+			break
+	assert every_one
+
+
+@then(parsers.parse("{release} a les mêmes versions, aux mêmes dates, dans le même ordre"))
+def release_md(release: str) -> None:
+	expected_list = []
+	for section in published_list():
+		expected_list.append((section.version, section.published_at))
+	if expected_list == []:
+		return
+	fetched_list = []
+	for section in version.news(ROOT / release):
+		fetched_list.append((section.version, section.published_at))
+	assert fetched_list == expected_list, fetched_list
+
+
+@then(parsers.parse("{readme} donne la dernière version publiée et sa date"))
+def readme_version(readme: str) -> None:
+	sections = published_list()
+	if sections == []:
+		return
+	last = sections[0]
+	sentence = README_VERSION[readme].format(version=last.version, date=f"{last.published_at:%Y-%m-%d}")
+	assert sentence in text(ROOT / readme)
+
+
+@then("la version de pyproject.toml n'est pas plus ancienne que la dernière publiée")
+def project_version() -> None:
+	sections = published_list()
+	if sections == []:
+		return
+	project = tomllib.loads(text(ROOT / "pyproject.toml"))["project"]["version"]
+	assert number(project) >= number(sections[0].version), project
+
+
+# ─── Archive d'une release (https://github.com/dascritch/machincast/issues/41) ───
+
+
+@when("je fais l'archive de la version de pyproject.toml", target_fixture="archive")
+def make_archive(tmp_path: Path) -> dict[str, tarfile.TarInfo]:
+	project_number = tomllib.loads(text(ROOT / "pyproject.toml"))["project"]["version"]
+	path = tmp_path / f"machincast-{project_number}.tar.gz"
+	subprocess.run(
+		[
+			"git",
+			"-C",
+			str(ROOT),
+			"archive",
+			"--format=tar.gz",
+			f"--prefix=machincast-{project_number}/",
+			f"--output={path}",
+			"HEAD",
+		],
+		check=True,
+	)
+	with tarfile.open(path) as archive:
+		member_dict = {}
+		for member in archive.getmembers():
+			member_dict[member.name] = member
+		return member_dict
+
+
+def project() -> str:
+	return str(tomllib.loads(text(ROOT / "pyproject.toml"))["project"]["version"])
+
+
+@then(parsers.parse("l'archive a pour répertoire « {directory} »"))
+def archive_directory(archive: dict[str, tarfile.TarInfo], directory: str) -> None:
+	expected = directory.replace("<version>", project())
+	every_one = True
+	for name in archive:
+		if not ((name == expected) or (name.startswith(f"{expected}/"))):
+			every_one = False
+			break
+	assert every_one, sorted(archive)[:5]
+
+
+@then(parsers.parse("l'archive contient « {name} », exécutable"))
+def executable(archive: dict[str, tarfile.TarInfo], name: str) -> None:
+	member = archive[f"machincast-{project()}/{name}"]
+	assert member.mode & 0o111, oct(member.mode)
+
+
+@then(parsers.re(r"l'archive contient (?P<names>«.+»)$"))
+def contains(archive: dict[str, tarfile.TarInfo], names: str) -> None:
+	missing_list = []
+	for name in re.findall(r"« ([^»]+) »", names):
+		if f"machincast-{project()}/{name}" not in archive:
+			missing_list.append(name)
+	assert missing_list == [], missing_list
+
+
+# ─── Documentation par langue (https://github.com/dascritch/machincast/issues/355) ───
+
+FIRST_LEVEL = ("README", "INSTALL", "TROUBLESHOOTING", "CONTRIBUTING", "RELEASE")
+
+
+@then("chaque document de premier niveau est en anglais, avec sa source française, et chacun mène à l'autre")
+def first_level() -> None:
+	for name in FIRST_LEVEL:
+		english, french = text(ROOT / f"{name}.md"), text(ROOT / f"{name}.fr.md")
+		assert f"*[Version française]({name}.fr.md)*" in english, name
+		assert f"*[English version]({name}.md)*" in french, name
+
+
+@then("doc ne contient que des répertoires de langue, dont la source française doc/fr")
+def doc_by_language() -> None:
+	# Un fichier commun à toutes les langues, comme la bannière du README, a sa place à la racine de doc
+	# (https://github.com/dascritch/machincast/issues/461) : seuls les répertoires y sont des langues.
+	path_list = []
+	for path in (ROOT / "doc").iterdir():
+		if path.is_dir():
+			path_list.append(path.name)
+	content = sorted(path_list)
+	assert "fr" in content, content
+	assert set(content) <= {"fr", "en"}, content
+
+
+@then(
+	parsers.parse("chaque lien relatif des documents de premier niveau et de doc/{language} mène à un fichier du dépôt")
+)
+def documentation_links(language: str) -> None:
+	documents = []
+	for name in FIRST_LEVEL:
+		for suffix in ("", ".fr"):
+			documents.append(ROOT / f"{name}{suffix}.md")
+	documents += sorted((ROOT / "doc" / language).rglob("*.md"))
+	broken_list = []
+	for document in documents:
+		for link in broken_links(document):
+			broken_list.append(link)
+	assert not broken_list, broken_list
+
+
+def _guide_files(language: str) -> list[str]:
+	files = []
+	for path in sorted((ROOT / "doc" / language).rglob("*.md")):
+		if path.is_file():
+			files.append(str(path.relative_to(ROOT / "doc" / language)))
+	return files
+
+
+@then("doc/en a les mêmes pages que doc/fr, et rien d'autre")
+def english_pages() -> None:
+	"""https://github.com/dascritch/machincast/issues/764 : toutes les pages, sous les mêmes noms ; leurs captures et
+	leurs images restent celles de doc/fr."""
+	assert _guide_files("fr")
+	assert _guide_files("en") == _guide_files("fr")
+
+
+def _plugin_french_pages() -> list[Path]:
+	"""Les pages françaises des plugins : leur README.md, et les guides de leur répertoire doc/."""
+	found = []
+	for readme in sorted((ROOT / "plugins").glob("*/README.md")):
+		found.append(readme)
+	for guide in sorted((ROOT / "plugins").glob("*/doc/*.md")):
+		if not guide.name.endswith(".en.md"):
+			found.append(guide)
+	return found
+
+
+def _english(page: Path) -> Path:
+	return page.with_name(page.name.removesuffix(".md") + ".en.md")
+
+
+@then("chaque guide et chaque README d'un plugin a sa version anglaise, « .en.md », à côté de lui")
+def english_plugin_pages() -> None:
+	missing = []
+	for page in _plugin_french_pages():
+		if not _english(page).is_file():
+			missing.append(str(_english(page).relative_to(ROOT)))
+	assert not missing, missing
+
+
+@then("les ancres citées par les pages de doc/en mènent toutes à un titre du fichier visé")
+def english_anchors() -> None:
+	broken_list = []
+	for document in sorted((ROOT / "doc" / "en").rglob("*.md")):
+		for anchor in broken_anchors(document):
+			broken_list.append(f"{document.relative_to(ROOT)}: {anchor}")
+	assert not broken_list, broken_list
+
+
+def _english_documents() -> list[Path]:
+	"""Les documents en anglais : ceux de premier niveau, les pages de doc/en, les pages anglaises des plugins."""
+	found = []
+	for name in FIRST_LEVEL:
+		found.append(ROOT / f"{name}.md")
+	found += sorted((ROOT / "doc" / "en").rglob("*.md"))
+	for page in _plugin_french_pages():
+		found.append(_english(page))
+	return found
+
+
+PAGE_LINK = re.compile(r"\]\(([^)#\s]+\.md)[)#]")
+"""La cible d'un lien Markdown vers une page."""
+
+
+def _french(target: str) -> bool:
+	"""Une page française : de doc/fr, ou d'un plugin sans « .en.md »."""
+	if "doc/fr/" in target:
+		return True
+	return ("plugins/" in target) and (not target.endswith(".en.md"))
+
+
+@then("chaque document en anglais mène aux pages anglaises, jamais aux pages françaises de doc/fr ni des plugins")
+def english_links() -> None:
+	"""Les images des guides, comme les captures, restent dans doc/fr : seules leurs pages sont traduites."""
+	misdirected = []
+	for document in _english_documents():
+		for target in PAGE_LINK.findall(text(document)):
+			if _french(target):
+				misdirected.append(f"{document.relative_to(ROOT)} → {target}")
+	assert not misdirected, misdirected
+	assert "doc/en/utilisateur/README.md" in text(ROOT / "README.md")
+	assert "doc/en/administration/README.md" in text(ROOT / "README.md")
+
+
+@then(parsers.parse("chaque ligne de prose de « {document} » ne porte qu'une phrase"))
+def one_sentence_per_line(document: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/445 : tests.markdown.sentence_ends dit où une ligne en porte
+	deux ; la coupure se fait là, la suite indentée sous son élément de liste."""
+	faults = []
+	for number, line in prose_lines(ROOT / document):
+		if sentence_ends(line):
+			faults.append(f"{document}:{number} : {line[:80]}…")
+	assert not faults, faults
+
+
+@then(parsers.parse("aucune ligne de « {document} » ne dépasse {limit:d} caractères"))
+def short_lines(document: str, limit: int) -> None:
+	faults = []
+	for number, line in enumerate((ROOT / document).read_text(encoding="utf-8").split("\n"), start=1):
+		if len(line) > limit:
+			faults.append(f"{document}:{number} : {len(line)} caractères")
+	assert not faults, faults

@@ -118,6 +118,10 @@ class ColoursSettings(QWidget):
 		self.table.cellClicked.connect(self._clicked)
 		self.table.installEventFilter(self)
 		self._read()
+		# « Enregistrer » n'est disponible qu'une fois une couleur changée (https://github.com/dascritch/machincast/issues/959).
+		self.table.itemChanged.connect(self._modified)
+		for field in self.priorities.values():
+			field.textChanged.connect(self._modified)
 
 	def _button(self, name: str, text: str, slot: Callable[[], Any]) -> QPushButton:
 		button = QPushButton(t(text), self)
@@ -172,6 +176,7 @@ class ColoursSettings(QWidget):
 		except psycopg.Error as error:
 			self._failed(error)
 			self._enable()
+			self.commands["save"].setEnabled(False)
 			return
 		self.table.setRowCount(0)
 		for identifier, name, colour in found:
@@ -179,6 +184,10 @@ class ColoursSettings(QWidget):
 		for priority, field in self.priorities.items():
 			field.setText(colours.get(priority, ""))
 		self._enable()
+		self.commands["save"].setEnabled(False)
+
+	def _modified(self, *_: object) -> None:
+		self.commands["save"].setEnabled(True)
 
 	def _append(self, identifier: int | None, name: str, colour: str) -> int:
 		row = self.table.rowCount()
@@ -233,6 +242,7 @@ class ColoursSettings(QWidget):
 		row = self.table.currentRow()
 		if row >= 0:
 			self.table.removeRow(row)
+			self._modified()
 		self._enable()
 
 	def _clicked(self, row: int, column: int) -> None:

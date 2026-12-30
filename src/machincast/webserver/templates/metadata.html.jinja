@@ -1,0 +1,8 @@
+{#- Une valeur de métadonnées en HTML (https://github.com/dascritch/machincast/issues/649) : un lien, une adresse
+e-mail, une image du poste, sinon un texte ; machincast.webserver.hour_grid.metadata_value dit laquelle. -#}
+{% macro metadata(value) -%}
+{% if value.kind == "link" %}<a href="{{ value.text }}">{{ value.text }}</a>
+{%- elif value.kind == "mail" %}<a href="mailto:{{ value.text }}">{{ value.text }}</a>
+{%- elif value.kind == "image" %}<img src="{{ value.uri }}" height="{{ value.height }}">
+{%- else %}{{ value.text }}{% endif %}
+{%- endmacro %}

@@ -3,18 +3,34 @@
 En un coup d'œil : l'heure, le texte public du sonore en cours entre guillemets, l'état du binaire lecture, l'événement
 à l'antenne et ses heures, le sonore en cours et le temps qui lui reste, le prochain sonore, chacun avec son événement,
 sa séquence, sa banque et son horaire sur une ligne, puis un seul tableau des sonores, dans l'ordre du temps : les 5
-prochains, le plus lointain en haut (https://github.com/dascritch/machincast/issues/228), ceux à l'antenne, entourés de
-rouge, et les 10 derniers passés de l'airplay (https://github.com/dascritch/machincast/issues/144,
+prochains, le plus lointain en haut (https://github.com/dascritch/machincast/issues/228), ceux à l'antenne, et les 10
+derniers passés de l'airplay (https://github.com/dascritch/machincast/issues/144,
 https://github.com/dascritch/machincast/issues/617). Les boutons de chaque sonore, et un double-clic dans le tableau,
 demandent la fiche du sonore, de l'événement, de la séquence ou de la banque (ouverte). Le sonore
 en cours, le prochain et les sonores à venir viennent de la socket d'état du binaire lecture (StateClient). L'airplay se
 lit en base à l'ouverture, puis à chaque changement de sonore annoncé par la socket : jamais en boucle. La disposition
 est dessinée dans ui/default_screen.ui (CONTRIBUTING.md).
+
+https://github.com/dascritch/machincast/issues/793 :
+
+- Les titres des zones « Sonore en cours » et « Prochain sonore » commencent par 🟥 quand leur sonore est en lecture,
+  le prochain pendant un fondu déjà commencé, ⛶ sinon ; celui de la colonne « Antenne », par le témoin de la fenêtre
+  (https://github.com/dascritch/machincast/issues/322) : ⛶ sans diffusion, 🟩 en diffusion sans le service installé,
+  🟥 en diffusion avec lui.
+- Tout temps restant est un cartouche, ses chiffres dans la police des décomptes (machincast.interface.cartouche) : au
+  milieu de la frise d'un fichier, seul pour un stream. Le prochain sonore a le sien, le décompte avant son début,
+  next_countdown secondes avant lui, ou toujours (interface.next_countdown).
+- Dans le tableau des sonores, un sonore à l'antenne a ses cellules « Fin », « Durée » et « Incident » sur fond rouge,
+  en blanc, et « Artiste », « Titre », « Événement », « Séquence » et « Banque » en couleurs inversées ; « Début » ne
+  change pas. Un passage à l'antenne qui n'est plus le sonore en cours fait relire l'airplay toutes les
+  AIRPLAY_RECHECK millisecondes, AIRPLAY_RECHECKS fois au plus : sa fin, écrite après l'annonce du sonore suivant,
+  finit par y être.
 """
 
 import logging
 import math
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import cast
@@ -22,30 +38,41 @@ from typing import cast
 import psycopg
 from psycopg.rows import TupleRow
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QRect, Qt, QTimer, Signal
-from PySide6.QtGui import QCloseEvent, QColor, QPainter, QStandardItem, QStandardItemModel
+from PySide6.QtGui import (
+	QBrush,
+	QCloseEvent,
+	QColor,
+	QPainter,
+	QPalette,
+	QResizeEvent,
+	QStandardItem,
+	QStandardItemModel,
+)
 from PySide6.QtWidgets import (
 	QFormLayout,
 	QLabel,
 	QLineEdit,
 	QMenu,
-	QProgressBar,
 	QSizePolicy,
 	QStyledItemDelegate,
 	QStyleOptionViewItem,
-	QTableView,
 	QVBoxLayout,
 	QWidget,
 )
 
 from machincast.audio import input_device
 from machincast.clock import Clock
-from machincast.configuration import Audio
+from machincast.configuration import NEXT_COUNTDOWN, Audio, Metadata
 from machincast.i18n import _, decimal, pgettext
-from machincast.interface import dialogs, display, expandable, icons, interruption, preferences
-from machincast.interface.airplay import LAST_LIST, DisplayedPlay, last_launch, read_airplay
+from machincast.interface import dialogs, display, expandable, icons, interruption, kinds, preferences
+from machincast.interface.airplay import LAST_LIST, WITHOUT_METADATA, DisplayedPlay, last_launch, read_airplay
 from machincast.interface.audio_inputs import InputLevel
+from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
+from machincast.interface.buffer_gauge import BufferGauge
 from machincast.interface.calendar import long_date
+from machincast.interface.cartouche import Cartouche
 from machincast.interface.columns import Columns
+from machincast.interface.empty_screen import ANTENNA, EmptyScreen
 from machincast.interface.monitor import Monitor, port_name
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
 from machincast.interface.stream_trial import StreamTrial, trial_result
@@ -56,7 +83,9 @@ from machincast.shared.colours import event_colour
 
 log = logging.getLogger(__name__)
 
-SECOND = 1000
+REFRESH = 100
+"""Millisecondes entre deux rafraîchissements de l'horloge et des décomptes, sur un minuteur précis : chaque seconde
+se montre une fois, sans saut ni répétition (https://github.com/dascritch/machincast/issues/801)."""
 """Rafraîchissement de l'heure, en millisecondes."""
 SHAPE_READING = 100
 """Millisecondes entre deux relèves des formes d'onde en cours de calcul (https://github.com/dascritch/machincast/issues/230)."""
@@ -70,9 +99,21 @@ KIND = Qt.ItemDataRole.UserRole + 2
 COMING = "coming"
 ON_AIR = "on_air"
 PLAYED = "played"
-ON_AIR_OUTLINE = "#d32f2f"
-ON_AIR_WIDTH = 2
-"""Le liseré rouge, en pixels, des sonores à l'antenne (https://github.com/dascritch/machincast/issues/617)."""
+ON_AIR_RED = "#d32f2f"
+ON_AIR_TEXT = "#ffffff"
+"""Le fond et le texte des cellules « Début », « Fin », « Durée » et « Incident » d'un sonore à l'antenne
+(https://github.com/dascritch/machincast/issues/793)."""
+RED_COLUMNS = frozenset({"start", "end", "duration", "incident"})
+INVERTED_COLUMNS = frozenset({"artist", "title", "event", "sequence", "bank", "public"})
+"""Les colonnes d'un sonore à l'antenne en couleurs inversées : le texte du tableau en fond, son fond en texte."""
+AIRPLAY_RECHECK = 2000
+"""Millisecondes entre deux relectures de l'airplay, tant qu'un passage à l'antenne n'est plus le sonore en cours."""
+AIRPLAY_RECHECKS = 15
+"""Ces relectures, au plus, après chaque changement : le tableau ne se relit jamais en boucle."""
+TITLE_ROOM = "QGroupBox::title { padding-right: 6px; }"
+"""La place que Qt ne compte pas à l'emoji d'un titre de zone : sans elle, sa fin est coupée."""
+PLAYING_MARK = "🟥"
+"""Le témoin d'un sonore en lecture ; NOT_BROADCASTING, ⛶, sinon (https://github.com/dascritch/machincast/issues/793)."""
 COLLAPSED_PANELS = "accueil/encarts-replies"
 """Dans les réglages des vues du compte : les encarts de l'onglet Antenne repliés, dépliés sinon."""
 UPCOMING_LINES_AT_LEAST = 2
@@ -98,6 +139,18 @@ PREVIEW_NEXT = _("Listen to the next sound on the pre-listen output, never on ai
 """L'infobulle du bouton « Pré-écoute » du prochain sonore, celle de ecran_par_defaut.ui."""
 
 
+def _as_seen(state: PlaybackState) -> tuple[DisplayedSound | None, DisplayedSound | None, tuple[DisplayedSound, ...]]:
+	"""Le sonore en cours, le suivant et les à venir tels que l'onglet Antenne les montre : pendant un crossfade, le
+	sortant encore audible à gauche, l'entrant, qui joue déjà, à droite, et le suivant de l'entrant en tête des à venir
+	(https://github.com/dascritch/machincast/issues/955)."""
+	if state.outgoing is None:
+		return state.ongoing, state.next_, state.upcoming
+	upcoming = state.upcoming
+	if state.next_ is not None:
+		upcoming = (state.next_, *upcoming)
+	return state.outgoing, state.ongoing, upcoming
+
+
 class DefaultScreen(QWidget):
 	requested_listening = Signal()
 	unavailable_action = Signal(str)
@@ -109,6 +162,9 @@ class DefaultScreen(QWidget):
 	"""L'airplay de l'onglet Antenne a été relu : un nouveau sonore, ou un rafraîchissement."""
 	opened = Signal(str, int, str)
 	"""Fiche demandée : genre, identifiant et nom de l'élément."""
+	requested_first = Signal(str, str)
+	"""Bouton de l'invitation d'une antenne sans événement cliqué : genre de l'élément à créer, et son préréglage
+	(https://github.com/dascritch/machincast/issues/882)."""
 	requested_preview = Signal(int)
 	"""« Pré-écoute… » choisi au clic droit sur une ligne de l'airplay : son sonore
 	(https://github.com/dascritch/machincast/issues/226)."""
@@ -137,6 +193,7 @@ class DefaultScreen(QWidget):
 		("event", _("Event")),
 		("sequence", _("Sequence")),
 		("bank", _("Bank")),
+		("public", _("Broadcast public name")),
 		("incident", _("Incident")),
 	)
 
@@ -147,12 +204,15 @@ class DefaultScreen(QWidget):
 		clock: Clock,
 		parent: QWidget | None = None,
 		audio: Audio | None = None,
+		metadata: Metadata = WITHOUT_METADATA,
 	) -> None:
-		"""audio : la sortie et le périphérique de l'antenne, dont le VU-mètre lit le port de monitoring
+		"""metadata : la configuration du masquage, pour le nom public diffusé des passages
+		(https://github.com/dascritch/machincast/issues/858). audio : la sortie et le périphérique de l'antenne, dont le VU-mètre lit le port de monitoring
 		(https://github.com/dascritch/machincast/issues/24) ; sans elle, il est indisponible."""
 		super().__init__(parent)
 		self.connection = connection
 		self.clock = clock
+		self.metadata = metadata
 		self.ui = Ui_DefaultScreen()
 		self.ui.setupUi(self)
 		# Un seul tableau, dans l'ordre du temps : les sonores à venir, ceux à l'antenne, puis les derniers passés
@@ -165,7 +225,7 @@ class DefaultScreen(QWidget):
 		table = self.ui.sounds_table
 		table.setModel(self.sounds_model)
 		table.setSortingEnabled(False)
-		table.setItemDelegate(OnAirOutline(table))
+		table.setItemDelegate(EventStripe(table))
 		self.sounds_columns = Columns(table, "accueil-sonores")
 		table.activated.connect(self._open_cell)
 		self.sounds_columns.line_menu = lambda position: self.sounds_menu(self.ui.sounds_table.indexAt(position))
@@ -184,6 +244,13 @@ class DefaultScreen(QWidget):
 			expanded=self.ui.sounds_frame.objectName() not in collapsed_list,
 			retain=expandable.retain_in(COLLAPSED_PANELS, expanded_list=False),
 		)
+		self.kinds = kinds.Kinds()
+		"""Les genres que la base justifie de montrer (show_kinds)."""
+		self.empty = EmptyScreen(ANTENNA, self)
+		"""L'invitation d'une antenne sans événement, posée sur tout l'onglet (https://github.com/dascritch/machincast/issues/882)."""
+		self.empty.setAutoFillBackground(True)
+		self.empty.requested.connect(self.requested_first)
+		self.empty.setVisible(False)
 		self._coming: tuple[DisplayedSound, ...] = ()
 		"""Les sonores à venir, du prochain au plus lointain, que publie Machin player."""
 		self._plays: list[DisplayedPlay] = []
@@ -193,6 +260,30 @@ class DefaultScreen(QWidget):
 		self._tested_stream: int | None = None
 		"""Le stream dont le flux est testé, ou l'a été : son résultat reste tant qu'il est le prochain sonore."""
 		ui = self.ui
+		self.state: PlaybackState = STOP
+		"""Le dernier état reçu de Machin player."""
+		self._state_at = clock.now()
+		"""Quand il a été reçu, à l'horloge de l'interface (https://github.com/dascritch/machincast/issues/801)."""
+		self.next_countdown: int | None = NEXT_COUNTDOWN
+		"""Secondes avant le début du prochain sonore où son décompte se montre ; None : toujours
+		(interface.next_countdown, https://github.com/dascritch/machincast/issues/793)."""
+		self.on_air_mark = NOT_BROADCASTING
+		"""Le témoin de la colonne « Antenne », celui du titre de la fenêtre (https://github.com/dascritch/machincast/issues/322)."""
+		self._titles = {
+			"ongoing": ui.ongoing_frame.title(),
+			"next": ui.next_frame.title(),
+			"on_air": ui.on_air_column.title(),
+		}
+		"""Les titres des zones, sans leur témoin."""
+		for frame in (ui.ongoing_frame, ui.next_frame, ui.on_air_column):
+			frame.setStyleSheet(TITLE_ROOM)
+		self.ongoing_cartouche = _set_cartouche(ui.ongoing_cartouche_place)
+		self.next_cartouche = _set_cartouche(ui.next_cartouche_place)
+		self._rechecks = 0
+		self._recheck = QTimer(self)
+		self._recheck.setSingleShot(True)
+		self._recheck.setInterval(AIRPLAY_RECHECK)
+		self._recheck.timeout.connect(self._recheck_airplay)
 		# Chaque bouton « Fiche… » porte l'icône du genre qu'il ouvre (https://github.com/dascritch/machincast/issues/215).
 		for category, buttons in (
 			("sound", (ui.open_ongoing_sound, ui.open_next_sound)),
@@ -242,7 +333,8 @@ class DefaultScreen(QWidget):
 		# Écouter le prochain sonore, et tester le flux d'un stream (https://github.com/dascritch/machincast/issues/223).
 		ui.preview_next.setIcon(icons.icon("preview"))
 		ui.preview_next.clicked.connect(self._preview_next)
-		self.next_timeline.clicked.connect(self._preview_next)
+		# Au double-clic seulement : un clic de trop n'ouvre pas la pré-écoute (https://github.com/dascritch/machincast/issues/732).
+		self.next_timeline.double_clicked.connect(self._preview_next)
 		self.stream_trial = StreamTrial(self)
 		self.stream_trial.finished.connect(self._finished_stream_trial)
 		ui.test_next_stream.clicked.connect(self._test_next_stream)
@@ -256,17 +348,19 @@ class DefaultScreen(QWidget):
 		self._shape_reading = QTimer(self)
 		self._shape_reading.setInterval(SHAPE_READING)
 		self._shape_reading.timeout.connect(self._read_off_shapes)
+		# L'heure dans la police des horloges (https://github.com/dascritch/machincast/issues/732).
+		self.ui.hour.setFont(display.counter(self.ui.hour.font(), 1.25, bold=True))
 		self._show_hour()
 		self._clock = QTimer(self)
-		self._clock.setInterval(SECOND)
+		self._clock.setTimerType(Qt.TimerType.PreciseTimer)
+		self._clock.setInterval(REFRESH)
 		self._clock.timeout.connect(self._show_hour)
 		self._clock.start()
 		self.show_state(PlaybackState("stopped"), reread=False)
 		plays = self.refresh_airplay()
 		if (len(plays) > 0) and (plays[0].end is None):
 			self._known_play = plays[0].start
-		self.state: PlaybackState = STOP
-		"""Le dernier état reçu de Machin player."""
+		self.state = STOP
 		# Le clic droit sur le prochain sonore (https://github.com/dascritch/machincast/issues/257).
 		self.ui.next_frame.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 		self.ui.next_frame.customContextMenuRequested.connect(self._next_menu)
@@ -383,30 +477,39 @@ class DefaultScreen(QWidget):
 
 	def _show_hour(self) -> None:
 		"""L'heure seule, à la seconde ; la date du jour en infobulle (demandé avec
-		https://github.com/dascritch/machincast/issues/191)."""
+		https://github.com/dascritch/machincast/issues/191). Tous les dixièmes de seconde, avec le temps qui reste au
+		sonore en cours et le décompte du prochain (https://github.com/dascritch/machincast/issues/801)."""
 		now = self.clock.now()
-		self.ui.hour.setText(display.hour(now))
-		self.ui.hour.setToolTip(long_date(now.astimezone().date()))
+		hour = display.hour(now)
+		if self.ui.hour.text() != hour:
+			self.ui.hour.setText(hour)
+			self.ui.hour.setToolTip(long_date(now.astimezone().date()))
+		self._show_marks()
+		self._show_countdown()
+		self._show_rest(self._ongoing)
 
 	# ─── État du binaire lecture ───────────────────────────
 
 	def show_state(self, state: PlaybackState, *, reread: bool = True) -> None:
 		"""Montre l'état de la diffusion : sonore en cours, suivant, à venir, avancement, et ce que l'antenne dit de l'état du service."""
 		self.state = state
+		self._state_at = self.clock.now()
 		self.ui.playback_state.setText(STATES.get(state.state, state.state))
-		self._ongoing, self._next = state.ongoing, state.next_
-		self._show_sound("ongoing", state.ongoing)
-		self._show_sound("next", state.next_)
-		self._show_progress(state.ongoing)
-		self._show_timeline(self.next_timeline, state.next_)
+		ongoing, next_, upcoming = _as_seen(state)
+		self._ongoing, self._next = ongoing, next_
+		self._show_sound("ongoing", ongoing)
+		self._show_sound("next", next_)
+		self._show_progress(ongoing)
+		self._show_timeline(self.next_timeline, next_)
 		self._forget_shapes()
 		self._show_on_air(state.ongoing)
-		self._show_upcoming(state.next_, state.upcoming)
-		next_ = state.next_
+		self._show_upcoming(next_, upcoming)
 		self.ui.next_healthy.setText(display.EMPTY)
 		if next_ is not None:
 			self.ui.next_healthy.setText(display.yes_no(value=next_.healthy, unknown=_("not tested")))
 		self._offer_listened(next_)
+		self._show_marks()
+		self._show_countdown()
 		start = None
 		if state.ongoing is not None:
 			start = state.ongoing.start
@@ -417,6 +520,7 @@ class DefaultScreen(QWidget):
 			self._known_state = state.state
 		if (reread) and ((start != self._known_play) or (changed_state)):
 			self._known_play = start
+			self._rechecks = 0
 			self.refresh_airplay()
 
 	def _show_sound(self, which: str, sound: DisplayedSound | None) -> None:
@@ -439,6 +543,7 @@ class DefaultScreen(QWidget):
 		getattr(ui, f"open_{which}_event").setEnabled((sound is not None) and (sound.id_event is not None))
 		getattr(ui, f"open_{which}_sequence").setEnabled((sound is not None) and (sound.sequence_id is not None))
 		getattr(ui, f"open_{which}_bank").setEnabled((sound is not None) and (sound.id_bank is not None))
+		getattr(ui, f"{which}_gain").hide()
 		if sound is None:
 			for field in fields:
 				field.setText(display.EMPTY)
@@ -448,24 +553,100 @@ class DefaultScreen(QWidget):
 		sequence.setText((sound.sequence) or (display.EMPTY))
 		bank.setText((sound.bank) or (display.EMPTY))
 		schedule.setText(_schedule(sound))
+		self._show_gain(getattr(ui, f"{which}_gain"), sound)
 
 	def _show_progress(self, sound: DisplayedSound | None) -> None:
-		"""Le temps qui reste au sonore en cours, plutôt qu'un pourcentage : sur la barre de progression d'un stream,
-		au milieu de la frise d'un fichier, qui la remplace (https://github.com/dascritch/machincast/issues/230)."""
-		text, value = _progress(sound)
+		"""Le temps qui reste au sonore en cours, plutôt qu'un pourcentage, dans un cartouche : au milieu de la frise
+		d'un fichier (https://github.com/dascritch/machincast/issues/230), seul pour un stream, qui n'a pas de frise
+		(https://github.com/dascritch/machincast/issues/793)."""
+		stream = (sound is not None) and (sound.stream)
+		self.ui.ongoing_cartouche_place.setVisible(stream)
+		self._show_rest(sound)
+		self._show_timeline(self.ongoing_timeline, sound)
+
+	def _show_gain(self, gain: QLabel, sound: DisplayedSound) -> None:
+		"""Le gain appliqué au fichier, si le plugin de normalisation du niveau en range un non nul : « Gain +2,3 dB »,
+		en dB signé, aligné à droite de la ligne d'horaire, sous les boutons à icônes
+		(https://github.com/dascritch/machincast/issues/941)."""
+		text = ""
+		plan = self._plan(sound)
+		if (plan is not None) and (plan.gain):
+			text = _("Gain {gain} dB").format(gain=decimal(f"{plan.gain:+.1f}"))
+		gain.setText(text)
+		gain.setVisible(text != "")
+
+	def _show_rest(self, sound: DisplayedSound | None) -> None:
+		"""Le temps qui reste : en diffusion, la position du dernier état de Machin player, avancée du temps passé
+		depuis à l'horloge de l'interface. Ses états, publiés à peu près chaque seconde, ne font que la recaler : aucune
+		seconde ne saute (https://github.com/dascritch/machincast/issues/801)."""
+		live = sound
+		if (sound is not None) and (sound.position is not None) and (self._broadcasting()):
+			elapsed = max(0.0, (self.clock.now() - self._state_at).total_seconds())
+			live = replace(sound, position=sound.position + elapsed)
+		text, value = _progress(live)
 		self.ongoing_progress = value
-		file = (sound is not None) and (not sound.stream)
-		bar = self.ui.ongoing_progress
-		bar.setVisible(not file)
-		bar.setValue(value)
-		# Texte composé ici : les codes de format de Qt s'écrivent avec la notation %, que refuse socle.feature.
-		bar.setFormat(text)
-		# Pour un fichier, au milieu de sa frise ; vide pour un stream, qui garde sa barre.
+		self.ongoing_cartouche.show_text(text)
 		legend = ""
-		if file:
+		if (sound is not None) and (not sound.stream):
 			legend = text
 		self.ongoing_timeline.show_legend(legend)
-		self._show_timeline(self.ongoing_timeline, sound)
+
+	# ─── Témoins et décompte (https://github.com/dascritch/machincast/issues/793) ───
+
+	def mark_on_air(self, mark: str) -> None:
+		"""Le témoin de la colonne « Antenne » : celui du titre de la fenêtre, ⛶, 🟩 ou 🟥."""
+		self.on_air_mark = mark
+		self._show_marks()
+
+	def _broadcasting(self) -> bool:
+		return self.state.state in ON_AIR_STATES
+
+	def _next_started(self) -> bool:
+		"""Le prochain sonore a commencé, en fondu sous le sonore en cours."""
+		next_ = self._next
+		return (next_ is not None) and (next_.start is not None) and (next_.start <= self.clock.now())
+
+	def _show_marks(self) -> None:
+		ui = self.ui
+		ongoing = NOT_BROADCASTING
+		if (self._broadcasting()) and (self._ongoing is not None):
+			ongoing = PLAYING_MARK
+		next_mark = NOT_BROADCASTING
+		if (self._broadcasting()) and (self._next_started()):
+			next_mark = PLAYING_MARK
+		for frame, mark, which in (
+			(ui.ongoing_frame, ongoing, "ongoing"),
+			(ui.next_frame, next_mark, "next"),
+			(ui.on_air_column, self.on_air_mark, "on_air"),
+		):
+			title = f"{mark} {self._titles[which]}"
+			if frame.title() != title:
+				frame.setTitle(title)
+
+	def countdown(self) -> str:
+		"""« début dans 0:08 » : le décompte avant le début du prochain sonore, en diffusion, quand il reste au plus
+		next_countdown secondes, ou toujours ; vide sinon."""
+		next_ = self._next
+		if (not self._broadcasting()) or (next_ is None) or (next_.start is None):
+			return ""
+		rest = math.ceil((next_.start - self.clock.now()).total_seconds())
+		if rest <= 0:
+			return ""
+		if (self.next_countdown is not None) and (rest > self.next_countdown):
+			return ""
+		return _("starts in {duration}").format(duration=display.duration(rest))
+
+	def _show_countdown(self) -> None:
+		"""Au milieu de la frise d'un fichier, seul pour un stream."""
+		text = self.countdown()
+		next_ = self._next
+		file = (next_ is not None) and (not next_.stream) and (next_.location is not None)
+		legend, alone = "", text
+		if file:
+			legend, alone = text, ""
+		self.next_timeline.show_legend(legend)
+		self.next_cartouche.show_text(alone)
+		self.ui.next_cartouche_place.setVisible(alone != "")
 
 	# ─── Frises (https://github.com/dascritch/machincast/issues/230) ───
 
@@ -479,23 +660,26 @@ class DefaultScreen(QWidget):
 		if (sound is None) or (not file):
 			timeline.display(None, None)
 			timeline.show_shape(None)
+			timeline.show_sliders({})
 			return
 		plan = self._plan(sound)
-		duration = sound.duration
+		duration, sliders = sound.duration, {}
 		if plan is not None:
-			duration = plan.duration
+			duration, sliders = plan.duration, plan.sliders()
 		if (timeline.plan is not plan) or (timeline.duration != duration):
 			timeline.display(plan, duration)
 		shape = self._shape(sound)
 		if timeline.shape is not shape:
 			timeline.show_shape(shape)
-		if timeline is not self.ongoing_timeline:
-			return
+		timeline.show_sliders(sliders)
+		# Le sonore entrant d'un crossfade, à droite, a sa tête de lecture dès qu'il joue
+		# (https://github.com/dascritch/machincast/issues/955) ; un sonore annoncé n'a pas de position.
 		head = sound.position
 		# La position se compte depuis le début de la lecture, qui suit les silences et la position du fade-in.
 		if (head is not None) and (plan is not None):
 			head += plan.part()[0]
 		timeline.put_head(head)
+		timeline.emphasize_head(emphasis=timeline is self.next_timeline)
 
 	def _plan(self, sound: DisplayedSound) -> Plan | None:
 		"""Lu en base une fois par sonore et par banque ; une base injoignable laisse la frise sans plan."""
@@ -513,11 +697,23 @@ class DefaultScreen(QWidget):
 		key = (sound.sound, str(sound.location))
 		shape = self._shapes.get(key)
 		if shape is None:
-			shape = WaveShape(Path(str(sound.location)), sound.duration)
+			shape = WaveShape(Path(str(sound.location)), sound.duration, cache=preferences.waveform_cache())
 			self._shapes[key] = shape
-			shape.start()
 			self._shape_reading.start()
+			self._start_next_shape()
 		return shape
+
+	def _start_next_shape(self) -> None:
+		"""Les décodages se font l'un après l'autre, dans l'ordre où les frises les demandent : deux à l'ouverture, en
+		même temps, gelaient l'interface (https://github.com/dascritch/machincast/issues/943)."""
+		waiting = []
+		for shape in self._shapes.values():
+			if (shape.started) and (not shape.finished):
+				return
+			if not shape.started:
+				waiting.append(shape)
+		if waiting:
+			waiting[0].start()
 
 	def _forget_shapes(self) -> None:
 		"""Seules restent les formes et les plans des deux sonores montrés ; un calcul en cours d'un autre s'arrête."""
@@ -545,6 +741,7 @@ class DefaultScreen(QWidget):
 				for timeline in (self.ongoing_timeline, self.next_timeline):
 					if timeline.shape is shape:
 						timeline.update()
+		self._start_next_shape()
 		every_one = True
 		for shape in self._shapes.values():
 			if not (shape.finished):
@@ -580,6 +777,32 @@ class DefaultScreen(QWidget):
 	def _open_bank(self, sound: DisplayedSound | None) -> None:
 		if (sound is not None) and (sound.id_bank is not None):
 			self.opened.emit("bank", sound.id_bank, str(sound.bank))
+
+	def show_kinds(self, shown: kinds.Kinds) -> None:
+		"""Les genres que la base justifie : les autres n'ont ni colonne, ni ligne pour le sonore en cours et le suivant,
+		ni entrée dans les menus de l'antenne (https://github.com/dascritch/machincast/issues/898)."""
+		self.kinds = shown
+		self.sounds_columns.absent(shown.missing([key for key, _title in self.AIRPLAY_COLUMNS]))
+		for form in (self.ui.ongoing_form, self.ui.next_form):
+			for row, kind in enumerate(("event", "sequence", "bank")):
+				form.setRowVisible(row, getattr(shown, kind))
+
+	def show_empty(self, *, empty: bool) -> None:
+		"""Sans aucun événement, l'invitation prend tout l'onglet, et ce qu'elle cache n'a plus le focus
+		(https://github.com/dascritch/machincast/issues/882)."""
+		self.empty.setVisible(empty)
+		self.empty.raise_()
+		for child in self.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
+			child.setEnabled(not empty)
+		self.empty.setEnabled(True)
+
+	def content_enabled(self) -> bool:
+		"""L'écran par défaut se montre, au lieu de l'invitation."""
+		return self.ui.sounds_frame.isEnabled()
+
+	def resizeEvent(self, event: QResizeEvent) -> None:
+		super().resizeEvent(event)
+		self.empty.setGeometry(self.rect())
 
 	def _open_cell(self, index: QModelIndex) -> None:
 		"""Un double-clic sur une cellule qui désigne un élément demande sa fiche ; ailleurs, il ne fait rien."""
@@ -651,6 +874,7 @@ class DefaultScreen(QWidget):
 			),
 			menu,
 		)
+		on_air.kinds = self.kinds
 		on_air.offer(self.state, interruption.read_fallback(self.connection))
 		return on_air
 
@@ -730,14 +954,33 @@ class DefaultScreen(QWidget):
 		reread_airplay le dit, pour l'onglet Airplay."""
 		try:
 			since = last_launch(self.connection)
-			plays = read_airplay(self.connection, since=since, count=LAST_LIST + ON_AIR_AT_MOST)
+			plays = read_airplay(self.connection, since=since, count=LAST_LIST + ON_AIR_AT_MOST, metadata=self.metadata)
 		except psycopg.Error as error:
 			log.error(_("unreadable airplay: {error}").format(error=error))
 			return []
 		self._plays = plays
 		self._fill_sounds()
 		self.reread_airplay.emit()
+		self._plan_recheck()
 		return plays
+
+	def stale_plays(self) -> bool:
+		"""Un passage à l'antenne n'est pas le sonore en cours : un fondu qui finit, ou une fin pas encore lue
+		(https://github.com/dascritch/machincast/issues/793)."""
+		ongoing = None
+		if (self._broadcasting()) and (self._ongoing is not None):
+			ongoing = self._ongoing.start
+		return any((play.end is None) and (not _same_start(play.start, ongoing)) for play in self._plays)
+
+	def _plan_recheck(self) -> None:
+		if (self.stale_plays()) and (self._rechecks < AIRPLAY_RECHECKS):
+			self._recheck.start()
+			return
+		self._recheck.stop()
+
+	def _recheck_airplay(self) -> None:
+		self._rechecks += 1
+		self.refresh_airplay()
 
 	# ─── Le tableau des sonores ────────────────────────────
 
@@ -761,9 +1004,12 @@ class DefaultScreen(QWidget):
 		self, texts: list[str], items: dict[int, tuple[str, int, str]], location: tuple[str | None, bool], kind: str
 	) -> None:
 		cells = []
-		for text in texts:
+		palette = self.ui.sounds_table.palette()
+		for (key, _title), text in zip(self.AIRPLAY_COLUMNS, texts, strict=True):
 			cell = QStandardItem(text)
 			cell.setData(kind, KIND)
+			if kind == ON_AIR:
+				_on_air_colours(cell, key, palette)
 			cells.append(cell)
 		for column, item in items.items():
 			cells[column].setData(item, ITEM)
@@ -810,69 +1056,14 @@ class EventStripe(QStyledItemDelegate):
 		painter.fillRect(QRect(rect.left() + 1, rect.top() + 2, STRIPE, rect.height() - 4), colour)
 
 
-class OnAirOutline(EventStripe):
-	"""Le liseré rouge de 2 px autour des lignes des sonores à l'antenne : en haut de la première, en bas de la
-	dernière, à gauche de la première colonne montrée, à droite de la dernière, quel que soit l'ordre des colonnes
-	(https://github.com/dascritch/machincast/issues/617)."""
-
-	def __init__(self, view: QTableView) -> None:
-		super().__init__(view)
-		self.view = view
-
-	def paint(
-		self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
-	) -> None:
-		"""La cellule, son trait d'événement coloré, puis, pour un sonore à l'antenne, son morceau du liseré rouge,
-		sans étiquette « LIVE » (https://github.com/dascritch/machincast/pull/678)."""
-		super().paint(painter, option, index)
-		if index.data(KIND) != ON_AIR:
-			return
-		first, last = _shown_columns(self.view)
-		model = index.model()
-		rect = QRect(option.rect)
-		color = QColor(ON_AIR_OUTLINE)
-		width = ON_AIR_WIDTH
-		painter.save()
-		row = index.row()
-		if (row == 0) or (model.index(row - 1, 0).data(KIND) != ON_AIR):
-			painter.fillRect(QRect(rect.left(), rect.top(), rect.width(), width), color)
-		if (row == model.rowCount() - 1) or (model.index(row + 1, 0).data(KIND) != ON_AIR):
-			painter.fillRect(QRect(rect.left(), rect.bottom() - width + 1, rect.width(), width), color)
-		if index.column() == first:
-			painter.fillRect(QRect(rect.left(), rect.top(), width, rect.height()), color)
-		if index.column() == last:
-			painter.fillRect(QRect(rect.right() - width + 1, rect.top(), width, rect.height()), color)
-		painter.restore()
-
-
-def _shown_columns(view: QTableView) -> tuple[int, int]:
-	"""La première et la dernière colonne montrées, dans l'ordre où elles apparaissent."""
-	header = view.horizontalHeader()
-	shown = []
-	for visual in range(header.count()):
-		logical = header.logicalIndex(visual)
-		if not header.isSectionHidden(logical):
-			shown.append(logical)
-	if not shown:
-		return -1, -1
-	return shown[0], shown[-1]
-
-
-def _show_buffer(bar: QProgressBar, heading: QLabel, sound: DisplayedSound | None) -> None:
+def _show_buffer(bar: BufferGauge, heading: QLabel, sound: DisplayedSound | None) -> None:
 	"""Sous l'adresse du stream d'un feed en cours, le remplissage de sa mémoire tampon, « 1,2 s sur 2 s »
-	(https://github.com/dascritch/machincast/issues/351) ; caché pour tout autre sonore."""
-	shown = (sound is not None) and (sound.buffer_level is not None) and (sound.buffer_target is not None)
-	bar.setVisible(shown)
-	heading.setVisible(shown)
-	if (sound is None) or (sound.buffer_level is None) or (sound.buffer_target is None):
-		return
-	target = max(sound.buffer_target, 0.1)
-	bar.setValue(round(min(sound.buffer_level / target, 1.0) * bar.maximum()))
-	bar.setFormat(
-		_("{level} s of {target} s").format(
-			level=decimal(f"{sound.buffer_level:.1f}"), target=decimal(f"{sound.buffer_target:g}")
-		)
-	)
+	(https://github.com/dascritch/machincast/issues/351, machincast.interface.buffer_gauge) ; caché pour tout autre
+	sonore."""
+	level, target = None, None
+	if sound is not None:
+		level, target = sound.buffer_level, sound.buffer_target
+	heading.setVisible(bar.show_level(level, target))
 
 
 def _open_folder(folder: Path) -> None:
@@ -921,7 +1112,7 @@ def _show_location(field: QLineEdit, sound: DisplayedSound | None) -> None:
 
 
 def play_cells(play: DisplayedPlay, *, dated: bool = False) -> list[str]:
-	"""Les cellules du tableau des passages : début, fin, durée, artiste, titre, événement, séquence, banque, emplacement et incident.
+	"""Les cellules du tableau des passages : début, fin, durée, artiste, titre, événement, séquence, banque, nom public diffusé et incident.
 	dated : le début et la fin en ISO 8601, date et heure, pour les archives de l'onglet Airplay
 	(https://github.com/dascritch/machincast/issues/629)."""
 	shown = display.hour
@@ -944,6 +1135,7 @@ def play_cells(play: DisplayedPlay, *, dated: bool = False) -> list[str]:
 		(play.event) or (""),
 		(play.sequence) or (""),
 		(play.bank) or (""),
+		(play.public_text) or (""),
 		incident,
 	]
 
@@ -982,6 +1174,7 @@ def _upcoming_cells(sound: DisplayedSound) -> list[str]:
 		(sound.shown_event) or (""),
 		(sound.sequence) or (""),
 		(sound.bank) or (""),
+		(sound.public_text) or (""),
 		health,
 	]
 
@@ -1023,8 +1216,33 @@ def _schedule(sound: DisplayedSound) -> str:
 	return f"{start} → {display.hour(sound.estimated_end)} ({display.duration(sound.duration)})"
 
 
+def _on_air_colours(cell: QStandardItem, key: str, palette: QPalette) -> None:
+	"""Les couleurs d'une cellule d'un sonore à l'antenne (https://github.com/dascritch/machincast/issues/793)."""
+	if key in RED_COLUMNS:
+		cell.setBackground(QBrush(QColor(ON_AIR_RED)))
+		cell.setForeground(QBrush(QColor(ON_AIR_TEXT)))
+	if key in INVERTED_COLUMNS:
+		cell.setBackground(QBrush(palette.color(QPalette.ColorRole.Text)))
+		cell.setForeground(QBrush(palette.color(QPalette.ColorRole.Base)))
+
+
+def _same_start(first: datetime, second: datetime | None) -> bool:
+	"""Le même début, à la seconde près : celui de l'airplay et celui de la socket d'état."""
+	return (second is not None) and (abs((first - second).total_seconds()) < 1)
+
+
+def _set_cartouche(place: QWidget) -> Cartouche:
+	"""Un cartouche dans sa place, cachée tant qu'il n'a rien à dire."""
+	shown = Cartouche(place)
+	arrangement = QVBoxLayout(place)
+	arrangement.setContentsMargins(0, 0, 0, 0)
+	arrangement.addWidget(shown)
+	place.hide()
+	return shown
+
+
 def _set_timeline(place: QWidget) -> Timeline:
-	timeline = Timeline(place, interactive=False)
+	timeline = Timeline(place, interactive=False, locked=True)
 	arrangement = QVBoxLayout(place)
 	arrangement.setContentsMargins(0, 0, 0, 0)
 	arrangement.addWidget(timeline)

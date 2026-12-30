@@ -19,6 +19,7 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 			| Café Noir   | Nuit blanche  | file | disabled | 180      | /srv/musique/Café Noir/Nuit blanche.flac    |
 		Et la banque « Rotation », aléatoire, sans nom public, avec « Café à minuit », « Nuit blanche »
 		Et la banque « Nuit », séquentielle, sans nom public, avec « Nuit blanche »
+		Et la grille a un événement borné
 
 	# ─── Ajustement au contenu ─────────────────────────────────
 

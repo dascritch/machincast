@@ -5,7 +5,7 @@ Fonctionnalité: Export et réimportation de la base de données
 	afin de redémarrer plus vite après une panne, sur ce poste ou sur un autre.
 
 	https://github.com/dascritch/machincast/issues/347, plan de reprise d'activité. « Machin backup-db » sauvegarde la
-	base de production (pg_dump, format personnalisé de PostgreSQL), comme la première étape de « Machin
+	base de production (pg_dump, en SQL texte que psql rejoue et qu'un humain peut éditer), comme la première étape de « Machin
 	maintenance-db », dans un fichier daté du répertoire des sauvegardes (backup.directory, le répertoire personnel du
 	compte par défaut). « Machin restore-db FICHIER » la réimporte dans une base de production vide, comme install.sh
 	vient de la créer, après avoir vérifié que le fichier est une sauvegarde de MachinCast, d'une version qui n'est pas
@@ -22,15 +22,15 @@ Fonctionnalité: Export et réimportation de la base de données
 	Scénario: L'export sauvegarde la base dans un fichier daté du répertoire des sauvegardes
 		Quand je lance « Machin backup-db »
 		Alors la commande se termine avec le code 0
-		Et une sauvegarde datée de la base est dans le répertoire « sauvegardes » de la configuration, lisible par le pg_restore du serveur
+		Et une sauvegarde datée de la base est dans le répertoire « sauvegardes » de la configuration, rejouable par psql
 		Et la commande a annoncé, dans l'ordre :
 			| ligne                                                                                         |
-			| sauvegarde de la base machincast_test dans …/sauvegardes/machincast_test-2026-10-22T08-30-00.dump |
+			| sauvegarde de la base machincast_test dans …/sauvegardes/machincast_test-2026-10-22T08-30-00.sql |
 			| sauvegarde faite                                                                              |
 
 	Scénario: L'export va dans le répertoire demandé
 		Quand je lance « Machin backup-db --backups …/ailleurs »
-		Alors une sauvegarde datée de la base est dans le répertoire « ailleurs » de la configuration, lisible par le pg_restore du serveur
+		Alors une sauvegarde datée de la base est dans le répertoire « ailleurs » de la configuration, rejouable par psql
 
 	Scénario: Sans pg_dump, l'export échoue et le dit
 		Étant donné pg_dump absent du poste
@@ -49,9 +49,26 @@ Fonctionnalité: Export et réimportation de la base de données
 		Et la base de test a toutes ses migrations
 		Et la commande a annoncé, dans l'ordre :
 			| ligne                                                                  |
-			| réimportation de …/sauvegardes/machincast_test-2026-10-22T08-30-00.dump dans la base machincast_test |
+			| réimportation de …/sauvegardes/machincast_test-2026-10-22T08-30-00.sql dans la base machincast_test |
 			| réimportation faite                                                    |
 			| schéma de la base machincast_test à jour                               |
+
+	Scénario: Une sauvegarde éditée à la main se réimporte
+		https://github.com/dascritch/machincast/issues/922 : le SQL est fait pour être corrigé avant la reprise.
+		Étant donné une sauvegarde de la base de test
+		Et la sauvegarde éditée : « Fil du matin » devient « Fil du soir »
+		Et la base de test vidée, comme install.sh vient de la créer
+		Quand je lance « Machin restore-db <sauvegarde> »
+		Alors la commande se termine avec le code 0
+		Et la séquence « Fil du soir » est en base
+
+	Scénario: Une ancienne sauvegarde au format personnalisé est refusée
+		Étant donné le fichier « ancienne.sql », une sauvegarde au format personnalisé de PostgreSQL
+		Et la base de test vidée, comme install.sh vient de la créer
+		Quand je lance « Machin restore-db …/ancienne.sql »
+		Alors la commande se termine avec le code 1
+		Et la commande a signalé un fichier « …/ancienne.sql » qui n'est pas une sauvegarde de MachinCast
+		Et la base de test est toujours vide
 
 	Scénario: Une sauvegarde d'une version plus ancienne reçoit les migrations qui lui manquent
 		Étant donné la dernière migration retirée de la base de test
@@ -72,11 +89,11 @@ Fonctionnalité: Export et réimportation de la base de données
 		Et la base de test est toujours vide
 
 	Scénario: Un fichier qui n'est pas une sauvegarde de MachinCast est refusé
-		Étant donné le fichier « pas-une-sauvegarde.dump », qui n'est pas une sauvegarde
+		Étant donné le fichier « pas-une-sauvegarde.sql », qui n'est pas une sauvegarde
 		Et la base de test vidée, comme install.sh vient de la créer
-		Quand je lance « Machin restore-db …/pas-une-sauvegarde.dump »
+		Quand je lance « Machin restore-db …/pas-une-sauvegarde.sql »
 		Alors la commande se termine avec le code 1
-		Et la commande a signalé un fichier « …/pas-une-sauvegarde.dump » qui n'est pas une sauvegarde de MachinCast
+		Et la commande a signalé un fichier « …/pas-une-sauvegarde.sql » qui n'est pas une sauvegarde de MachinCast
 		Et la base de test est toujours vide
 
 	Scénario: Une base qui n'est pas vide n'est jamais écrasée
@@ -111,9 +128,9 @@ Fonctionnalité: Export et réimportation de la base de données
 
 	Scénario: Un fichier introuvable est signalé
 		Étant donné la base de test vidée, comme install.sh vient de la créer
-		Quand je lance « Machin restore-db …/introuvable.dump »
+		Quand je lance « Machin restore-db …/introuvable.sql »
 		Alors la commande se termine avec le code 1
-		Et la commande a signalé « …/introuvable.dump introuvable »
+		Et la commande a signalé « …/introuvable.sql introuvable »
 
 	Plan du scénario: Le wrapper connaît les deux commandes
 		Alors « <binaire> » est un binaire du wrapper, déclaré dans pyproject.toml par « <point d'entrée> »

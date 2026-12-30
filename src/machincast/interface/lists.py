@@ -43,11 +43,13 @@ from machincast.i18n import _, counted, pgettext
 from machincast.interface import display, groups, preferences
 from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
+from machincast.interface.empty_screen import INVITATIONS, EmptyScreen
 from machincast.interface.intents import ADD, label
 from machincast.interface.next_broadcast import Broadcast, next_broadcasts
 from machincast.interface.queries import lists as queries
 from machincast.interface.queries.lists import SOUND_LOCATION, SOUND_ORDER
 from machincast.interface.ui.list_view import Ui_List
+from machincast.shared import week
 from machincast.shared.grid import DAY_NAMES, DAYS, ranks
 
 log = logging.getLogger(__name__)
@@ -71,14 +73,15 @@ STATES = {
 	# Le fichier a disparu ; le sonore, lui, reste (https://github.com/dascritch/machincast/issues/563).
 	"missing": _("missing"),
 }
-TYPES = {"file": "fichier", "stream": "stream"}
-"""Le type d'un sonore à l'écran, par sa valeur en base (https://github.com/dascritch/machincast/issues/358)."""
+TYPES = {"file": _("file"), "stream": _("stream")}
+"""Le type d'un sonore à l'écran, par sa valeur en base (https://github.com/dascritch/machincast/issues/358), dans la
+langue de l'interface (https://github.com/dascritch/machincast/issues/768)."""
 PRIORITIES = {
 	"breaking": _("breaking"),
 	"special": _("special"),
 	"show": _("show"),
 	"background_programming": _("background programming"),
-	"fallback": "secours",
+	"fallback": _("fallback"),
 }
 IMPORTANCE = ranks(PRIORITIES)
 AFTER_ALL = float("inf")
@@ -375,9 +378,21 @@ class EventNote:
 	"""Sa récurrence, à la place des jours de la semaine ; None, ses jours."""
 	replaces_items: bool = False
 	"""Le plugin joue son créneau à la place de sa liste : vide, elle n'est pas une anomalie."""
+	rhythm: str | None = None
+	"""Son rythme seul, sans ses jours, pour la semaine type du calendrier, « semaine paire »
+	(https://github.com/dascritch/machincast/issues/757) ; None, chaque semaine."""
+	share: float | None = None
+	"""La part de la largeur de son créneau que prend son bloc dans la semaine type, quand il y est seul : 0.5 pour la
+	moitié ; None, toute la largeur. Le plugin décide quand il en laisse (https://github.com/dascritch/machincast/issues/856)."""
+	slots: Mapping[int, str] = field(default_factory=dict)
+	"""Pour une émission qui joue dans des créneaux d'autres événements, sa règle dans chacun, par identifiant du
+	créneau, « 1er et 3e mardi du mois » (https://github.com/dascritch/machincast/issues/757)."""
+	slots_share: Mapping[int, float] = field(default_factory=dict)
+	"""Pour une émission qui joue dans des créneaux, sa part de la largeur dans chacun, par identifiant du créneau, comme
+	share (https://github.com/dascritch/machincast/issues/856)."""
 
 
-def _event_notes(connection: Connection) -> dict[int, EventNote]:
+def event_notes(connection: Connection) -> dict[int, EventNote]:
 	"""Ce que les plugins disent des événements ; une réponse d'un autre type est consignée, et laissée."""
 	found: dict[int, EventNote] = {}
 	for plugin, answer in plugins.active().points.collect(EVENTS_LIST_POINT, {"connection": connection}):
@@ -432,13 +447,15 @@ départage deux heures égales."""
 
 
 def _days(value: object) -> str:
-	"""Clé de tri d'une récurrence : le rang de ses jours, du lundi au dimanche, « 01 » pour lundi et mardi ; sans
+	"""Clé de tri d'une récurrence : le rang de ses jours dans la semaine, du premier jour réglé au dernier
+	(https://github.com/dascritch/machincast/issues/762), « 01 » pour lundi et mardi dans une semaine du lundi ; sans
 	jour, après les autres."""
 	if (not isinstance(value, list)) or (value == []):
 		return WITHOUT_DAY
+	order = week.ordered_days()
 	day_list = []
 	for day in value:
-		day_list.append(str(DAYS.index(str(day))))
+		day_list.append(str(order.index(DAYS.index(str(day)))))
 	return "".join(sorted(day_list))
 
 
@@ -457,14 +474,19 @@ def read_events(connection: Connection) -> list[Line]:
 	with connection.transaction():
 		rows = queries.events(connection)
 		broadcasts = next_broadcasts(connection, now)
-		notes = _event_notes(connection)
+		notes = event_notes(connection)
 	lines = []
 	for identifier, name, public_name, priority, start, end, days, empty, not_local in rows:
 		recurrence = ""
 		if isinstance(days, list):
-			day_list = []
+			given = set()
 			for day in days:
-				day_list.append(DAY_NAMES[DAYS.index(str(day))])
+				given.add(DAYS.index(str(day)))
+			# Dans l'ordre de la semaine, du premier jour réglé (https://github.com/dascritch/machincast/issues/762).
+			day_list = []
+			for index in week.ordered_days():
+				if index in given:
+					day_list.append(DAY_NAMES[index])
 			recurrence = ", ".join(day_list)
 		recurring = (isinstance(days, list)) and (days != [])
 		cells = [
@@ -644,6 +666,11 @@ def _type_expression() -> tuple[str, list[object]]:
 	return f"CASE {' '.join(parts)} ELSE s.type::text END", values
 
 
+SEARCH_ROWS = 500
+"""Les lignes qu'une recherche lit d'un coup, dans l'onglet Sonores avec un filtre comme dans l'onglet Recherche : les
+suivantes se lisent en descendant (https://github.com/dascritch/machincast/issues/857)."""
+
+
 class PagedSounds(QAbstractTableModel):
 	"""Les sonores de la liste, lus par pages de preferences.table_rows, triés et filtrés par la base : la vue lit la
 	page suivante en arrivant au bas de la table (canFetchMore, fetchMore). Trier ou filtrer relit la première page.
@@ -749,12 +776,16 @@ class PagedSounds(QAbstractTableModel):
 		self._read = True
 		self.endResetModel()
 
+	def _rows(self) -> int:
+		"""Les lignes d'une page : celles des fiches, ou, avec un filtre, SEARCH_ROWS."""
+		if self._text != "":
+			return SEARCH_ROWS
+		return preferences.table_rows()
+
 	def _page(self, offset: int) -> list[Line]:
 		where, values = self._filter()
 		order, order_values = self._ordering()
-		rows = queries.sound_page(
-			self.connection, where, [*values, *order_values], order, preferences.table_rows(), offset
-		)
+		rows = queries.sound_page(self.connection, where, [*values, *order_values], order, self._rows(), offset)
 		page = []
 		for row in rows:
 			page.append(sound_line(row))
@@ -771,7 +802,7 @@ class PagedSounds(QAbstractTableModel):
 			# L'ordre est avant le filtre dans la requête, et ses paramètres aussi.
 			[*order_values, *values],
 			order,
-			preferences.table_rows(),
+			self._rows(),
 			self._lines[-1].identifier,
 			len(self._lines),
 		)
@@ -858,6 +889,9 @@ class List(QWidget):
 	"""Ligne ouverte : genre, identifiant et nom de l'élément."""
 	requested_creation = Signal(str)
 	"""Bouton de création cliqué : genre de l'élément à créer."""
+	requested_first = Signal(str, str)
+	"""Bouton de l'invitation d'une liste vide cliqué : genre de l'élément à créer, et son préréglage
+	(https://github.com/dascritch/machincast/issues/882)."""
 	requested_addition = Signal()
 	"""Bouton d'ajout de fichiers cliqué."""
 	dropped_files = Signal(list)
@@ -952,6 +986,12 @@ class List(QWidget):
 		"""Des entrées que la fenêtre ajoute au clic droit sur une ligne : le menu, l'élément et son nom. Celles
 		d'un feed, sa pré-écoute et la coupure de l'antenne par lui (https://github.com/dascritch/machincast/issues/323)."""
 		self.columns.line_menu = lambda position: self.line_menu(self.table.indexAt(position))
+		self.empty: EmptyScreen | None = None
+		"""L'invitation d'une liste vide, qui remplace son tableau ; aucune dans un choix d'éléments ni pour les sonores."""
+		if (actions) and (source.category in INVITATIONS):
+			self.empty = EmptyScreen(INVITATIONS[source.category], self)
+			self.empty.requested.connect(self.requested_first)
+			self.ui.arrangement.addWidget(self.empty)
 		self._count()
 
 	@property
@@ -1021,6 +1061,7 @@ class List(QWidget):
 			self._show_count(self.paged.overall, self.paged.total, self.paged.anomalies)
 			return
 		total = self.model.rowCount()
+		self._show_invitation(empty=(total == 0) and (self.filter_.text() == ""))
 		visible_list = self.proxy.rowCount()
 		# Les lignes en anomalie parmi celles que montre le filtre.
 		anomalies = 0
@@ -1028,6 +1069,15 @@ class List(QWidget):
 			if self.proxy.index(row, 0).data(Qt.ItemDataRole.ToolTipRole):
 				anomalies += 1
 		self._show_count(total, visible_list, anomalies)
+
+	def _show_invitation(self, *, empty: bool) -> None:
+		"""Une liste sans aucun élément montre son invitation, et rien de son tableau
+		(https://github.com/dascritch/machincast/issues/882)."""
+		if self.empty is None:
+			return
+		self.empty.setVisible(empty)
+		for widget in (self.filter_, self.count, self.table, self.ui.new):
+			widget.setVisible(not empty)
 
 	def _show_count(self, total: int, visible_list: int, anomalies: int) -> None:
 		if self.filter_.text() != "":

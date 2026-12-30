@@ -2,7 +2,7 @@
 
 [Administration guide](README.md) › Security
 
-*[Version française](../../fr/administration/securite.md)*
+*[Version française](securite.md)*
 
 - [Principle: one account per use](#principle-one-account-per-use)
 - [The accounts of the computer](#the-accounts-of-the-computer)
@@ -99,6 +99,8 @@ Why even on the network of the radio: the Wi-Fi of shared premises, a guest comp
 
 Machin webserver is the only MachinCast program that listens to the network. It is **switched off by default**, and is switched on in **File → Service settings…**, **Intranet** page ([Intranet server](commandes.md#intranet-server-machin-webserver)).
 
+**The plugins** ([#999](https://github.com/dascritch/machincast/issues/999)): switched on, it does not start without the **API** plugin, to tick in the **Plugins** page of the same settings, and then only opens the login and the API; its pages also need the **Web space** plugin. Nothing else opens them, neither an existing account nor a past connection. Unticking one of these plugins restarts the server, which closes at once what it opened.
+
 **The transport**: HTTPS only ([above](#https-only-even-through-a-plain-ip-address)). Each answer also forbids the browser to show the page in a frame, to load a resource from elsewhere or to keep the page in cache, and a form sent from another site is refused: the intranet relies first on what the browser says of where the form comes from, which a page cannot forge ([#571](https://github.com/dascritch/machincast/issues/571)).
 
 **The connections**
@@ -181,7 +183,7 @@ The settings of the plugins that talk to other services, such as the destination
 - **Only Machin player and Machin interface read the table** (roles `machincast_player` and `machincast_interface`); the interface writes it, and Machin player only writes to it, at its start, the parameters of `machincast.toml`, without deleting any. The intranet server and the indexing have no access to it.
 - **The interface never shows a secret again**: a field left empty keeps the saved secret.
 - **The PHP implant** of the « push » plugin ([#665](https://github.com/dascritch/machincast/issues/665)), put on a website, only accepts the sendings signed with the Ed25519 private key of its destination, kept encrypted in the database, with its token, within 5 minutes of its clock, and only writes in its directory, files named `\w{4,16}` with the extensions `xml`, `json`, `html`, `svg`, `csv`, `jpg` and `ics`. An intercepted sending can be replayed during these 5 minutes: it only drops the same document again. Serve the site in HTTPS, so that the token does not travel in clear.
-- **Deployment by Ansible**: the Ansible role writes `machincast.toml` with the secrets, in the `[parameters.<scope>.<name>.secret]` subsections, then runs `./install.sh`. The « Parameters » step encrypts them in the database, then removes them from the file, each replaced by a dated comment (`# password : enregistré chiffré en base le 2026-12-01, retiré de ce fichier`).
+- **Deployment by Ansible**: the Ansible role writes `machincast.toml` with the secrets, in the `[parameters.<scope>.<name>.secret]` subsections, then runs `./install.sh`. The « Parameters » step encrypts them in the database, then removes them from the file, each replaced by a dated comment (`# password : stored encrypted in the database on 2026-12-01, removed from this file`).
 	A new import, at the installation or at the start of Machin player and Machin interface, takes up a parameter of the file modified after its row in the database, and keeps the secrets already in the database; to change a secret, the Ansible role rewrites it in the file, and runs `./install.sh` again, or restarts the service.
 	The playout service, under the `machincast` account, cannot always rewrite the file: it then encrypts the secrets in the database without removing them, and its journal says to run `./install.sh`.
 	An Ansible that compares the file to its template will see it change after each installation: make it ignore these subsections, or do not replay the task once the secrets are imported.

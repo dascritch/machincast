@@ -335,6 +335,11 @@ def remove_field(context: Context, name: str) -> None:
 	window.commands["remove"].click()
 
 
+@then(parsers.parse("le bouton « Enregistrer » de la fenêtre des métadonnées est {state}"))
+def save_state(context: Context, state: str) -> None:
+	assert _window(context).commands["save"].isEnabled() == (state == "disponible")
+
+
 @when("j'enregistre la fenêtre des métadonnées")
 def save_window(context: Context) -> None:
 	_window(context).save()

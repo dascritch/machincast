@@ -24,6 +24,9 @@ UNIT = "machincast.service"
 SERVICE_SETTINGS_ACTION = "org.machincast.service-settings"
 """L'action polkit qui ouvre les paramètres du service au réglage, avec le mot de passe d'un administrateur
 (https://github.com/dascritch/machincast/issues/603)."""
+REVEAL_SECRET_ACTION = "org.machincast.reveal-secret"
+"""L'action polkit qui révèle un secret de la base, comme le mot de passe d'un stream, avec le mot de passe de la
+session (https://github.com/dascritch/machincast/issues/797)."""
 TASKS_UNIT = "machincast-tasks.service"
 """L'unité des tâches régulières, Machin tasks (https://github.com/dascritch/machincast/issues/455) : les mêmes noms
 dans install.sh."""

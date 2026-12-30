@@ -27,7 +27,7 @@ Fonctionnalité: Menu général de l'interface
 			| Préférences de l'interface… | active   |           |                                         |
 			| Paramètres du service… | active   |           |                                         |
 			| —            |          |           |                                         |
-			| Quitter      | active   | Alt+Q     |                                         |
+			| Quitter      | active   | Ctrl+Q    |                                         |
 		Et le menu « Maintenance » a les entrées :
 			| entrée                 | état     | raccourci | infobulle                      |
 			| Moniteur de la sortie… | inactive |           | À venir : ticket 85 sur GitHub |
@@ -38,6 +38,7 @@ Fonctionnalité: Menu général de l'interface
 			| —                      |          |           |                                |
 			| Maintenance de la base de données… | active |   |                                |
 			| Exporter la base…      | active   |           |                                |
+			| Exporter le fichier de paramètres… | active | | |
 			| Donner les droits de lecture des fichiers sonores au service de diffusion… | inactive | | Sans service de diffusion, Machin player lit les fichiers sonores avec votre compte. |
 			| Espace disque… | active | | |
 			| Éléments supprimés… | active | | |
@@ -91,13 +92,14 @@ Fonctionnalité: Menu général de l'interface
 			| depuis un dépôt git illisible    |
 			| depuis un dépôt git, sans git    |
 
-	Scénario: La fenêtre de version a les liens du code, de l'auteur et de la radio, qui s'ouvrent dans le navigateur
+	Scénario: La fenêtre de version a les liens du code, des auteurs et de la radio, qui s'ouvrent dans le navigateur
 		https://github.com/dascritch/machincast/issues/332
 		Quand je construis la fenêtre de version de « MachinCast 0.9.0, publiée le 2026-10-28. »
 		Alors elle a les liens :
 			| texte              | adresse                                  |
 			| Code               | https://github.com/dascritch/machincast/ |
 			| Auteur : DaScritch | https://dascritch.com                    |
+			| Co-auteur : Guillaume St Étienne | https://fr.linkedin.com/in/guillaumese/fr |
 			| Pour : <FMR>       | https://radio-fmr.net                    |
 		Et ses liens s'ouvrent dans le navigateur web
 
@@ -192,12 +194,19 @@ Fonctionnalité: Menu général de l'interface
 		Et je choisis « Quitter » dans le menu « Fichier »
 		Alors la fenêtre de l'interface est fermée
 
-	Scénario: Alt+Q quitte aussi, même depuis une fiche ouverte
+	Scénario: Ctrl+Q quitte aussi, même depuis une fiche ouverte
+		Le raccourci est le standard de l'environnement (https://github.com/dascritch/machincast/issues/854).
+
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la banque « Jingles »
-		Et j'appuie sur « Alt+Q »
+		Et j'appuie sur « Ctrl+Q »
 		Alors la fenêtre de l'interface est fermée
 		Et aucune question n'a été posée
+
+	Scénario: Alt+Q ne quitte plus
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Alt+Q »
+		Alors la fenêtre de l'interface est ouverte
 
 	Plan du scénario: Quitter demande quoi faire des fiches modifiées, comme la fermeture de la fenêtre
 		Quand la fenêtre de l'interface s'ouvre
@@ -211,4 +220,4 @@ Fonctionnalité: Menu général de l'interface
 		Exemples:
 			| reponse    | etat    |
 			| Abandonner | fermée  |
-			| Annuler    | ouverte |
+			| Continuer l'édition | ouverte |

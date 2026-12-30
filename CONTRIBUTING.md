@@ -2,7 +2,7 @@
 
 *[Version française](CONTRIBUTING.fr.md)*
 
-Before any change, read [AGENTS.md](AGENTS.md) and the [development rules](doc/fr/regles/developpement.md) (French): a ticket, BDD scenarios first, one commit per feature, tab indentation, [definition of done](doc/fr/regles/developpement.md#definition-of-done). The development machine is installed with `./install.sh --dev` ([INSTALL.md](INSTALL.md)), which installs the exact versions of `constraints.txt`: a new dependency is declared in `pyproject.toml` **and** added, with its version, to `constraints.txt` ([#438](https://github.com/dascritch/machincast/issues/438)). `bin/Machin dev-test --coverage` measures the test coverage, subprocesses included ([development machine](doc/fr/developpement/poste.md), French).
+Before any change, read [AGENTS.md](AGENTS.md) and the [development rules](doc/en/regles/developpement.md): a ticket, BDD scenarios first, one commit per feature, tab indentation, [definition of done](doc/en/regles/developpement.md#definition-of-done). The development machine is installed with `./install.sh --dev` ([INSTALL.md](INSTALL.md)), which installs the exact versions of `constraints.txt`: a new dependency is declared in `pyproject.toml` **and** added, with its version, to `constraints.txt` ([#438](https://github.com/dascritch/machincast/issues/438)). `bin/Machin dev-test --coverage` measures the test coverage, subprocesses included ([development machine](doc/en/developpement/poste.md)).
 
 ## Interface screens
 
@@ -18,7 +18,7 @@ pyside6-designer src/machincast/interface/ui/bank_card.ui
 - One screen = one `.ui` file in `src/machincast/interface/ui/`, named in English and in `snake_case` ([#368](https://github.com/dascritch/machincast/issues/368)), like the module it will produce: `bank_card.ui`, `event_card.ui`.
 - Widget `objectName`s are in French and in `snake_case` (`internal_name`, `public_name`, `sound_list`), since they become Python attributes: `self.ui.internal_name`.
 - The texts of the screen are in English; they are translated by the MachinCast catalogue ([translating MachinCast](#translating-machincast)). A text that is not translated (a symbol, a format) is ticked “not translatable” (`notr`); a same English word with different translations gets a comment (`comment`), which becomes its context.
-- On-screen vocabulary: that of the specification ([§ 1](doc/fr/spec.md#1-vocabulaire)) and of the [interface rules](doc/fr/regles/interface.md), « banque » (bank) and never « playlist ».
+- On-screen vocabulary: that of the specification ([§ 1](doc/en/spec.md#1-vocabulary)) and of the [interface rules](doc/en/regles/interface.md), « banque » (bank) and never « playlist ».
 - Short text fields are limited to 255 characters (`maxLength`), as in the database.
 - The `.ui` file only holds the layout. The behaviour (signals, queries, validation, drag and drop) is written in Python, in the screen's class, where it is tested with pytest-qt.
 
@@ -77,7 +77,7 @@ Keep `src/machincast/interface/ui/__init__.py`, without which the generated modu
 
 ## Translating MachinCast
 
-MachinCast writes its messages in English and translates them with gettext catalogues, one per language: [`src/machincast/locale/fr/LC_MESSAGES/machincast.po`](src/machincast/locale/fr/LC_MESSAGES/machincast.po) for French ([#360](https://github.com/dascritch/machincast/issues/360)). The catalogue covers the Python code, the `.ui` screens, the `Machin` wrapper and `install.sh`; the rules for writing messages are in the [development rules](doc/fr/regles/developpement.md#messages-et-traductions).
+MachinCast writes its messages in English and translates them with gettext catalogues, one per language: [`src/machincast/locale/fr/LC_MESSAGES/machincast.po`](src/machincast/locale/fr/LC_MESSAGES/machincast.po) for French ([#360](https://github.com/dascritch/machincast/issues/360)). The catalogue covers the Python code, the `.ui` screens, the `Machin` wrapper and `install.sh`; the rules for writing messages are in the [development rules](doc/en/regles/developpement.md#messages-and-translations).
 
 ```bash
 bin/Machin dev                          # sub-shell in the repository, venv activated

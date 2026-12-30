@@ -21,6 +21,7 @@ Fonctionnalité: Fiche d'une banque
 		Et la banque « Jingles », séquentielle, de nom public « Radio Thune », marquée « ne pas répéter », avec « Café à minuit », « Matin clair »
 		Et les répertoires « /srv/jingles/hiver » de la banque « Jingles »
 		Et la banque « Jingles » applique à défaut 1 seconde de crossfade de fin
+		Et la grille a un événement borné
 
 	# ─── Ouverture et fermeture ────────────────────────────────
 
@@ -168,7 +169,7 @@ Fonctionnalité: Fiche d'une banque
 			| reponse     | a ou non  | nom             |
 			| Enregistrer | n'a plus  | Jingles du soir |
 			| Abandonner  | n'a plus  | Jingles         |
-			| Annuler     | a encore  | Jingles         |
+			| Continuer l'édition | a encore  | Jingles         |
 
 	Plan du scénario: Fermer la fenêtre demande aussi quoi faire des fiches modifiées
 		Quand la fenêtre de l'interface s'ouvre
@@ -183,7 +184,7 @@ Fonctionnalité: Fiche d'une banque
 			| reponse     | etat     | nom             |
 			| Enregistrer | fermée   | Jingles du soir |
 			| Abandonner  | fermée   | Jingles         |
-			| Annuler     | ouverte  | Jingles         |
+			| Continuer l'édition | ouverte  | Jingles         |
 
 	# ─── Modification ──────────────────────────────────────────
 
@@ -385,6 +386,27 @@ Fonctionnalité: Fiche d'une banque
 			| côté  | règle                             | durée  | durée modifiable |
 			| début | Garder ceux des sonores           | 1,5 s  | non              |
 			| fin   | Appliquer si le sonore n'en a pas | 2,2 s  | oui              |
+
+	# ─── Fade-in et fade-out près d'une crête (https://github.com/dascritch/machincast/issues/823) ───────────────
+
+	Scénario: Une banque force, interdit, ou laisse au sonore et aux réglages globaux son fade-in et son fade-out ; les règles partent dans ses propriétés
+		https://github.com/dascritch/machincast/issues/823 : sans règle, le seuil de crête du sonore, ou celui des
+		paramètres du service, décide ; la banque n'a pas de seuil ni de position à elle.
+
+		Étant donné la banque « Jingles » a en propriété « couleur » la valeur « bleu »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Jingles »
+		Alors la fiche montre le fade-in « Selon les réglages du sonore et globaux » et le fade-out « Selon les réglages du sonore et globaux »
+		Quand je choisis le fade-in « Forcer » et le fade-out « Interdire » de la fiche
+		Et j'enregistre la fiche, puis je la rouvre
+		Alors la fiche ne signale rien
+		Et la banque « Jingles » a en base les règles : fade-in « force », fade-out « forbid »
+		Et la banque « Jingles » garde en propriété « couleur » la valeur « bleu »
+		Et la fiche montre le fade-in « Forcer » et le fade-out « Interdire »
+		Quand je choisis le fade-in « Selon les réglages du sonore et globaux » et le fade-out « Selon les réglages du sonore et globaux » de la fiche
+		Et j'enregistre la fiche, puis je la rouvre
+		Alors la banque « Jingles » n'a pas de règle de fade en base
+		Et la banque « Jingles » garde en propriété « couleur » la valeur « bleu »
 
 	# ─── Durées des sonores (https://github.com/dascritch/machincast/issues/147) ───────────────────
 

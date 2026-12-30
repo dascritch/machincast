@@ -78,7 +78,7 @@ class AirplayPublisherPort(Protocol):
 ### 4.3 Adaptateurs
 * **`LocalFilesPublisherAdapter`** : génération des fichiers locaux historiques.
 * **`WebhookPublisherAdapter`** : diffusion instantanée vers une API web ou un serveur distant.
-* **`InMemoryPublisherStub`** : rétention des enregistrements dans une liste mémoire pour assertion dans les tests.
+* **`InMemoryPublisherStub`** (`tests/doubles/publisher.py`) : rétention des enregistrements dans une liste mémoire pour assertion dans les tests.
 
 ---
 

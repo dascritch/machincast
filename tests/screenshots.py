@@ -3,11 +3,18 @@
 « bin/Machin dev-screenshots [REPERTOIRE] » lance ce module, depuis le répertoire de MachinCast, avec le Python du
 venv : il remplit la base de TEST d'une démonstration, « Radio Exemple », ouvre l'interface hors de l'écran
 (QT_QPA_PLATFORM=offscreen), à une heure fixe, le mercredi 21 octobre 2026 à 09:41:30, et enregistre chaque écran de
-CAPTURES en PNG, dans doc/fr/captures par défaut. La base de production n'est jamais ouverte : la connexion est celle
-des tests (tests.sample_database), sur la base de test de la configuration des tests. Ses fichiers sonores sont des
-copies
-d'un fichier de test, dans DEMONSTRATION, un répertoire temporaire propre à ce module. L'état de la diffusion vient
-d'une socket d'état publiée ici même ; aucun Machin player ne tourne.
+CAPTURES en PNG.
+
+Il les fait dans chaque langue du guide (https://github.com/dascritch/machincast/issues/766) : doc/fr/captures en
+français, doc/en/captures en anglais, ou les sous-répertoires fr et en du répertoire donné. La langue de machincast se
+fixe à son import (machincast.i18n) : chaque langue a son propre processus, ce module relancé avec
+MACHINCAST_SCREENSHOTS_LANGUAGE, que tests/__init__.py lit à la place du français des scénarios. La démonstration a sa
+version anglaise, « Example Radio » : ses noms passent par local().
+
+La base de production n'est jamais ouverte : la connexion est celle des tests (tests.sample_database), sur la base de
+test de la configuration des tests. Ses fichiers sonores sont des copies d'un fichier de test, dans DEMONSTRATION, un
+répertoire temporaire propre à ce module. L'état de la diffusion vient d'une socket d'état publiée ici même ; aucun
+Machin player ne tourne.
 
 Les captures sont reproductibles : même heure, mêmes données, même style de Qt (Fusion). Refaire les captures après
 un changement d'écran, puis les relire avant de les livrer avec le ticket.
@@ -15,10 +22,12 @@ un changement d'écran, puis les relire avant de les livrer avec le ticket.
 
 import dataclasses
 import functools
+import json
 import logging
 import math
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -32,16 +41,23 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ["TZ"] = "Europe/Paris"
 time.tzset()
 
+import gi  # noqa: E402
+
+gi.require_version("Gst", "1.0")
 import psycopg  # noqa: E402
 import pytest  # noqa: E402
+from gi.repository import Gst  # noqa: E402
 from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
 from PySide6.QtGui import QColor, QFont, QPainter  # noqa: E402
 from PySide6.QtWidgets import QApplication, QGroupBox, QWidget  # noqa: E402
 
 from machincast import audio as audio_outputs  # noqa: E402
+from machincast import i18n, plugins  # noqa: E402
 from machincast.clock import FixedClock  # noqa: E402
 from machincast.configuration import Crossfades, Metadata  # noqa: E402
+from machincast.configuration import load as load_configuration  # noqa: E402
 from machincast.database import Role, open_connection  # noqa: E402
+from machincast.i18n import _  # noqa: E402
 from machincast.interface import columns, expandable, tab_help  # noqa: E402
 from machincast.interface.application import translate  # noqa: E402
 from machincast.interface.calendar import Calendar  # noqa: E402
@@ -51,7 +67,6 @@ from machincast.interface.preview import PreviewWindow  # noqa: E402
 from machincast.interface.search import SearchScreen  # noqa: E402
 from machincast.interface.simulation import SimulationScreen, report  # noqa: E402
 from machincast.interface.sound_card import SoundCard  # noqa: E402
-from machincast.interface.suggestions import Shortfalls, SuggestionsWindow  # noqa: E402
 from machincast.interface.window import MainWindow  # noqa: E402
 from machincast.player.simulation import simulate  # noqa: E402
 from machincast.player.state import StateSocket  # noqa: E402
@@ -69,7 +84,94 @@ log = logging.getLogger("machincast.screenshots")
 
 Connection = psycopg.Connection[tuple[object, ...]]
 ROOT = Path(__file__).resolve().parents[1]
-GUIDE_SCREENSHOTS = ROOT / "doc" / "fr" / "captures"
+LANGUAGE_VARIABLE = "MACHINCAST_SCREENSHOTS_LANGUAGE"
+"""La langue des captures d'un processus, que tests/__init__.py donne à LANGUAGE ; le français des scénarios sans
+elle."""
+GUIDE_LANGUAGES = ("fr", "en")
+"""Les langues du guide, chacune avec ses captures, dans doc/<langue>/captures."""
+LANGUAGE = i18n.current()
+
+
+def guide_screenshots(language: str) -> Path:
+	"""Les captures du guide dans cette langue."""
+	return ROOT / "doc" / language / "captures"
+
+
+ENGLISH = {
+	"Radio Exemple": "Example Radio",
+	"Les Gaufres": "The Waffles",
+	"Café à minuit": "Midnight Coffee",
+	"Nuits courtes": "Short Nights",
+	"Chanson": "Folk",
+	"Disques du Canal": "Canal Records",
+	"Nina Lune": "Nina Moon",
+	"Toulouse sous la pluie": "Toulouse in the Rain",
+	"Orchestre du Canal": "Canal Orchestra",
+	"Brique rose": "Pink Brick",
+	"Café Noir": "Black Coffee",
+	"Nuit blanche": "Sleepless Night",
+	"Les Pavés": "The Cobblestones",
+	"Garonne": "Garonne",
+	"Sœurs Volantes": "Flying Sisters",
+	"Vieux vinyles": "Old Vinyls",
+	"Brume": "Mist",
+	"Nocturne n° 3": "Nocturne No. 3",
+	"Identifiant": "Station ID",
+	"Jingle du matin": "Morning Jingle",
+	"Début de publicité": "Ad Break Opener",
+	"Spot de la boulangerie du port": "Harbour Bakery Spot",
+	"Spot de la librairie des Carmes": "Carmes Bookshop Spot",
+	"Démo abîmée": "Damaged Demo",
+	"nouvel-arrivage": "new-arrival",
+	"Respiration": "Breathing",
+	"lourde": "heavy",
+	"normale": "normal",
+	"rare": "rare",
+	"nuit": "night",
+	"habillage": "imaging",
+	"publicite": "advertising",
+	"Identifiant station": "Station identifier",
+	"Musique rotation lourde": "Music heavy rotation",
+	"Musique rotation normale": "Music normal rotation",
+	"Musique rotation rare": "Music rare rotation",
+	"Musique rotation de nuit": "Music night rotation",
+	"La nuit de Radio Exemple": "Example Radio by night",
+	"Publicité": "Advertising",
+	"Publicités": "Advertisements",
+	"Passage pub": "Ad break",
+	"Les partenaires de Radio Exemple": "Example Radio's partners",
+	"Studio mobile": "Mobile studio",
+	"https://flux.radio-exemple.test/mobile": "https://stream.example-radio.test/mobile",
+	"regie": "control-room",
+	"matinale": "morning-show",
+	"stagiaire": "intern",
+	"Fil de jour": "Daytime programming",
+	"Fil de nuit": "Night programming",
+	"Matinale": "Morning Show",
+	"La Matinale de Radio Exemple": "Example Radio's Morning Show",
+	"Le Journal": "The News",
+	"Secours studio": "Studio fallback",
+	"Direct du marché": "Market live",
+	"En direct du marché": "Live from the market",
+	"Carte son de l'antenne": "On-air sound card",
+	"Casque de la régie": "Control room headphones",
+	"café": "coffee",
+}
+"""La démonstration en anglais : chaque texte français de la démonstration, et le sien."""
+
+
+LOCALISED: set[str] = set()
+"""Les textes français que la démonstration a demandés à local(), tous à l'import de ce module."""
+
+
+def local(french: str, language: str = LANGUAGE) -> str:
+	"""Le texte de la démonstration dans la langue des captures : le français, ou sa traduction de ENGLISH."""
+	LOCALISED.add(french)
+	if language == "fr":
+		return french
+	return ENGLISH[french]
+
+
 DEMONSTRATION = Path(tempfile.gettempdir()) / "machincast-demonstration"
 """Les fichiers sonores de la démonstration : des copies d'un fichier de test, jamais un fichier de l'utilisateur."""
 NOW = datetime.fromisoformat("2026-10-21T09:41:30").astimezone()
@@ -78,8 +180,8 @@ WIDTH, HEIGHT = 1280, 800
 WAITING = 5.0
 """Secondes qu'un écran a pour se remplir."""
 DEVICES = (
-	audio_outputs.Device("antenne", "Carte son de l'antenne"),
-	audio_outputs.Device("casque", "Casque de la régie"),
+	audio_outputs.Device("antenne", local("Carte son de l'antenne")),
+	audio_outputs.Device("casque", local("Casque de la régie")),
 )
 """Les périphériques de sortie que montre la démonstration, à la place de ceux du poste."""
 WEEK = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -87,7 +189,6 @@ OPENED_LIST = WEEK[:5]
 
 GUIDE_PAGES = (
 	"accueil",
-	"pour-bien-demarrer",
 	"menu-diffusion",
 	"liste-evenements",
 	"liste-sonores",
@@ -107,6 +208,7 @@ GUIDE_PAGES = (
 	"preferences-taches",
 	"preecoute",
 	"preecoute-fichier",
+	"preecoute-reglages",
 )
 """Les captures du guide, par nom de fichier sans extension, dans l'ordre où elles sont prises."""
 HELP_SCREENSHOTS: dict[str, str] = {}
@@ -131,37 +233,76 @@ class Sound:
 	metadata: str = "{}"
 
 
+GAINS = {"nuit": 2.3, "garonne": -1.5}
+"""Le gain appliqué, en dB, de deux sonores de la démonstration, par clé."""
+
+
 SOUNDS = {
 	"cafe": Sound(
-		"Les Gaufres",
-		"Café à minuit",
+		local("Les Gaufres"),
+		local("Café à minuit"),
 		214,
-		"lourde",
-		metadata='{"album": "Nuits courtes", "year": "2019", "genre": "Chanson", "label": "Disques du Canal"}',
+		local("lourde"),
+		metadata=json.dumps(
+			{
+				"album": local("Nuits courtes"),
+				"year": "2019",
+				"genre": local("Chanson"),
+				"label": local("Disques du Canal"),
+			},
+			ensure_ascii=False,
+		),
 	),
 	"toulouse": Sound(
-		"Nina Lune", "Toulouse sous la pluie", 242, "lourde", metadata='{"year": "2022", "genre": "Pop"}'
+		local("Nina Lune"),
+		local("Toulouse sous la pluie"),
+		242,
+		local("lourde"),
+		metadata='{"year": "2022", "genre": "Pop"}',
 	),
-	"brique": Sound("Orchestre du Canal", "Brique rose", 228, "lourde", metadata='{"genre": "Jazz"}'),
-	"nuit": Sound("Café Noir", "Nuit blanche", 200, "normale", metadata='{"genre": "Rock"}'),
-	"garonne": Sound("Les Pavés", "Garonne", 255, "normale"),
-	"vinyles": Sound("Sœurs Volantes", "Vieux vinyles", 310, "rare"),
-	"nocturne": Sound("Brume", "Nocturne n° 3", 400, "nuit"),
-	"identifiant": Sound("Radio Exemple", "Identifiant", 8, "habillage"),
-	"matin": Sound("Radio Exemple", "Jingle du matin", 6, "habillage"),
-	"pub-debut": Sound("Radio Exemple", "Début de publicité", 5, "habillage"),
-	"boulangerie": Sound(None, "Spot de la boulangerie du port", 30, "publicite"),
-	"librairie": Sound(None, "Spot de la librairie des Carmes", 30, "publicite"),
-	"abime": Sound("Les Gaufres", "Démo abîmée", 180, "normale", "corrupt"),
-	"nouveau": Sound(None, "nouvel-arrivage", 190, "lourde", "preview"),
+	"brique": Sound(
+		local("Orchestre du Canal"), local("Brique rose"), 228, local("lourde"), metadata='{"genre": "Jazz"}'
+	),
+	"nuit": Sound(local("Café Noir"), local("Nuit blanche"), 200, local("normale"), metadata='{"genre": "Rock"}'),
+	"garonne": Sound(local("Les Pavés"), local("Garonne"), 255, local("normale")),
+	"vinyles": Sound(local("Sœurs Volantes"), local("Vieux vinyles"), 310, local("rare")),
+	"nocturne": Sound(local("Brume"), local("Nocturne n° 3"), 400, local("nuit")),
+	"identifiant": Sound(local("Radio Exemple"), local("Identifiant"), 8, local("habillage")),
+	"matin": Sound(local("Radio Exemple"), local("Jingle du matin"), 6, local("habillage")),
+	"pub-debut": Sound(local("Radio Exemple"), local("Début de publicité"), 5, local("habillage")),
+	"boulangerie": Sound(None, local("Spot de la boulangerie du port"), 30, local("publicite")),
+	"librairie": Sound(None, local("Spot de la librairie des Carmes"), 30, local("publicite")),
+	"abime": Sound(local("Les Gaufres"), local("Démo abîmée"), 180, local("normale"), "corrupt"),
+	"nouveau": Sound(None, local("nouvel-arrivage"), 190, local("lourde"), "preview"),
 }
 BANKS = {
-	"identifiant": ("Identifiant station", None, "random", True, ["identifiant"], None),
-	"lourde": ("Musique rotation lourde", None, "random", False, ["cafe", "toulouse", "brique"], "lourde"),
-	"normale": ("Musique rotation normale", None, "random", False, ["nuit", "garonne", "abime"], "normale"),
-	"rare": ("Musique rotation rare", None, "random", False, ["vinyles"], "rare"),
-	"nuit": ("Musique rotation de nuit", "La nuit de Radio Exemple", "random", False, ["nocturne"], "nuit"),
-	"publicite": ("Publicité", None, "sequential", True, ["boulangerie", "librairie"], None),
+	"identifiant": (local("Identifiant station"), None, "random", True, ["identifiant"], None),
+	"lourde": (
+		local("Musique rotation lourde"),
+		None,
+		"random",
+		False,
+		["cafe", "toulouse", "brique"],
+		local("lourde"),
+	),
+	"normale": (
+		local("Musique rotation normale"),
+		None,
+		"random",
+		False,
+		["nuit", "garonne", "abime"],
+		local("normale"),
+	),
+	"rare": (local("Musique rotation rare"), None, "random", False, ["vinyles"], local("rare")),
+	"nuit": (
+		local("Musique rotation de nuit"),
+		local("La nuit de Radio Exemple"),
+		"random",
+		False,
+		["nocturne"],
+		local("nuit"),
+	),
+	"publicite": (local("Publicité"), None, "sequential", True, ["boulangerie", "librairie"], None),
 }
 """Nom interne, nom public, mode, « ne pas répéter », sonores et dossier indexé de chaque banque."""
 
@@ -192,7 +333,7 @@ def _location(key: str) -> Path:
 	return DEMONSTRATION / sound.folder / f"{name}.flac"
 
 
-BREATHING = Sound("Brume", "Respiration", 40, "nuit")
+BREATHING = Sound(local("Brume"), local("Respiration"), 21, local("nuit"))
 """Le sonore de la capture de la frise de la pré-écoute (https://github.com/dascritch/machincast/issues/224) : un
 fichier généré, avec ses silences, hors de toute banque."""
 
@@ -214,15 +355,45 @@ def breathing_pieces(duration: float = 40.0, seed: float = 0.0) -> tuple[tuple[f
 	return tuple(pieces)
 
 
+CAPTURE_SOUND = ROOT / "tests" / "fichiers-captures" / "DeepNoteTHX-soundtweet.mp3"
+"""Le sonore de « Respiration », celui de la pré-écoute des captures : 21 secondes en stéréo, libre de droits, dont les
+graves, les médiums et les aigus donnent à la forme d'onde ses couleurs avec le plugin spectrum_wave
+(https://github.com/dascritch/machincast/issues/872)."""
+
+
+def _stereo_sound(target: Path, source: Path = SOUND_FILES / "sain.flac") -> Path:
+	"""Le fichier de test, en stéréo : les captures montrent la pré-écoute d'un sonore à deux canaux, comme la plupart des
+	sonores d'une radio (https://github.com/dascritch/machincast/issues/872) ; le fichier de test des scénarios, lui, reste
+	mono."""
+	Gst.init(None)
+	pipeline = Gst.parse_launch(
+		f'filesrc location="{source}" ! decodebin ! audioconvert'
+		" ! audio/x-raw,channels=2 ! flacenc ! filesink name=fichier"
+	)
+	assert isinstance(pipeline, Gst.Bin)
+	file = pipeline.get_by_name("fichier")
+	assert file is not None
+	file.set_property("location", str(target))
+	pipeline.set_state(Gst.State.PLAYING)
+	bus = pipeline.get_bus()
+	assert bus is not None
+	message = bus.timed_pop_filtered(60 * Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR)
+	pipeline.set_state(Gst.State.NULL)
+	assert (message is not None) and (message.type == Gst.MessageType.EOS), f"génération de {target} impossible"
+	return target
+
+
 def fill(connection: Connection) -> Demonstration:
 	"""La démonstration, dans la base de test vide."""
 	# fichier de MachinCast : les copies de fichier de test de la démonstration précédente.
 	shutil.rmtree(DEMONSTRATION, ignore_errors=True)
 	sounds = {}
+	DEMONSTRATION.mkdir(parents=True, exist_ok=True)
+	stereo = _stereo_sound(DEMONSTRATION / "stereo.flac")
 	for key, sound in SOUNDS.items():
 		path = _location(key)
 		path.parent.mkdir(parents=True, exist_ok=True)
-		shutil.copyfile(SOUND_FILES / "sain.flac", path)
+		shutil.copyfile(stereo, path)
 		checks = None
 		if sound.state == "active":
 			checks = NOW - timedelta(days=2)
@@ -240,8 +411,15 @@ def fill(connection: Connection) -> Demonstration:
 				checks,
 			),
 		)
+	# Le gain que le plugin de normalisation du niveau range, montré à droite de l'horaire de l'onglet Antenne
+	# (https://github.com/dascritch/machincast/issues/934).
+	for key, gain in GAINS.items():
+		connection.execute(
+			"UPDATE sounds SET properties = jsonb_build_object('applied_gain', %s::float) WHERE id = %s",
+			(gain, sounds[key]),
+		)
 	breathing = DEMONSTRATION / BREATHING.folder / f"{BREATHING.artist} - {BREATHING.title}.flac"
-	generate_silences(breathing, breathing_pieces())
+	_stereo_sound(breathing, CAPTURE_SOUND)
 	# Ses silences, retirés à l'antenne, et ses crossfades, tels qu'un audit complet et sa fiche les auraient posés.
 	sounds["respiration"] = _un(
 		connection,
@@ -263,15 +441,11 @@ def fill(connection: Connection) -> Demonstration:
 	)
 	marks = _un(
 		connection,
-		"INSERT INTO feeds (name, url) VALUES ('Studio mobile', 'https://flux.radio-exemple.test/mobile') RETURNING id",
-		(),
+		"INSERT INTO feeds (name, url) VALUES (%s, %s) RETURNING id",
+		FEED,
 	)
 	# Les comptes de l'intranet, de l'onglet API (https://github.com/dascritch/machincast/issues/537).
-	for name, role, disabled in (
-		("regie", "actions", False),
-		("matinale", "consult", False),
-		("stagiaire", "consult", True),
-	):
+	for name, role, disabled in ACCOUNTS:
 		connection.execute(
 			"INSERT INTO api_users (name, password_hash, role, disabled_at) VALUES (%s, %s, %s,"
 			" CASE WHEN %s THEN clock_timestamp() END)",
@@ -297,9 +471,8 @@ def fill(connection: Connection) -> Demonstration:
 			)
 	sequence = _un(
 		connection,
-		"INSERT INTO sequences (internal_name, public_name) VALUES ('Passage pub', 'Les partenaires de Radio Exemple')"
-		" RETURNING id",
-		(),
+		"INSERT INTO sequences (internal_name, public_name) VALUES (%s, %s) RETURNING id",
+		SEQUENCE,
 	)
 	for position, (column, value) in enumerate(
 		(
@@ -318,8 +491,8 @@ def fill(connection: Connection) -> Demonstration:
 	stream = _un(
 		connection,
 		"INSERT INTO sounds (type, feed_id, title, state, fallback_event_id)"
-		" VALUES ('stream', %s, 'Studio mobile', 'active', %s) RETURNING id",
-		(marks, events["secours"]),
+		" VALUES ('stream', %s, %s, 'active', %s) RETURNING id",
+		(marks, FEED[0], events["secours"]),
 	)
 	connection.execute(
 		"INSERT INTO event_items (event_id, position, sound_id) VALUES (%s, 1, %s)",
@@ -328,6 +501,33 @@ def fill(connection: Connection) -> Demonstration:
 	plays = _history(connection, sounds, banks, events)
 	_incidents(connection, sounds, events)
 	return Demonstration(sounds, banks, events, sequence, plays)
+
+
+EVENTS = {
+	"jour": local("Fil de jour"),
+	"nuit": local("Fil de nuit"),
+	"matinale": local("Matinale"),
+	"journal": local("Le Journal"),
+	"secours": local("Secours studio"),
+}
+"""Le nom interne des événements de la démonstration."""
+MORNING_SHOW = local("La Matinale de Radio Exemple")
+"""Le nom public de la Matinale."""
+MARKET = (local("Direct du marché"), local("En direct du marché"))
+"""Les noms interne et public de l'émission spéciale du samedi."""
+SEQUENCE = (local("Passage pub"), local("Les partenaires de Radio Exemple"))
+"""Les noms interne et public de la séquence."""
+FEED = (local("Studio mobile"), local("https://flux.radio-exemple.test/mobile"))
+"""Le nom et l'adresse du feed, et le nom de son stream."""
+ACCOUNTS = (
+	(local("regie"), "actions", False),
+	(local("matinale"), "consult", False),
+	(local("stagiaire"), "consult", True),
+)
+"""Les comptes de l'intranet : nom, rôle, et s'il est désactivé."""
+STATION = local("Radio Exemple")
+SEARCHED = local("café")
+"""La recherche de la démonstration : deux sonores la trouvent."""
 
 
 def _events(connection: Connection, sounds: dict[str, int], banks: dict[str, int], sequence: int) -> dict[str, int]:
@@ -359,15 +559,20 @@ def _events(connection: Connection, sounds: dict[str, int], banks: dict[str, int
 		)
 
 	events = {
-		"jour": create("Fil de jour", None, "background_programming", None, None, ()),
-		"nuit": create("Fil de nuit", None, "background_programming", timedelta(hours=0), timedelta(hours=6), WEEK),
+		"jour": create(EVENTS["jour"], None, "background_programming", None, None, ()),
+		"nuit": create(EVENTS["nuit"], None, "background_programming", timedelta(hours=0), timedelta(hours=6), WEEK),
 		"matinale": create(
-			"Matinale", "La Matinale de Radio Exemple", "show", timedelta(hours=7), timedelta(hours=9), OPENED_LIST
+			EVENTS["matinale"],
+			MORNING_SHOW,
+			"show",
+			timedelta(hours=7),
+			timedelta(hours=9),
+			OPENED_LIST,
 		),
 		"journal": create(
-			"Le Journal", None, "show", timedelta(hours=12), timedelta(hours=12, minutes=15), OPENED_LIST
+			EVENTS["journal"], None, "show", timedelta(hours=12), timedelta(hours=12, minutes=15), OPENED_LIST
 		),
-		"secours": create("Secours studio", None, "fallback", None, None, ()),
+		"secours": create(EVENTS["secours"], None, "fallback", None, None, ()),
 	}
 	# La Matinale fait relâche le vendredi : une session sautée (https://github.com/dascritch/machincast/issues/273).
 	connection.execute("INSERT INTO event_skips (event_id, day) VALUES (%s, '2026-10-23')", (events["matinale"],))
@@ -375,8 +580,8 @@ def _events(connection: Connection, sounds: dict[str, int], banks: dict[str, int
 	events["marche"] = _un(
 		connection,
 		"INSERT INTO events (internal_name, public_name, priority, starts_at, ends_at)"
-		" VALUES ('Direct du marché', 'En direct du marché', 'special', %s, %s) RETURNING id",
-		(saturday, saturday + timedelta(hours=2)),
+		" VALUES (%s, %s, 'special', %s, %s) RETURNING id",
+		(*MARKET, saturday, saturday + timedelta(hours=2)),
 	)
 	lists = {
 		"jour": [("banque", "identifiant"), ("banque", "lourde"), ("banque", "normale"), ("banque", "lourde")],
@@ -436,7 +641,7 @@ def _history(
 	turns = dict.fromkeys(BANKS, 0)
 	positions = dict.fromkeys(ROTATIONS, 0)
 	playable_list = {}
-	for key, (*_, bank_members, _d) in BANKS.items():
+	for key, (*_others, bank_members, _d) in BANKS.items():
 		playable = []
 		for m in bank_members:
 			if SOUNDS[m].state == "active":
@@ -490,34 +695,49 @@ def _history(
 
 
 def _incidents(connection: Connection, sounds: dict[str, int], events: dict[str, int]) -> None:
+	# Notés en anglais, comme les note Machin player, et traduits à l'affichage (machincast.i18n.logged).
 	entries = [
 		(
 			"2026-10-20T14:12:05",
 			"incident",
-			"fichier introuvable",
-			f"{_location('garonne')} : aucun fichier",
+			"file not found",
+			f"{_location('garonne')}: no file at this location",
 			"garonne",
 			"jour",
 		),
 		(
 			"2026-10-20T16:40:12",
 			"warning",
-			"fichier modifié",
-			f"{_location('nuit')} : taille changée",
-			"nuit",
-			"jour",
+			"event ended earlier",
+			f"“{EVENTS['journal']}”: nothing playable any more once the bank “{BANKS['normale'][0]}” is skipped",
+			None,
+			"journal",
 		),
-		("2026-10-21T03:10:00", "warning", "blanc", "rien à diffuser dans le fil musical", None, "nuit"),
+		(
+			"2026-10-21T03:10:00",
+			"warning",
+			"dead air",
+			"nothing to broadcast in the background programming",
+			None,
+			"nuit",
+		),
 		(
 			"2026-10-21T07:00:00",
 			"info",
-			"début d'événement",
-			"« Matinale », émission, de 07:00 à 09:00",
+			"event start",
+			f"“{EVENTS['matinale']}”, show, from 07:00 to 09:00",
 			None,
 			"matinale",
 		),
-		("2026-10-21T08:20:31", "info", "interruption manuelle", "du sonore « Nuit blanche »", "nuit", "matinale"),
-		("2026-10-21T09:00:00", "info", "fin d'événement", "« Matinale »", None, "matinale"),
+		(
+			"2026-10-21T08:20:31",
+			"info",
+			"manual interruption",
+			f"of the sound “{SOUNDS['nuit'].title}”",
+			"nuit",
+			"matinale",
+		),
+		("2026-10-21T09:00:00", "info", "event end", f"“{EVENTS['matinale']}”", None, "matinale"),
 	]
 	for timestamp, level, kind, message, sound, event in entries:
 		if sound is None:
@@ -560,7 +780,7 @@ def _shows(demonstration: Demonstration, rank: int, start_key: str) -> dict[str,
 		"artist": model.artist,
 		"title": model.title,
 		"location": str(_location(sound)),
-		"event": {"jour": "Fil de jour", "nuit": "Fil de nuit", "matinale": "Matinale"}.get(event, event),
+		"event": EVENTS[event],
 		"event_id": demonstration.events[event],
 		"event_start": None,
 		"event_end": None,
@@ -587,7 +807,7 @@ def give_relief(connection: Connection, demonstration: Demonstration) -> None:
 	crossfades, tels qu'un audit complet et leur fiche les auraient posés. De même pour « Café à minuit », dont la
 	fiche montre la frise (https://github.com/dascritch/machincast/issues/223)."""
 	for key, seed in ((demonstration.plays[-1][2], 0.0), (demonstration.plays[-6][2], 2.0), ("cafe", 4.0)):
-		generate_silences(_location(key), breathing_pieces(SOUNDS[key].duration, seed), frequency=4000)
+		generate_silences(_location(key), breathing_pieces(SOUNDS[key].duration, seed), frequency=4000, channels=2)
 		connection.execute(
 			"UPDATE sounds SET detected_start = '1 s', detected_end = '1.5 s', silence_detection = true,"
 			" crossfade_start = '2 s', crossfade_end = '4 s', audited_at = %s, audit_threshold = -40 WHERE id = %s",
@@ -637,7 +857,7 @@ def wait(condition: Callable[[], bool], delay: float = WAITING) -> None:
 	while (not condition()) and (time.monotonic() < limit):
 		QApplication.processEvents()
 		time.sleep(0.02)
-	for _ in range(5):
+	for _turn in range(5):
 		QApplication.processEvents()
 
 
@@ -705,6 +925,12 @@ def produce(directory: Path) -> dict[str, Path]:
 	# Les colonnes d'origine, ajustées au contenu : jamais la disposition gardée par le compte qui fait les captures.
 	views, columns.FILE = columns.FILE, work / "vues.ini"
 	shutil.copyfile(ROOT / "tests" / "configuration-test.toml", configuration)
+	# Les formes d'onde arc-en-ciel, que la documentation et le README montrent : le plugin spectrum_wave est activé
+	# pour les captures, comme chez un utilisateur qui l'a coché (https://github.com/dascritch/machincast/issues/807).
+	with configuration.open("a", encoding="utf-8") as file:
+		file.write('\n[plugins]\nenabled = ["spectrum_wave"]\n')
+	loaded, plugins._active = plugins._active, plugins.Loaded()
+	plugins.load(load_configuration(configuration), "Machin_interface")
 	socket = StateSocket(work / "lecture.sock")
 	socket.open_()
 	publish(socket, demonstration)
@@ -721,37 +947,29 @@ def produce(directory: Path) -> dict[str, Path]:
 	try:
 		window.resize(WIDTH, HEIGHT)
 		window.show()
-		wait(lambda: window.home.ui.playback_state.text() == "En diffusion")
+		wait(lambda: window.home.ui.playback_state.text() == _("Broadcasting"))
 		timelines = (window.home.ongoing_timeline, window.home.next_timeline)
 
 		def drawn() -> bool:
-			for timeline in timelines:
-				if (timeline.shape is None) or (not timeline.shape.finished):
-					return False
-			return True
+			return all(
+				(timeline.shape is not None) and (timeline.shape.finished) and (not timeline.is_drawing())
+				for timeline in timelines
+			)
 
 		wait(drawn)
 		take("accueil", window)
-		gaps = ("Identifiant station", "Musique rotation lourde", "Musique rotation de nuit", "Publicités")
-		# Les cartes son en tête, sur PipeWire, tant que l'antenne est à renseigner
-		# (https://github.com/dascritch/machincast/issues/339).
-		to_choose = dataclasses.replace(audio, output="pipewire", device=None)
-		suggestions = SuggestionsWindow(Shortfalls(True, gaps, to_choose), window)
-		suggestions.show()
-		take("pour-bien-demarrer", suggestions)
-		suggestions.close()
 		window.broadcast_menu.aboutToShow.emit()
 		window.broadcast_menu.popup(window.mapToGlobal(QPoint(200, 30)))
 		wait(lambda: window.broadcast_menu.isVisible())
 		take("menu-diffusion", window.broadcast_menu)
 		window.broadcast_menu.hide()
-		_tab(window, "Événements")
+		_tab(window, _("Events"))
 		take("liste-evenements", window)
-		window.tab_manager.open_list("Sonores")
+		window.tab_manager.open_list(_("Sounds"))
 		take("liste-sonores", window)
 		list__list = []
 		for list_ in window.tab_manager.lists:
-			if window.tab_manager.titles[list_] == "Sonores":
+			if window.tab_manager.titles[list_] == _("Sounds"):
 				list__list.append(list_)
 		(sounds,) = list__list
 		menu = sounds.columns.menu()
@@ -767,7 +985,7 @@ def produce(directory: Path) -> dict[str, Path]:
 		):
 			window._open(category, identifier, "")
 			if category == "sound":
-				_expand(window, "Métadonnées")
+				_expand(window, _("Metadata"))
 				card = window.ui.tabs.currentWidget()
 				assert isinstance(card, SoundCard)
 				wait(functools.partial(_finished_shape, card))
@@ -790,13 +1008,13 @@ def produce(directory: Path) -> dict[str, Path]:
 		take("simulation", window)
 		_close_tab(window)
 		window._open_search()
-		_screen(window, SearchScreen).field.setText("café")
+		_screen(window, SearchScreen).field.setText(SEARCHED)
 		take("recherche", window)
 		_close_tab(window)
 		window._open_airplay()
 		take("onglet-airplay", window)
 		_close_tab(window)
-		_tab(window, "Incidents")
+		_tab(window, _("Incidents"))
 		take("incidents", window)
 		# Des crossfades par défaut, pour que la frise de démonstration montre ses fondus
 		# (https://github.com/dascritch/machincast/issues/234).
@@ -814,16 +1032,19 @@ def produce(directory: Path) -> dict[str, Path]:
 		take("preferences-taches", preferences)
 		preferences.close()
 		preview = PreviewWindow(connection, audio, configuration)
-		preview.listen_on_air("Café Noir – Nuit blanche")
+		preview.listen_on_air(f"{SOUNDS['nuit'].artist} – {SOUNDS['nuit'].title}")
 		preview.show()
 		take("preecoute", preview)
 		preview.preview(demonstration.sounds["respiration"])
-		wait(lambda: (preview.shape is not None) and (preview.shape.finished))
+		wait(lambda: (preview.shape is not None) and (preview.shape.finished) and (not preview.timeline.is_drawing()))
 		preview.player.read()
 		preview.player.put_to(14.2)
 		preview.player.pause()
 		wait(lambda: preview.timeline.head is not None)
 		take("preecoute-fichier", preview)
+		# Les paramètres fins de lecture, dépliés (https://github.com/dascritch/machincast/issues/823).
+		preview.fine.header.setChecked(True)
+		take("preecoute-reglages", preview)
 		preview.close()
 		for kind, name in HELP_SCREENSHOTS.items():
 			_show_kind(window, connection, kind)
@@ -836,6 +1057,7 @@ def produce(directory: Path) -> dict[str, Path]:
 		socket.shut_down()
 		audio_outputs.devices = devices
 		columns.FILE = views
+		plugins._active = loaded
 		# fichier de MachinCast : le répertoire de travail des captures, sa configuration et sa socket.
 		shutil.rmtree(work, ignore_errors=True)
 	return screenshots
@@ -843,20 +1065,21 @@ def produce(directory: Path) -> dict[str, Path]:
 
 CLOSED = ("simulation", "airplay", "api", "search")
 """Les onglets qu'une image annotée ouvre, puis referme : les fiches aussi."""
-LISTS = {"list:sound": "Sonores", "list:bank": "Banques", "list:sequence": "Séquences", "list:event": "Événements"}
+LISTS = {"list:sound": _("Sounds"), "list:bank": _("Banks"), "list:sequence": _("Sequences"), "list:event": _("Events")}
 
 
 def _show_kind(window: MainWindow, connection: Connection, kind: str) -> None:
 	"""L'onglet d'un genre, tel que le montre sa page d'aide : une fiche de la démonstration, ou une liste."""
 	cards = {
-		"card:sound": "SELECT id FROM sounds WHERE title = 'Café à minuit'",
-		"card:bank": "SELECT id FROM banks WHERE internal_name = 'Musique rotation lourde'",
-		"card:sequence": "SELECT min(id) FROM sequences",
-		"card:event": "SELECT id FROM events WHERE internal_name = 'Matinale'",
-		"card:feed": "SELECT min(id) FROM feeds",
+		"card:sound": ("SELECT id FROM sounds WHERE title = %s", (SOUNDS["cafe"].title,)),
+		"card:bank": ("SELECT id FROM banks WHERE internal_name = %s", (BANKS["lourde"][0],)),
+		"card:sequence": ("SELECT min(id) FROM sequences", ()),
+		"card:event": ("SELECT id FROM events WHERE internal_name = %s", (EVENTS["matinale"],)),
+		"card:feed": ("SELECT min(id) FROM feeds", ()),
 	}
 	if kind in cards:
-		row = connection.execute(cards[kind]).fetchone()
+		query, parameters = cards[kind]
+		row = connection.execute(query, parameters).fetchone()  # type: ignore[arg-type]
 		assert row is not None, kind
 		window._open(kind.removeprefix("card:"), int(row[0]), "")
 		return
@@ -864,7 +1087,7 @@ def _show_kind(window: MainWindow, connection: Connection, kind: str) -> None:
 		window.tab_manager.open_list(LISTS[kind])
 		return
 	if kind == "list:feed":
-		window.tab_manager.open_list("Feeds")
+		window.tab_manager.open_list(_("Feeds"))
 		return
 	openings = {
 		"calendar": window._open_calendar,
@@ -877,7 +1100,7 @@ def _show_kind(window: MainWindow, connection: Connection, kind: str) -> None:
 		return
 	if kind == "search":
 		window._open_search()
-		_screen(window, SearchScreen).field.setText("café")
+		_screen(window, SearchScreen).field.setText(SEARCHED)
 		return
 	fixed = {"on_air": window.home, "incidents": window.incidents}
 	window.ui.tabs.setCurrentWidget(fixed[kind])
@@ -934,7 +1157,7 @@ def _simulate(window: MainWindow) -> None:
 			end,
 			seed=1,
 			name="simulation",
-			metadata=Metadata(hide=False, public_text="Radio Exemple"),
+			metadata=Metadata(hide=False, public_text=STATION),
 		)
 	anomalies = []
 	for level, _kind, message in result.log:
@@ -948,9 +1171,30 @@ def _simulate(window: MainWindow) -> None:
 	screen.export.setEnabled(True)
 
 
+def every_language(arguments: list[str]) -> int:
+	"""Les captures dans chaque langue du guide, chacune par son propre processus : doc/<langue>/captures, ou le
+	sous-répertoire <langue> du répertoire donné."""
+	for language in GUIDE_LANGUAGES:
+		directory = guide_screenshots(language)
+		if arguments:
+			directory = Path(arguments[0]) / language
+		log.info(f"captures en {language} : {directory}")
+		completed = subprocess.run(
+			[sys.executable, "-m", "tests.screenshots", str(directory)],
+			cwd=ROOT,
+			env={**os.environ, LANGUAGE_VARIABLE: language},
+			check=False,
+		)
+		if completed.returncode != 0:
+			return completed.returncode
+	return 0
+
+
 def main(arguments: list[str]) -> int:
 	logging.basicConfig(level=logging.INFO, format="{message}", style="{")
-	directory = GUIDE_SCREENSHOTS
+	if LANGUAGE_VARIABLE not in os.environ:
+		return every_language(arguments)
+	directory = guide_screenshots(LANGUAGE)
 	if arguments:
 		directory = Path(arguments[0])
 	try:

@@ -148,14 +148,32 @@ Fonctionnalité: Recherche globale
 		Quand je tape « e_r » dans le champ de recherche
 		Alors les résultats nommés sont « Gaufre_royale »
 
-	Scénario: La table s'arrête à sa limite, qu'elle annonce
-		Étant donné 12 sonores titrés « Spot 01 » à « Spot 12 »
-		Et une table de résultats limitée à 11 lignes
+	Scénario: La table lit d'abord ses cinq cents premiers résultats, et la suite en descendant
+		https://github.com/dascritch/machincast/issues/857 : une recherche de milliers de résultats n'en charge pas
+		plus que la table n'en montre ; le compte dit combien sont lus.
+
+		Étant donné 1250 sonores titrés « Spot 01 » à « Spot 1250 »
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'appuie sur « Ctrl+F »
 		Et je tape « spot » dans le champ de recherche
-		Alors les résultats nommés sont « Spot 01 », « Spot 02 », « Spot 03 », « Spot 04 », « Spot 05 », « Spot 06 », « Spot 07 », « Spot 08 », « Spot 09 », « Spot 10 », « Spot 11 »
-		Et le compte des résultats est « 11 premiers résultats sur 12 »
+		Alors la table des résultats a 500 lignes
+		Et le compte des résultats est « 500 premiers résultats sur 1250 »
+		Quand je descends au bas de la table des résultats
+		Alors la table des résultats a 1000 lignes
+		Et le compte des résultats est « 1000 premiers résultats sur 1250 »
+		Quand je descends au bas de la table des résultats
+		Alors la table des résultats a 1250 lignes, sans doublon
+		Et le compte des résultats est « 1250 résultats »
+
+	Scénario: Une nouvelle frappe relit la première page
+		Étant donné 1250 sonores titrés « Spot 01 » à « Spot 1250 »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « spot » dans le champ de recherche
+		Et je descends au bas de la table des résultats
+		Et je tape « spot  » dans le champ de recherche
+		Alors la table des résultats a 500 lignes
+		Et le compte des résultats est « 500 premiers résultats sur 1250 »
 
 	# ─── Fiches ────────────────────────────────────────────────
 

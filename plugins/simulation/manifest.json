@@ -1,0 +1,14 @@
+{
+	"name": "simulation",
+	"version": "0.1.0",
+	"description": "Simulate the antenna and the programming over a period: the Simulation tab",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"virtual": true,
+	"l10n": {
+		"fr": {
+			"name": "Simulations",
+			"description": "Simuler l'antenne et la programmation sur une période temporelle : l'onglet Simulation"
+		}
+	}
+}

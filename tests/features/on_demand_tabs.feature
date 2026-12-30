@@ -19,6 +19,7 @@ Fonctionnalité: Onglets ouverts à la demande
 			| artist      | title         | type | state  | duration | location                      |
 			| Les Gaufres | Café à minuit | file | active | 214      | /srv/jingles/hiver/cafe.flac  |
 			| Aube        | Matin clair   | file | active | 200      | /srv/jingles/hiver/matin.flac |
+		Et la grille a un événement borné
 
 	Scénario: Au lancement, ni les sonores ni les feeds ne sont ouverts
 		Quand la fenêtre de l'interface s'ouvre

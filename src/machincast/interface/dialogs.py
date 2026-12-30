@@ -35,7 +35,6 @@ from machincast.interface.intents import label
 from machincast.interface.lists import BANKS, FEEDS, SEQUENCES, SOUNDS, Line
 from machincast.interface.plugins_page import Offered
 from machincast.interface.preferences import SERVICE, Kind, PreferencesWindow, Settings
-from machincast.interface.suggestions import Response, Shortfalls, SuggestionsWindow
 from machincast.interface.version import News
 from machincast.protection import INDEXED_EXTENSIONS
 from machincast.service import ABSENT, ServiceState
@@ -46,7 +45,7 @@ class Closing(StrEnum):
 
 	SAVE = _("Save")
 	ABANDON = _("Abandon")
-	CANCEL = _("Cancel")
+	CANCEL = _("Keep editing")
 
 
 class Removal(StrEnum):
@@ -63,7 +62,8 @@ CHOOSE_LOCATION = _("Choose the location…")
 
 def confirm_closing(parent: QWidget, title: str, before: str = _("close the card")) -> Closing:
 	"""Demande quoi faire des modifications d'une fiche, avant de la fermer ou de la rafraîchir : Entrée enregistre,
-	Échap annule la fermeture ou le rafraîchissement de la fiche."""
+	Échap garde la fiche et ses modifications, ce que dit « Continuer l'édition » plutôt qu'un « Annuler » que l'on
+	prendrait pour l'abandon des modifications (https://github.com/dascritch/machincast/issues/822)."""
 	question = QMessageBox(parent)
 	question.setIcon(QMessageBox.Icon.Question)
 	question.setWindowTitle(title)
@@ -127,6 +127,11 @@ def offer_refresh(parent: QWidget, text: str) -> bool:
 	question.setDefaultButton(refresh)
 	question.exec()
 	return question.clickedButton() is refresh
+
+
+def inform(parent: QWidget, title: str, text: str) -> None:
+	"""Une information, que le bouton « OK » ferme."""
+	QMessageBox.information(parent, title, text)
 
 
 def confirm_creation(parent: QWidget, text: str) -> bool:
@@ -217,15 +222,19 @@ def confirm_deletion(parent: QWidget, title: str, text: str) -> bool:
 	return question.clickedButton() is delete
 
 
-def confirm_action(parent: QWidget, title: str, text: str, button: str | None = None) -> bool:
+def confirm_action(
+	parent: QWidget, title: str, text: str, button: str | None = None, cancel: str | None = None
+) -> bool:
 	"""Une action sur plusieurs éléments à la fois (https://github.com/dascritch/machincast/issues/114) : Entrée la
-	fait, Échap l'annule."""
+	fait, Échap l'annule. Le bouton qui ne la fait pas dit ce qu'il annule : « Annuler : titre », ou `cancel` quand
+	il le précise, comme « Ne pas tester » : un « Annuler » seul laisserait croire que rien n'est enregistré
+	(https://github.com/dascritch/machincast/issues/822)."""
 	question = QMessageBox(parent)
 	question.setIcon(QMessageBox.Icon.Question)
 	question.setWindowTitle(title)
 	question.setText(text)
 	make = question.addButton((button) or (title), QMessageBox.ButtonRole.AcceptRole)
-	question.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
+	question.addButton((cancel) or (_("Cancel: {action}").format(action=title)), QMessageBox.ButtonRole.RejectRole)
 	question.setDefaultButton(make)
 	question.exec()
 	return question.clickedButton() is make
@@ -399,6 +408,7 @@ def set_preferences(
 	configuration: Path | None = None,
 	offered: Sequence[Offered] = (),
 	read_only: bool = False,
+	api_offered: bool = True,
 ) -> Settings | None:
 	"""Les préférences réglées dans leur fenêtre ; None si elle est abandonnée
 	(https://github.com/dascritch/machincast/issues/145). Le service de diffusion en marche verrouille la carte de
@@ -406,27 +416,28 @@ def set_preferences(
 	paramètres du service (https://github.com/dascritch/machincast/issues/389). configuration : le fichier que la
 	page « Sauvegarde » copie (https://github.com/dascritch/machincast/issues/347). offered : les plugins de l'onglet
 	« Plugins » (https://github.com/dascritch/machincast/issues/587). read_only : en consultation, sans administrateur,
-	elle se ferme sans rien régler (https://github.com/dascritch/machincast/issues/603)."""
+	elle se ferme sans rien régler (https://github.com/dascritch/machincast/issues/603). api_offered : sans le plugin
+	virtuel « api », la page « Intranet » est masquée (https://github.com/dascritch/machincast/issues/374)."""
 	window = PreferencesWindow(
-		settings, output, parent, service, kind, configuration=configuration, offered=offered, read_only=read_only
+		settings,
+		output,
+		parent,
+		service,
+		kind,
+		configuration=configuration,
+		offered=offered,
+		read_only=read_only,
+		api_offered=api_offered,
 	)
 	if (window.exec() != QDialog.DialogCode.Accepted) or (read_only):
 		return None
 	return window.settings()
 
 
-def suggest(parent: QWidget, gaps: Shortfalls, service: ServiceState = ABSENT) -> Response:
-	"""La fenêtre modale des suggestions au lancement (https://github.com/dascritch/machincast/issues/119) : ce qu'il
-	faut créer, et les cartes son choisies (https://github.com/dascritch/machincast/issues/339), ou rien sur « Plus
-	tard »."""
-	window = SuggestionsWindow(gaps, parent, service)
-	window.exec()
-	return window.response()
-
-
 VERSION_LINKS = (
 	(_("Code"), "https://github.com/dascritch/machincast/"),
 	(_("Author: DaScritch"), "https://dascritch.com"),
+	(_("Co-author: Guillaume St Étienne"), "https://fr.linkedin.com/in/guillaumese/fr"),
 	(_("For: \\<FMR\\>"), "https://radio-fmr.net"),
 )
 """Les liens de la fenêtre de version, en Markdown (https://github.com/dascritch/machincast/issues/332)."""

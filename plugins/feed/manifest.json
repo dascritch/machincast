@@ -1,0 +1,14 @@
+{
+	"name": "feed",
+	"version": "0.1.0",
+	"description": "Use one or several external feeds as a sound source: the Feeds tab and its card",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"virtual": true,
+	"l10n": {
+		"fr": {
+			"name": "Feeds",
+			"description": "Utiliser un ou des flux externes comme source sonore : l'onglet Feeds et sa fiche"
+		}
+	}
+}

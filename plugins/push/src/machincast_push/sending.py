@@ -13,6 +13,7 @@ premier succès. Les autres modes d'envoi (sftp, S3, e-mail…) viendront avec l
 """
 
 import base64
+import dataclasses
 import getpass
 import json
 import os
@@ -55,6 +56,15 @@ class Outcome:
 	status: int | None = None
 	reason: str = ""
 	attempts: int = 1
+	implant_version: int | None = None
+	"""La version que l'implant PHP donne dans sa réponse, s'il la donne
+	(https://github.com/dascritch/machincast/issues/781)."""
+
+
+def _version(value: str | None) -> int | None:
+	if (value is None) or (not value.strip().isdigit()):
+		return None
+	return int(value.strip())
 
 
 def _secret(destination: Destination, name: str) -> str:
@@ -88,13 +98,14 @@ def post(url: str, body: bytes, headers: dict[str, str], method: str = "POST") -
 	try:
 		with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
 			status = int(answer.status)
+			version = _version(answer.headers.get(implant.VERSION_HEADER))
 	except urllib.error.HTTPError as error:
 		return Outcome(success=False, status=error.code, reason=f"HTTP {error.code}")
 	except (urllib.error.URLError, OSError, ValueError) as error:
 		return Outcome(success=False, reason=str(getattr(error, "reason", error)))
 	if 200 <= status < 300:
-		return Outcome(success=True, status=status, reason=f"HTTP {status}")
-	return Outcome(success=False, status=status, reason=f"HTTP {status}")
+		return Outcome(success=True, status=status, reason=f"HTTP {status}", implant_version=version)
+	return Outcome(success=False, status=status, reason=f"HTTP {status}", implant_version=version)
 
 
 def implant_attempt(destination: Destination, documents: Sequence[Rendered], instant: int) -> Outcome:
@@ -184,7 +195,7 @@ def deliver(
 			return outcome
 		count += 1
 		found = trying(destination, documents)
-		outcome = Outcome(found.success, found.status, found.reason, count)
+		outcome = dataclasses.replace(found, attempts=count)
 		if outcome.success:
 			return outcome
 	return outcome

@@ -10,13 +10,13 @@ import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import machincast_alternation
 import psycopg
 import pytest
-from machincast_alternation import cleanup, rotation
+from machincast_alternation import cleanup, rotation, sharing
 from machincast_alternation.section import AlternationSection
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QComboBox, QLabel
@@ -31,6 +31,7 @@ from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import grid_check, next_broadcast
+from machincast.interface.calendar import Block, typical_blocks
 from machincast.interface.card import Refusal
 from machincast.interface.event_card import EventCard
 from machincast.interface.lists import Line, read_events
@@ -53,6 +54,10 @@ class Context:
 	announced: list[str] = field(default_factory=list)
 	"""Ce que la section a annoncé de la grille changée (https://github.com/dascritch/machincast/issues/661)."""
 	lines: list[Line] = field(default_factory=list)
+	slot: str = ""
+	"""Ce que dit un créneau partagé (https://github.com/dascritch/machincast/issues/762)."""
+	blocks: list[Block] = field(default_factory=list)
+	"""Les blocs de la semaine type (https://github.com/dascritch/machincast/issues/757)."""
 
 
 @pytest.fixture
@@ -954,6 +959,32 @@ def events_tab(empty_database: Connection, context: Context) -> None:
 	context.lines = read_events(empty_database)
 
 
+@when(parsers.parse("la semaine type est lue, du lundi « {first} » au dimanche « {last} »"))
+def typical_read(empty_database: Connection, context: Context, first: str, last: str) -> None:
+	days = []
+	day = date.fromisoformat(first)
+	while day <= date.fromisoformat(last):
+		days.append(day)
+		day = day + timedelta(days=1)
+	context.blocks = typical_blocks(empty_database, days)
+
+
+@then("elle montre :")
+def typical_shown(context: Context, datatable: list[list[str]]) -> None:
+	shown = []
+	for block in context.blocks:
+		shown.append([block.day.isoformat(), block.start.strftime("%H:%M"), block.event.name, block.rhythm or ""])
+	assert shown == datatable[1:], shown
+
+
+@then("elle donne la part de la largeur du créneau :")
+def typical_share(context: Context, datatable: list[list[str]]) -> None:
+	shown = {}
+	for block in context.blocks:
+		shown[block.event.name] = [block.event.name, str(block.share or "")]
+	assert [shown[line[0]] for line in datatable[1:]] == [list(line) for line in datatable[1:]], shown
+
+
 @then("il montre :")
 def events_shown(context: Context, datatable: list[list[str]]) -> None:
 	shown = {}
@@ -1010,3 +1041,25 @@ def remnants_are(remnants: list[grid_check.Remnant], datatable: list[list[str]])
 def removed(empty_database: Connection, remnants: list[grid_check.Remnant]) -> None:
 	for remnant in remnants:
 		remnant.remove(empty_database)
+
+
+# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ───
+
+
+@when(parsers.parse("le créneau revient le mercredi et le dimanche, de {start} à {end}"))
+def slot_days(context: Context, start: str, end: str) -> None:
+	event = grid.Event(
+		1,
+		"Créneau",
+		grid.Priority.SHOW,
+		datetime.fromisoformat(f"2026-12-02T{start}:00+01:00"),
+		datetime.fromisoformat(f"2026-12-02T{end}:00+01:00"),
+		frozenset({2, 6}),
+		datetime.fromisoformat("2026-12-01T00:00:00+01:00"),
+	)
+	context.slot = sharing.when(event)
+
+
+@then(parsers.parse("il se dit « {text} »"))
+def slot_text(context: Context, text: str) -> None:
+	assert context.slot == text

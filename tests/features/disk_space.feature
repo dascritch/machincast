@@ -21,7 +21,7 @@ Fonctionnalité: Espace disque
 
 	Scénario: « Espace disque… » est dans le menu « Maintenance »
 		Quand la fenêtre de l'interface s'ouvre
-		Alors le menu « Maintenance » propose « Indexation rapide », « Audit complet », « Statut des indexations… », « Maintenance de la base de données… », « Exporter la base… », « Espace disque… », « Éléments supprimés… », « Vérifier la grille… »
+		Alors le menu « Maintenance » propose « Indexation rapide », « Audit complet », « Statut des indexations… », « Maintenance de la base de données… », « Exporter la base… », « Exporter le fichier de paramètres… », « Espace disque… », « Éléments supprimés… », « Vérifier la grille… »
 
 	Scénario: Les répertoires des banques disent ce qu'ils occupent, et l'espace libre de leur point de montage
 		Quand la fenêtre de l'interface s'ouvre
@@ -43,3 +43,29 @@ Fonctionnalité: Espace disque
 		Et je choisis « Espace disque… » dans le menu « Maintenance »
 		Et je double-clique sur le répertoire « …/musique » de la fenêtre « Espace disque »
 		Alors le navigateur de fichiers a ouvert « …/musique »
+
+	# ─── Cache des formes d'onde (https://github.com/dascritch/machincast/issues/947) ───
+
+	Scénario: Le cache des formes d'onde a sa ligne dans le tableau des points de montage, avec l'espace libre et la taille de son disque
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Espace disque… » dans le menu « Maintenance »
+		Alors la ligne du cache des formes d'onde montre son répertoire, l'espace libre et la taille de son point de montage, sans rien d'autre
+
+	Scénario: Sous 10 % d'espace libre, la ligne du cache dit qu'il n'écrit plus
+		Étant donné un disque de 1000 Mo dont 50 Mo sont libres
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Espace disque… » dans le menu « Maintenance »
+		Alors la ligne du cache des formes d'onde dit « n'écrit plus : moins de 10 % d'espace libre sur ce disque », avec 50 Mo libres sur 1000 Mo
+
+	Scénario: Un plafond de 0 Mo est dit sur la ligne du cache : il est désactivé
+		Quand la fenêtre de l'interface s'ouvre
+		Et le cache des formes d'onde est plafonné à 0 Mo
+		Et je choisis « Espace disque… » dans le menu « Maintenance »
+		Alors la ligne du cache des formes d'onde dit « désactivé : plafond de 0 Mo »
+
+	Scénario: Un répertoire du cache non inscriptible est dit sur sa ligne
+		Quand la fenêtre de l'interface s'ouvre
+		Et le répertoire du cache des formes d'onde ne peut pas s'écrire
+		Et je choisis « Espace disque… » dans le menu « Maintenance »
+		Alors la ligne du cache des formes d'onde dit « n'écrit plus : répertoire non inscriptible »
+

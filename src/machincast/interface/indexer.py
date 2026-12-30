@@ -132,6 +132,9 @@ class Indexing(QObject):
 	def _index(self, *, full_audit: bool) -> None:
 		indexer = logging.getLogger(INDEXER_LOG)
 		lines = _Lines(self._line)
+		# Une indexation lancée par l'interface élague aussi le cache des formes d'onde, ici même : c'est déjà une
+		# tâche de fond (https://github.com/dascritch/machincast/issues/945).
+		preferences.waveform_cache().trim()
 		indexer.addHandler(lines)
 		start = audit.CLOCK.now()
 		try:

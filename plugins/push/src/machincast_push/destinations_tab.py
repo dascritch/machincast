@@ -7,6 +7,10 @@ HTTP, sa méthode, son authentification et ses tentatives. Un mot de passe, un j
 jamais réaffichés : laissés vides, ils gardent la valeur enregistrée. « Générer l'implant PHP… » crée une nouvelle paire
 de clés et un nouveau jeton, enregistrés avec la destination, et écrit le script là où on le demande. Seuls les champs
 utiles au mode d'envoi et à l'authentification choisis sont montrés.
+
+Un implant généré plus ancien que celui du plugin (https://github.com/dascritch/machincast/issues/781) : la note le dit,
+avec ce qu'apportent les versions venues depuis, et le bouton devient « Regénérer l'implant PHP… ». « Tester la
+destination » dit la version que l'implant posé sur le serveur donne, et de le remplacer s'il est ancien.
 """
 
 import threading
@@ -66,6 +70,36 @@ def header_lines(text: str) -> list[tuple[str, str]]:
 	return found
 
 
+def implant_version_text(destination: Destination, outcome: sending.Outcome) -> str:
+	"""La version que l'implant posé sur le serveur donne à l'essai, et de le remplacer s'il est plus ancien que celui du
+	plugin ; un implant qui ne la donne pas est de la première version
+	(https://github.com/dascritch/machincast/issues/781)."""
+	if (destination.transport != model.IMPLANT) or (not outcome.success):
+		return ""
+	found = (outcome.implant_version) or (implant.FIRST_VERSION)
+	if found < implant.VERSION:
+		return " " + t(
+			"The PHP implant on the server is version {found}, and the plugin is at version {current}: generate it"
+			" again, then replace it on the web server."
+		).format(found=found, current=implant.VERSION)
+	return ", " + t("PHP implant version {version}").format(version=found)
+
+
+def outdated_text(destination: Destination) -> str:
+	"""Ce que dit la note d'un implant généré plus ancien que celui du plugin, et pourquoi le remplacer ; vide sinon."""
+	if not destination.outdated():
+		return ""
+	lines = [
+		t(
+			"This implant is version {found}, and the plugin is at version {current}: generate it again, then replace it"
+			" on the web server."
+		).format(found=destination.implant_version, current=implant.VERSION)
+	]
+	for version, change in implant.changes_since(destination.implant_version):
+		lines.append(t("Version {version}: {change}").format(version=version, change=t(change)))
+	return "\n".join(lines)
+
+
 def _implant_hint(destination: Destination, outcome: sending.Outcome) -> str:
 	"""Le conseil d'un implant qui répond 404 : son adresse ne finit sans doute pas par le nom du script, celle du seul
 	répertoire étant l'erreur courante."""
@@ -85,6 +119,8 @@ class DestinationsTab(QWidget):
 		self.setObjectName("destinations")
 		self.shared = shared
 		self.stored: dict[str, Destination] = {}
+		self._populating = False
+		"""Le formulaire se remplit : ce n'est pas une modification (https://github.com/dascritch/machincast/issues/959)."""
 		self.pending_implant: implant.Implant | None = None
 		self.destination_list = QListWidget(self)
 		self.destination_list.setObjectName("destination_list")
@@ -104,6 +140,8 @@ class DestinationsTab(QWidget):
 		save = QPushButton(t("Save"), self)
 		save.setObjectName("save_destination")
 		save.clicked.connect(self.save)
+		self.save_button = save
+		self.save_button.setEnabled(False)
 		trial = QPushButton(t("Test the destination"), self)
 		trial.setObjectName("test_destination")
 		trial.setToolTip(t("Sends a small trial document, machincast_test.json, to check that it gets through"))
@@ -127,7 +165,26 @@ class DestinationsTab(QWidget):
 		columns.addLayout(left, 1)
 		columns.addWidget(self.editor, 3)
 		columns.addWidget(self.empty_hint, 3)
+		# « Enregistrer » n'est disponible qu'une fois un champ changé (https://github.com/dascritch/machincast/issues/959).
+		for signal in (
+			self.label.textChanged,
+			self.transport.currentIndexChanged,
+			self.url.textChanged,
+			self.method.currentIndexChanged,
+			self.authentication.currentIndexChanged,
+			self.username.textChanged,
+			self.password.textChanged,
+			self.token.textChanged,
+			self.headers.textChanged,
+			self.attempts.valueChanged,
+			self.delay.valueChanged,
+		):
+			signal.connect(self._modified)
 		self.reload()
+
+	def _modified(self, *_: object) -> None:
+		if not self._populating:
+			self.save_button.setEnabled(True)
 
 	def _line(self, name: str, *, secret: bool = False) -> QLineEdit:
 		field = QLineEdit(self)
@@ -273,6 +330,7 @@ class DestinationsTab(QWidget):
 		self.stored[name] = Destination(name=name, label=label)
 		self._add_item(self.stored[name])
 		self.choose(name)
+		self.save_button.setEnabled(True)
 
 	def _show(self, name: str) -> None:
 		self.editor.setHidden(name == "")
@@ -280,6 +338,7 @@ class DestinationsTab(QWidget):
 		self.delete_button.setEnabled(name != "")
 		destination = self.stored.get(name, Destination(name=""))
 		self.pending_implant = None
+		self._populating = True
 		self.label.setText(destination.label)
 		self.transport.setCurrentIndex(max(self.transport.findData(destination.transport), 0))
 		self.url.setText(destination.url)
@@ -299,6 +358,7 @@ class DestinationsTab(QWidget):
 		self.delay.setValue(destination.delay)
 		self.implant_note.setText("")
 		self.implant_name = destination.implant
+		self.implant_button.setText(t("Generate the PHP implant…"))
 		if destination.implant != "":
 			self.implant_note.setText(
 				t(
@@ -306,6 +366,11 @@ class DestinationsTab(QWidget):
 					" https://…/{name}"
 				).format(name=destination.implant)
 			)
+		if destination.outdated():
+			self.implant_note.setText(f"{self.implant_note.text()}\n{outdated_text(destination)}")
+			self.implant_button.setText(t("Generate the PHP implant again…"))
+		self._populating = False
+		self.save_button.setEnabled(False)
 		self._allow()
 
 	def _allow(self) -> None:
@@ -366,9 +431,10 @@ class DestinationsTab(QWidget):
 			names.append(header)
 		secrets = dict(stored.secrets)
 		secrets.update(self._secret_changes())
-		implant_name, public_key = stored.implant, stored.public_key
+		implant_name, public_key, version = stored.implant, stored.public_key, stored.implant_version
 		if self.pending_implant is not None:
 			implant_name, public_key = self.pending_implant.name, self.pending_implant.public_key
+			version = implant.VERSION
 		return Destination(
 			name=name,
 			label=self.label.text().strip(),
@@ -382,6 +448,7 @@ class DestinationsTab(QWidget):
 			delay=round(self.delay.value(), 1),
 			implant=implant_name,
 			public_key=public_key,
+			implant_version=version,
 			secrets=secrets,
 		)
 
@@ -405,7 +472,13 @@ class DestinationsTab(QWidget):
 			return False
 		self.reload(destination.name)
 		self.saved.emit()
-		self.shared.tell(t("Saved. Machin player takes it at its next sending."))
+		# Sans redémarrer Machin player (https://github.com/dascritch/machincast/issues/788).
+		self.shared.tell(
+			t(
+				"Saved. Machin player takes it without restarting: what waits leaves to the destination as it is now,"
+				" and all its documents leave again at the next change."
+			)
+		)
 		return True
 
 	def delete_current(self) -> None:
@@ -436,7 +509,8 @@ class DestinationsTab(QWidget):
 			text = t("Not sent: {reason}").format(reason=outcome.reason)
 			if outcome.success:
 				text = t("Sent: {reason}").format(reason=outcome.reason)
-			text = f"“{destination.display()}”: {text}{_implant_hint(destination, outcome)}"
+			hints = f"{implant_version_text(destination, outcome)}{_implant_hint(destination, outcome)}"
+			text = f"“{destination.display()}”: {text}{hints}"
 			answers.notified.emit(text, not outcome.success)
 
 		thread = threading.Thread(target=run, name="push destination trial", daemon=True)

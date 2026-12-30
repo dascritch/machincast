@@ -28,7 +28,7 @@ Fonctionnalité: Fiches vierges
 			| Banque : Détection de silence             | décochée                                  |
 			| Banque : Durée minimale des sonores       | 2,0 s                                     |
 			| Banque : Durée maximale des sonores       | sans limite                               |
-			| Sonore : Jouer sans les silences détectés | décochée                                  |
+			| Sonore : Toujours jouer sans les silences en début et en fin | décochée                                  |
 			| Sonore : Crossfade de début               | décoché                                   |
 			| Sonore : Crossfade de fin                 | décoché                                   |
 		Quand les paramètres du service s'ouvrent
@@ -46,7 +46,7 @@ Fonctionnalité: Fiches vierges
 			| Banque : Détection de silence             | cochée                                  |
 			| Banque : Durée minimale des sonores       | 5,0 s                                   |
 			| Banque : Durée maximale des sonores       | 600,0 s                                 |
-			| Sonore : Jouer sans les silences détectés | cochée                                  |
+			| Sonore : Toujours jouer sans les silences en début et en fin | cochée                                  |
 			| Sonore : Crossfade de début               | 1,5 s                                   |
 		Alors les préférences donnent les fiches vierges :
 			| clé                     | valeur    |

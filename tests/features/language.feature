@@ -52,6 +52,36 @@ Fonctionnalité: Langue des messages
 			| LANG=en_US.UTF-8 | « preview », « active », « disabled », « expired », « corrupt », « unsupported », « missing » |
 			| LANG=fr_FR.UTF-8 | « aperçu », « actif », « désactivé », « expiré », « erroné », « non supporté », « introuvable » |
 
+	Plan du scénario: Les libellés et les nombres de l'interface suivent la langue de la session
+		https://github.com/dascritch/machincast/issues/768 : « fichier », « secours », « commence » et les nombres à la
+		française restaient tels quels dans l'interface en anglais.
+		Quand je demande les libellés et les nombres de l'interface dans une session « <variables> »
+		Alors les types d'un sonore se nomment <types>
+		Et la priorité de secours se nomme « <secours> »
+		Et le fondu qui commence au silence détecté se dit « <commence> »
+		Et 10 secondes s'écrivent « <champ> » dans un champ de durée
+		Et 40 secondes s'écrivent « <frise> » sur une frise
+		Et 44100 Hz s'écrivent « <fréquence> » dans la pré-écoute
+
+		Exemples:
+			| variables        | types                  | secours  | commence | champ | frise   | fréquence |
+			| LANG=en_US.UTF-8 | « file », « stream »    | fallback | starts   | 10.0  | 0:40.00 | 44,100 Hz |
+			| LANG=fr_FR.UTF-8 | « fichier », « stream » | secours  | commence | 10,0  | 0:40,00 | 44 100 Hz |
+
+	Plan du scénario: L'aide et la documentation que MachinCast ouvre sont dans la langue de la session
+		https://github.com/dascritch/machincast/issues/769 : l'interface ouvrait toujours la documentation française.
+		Quand je demande l'aide et la documentation que MachinCast ouvre dans une session « <variables> »
+		Alors le guide de l'antenne est « <guide> »
+		Et la page d'aide de la liste des banques est « <aide> »
+		Et l'aide contextuelle de l'heure dit « <infobulle> »
+		Et la spécification de l'intranet est « <spécification> »
+		Et la case des rediffusions du plugin push se nomme « <case> »
+
+		Exemples:
+			| variables        | guide                        | aide                                     | infobulle                                                           | spécification                       | case                                                                  |
+			| LANG=en_US.UTF-8 | doc/en/utilisateur/README.md | doc/en/utilisateur/aide/liste-banques.md | the time of the workstation, to the second, in display digits; its tooltip gives the date. | doc/en/spec.md#13-intranet-and-api  | Mark the reruns: “(rerun of 02/12/2026)” in the models               |
+			| LANG=fr_FR.UTF-8 | doc/fr/utilisateur/README.md | doc/fr/utilisateur/aide/liste-banques.md | l'heure du poste, à la seconde, en chiffres d'afficheur ; son infobulle donne la date.       | doc/fr/spec.md#13-intranet-et-api   | Signaler les rediffusions : « (rediffusion du 02/12/2026) » dans les modèles |
+
 	Scénario: Un message du log, gardé en anglais, se traduit à l'affichage
 		Alors le message « dropped stream » du log s'affiche « flux tombé »
 		Et le message « No stream follows it. » du log s'affiche « Aucun stream ne le suit. »
@@ -62,3 +92,37 @@ Fonctionnalité: Langue des messages
 		Quand je vérifie les catalogues de traduction
 		Alors la vérification réussit
 		Et chaque traduction garde les champs de son message
+
+	# ─── Langue des services (https://github.com/dascritch/machincast/issues/855) ───
+
+	Plan du scénario: Machin player et Machin webserver se relancent dans la langue du service, quand elle diffère de celle de leur session
+		https://github.com/dascritch/machincast/issues/855. Le technicien radio a pu installer le poste en anglais : la
+		clé service.language de la configuration, réglée dans le Paramètres du service, donne la langue de leurs messages,
+		de l'intranet et des envois des plugins, sans toucher à la locale du poste. Les textes traduits à l'import des
+		modules se lisent avant la configuration : le service se relance, une fois, avec LANGUAGE.
+
+		Étant donné les variables de langue « <session> »
+		Quand <binaire> se lance avec la clé service.language à « <réglage> »
+		Alors <résultat>
+
+		Exemples:
+			| session          | binaire           | réglage | résultat                                                       |
+			| LANG=en_US.UTF-8 | Machin_player     | fr      | il se relance avec LANGUAGE=fr                                 |
+			| LANG=en_US.UTF-8 | Machin_webserver  | fr      | il se relance avec LANGUAGE=fr                                 |
+			| LANG=fr_FR.UTF-8 | Machin_player     | en      | il se relance avec LANGUAGE=en                                 |
+			| LANG=en_US.UTF-8 | Machin_player     | system  | il ne se relance pas                                           |
+			| LANG=fr_FR.UTF-8 | Machin_player     | fr      | il ne se relance pas                                           |
+			| LANG=en_US.UTF-8 | Machin_interface  | fr      | il ne se relance pas                                           |
+			| LANG=en_US.UTF-8 | Machin_indexer    | fr      | il ne se relance pas                                           |
+
+	Scénario: Un service déjà relancé pour sa langue ne se relance jamais une seconde fois
+		Étant donné les variables de langue « LANG=en_US.UTF-8 LANGUAGE=fr »
+		Quand Machin_player se lance avec la clé service.language à « fr »
+		Alors il ne se relance pas
+
+
+	Scénario: Un message se retrouve sous son nom anglais et sous sa traduction dans chaque langue
+		https://github.com/dascritch/machincast/issues/825 : un élément créé dans une langue se reconnaît dans une autre.
+
+		Quand je cherche les noms du message « Station identifier »
+		Alors les noms trouvés sont « Station identifier » et « Identifiant station »

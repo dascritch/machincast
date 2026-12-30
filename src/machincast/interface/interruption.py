@@ -45,6 +45,7 @@ from machincast import plugins
 from machincast.i18n import _
 from machincast.interface import display, icons, lost
 from machincast.interface.calendar import day_and_month
+from machincast.interface.kinds import Kinds
 from machincast.interface.queries import banks as banks_queries
 from machincast.interface.queries import events as events_queries
 from machincast.interface.queries import feeds as feeds_queries
@@ -74,6 +75,8 @@ CUT_MENU = _("Cut")
 CUTS = {"event": _("this event by the background programming")}
 BY_FALLBACK = _("by a fallback")
 """« Couper » « par un secours » ; avec plusieurs secours, son sous-menu les nomme."""
+KIND_OF_ENTRY = {"restart_sequence": "sequence", "sequence": "sequence", "restart_event": "event", "event": "event"}
+"""Le genre dont dépend une entrée des sous-menus : elle se cache avec lui (machincast.interface.kinds)."""
 ENTRIES = {
 	"sound": SKIPS["sound"],
 	"sequence": SKIPS["sequence"],
@@ -409,6 +412,8 @@ class OnAirMenu:
 		self.actions: dict[str, QAction] = {}
 		self.menus: dict[str, QMenu] = {}
 		self.state: PlaybackState | None = None
+		self.kinds = Kinds()
+		"""Les genres que la base justifie : les entrées des autres se cachent (https://github.com/dascritch/machincast/issues/898)."""
 		self.watched = watched
 		"""Vrai tant que la destruction d'une entrée est inattendue : faux pendant leur reconstruction, et à la
 		fermeture de la fenêtre."""
@@ -511,6 +516,7 @@ class OnAirMenu:
 			action.setEnabled(proposal.active)
 			action.setToolTip(proposal.tooltip)
 		self.state = state
+		self._show_kinds()
 		fill_fallback(self.fallback, state, fallback, self.requests.fallback)
 		on_air = state.ongoing is not None
 		for under in (self.sequences, self.banks):
@@ -518,6 +524,18 @@ class OnAirMenu:
 			under.menuAction().setToolTip("")
 			if not on_air:
 				under.menuAction().setToolTip(ON_AIR_NOTHING)
+
+	def show_kinds(self, shown: Kinds) -> None:
+		"""Les genres que la base justifie, tout de suite plutôt qu'au prochain état de Machin player."""
+		self.kinds = shown
+		if self.alive():
+			self._show_kinds()
+
+	def _show_kinds(self) -> None:
+		for item, kind in KIND_OF_ENTRY.items():
+			self.actions[item].setVisible(getattr(self.kinds, kind))
+		self.sequences.menuAction().setVisible(self.kinds.sequence)
+		self.banks.menuAction().setVisible(self.kinds.bank)
 
 	def _fill_insertions(self, menu: QMenu, category: str) -> None:
 		"""Les séquences ou les banques, relues à l'ouverture du sous-menu ; chacune s'insère après le sonore en

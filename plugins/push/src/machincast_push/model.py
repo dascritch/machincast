@@ -25,6 +25,8 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from machincast.shared import parameters
+from machincast_push import charsets
+from machincast_push import implant as implants
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -45,7 +47,12 @@ TRIGGERS = (ON_AIR, GRID)
 TEMPLATE, FILE = "template", "file"
 SOURCES = (TEMPLATE, FILE)
 """Ce que rend le template d'un document : le document lui-même, ou le chemin d'un fichier du poste à envoyer tel quel."""
-ENCODINGS = ("utf-8", "iso-8859-15", "iso-8859-1", "windows-1252", "ascii")
+ENCODINGS = charsets.ENCODINGS
+"""Les jeux de caractères d'un document (https://github.com/dascritch/machincast/issues/826)."""
+NO_ESCAPING, MINIMAL_ESCAPING, EXTENDED_ESCAPING = "none", "minimal", "extended"
+ESCAPINGS = (MINIMAL_ESCAPING, NO_ESCAPING, EXTENDED_ESCAPING)
+"""Ce que fait le filtre xml d'un document : rien ; échapper « & », « < », « > » et « " », seuls (le défaut) ; ou, de plus,
+« ' » et chaque caractère hors de l'ASCII en entité numérique, pour un jeu de caractères qui ne les contient pas."""
 DEFAULT_ATTEMPTS = 3
 DEFAULT_DELAY = 10.0
 """L'attente entre deux tentatives, en secondes : 3 tentatives séparées de 10 secondes par défaut."""
@@ -82,12 +89,20 @@ class Destination:
 	"""Le nom du script de l'implant PHP généré pour la destination."""
 	public_key: str = ""
 	"""Sa clé publique Ed25519, en base64, que le script embarque."""
+	implant_version: int = 0
+	"""La version de l'implant généré pour la destination (https://github.com/dascritch/machincast/issues/781) ; 0 sans
+	implant, implant.FIRST_VERSION pour un implant généré avant qu'elle ne soit gardée."""
 	secrets: Mapping[str, Any] = field(default_factory=dict)
 	has_secret: bool = False
 
 	def display(self) -> str:
 		"""Le nom que l'équipe lui a donné, sinon sa clé."""
 		return (self.label) or (self.name)
+
+	def outdated(self) -> bool:
+		"""Elle envoie par un implant PHP plus ancien que celui que le plugin génère : il est à regénérer, puis à remplacer
+		sur le serveur (https://github.com/dascritch/machincast/issues/781)."""
+		return (self.transport == IMPLANT) and (self.implant != "") and (self.implant_version < implants.VERSION)
 
 
 def slug(label: str, taken: Iterable[str]) -> str:
@@ -114,6 +129,7 @@ class Document:
 	source: str = TEMPLATE
 	content_type: str = "application/xml"
 	encoding: str = "utf-8"
+	escaping: str = MINIMAL_ESCAPING
 
 
 @dataclass(frozen=True)
@@ -126,7 +142,8 @@ class Publication:
 	destinations: tuple[str, ...] = ()
 	documents: tuple[Document, ...] = ()
 	days: int = GRID_DAYS
-	"""Pour une publication de la grille, les jours publiés, du début du jour."""
+	"""Pour une publication de la grille, les jours à venir publiés, du début du jour : jusqu'où va la grille, qui part
+	du premier jour de la semaine en cours (https://github.com/dascritch/machincast/issues/760)."""
 	reruns: bool = False
 	"""Pour une publication de la grille, signaler les rediffusions : show.rerun, le début de la session rejouée
 	(https://github.com/dascritch/machincast/issues/664) ; sans lui, une rediffusion est une session comme une autre."""
@@ -171,6 +188,15 @@ def _names(value: object) -> tuple[str, ...]:
 	return tuple(found)
 
 
+def _implant_version(value: object, implant: str) -> int:
+	"""La version gardée de l'implant ; sans elle, celle d'un implant d'avant qu'elle ne le soit, s'il y en a un."""
+	if (isinstance(value, int)) and (not isinstance(value, bool)) and (value >= implants.FIRST_VERSION):
+		return value
+	if implant == "":
+		return 0
+	return implants.FIRST_VERSION
+
+
 def destination_from(parameter: parameters.Parameter) -> Destination:
 	"""La destination d'un paramètre de la portée DESTINATIONS."""
 	public = parameter.public
@@ -187,6 +213,7 @@ def destination_from(parameter: parameters.Parameter) -> Destination:
 		delay=_seconds(public.get("delay")),
 		implant=_text(public.get("implant"), ""),
 		public_key=_text(public.get("public_key"), ""),
+		implant_version=_implant_version(public.get("implant_version"), _text(public.get("implant"), "")),
 		secrets=dict(parameter.secret),
 		has_secret=parameter.has_secret,
 	)
@@ -206,6 +233,7 @@ def destination_public(destination: Destination) -> dict[str, Any]:
 		"delay": destination.delay,
 		"implant": destination.implant,
 		"public_key": destination.public_key,
+		"implant_version": destination.implant_version,
 	}
 
 
@@ -221,6 +249,7 @@ def _document(value: object) -> Document | None:
 		source=_choice(value.get("source"), SOURCES, TEMPLATE),
 		content_type=_text(value.get("content_type"), "application/xml"),
 		encoding=_choice(value.get("encoding"), ENCODINGS, "utf-8"),
+		escaping=_choice(value.get("escaping"), ESCAPINGS, MINIMAL_ESCAPING),
 	)
 
 
@@ -256,6 +285,7 @@ def publication_public(publication: Publication) -> dict[str, Any]:
 				"source": document.source,
 				"content_type": document.content_type,
 				"encoding": document.encoding,
+				"escaping": document.escaping,
 			}
 		)
 	return {
@@ -285,6 +315,17 @@ def read_destinations(connection: Connection, key: str | None) -> dict[str, Dest
 	found = {}
 	for parameter in parameters.read_scope(connection, DESTINATIONS, key):
 		found[parameter.name] = destination_from(parameter)
+	return found
+
+
+def outdated_destinations(destinations: Iterable[Destination]) -> list[Destination]:
+	"""Les destinations dont l'implant PHP est à regénérer, par leur nom
+	(https://github.com/dascritch/machincast/issues/781)."""
+	found = []
+	for destination in destinations:
+		if destination.outdated():
+			found.append(destination)
+	found.sort(key=Destination.display)
 	return found
 
 

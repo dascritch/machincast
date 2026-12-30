@@ -1178,7 +1178,7 @@ demander_reimportation() {
 choisir_sauvegarde() {
 	local fichier=""
 	if graphique; then
-		kdialog --title MachinCast --getopenfilename "${HOME}" "*.dump|$(t 'MachinCast backups (*.dump)')" || true
+		kdialog --title MachinCast --getopenfilename "${HOME}" "*.sql|$(t 'MachinCast backups (*.sql)')" || true
 		return
 	fi
 	read -r -e -p "    $(t 'File of the backup (Machin backup-db): ')" fichier || true
@@ -1629,10 +1629,19 @@ retirer_service() {
 	annonce 'the broadcast is launched by hand again, with Machin player; the database purge, with Machin purge'
 }
 
+# Lance Machin prepare dans la foulée d'une installation neuve (https://github.com/dascritch/machincast/issues/372) : il
+# ne montre rien si l'installation a déjà été préparée, ni sans affichage graphique.
+lancer_la_preparation() {
+	"${SIMULATION}" && return 0
+	[[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] || return 0
+	"${RACINE}/bin/Machin" prepare --if-new || true
+}
+
 conclure() {
 	etape 'Installation finished'
 	annonce 'Help: Machin --help'
 	annonce 'Interface: MachinCast, in the applications menu, or Machin interface'
+	annonce 'First steps: Machin prepare (language, name of the radio, use case)'
 	annonce 'First indexing: Machin indexer, then Machin indexer --full-audit'
 	if "${DEV}"; then
 		annonce 'Development computer: Machin dev opens a shell, venv activated; Machin dev-test runs the checks'
@@ -1711,6 +1720,7 @@ principal() {
 		installer_service
 	fi
 	relancer_les_programmes
+	lancer_la_preparation
 	conclure
 }
 

@@ -25,6 +25,7 @@ Fonctionnalité: Onglets déplaçables, ouverts à droite de leur onglet d'origi
 		Et la séquence « Un », sans nom public, avec rien
 		Et la séquence « Deux », sans nom public, avec rien
 		Et la séquence « Trois », sans nom public, avec rien
+		Et la grille a un événement borné
 
 	Scénario: Un onglet déplacé change de raccourci
 		Quand la fenêtre de l'interface s'ouvre
@@ -122,7 +123,7 @@ Fonctionnalité: Onglets déplaçables, ouverts à droite de leur onglet d'origi
 		Exemples:
 			| reponse    | onglets                                                                                                                  |
 			| Abandonner | « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Incidents »                                     |
-			| Annuler    | « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Banque : Jingles », « Sonores », « Incidents »    |
+			| Continuer l'édition | « Antenne », « Calendrier », « Événements », « Séquences », « Banques », « Banque : Jingles », « Sonores », « Incidents »    |
 
 	# ─── Retour à l'onglet où l'on était (https://github.com/dascritch/machincast/issues/632) ───
 

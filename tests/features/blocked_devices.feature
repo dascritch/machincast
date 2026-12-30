@@ -47,7 +47,7 @@ Fonctionnalité: Un périphérique audio qui ne répond plus ne fige pas l'inter
 		Et l'interface n'a jamais attendu le serveur audio
 		Quand le serveur audio répond de nouveau
 		Alors le pipeline de la pré-écoute est bientôt arrêté
-		Et le pipeline de la pré-écoute est passé, dans l'ordre, en pause, en lecture, puis à l'arrêt
+		Et le pipeline de la pré-écoute est passé, dans l'ordre, en pause, en lecture, en pause, puis à l'arrêt
 
 	Scénario: Le VU-mètre de l'antenne réessaie son port de monitoring sans figer l'interface
 		Étant donné le signal de test « bref » sur l'antenne factice

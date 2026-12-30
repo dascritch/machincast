@@ -14,13 +14,14 @@ Les heures sont celles du poste, avec leur décalage horaire.
 """
 
 from datetime import date, datetime, time, timedelta
-from html import escape
 from typing import Any
 from urllib.parse import parse_qs
 
 from machincast.i18n import _
+from machincast.shared import week as weeks
 from machincast.shared.colours import event_colour
 from machincast.shared.grid import DAY_NAMES, Planned, Priority, plan, read_grid
+from machincast.webserver import rendering
 from machincast.webserver.queries import Connection
 
 ONE_DAY = timedelta(days=1)
@@ -41,9 +42,15 @@ def midnight(day: date) -> datetime:
 	return datetime.combine(day, time()).astimezone()
 
 
-def monday(day: date) -> date:
-	"""Le lundi de la semaine de day."""
-	return day - timedelta(days=day.weekday())
+def opening(day: date, day_start: int = 0) -> datetime:
+	"""Le début d'un jour du calendrier, à l'heure du poste : minuit, ou l'heure où commence un jour de la page
+	/calendar (https://github.com/dascritch/machincast/issues/787)."""
+	return datetime.combine(day, time(day_start)).astimezone()
+
+
+def week_start(day: date) -> date:
+	"""Le premier jour de la semaine de day, lundi ou dimanche (https://github.com/dascritch/machincast/issues/762)."""
+	return weeks.start(day)
 
 
 def _date(given: dict[str, list[str]], name: str) -> date | None:
@@ -63,7 +70,7 @@ def period(query: str, today: date) -> tuple[date, date] | None:
 	except ValueError:
 		return None
 	if first is None:
-		first = monday(today)
+		first = week_start(today)
 	if last is None:
 		last = first + timedelta(days=WEEK)
 	if (last <= first) or ((last - first).days > MAXIMUM_DAYS):
@@ -72,7 +79,7 @@ def period(query: str, today: date) -> tuple[date, date] | None:
 
 
 def week(query: str, today: date) -> date:
-	"""Le lundi de la semaine demandée à la page, ?week=<un jour de la semaine> ; celle de today sinon."""
+	"""Le premier jour de la semaine demandée à la page, ?week=<un jour de la semaine> ; celle de today sinon."""
 	given = parse_qs(query)
 	try:
 		found = _date(given, "week")
@@ -80,7 +87,7 @@ def week(query: str, today: date) -> date:
 		found = None
 	if found is None:
 		found = today
-	return monday(found)
+	return week_start(found)
 
 
 def details(query: str) -> bool:
@@ -89,12 +96,13 @@ def details(query: str) -> bool:
 	return parse_qs(query).get("details") == ["1"]
 
 
-def entries(connection: Connection, first: date, last: date) -> list[dict[str, Any]]:
-	"""Les occurrences qui touchent les jours [first, last[, dans l'ordre de leur début."""
+def entries(connection: Connection, first: date, last: date, *, day_start: int = 0) -> list[dict[str, Any]]:
+	"""Les occurrences qui touchent les jours [first, last[, dans l'ordre de leur début ; des jours qui commencent à
+	day_start, pour la page /calendar (https://github.com/dascritch/machincast/issues/787), à minuit pour l'API."""
 	with connection.transaction():
 		grid = read_grid(connection, deleted_list=True)
 	found = []
-	for planned in plan(grid, midnight(first), midnight(last)):
+	for planned in plan(grid, opening(first, day_start), opening(last, day_start), day_start):
 		found.append(_entry(planned))
 	return found
 
@@ -135,42 +143,43 @@ def end_hour(start: datetime, end: datetime) -> str:
 	return hour(end)
 
 
-def remark(entry: dict[str, Any]) -> str:
-	remarks = []
-	if entry["covered"]:
-		remarks.append(_("covered"))
-	if entry["skipped"]:
-		remarks.append(_("skipped"))
-	if entry["deleted"]:
-		remarks.append(_("deleted"))
-	if remarks == []:
-		return ""
-	return f' <span class="remarque">({escape(", ".join(remarks))})</span>'
-
-
-def vevent(entry: dict[str, Any], start: datetime, end: datetime) -> str:
-	"""Une occurrence en hCalendar, entre start et end."""
-	classes = ["vevent", "h-event", entry["priority"]]
+def _classes(entry: dict[str, Any], kind: str) -> str:
+	"""Les classes d'une occurrence : hCalendar, sa priorité, couverte, sautée."""
+	classes = [kind, "h-event", entry["priority"]]
 	if entry["covered"]:
 		classes.append("couvert")
 	if entry["skipped"]:
 		classes.append("saute")
-	label = PRIORITIES.get(Priority(entry["priority"]), entry["priority"])
-	return (
-		f'<li class="{" ".join(classes)}">'
-		f'<time class="dtstart dt-start" datetime="{start.isoformat()}">{hour(start)}</time>–'
-		f'<time class="dtend dt-end" datetime="{end.isoformat()}">{end_hour(start, end)}</time> '
-		f'<span class="summary p-name">{escape(entry["name"])}</span> '
-		f'<span class="category p-category">{escape(label)}</span>{remark(entry)}</li>'
-	)
+	return " ".join(classes)
+
+
+def label(entry: dict[str, Any]) -> str:
+	"""La priorité d'une occurrence, telle que l'écrit le calendrier."""
+	return PRIORITIES.get(Priority(entry["priority"]), str(entry["priority"]))
+
+
+def timing(start: datetime, end: datetime) -> dict[str, str]:
+	"""Les heures d'une occurrence, pour la macro hours de hcalendar.html.jinja."""
+	return {
+		"start_iso": start.isoformat(),
+		"start": hour(start),
+		"end_iso": end.isoformat(),
+		"end": end_hour(start, end),
+	}
+
+
+def vevent(entry: dict[str, Any], start: datetime, end: datetime) -> dict[str, Any]:
+	"""Une occurrence en hCalendar, entre start et end, pour la macro vevent de hcalendar.html.jinja."""
+	return {"classes": _classes(entry, "vevent"), "entry": entry, "label": label(entry), **timing(start, end)}
 
 
 def hcalendar(found: list[dict[str, Any]]) -> str:
-	"""Les occurrences, en une liste hCalendar."""
-	lines = []
+	"""Les occurrences, en une liste hCalendar, du gabarit vcalendar.html.jinja
+	(https://github.com/dascritch/machincast/issues/736)."""
+	events = []
 	for entry in found:
-		lines.append(vevent(entry, entry["start"], entry["end"]))
-	return f'<ol class="vcalendar">\n{"\n".join(lines)}\n</ol>'
+		events.append(vevent(entry, entry["start"], entry["end"]))
+	return rendering.render("vcalendar.html.jinja", events=events)
 
 
 def day_title(day: date) -> str:

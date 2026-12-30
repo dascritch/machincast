@@ -1,7 +1,9 @@
 """Allumer et éteindre le serveur intranet depuis les paramètres du service
 (https://github.com/dascritch/machincast/issues/538, https://github.com/dascritch/machincast/issues/544).
 
-La page « Intranet » écrit intranet.enabled, port et validation dans machincast.toml, puis :
+La page « Intranet » écrit intranet.enabled, port et validation dans machincast.toml ; un plugin de Machin webserver
+coché ou décoché, l'intranet allumé, vaut comme un nouveau réglage (https://github.com/dascritch/machincast/issues/999).
+Puis :
 
 - avec le service installé (install.sh --service), l'unité machincast-webserver.service les prend aussitôt :
   systemctl restart pour l'allumer, ou pour qu'il prenne un nouveau réglage, systemctl stop pour l'éteindre ; la règle
@@ -23,6 +25,7 @@ from PySide6.QtCore import QObject, QProcess, QTimer, Signal
 from machincast import service
 from machincast.clock import Clock, SystemClock
 from machincast.i18n import _
+from machincast.installation import INTRANET_DISABLED
 from machincast.interface import control
 from machincast.service import INTRANET_UNIT, INTRANET_UNIT_FILE
 from machincast.webserver import process
@@ -44,7 +47,10 @@ NOT_STARTED = _("Intranet server not started: Machin webserver stopped, exit cod
 NOT_STARTED_WITHOUT_CODE = _("Intranet server not started: Machin webserver stopped.")
 CODES = {
 	2: _("Its configuration is invalid."),
-	4: _("It is switched off in machincast.toml of the MachinCast directory, which the service reads."),
+	INTRANET_DISABLED: _(
+		"It is switched off, or its “API” plugin is not enabled, in machincast.toml of the MachinCast directory, which "
+		"the service reads."
+	),
 	127: _("A program is missing: after an update of MachinCast, run ./install.sh again, which updates the service."),
 }
 """Ce que veut dire le code de sortie de Machin webserver, ou de Machin qui le lance."""
@@ -201,7 +207,13 @@ class IntranetSwitch(QObject):
 			parts.append(meaning)
 		# La dernière ligne de son journal dit le plus souvent pourquoi.
 		parts.extend(service.journal(started_at, 1, INTRANET_UNIT)[-1:])
-		self._alert(" ".join(parts), "restart")
+		said = " ".join(parts)
+		if startup.code == INTRANET_DISABLED:
+			# Ses réglages l'empêchent aussi de démarrer avec le poste (https://github.com/dascritch/machincast/issues/999).
+			self.announced.emit(said)
+			self.alerted.emit(said)
+			return
+		self._alert(said, "restart")
 
 	def _by_hand(self, *, enabled: bool, addresses: list[str]) -> None:
 		"""Sans le service : arrête celui qui tourne, puis le relance s'il est allumé."""

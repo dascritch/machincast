@@ -385,6 +385,75 @@ class Ui_SoundCard(object):
 
         self.silence_form.setWidget(4, QFormLayout.ItemRole.FieldRole, self.end_crossfade)
 
+        self.has_peak_limit = QCheckBox(self.silence_group)
+        self.has_peak_limit.setObjectName(u"has_peak_limit")
+
+        self.silence_form.setWidget(5, QFormLayout.ItemRole.LabelRole, self.has_peak_limit)
+
+        self.peak_limit = QDoubleSpinBox(self.silence_group)
+        self.peak_limit.setObjectName(u"peak_limit")
+        self.peak_limit.setEnabled(False)
+        self.peak_limit.setSuffix(u" dB")
+        self.peak_limit.setDecimals(1)
+        self.peak_limit.setMinimum(-100.000000000000000)
+        self.peak_limit.setMaximum(0.000000000000000)
+        self.peak_limit.setSingleStep(1.000000000000000)
+        self.peak_limit.setValue(-10.000000000000000)
+
+        self.silence_form.setWidget(5, QFormLayout.ItemRole.FieldRole, self.peak_limit)
+
+        self.fade_in_position_caption = QLabel(self.silence_group)
+        self.fade_in_position_caption.setObjectName(u"fade_in_position_caption")
+
+        self.silence_form.setWidget(6, QFormLayout.ItemRole.LabelRole, self.fade_in_position_caption)
+
+        self.fade_in_position = QComboBox(self.silence_group)
+        self.fade_in_position.setObjectName(u"fade_in_position")
+
+        self.silence_form.setWidget(6, QFormLayout.ItemRole.FieldRole, self.fade_in_position)
+
+        self.fade_out_position_caption = QLabel(self.silence_group)
+        self.fade_out_position_caption.setObjectName(u"fade_out_position_caption")
+
+        self.silence_form.setWidget(7, QFormLayout.ItemRole.LabelRole, self.fade_out_position_caption)
+
+        self.fade_out_position = QComboBox(self.silence_group)
+        self.fade_out_position.setObjectName(u"fade_out_position")
+
+        self.silence_form.setWidget(7, QFormLayout.ItemRole.FieldRole, self.fade_out_position)
+
+        self.has_fade_in_point = QCheckBox(self.silence_group)
+        self.has_fade_in_point.setObjectName(u"has_fade_in_point")
+
+        self.silence_form.setWidget(8, QFormLayout.ItemRole.LabelRole, self.has_fade_in_point)
+
+        self.fade_in_point = QDoubleSpinBox(self.silence_group)
+        self.fade_in_point.setObjectName(u"fade_in_point")
+        self.fade_in_point.setEnabled(False)
+        self.fade_in_point.setSuffix(u" s")
+        self.fade_in_point.setDecimals(1)
+        self.fade_in_point.setMinimum(0.000000000000000)
+        self.fade_in_point.setMaximum(86400.000000000000000)
+        self.fade_in_point.setSingleStep(0.100000000000000)
+
+        self.silence_form.setWidget(8, QFormLayout.ItemRole.FieldRole, self.fade_in_point)
+
+        self.has_fade_out_point = QCheckBox(self.silence_group)
+        self.has_fade_out_point.setObjectName(u"has_fade_out_point")
+
+        self.silence_form.setWidget(9, QFormLayout.ItemRole.LabelRole, self.has_fade_out_point)
+
+        self.fade_out_point = QDoubleSpinBox(self.silence_group)
+        self.fade_out_point.setObjectName(u"fade_out_point")
+        self.fade_out_point.setEnabled(False)
+        self.fade_out_point.setSuffix(u" s")
+        self.fade_out_point.setDecimals(1)
+        self.fade_out_point.setMinimum(0.000000000000000)
+        self.fade_out_point.setMaximum(86400.000000000000000)
+        self.fade_out_point.setSingleStep(0.100000000000000)
+
+        self.silence_form.setWidget(9, QFormLayout.ItemRole.FieldRole, self.fade_out_point)
+
 
         self.content_layout.addWidget(self.silence_group)
 
@@ -610,6 +679,8 @@ class Ui_SoundCard(object):
         self.track_caption.setBuddy(self.track)
         self.hiding_caption.setBuddy(self.hiding)
         self.playback_max_caption.setBuddy(self.playback_max)
+        self.fade_in_position_caption.setBuddy(self.fade_in_position)
+        self.fade_out_position_caption.setBuddy(self.fade_out_position)
 #endif // QT_CONFIG(shortcut)
 
         self.retranslateUi(SoundCard)
@@ -676,6 +747,26 @@ class Ui_SoundCard(object):
 #if QT_CONFIG(tooltip)
         self.has_end_crossfade.setToolTip(QCoreApplication.translate("SoundCard", u"Unticked, the crossfade is not set: it comes from the bank, or from the preferences. 0 second is one.", None))
 #endif // QT_CONFIG(tooltip)
+        self.has_peak_limit.setText(QCoreApplication.translate("SoundCard", u"Own peak limit", None))
+#if QT_CONFIG(tooltip)
+        self.has_peak_limit.setToolTip(QCoreApplication.translate("SoundCard", u"Peak level above which the dynamics of this sound count as a peak, which its fades do not cover. Unticked, the service settings decide.", None))
+#endif // QT_CONFIG(tooltip)
+        self.fade_in_position_caption.setText(QCoreApplication.translate("SoundCard", u"The fade-in, at the detected start", None))
+#if QT_CONFIG(tooltip)
+        self.fade_in_position.setToolTip(QCoreApplication.translate("SoundCard", u"Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide", None))
+#endif // QT_CONFIG(tooltip)
+        self.fade_out_position_caption.setText(QCoreApplication.translate("SoundCard", u"The fade-out, at the detected end", None))
+#if QT_CONFIG(tooltip)
+        self.fade_out_position.setToolTip(QCoreApplication.translate("SoundCard", u"Where the fade falls compared to the detected silence of this sound played without its silences; by default, the service settings decide", None))
+#endif // QT_CONFIG(tooltip)
+        self.has_fade_in_point.setText(QCoreApplication.translate("SoundCard", u"Own fade-in point", None))
+#if QT_CONFIG(tooltip)
+        self.has_fade_in_point.setToolTip(QCoreApplication.translate("SoundCard", u"The instant, from the start of the file, around which the fade-in is placed according to its position; also set by dragging the fade-in cursor of the timeline. Unticked, it is the detected start.", None))
+#endif // QT_CONFIG(tooltip)
+        self.has_fade_out_point.setText(QCoreApplication.translate("SoundCard", u"Own fade-out point", None))
+#if QT_CONFIG(tooltip)
+        self.has_fade_out_point.setToolTip(QCoreApplication.translate("SoundCard", u"The instant, from the end of the file, around which the fade-out is placed according to its position; also set by dragging the fade-out cursor of the timeline. Unticked, it is the detected end.", None))
+#endif // QT_CONFIG(tooltip)
         self.relation_group.setTitle(QCoreApplication.translate("SoundCard", u"Relations", None))
         ___qtablewidgetitem = self.relations.horizontalHeaderItem(0)
         ___qtablewidgetitem.setText(QCoreApplication.translate("SoundCard", u"Kind", u"category"))
@@ -723,7 +814,7 @@ class Ui_SoundCard(object):
         self.check.setToolTip(QCoreApplication.translate("SoundCard", u"Decode the whole file and measure its silences, like the full audit of Machin indexer, for this sound only", None))
 #endif // QT_CONFIG(tooltip)
         self.check.setText(QCoreApplication.translate("SoundCard", u"Full check", None))
-        self.cancel.setText(QCoreApplication.translate("SoundCard", u"Cancel", None))
+        self.cancel.setText(QCoreApplication.translate("SoundCard", u"Cancel the changes", None))
         self.save.setText(QCoreApplication.translate("SoundCard", u"Save", None))
         pass
     # retranslateUi

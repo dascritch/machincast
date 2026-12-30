@@ -14,11 +14,15 @@ Fonctionnalité: Documentation d'installation et definition of done
 		Et doc ne contient que des répertoires de langue, dont la source française doc/fr
 		Et chaque lien relatif des documents de premier niveau et de doc/fr mène à un fichier du dépôt
 
-	Scénario: doc/en traduit les guides humains de doc/fr, et seulement eux
-		Alors doc/en a les mêmes pages que doc/fr pour les guides « utilisateur » et « administration », et rien d'autre
+	Scénario: doc/en traduit toutes les pages de doc/fr, et chaque plugin a son guide et son README en anglais
+		https://github.com/dascritch/machincast/issues/764 : les guides humains, la spécification, l'architecture, les
+		règles et le guide du développement, sous les mêmes noms de pages ; un plugin, son README.en.md et un
+		<guide>.en.md à côté de chaque guide de son répertoire doc/.
+		Alors doc/en a les mêmes pages que doc/fr, et rien d'autre
+		Et chaque guide et chaque README d'un plugin a sa version anglaise, « .en.md », à côté de lui
 		Et chaque lien relatif des documents de premier niveau et de doc/en mène à un fichier du dépôt
 		Et les ancres citées par les pages de doc/en mènent toutes à un titre du fichier visé
-		Et chaque document de premier niveau en anglais mène aux guides de doc/en, jamais à ceux de doc/fr
+		Et chaque document en anglais mène aux pages anglaises, jamais aux pages françaises de doc/fr ni des plugins
 
 	# ─── INSTALL.md ────────────────────────────────────────────
 
@@ -98,4 +102,11 @@ Fonctionnalité: Documentation d'installation et definition of done
 			| doc/fr/regles/indexation.md       |
 			| doc/fr/regles/interface.md        |
 			| doc/fr/regles/tests.md            |
+			| doc/en/spec.md                       |
+			| doc/en/regles/base-de-donnees.md     |
+			| doc/en/regles/binaire-lecture.md     |
+			| doc/en/regles/developpement.md       |
+			| doc/en/regles/indexation.md          |
+			| doc/en/regles/interface.md           |
+			| doc/en/regles/tests.md               |
 			| doc/fr/regles/wrapper.md          |

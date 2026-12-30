@@ -156,12 +156,83 @@ Fonctionnalité: Frise de la pré-écoute d'un fichier
 		Et dessinée sur une frise de 400 points, le niveau moyen reste sous les crêtes, en chaque point
 		Et la frise de cette forme d'onde dessine le niveau moyen par-dessus les crêtes, plus foncé
 
-	Scénario: Une frise redessinée sans nouvelle mesure ne reparcourt pas toute la forme d'onde
-		https://github.com/dascritch/machincast/issues/567 : un fichier sans durée connue a une mesure toutes les
-		50 ms, soit 72 000 pour une heure, que chaque dessin reparcourait deux fois pendant la lecture.
+	Scénario: Une frise repeinte sans nouvelle mesure, même la tête déplacée, ne redessine pas la forme d'onde
+		https://github.com/dascritch/machincast/issues/943 : la forme d'onde se dessine dans une image gardée, que
+		chaque peinture ne fait que recopier ; seule une mesure de plus, ou une autre taille, la redessine.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors dessinée, puis repeinte la tête déplacée, la forme d'onde n'est dessinée qu'une fois
+		Et redessinée à une autre largeur, la forme d'onde est dessinée une fois de plus
+
+	Scénario: Une relève rend la main au bout de son budget, même quand les mesures arrivent plus vite qu'elle ne les lit
+		https://github.com/dascritch/machincast/issues/949 : sur un fichier de plus d'une heure, ou sans durée connue
+		(une mesure toutes les 50 ms), le décodage poste des mesures aussi vite que l'interface les lit : la relève ne
+		finissait jamais, et l'interface restait figée jusqu'à la fin du décodage.
+		Étant donné une forme d'onde dont le décodage poste des mesures sans fin
+		Quand la forme d'onde est relevée, avec un budget de 20 ms
+		Alors la relève rend la main en moins d'une seconde, avec des mesures lues
+		Et la relève suivante lit d'autres mesures
+
+	Scénario: La forme d'onde se dessine dans un fil de travail : la peinture de la frise n'attend jamais son dessin
+		https://github.com/dascritch/machincast/issues/949 : sur un fichier de plus d'une heure, le calcul des colonnes,
+		de la teinte et le tracé figeaient l'interface ; la peinture ne fait plus que recopier l'image déjà dessinée.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la frise dont le dessin de la forme d'onde est bloqué se peint tout de suite, et le dessin ne se fait pas dans le fil de l'interface
+		Et le dessin débloqué arrive, et la frise le montre
+
+	Scénario: Une mesure de plus ne redessine que le morceau de colonnes qu'elle touche, pour le même dessin
+		https://github.com/dascritch/machincast/issues/943 : à chaque relève du calcul, la frise redessinait
+		toute la forme d'onde, de plus en plus longue.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la frise dessinée en deux fois, à la moitié des mesures puis à toutes, ne dessine la seconde fois que les colonnes nouvelles, comme une frise dessinée d'un coup
+
+	Scénario: Un fichier sans durée connue la donne lui-même à sa forme d'onde, mesurée comme les autres, sans étirer la frise
+		https://github.com/dascritch/machincast/issues/951 : sans durée donnée, la forme d'onde mesurait toutes les
+		50 ms (72 000 mesures par heure) et la frise prenait pour largeur ce qui était déjà mesuré, donc s'étirait ;
+		la durée se lit dans le fichier, avant de choisir le pas.
 		Étant donné la forme d'onde du fichier de test « silences.flac », de durée inconnue, en cours de calcul
 		Et la forme d'onde est bientôt complète
-		Alors dessinée une deuxième fois sur la même frise, la forme d'onde n'est pas reparcourue
+		Alors la forme d'onde a lu la durée de 2 secondes dans le fichier, et a mesuré au pas que cette durée donne
+		Et la frise de cette forme d'onde, sans durée donnée, garde la proportion de ce qui est mesuré : à la moitié des mesures, la moitié de sa largeur
+
+	Scénario: Une forme d'onde en cours de calcul ne redessine sa frise que toutes les minutes de sonore mesurées
+		https://github.com/dascritch/machincast/issues/953 : sur un sonore d'une heure, la frise ne se rafraîchit que
+		60 fois environ pendant le calcul, pas à chaque mesure ; le premier dessin vient dès la première mesure, et le
+		dernier à la fin du calcul.
+		Alors la frise d'une forme d'onde de 3600 secondes en cours de calcul n'est redessinée qu'à chaque minute de sonore mesurée, et une dernière fois à la fin
+
+
+	Scénario: La tête de lecture au tout début de la frise reste visible, à l'intérieur du cadre
+		https://github.com/dascritch/machincast/issues/955 : à 0 seconde, le cadre recouvrait la tête de lecture.
+		Étant donné un fichier de 10 s jamais audité, sans crossfade
+		Et la frise large de 400 points
+		Et la tête de lecture de la frise à 0 secondes
+		Alors la tête de lecture de la frise se voit, sur la ligne médiane, tout près du bord gauche
+
+	Scénario: La tête de lecture mise en évidence, celle du sonore entrant d'un crossfade, est plus épaisse
+		https://github.com/dascritch/machincast/issues/955 : le sonore entrant n'est lu que pendant le fondu, quelques
+		secondes, et sa tête de lecture reste tout près du début : elle doit se voir d'un coup d'œil.
+		Étant donné un fichier de 10 s jamais audité, sans crossfade
+		Et la frise large de 400 points
+		Et la tête de lecture de la frise à 5 secondes
+		Alors la tête de lecture mise en évidence de la frise est plus épaisse que l'ordinaire
+
+
+	Scénario: Une forme d'onde finie, déjà dessinée sur une frise, s'affiche aussitôt sur une autre frise de même taille
+		https://github.com/dascritch/machincast/issues/957 : un sonore qui passe de « prochain » à « en cours » sur l'onglet
+		Antenne changeait de frise, et son image était dessinée de nouveau, alors que l'autre frise l'avait déjà.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la forme d'onde, dessinée sur une frise puis montrée sur une autre de même taille, n'est dessinée qu'une fois
+
+	Scénario: Une forme d'onde finie, déjà dessinée sur une frise, s'étire sur une autre frise de moins de 10 points d'écart
+		https://github.com/dascritch/machincast/issues/957 : les deux frises de l'onglet Antenne ne diffèrent parfois que d'un point (largeur de fenêtre impaire) : l'image est étirée, pas redessinée.
+		Étant donné la forme d'onde du fichier de test « silences.flac », de 2 secondes, en cours de calcul
+		Et la forme d'onde est bientôt complète
+		Alors la forme d'onde dessinée sur une frise de 400 points s'étire, sans nouveau dessin, sur une frise de 405 points
+		Et la forme d'onde dessinée sur une frise de 400 points est redessinée sur une frise de 420 points
 
 	Scénario: Un fichier illisible n'a pas de forme d'onde, et la frise le dit
 		Étant donné la forme d'onde d'un fichier qui n'est pas un sonore, en cours de calcul

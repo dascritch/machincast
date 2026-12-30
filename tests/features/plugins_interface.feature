@@ -63,6 +63,25 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 		Quand je décoche le plugin « disparu »
 		Alors les paramètres activent les plugins « horloge »
 
+	# ─── Les plugins qu'un plugin demande (https://github.com/dascritch/machincast/issues/374) ───
+
+	Scénario: Un plugin qui en demande un autre, activable, a sa case : le cocher coche aussi celui qu'il demande
+		Étant donné le plugin « cadran » 1.0, pour « Machin_interface », décrit « A dial » et en français « Un cadran »
+		Et le plugin « cadran » demande le plugin « horloge » >=1
+		Quand j'ouvre les paramètres du service
+		Alors le plugin « cadran » a une case décochée
+		Quand je coche le plugin « cadran »
+		Alors les paramètres activent les plugins « cadran », « horloge »
+		Et le plugin « horloge » a une case cochée
+
+	Scénario: Décocher un plugin décoche ceux qui le demandent
+		Étant donné le plugin « cadran » 1.0, pour « Machin_interface », décrit « A dial » et en français « Un cadran »
+		Et le plugin « cadran » demande le plugin « horloge » >=1
+		Et les plugins activés « horloge », « cadran »
+		Quand j'ouvre les paramètres du service
+		Et je décoche le plugin « horloge »
+		Alors les paramètres n'activent aucun plugin
+
 	# ─── L'installation à la validation ──────────────────
 	# Les tables d'un plugin ne sont créées que par son install.sh, qui lance machincast.plugins.installation : à la
 	# validation des paramètres, chaque plugin qu'ils activent lance son install.sh ; ses tables sont créées après une
@@ -134,11 +153,37 @@ Fonctionnalité: Les plugins dans l'interface : l'onglet « Plugins » et le men
 		Alors elle montre « horloge », « 1.2.0 », « Dit l'heure » et le réglage « Sonner les heures »
 		Et elle a au moins la largeur de 70 caractères, pour que ses textes s'y lisent
 
+	Scénario: Un plugin signale sur son entrée du menu « Plugins » ce qui demande d'y agir, et elle ouvre toujours sa fenêtre
+		https://github.com/dascritch/machincast/issues/781 : au point « interface.plugin_notice », un plugin répond un court
+		texte, à chaque ouverture du menu ; l'entrée le montre après son nom, avec l'icône d'avertissement.
+		Étant donné les plugins activés « horloge »
+		Et le plugin « horloge » signale « 2 sonneries à régler » dans le menu « Plugins »
+		Quand l'interface charge ses plugins
+		Alors le menu « Plugins » propose « horloge… — 2 sonneries à régler », avec l'icône d'avertissement
+		Quand j'ouvre la fenêtre du plugin « horloge »
+		Alors elle montre « horloge », « 1.2.0 », « Dit l'heure », et dit « Ce plugin n'apporte pas de réglages ici. »
+
+	Scénario: Un plugin qui n'a rien à signaler garde son entrée du menu « Plugins » telle quelle
+		Étant donné les plugins activés « horloge »
+		Et le plugin « horloge » répond un texte vide au signalement du menu « Plugins »
+		Quand l'interface charge ses plugins
+		Alors le menu « Plugins » propose « horloge… »
+		Et son entrée n'a pas d'icône
+
 	Scénario: Un plugin sans réglages le dit dans sa fenêtre
 		Étant donné les plugins activés « horloge »
 		Quand l'interface charge ses plugins
 		Et j'ouvre la fenêtre du plugin « horloge »
 		Alors elle montre « horloge », « 1.2.0 », « Dit l'heure », et dit « Ce plugin n'apporte pas de réglages ici. »
+
+	Scénario: La fenêtre d'un plugin n'a pas de bouton « Fermer », la croix et Échap la ferment
+		https://github.com/dascritch/machincast/issues/959 : un plugin qui enregistre ferme sa fenêtre à la fin de son
+		enregistrement, le bouton était de trop.
+		Étant donné les plugins activés « horloge »
+		Quand l'interface charge ses plugins
+		Et j'ouvre la fenêtre du plugin « horloge »
+		Alors elle n'a aucun bouton
+		Et la touche Échap la ferme
 
 	Scénario: Un plugin activé pendant que l'interface tourne se charge à l'ouverture de sa fenêtre, avec ses réglages
 		Étant donné le plugin « horloge » apporte à sa fenêtre le réglage « Sonner les heures »

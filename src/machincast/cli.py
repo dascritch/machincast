@@ -6,11 +6,12 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from machincast import __version__, crash, created_files, plugins, runs
+from machincast import __version__, crash, created_files, plugins, runs, service_language
 from machincast.configuration import Configuration, InvalidConfiguration, default_file, load
 from machincast.i18n import _
 from machincast.log import configure as configure_log
 from machincast.plugins.manifest import BINARIES
+from machincast.shared import week
 
 log = logging.getLogger(__name__)
 
@@ -65,8 +66,15 @@ def launch(
 	except InvalidConfiguration as error:
 		log.error(_("invalid configuration: {error}").format(error=error))
 		return INVALID_CONFIGURATION_CODE
+	# Machin player et Machin webserver parlent la langue de service.language, pas celle de la session de leur compte
+	# (https://github.com/dascritch/machincast/issues/855) ; sans retour s'ils se relancent.
+	service_language.relaunch(executable, configuration.service.language)
 	# Les fichiers que le binaire crée, et les seuls qu'il touche (https://github.com/dascritch/machincast/issues/652).
 	created_files.use(configuration.path)
+	# Le premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) et le début d'un jour du
+	# calendrier (https://github.com/dascritch/machincast/issues/787), pour tout le binaire.
+	week.configure(configuration.grid.first_day)
+	week.configure_day(configuration.grid.day_start)
 	given = sys.argv[1:]
 	if arguments is not None:
 		given = list(arguments)

@@ -40,11 +40,13 @@ FOUND_LIST = f"""
 élément supprimé (https://github.com/dascritch/machincast/issues/267)."""
 
 
-def found(connection: Connection, pattern: str, limit: int) -> list[TupleRow]:
-	"""Les premiers éléments où se trouve le motif : type, identifiant, nom, nom public et état ; dans une transaction."""
+def found(connection: Connection, pattern: str, limit: int, offset: int = 0) -> list[TupleRow]:
+	"""Les éléments où se trouve le motif, après les offset premiers, jusqu'à la limite : type, identifiant, nom, nom
+	public et état ; dans une transaction."""
 	return connection.execute(
-		f"SELECT category, id, name, public_name, state FROM ({FOUND_LIST}) t ORDER BY rank, lower(name), id LIMIT %s",
-		(pattern, limit),
+		f"SELECT category, id, name, public_name, state FROM ({FOUND_LIST}) t"
+		" ORDER BY rank, lower(name), id LIMIT %s OFFSET %s",
+		(pattern, limit, offset),
 	).fetchall()
 
 

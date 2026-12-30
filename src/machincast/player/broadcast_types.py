@@ -2,10 +2,12 @@
 savoir d'un sonore (Parameters, read_parameters), le sonore en cours (Playback), le prochain (Reserve), ceux prévus
 (Planned, Preload) et la sonde d'un stream tombé (Probe). machincast.player.broadcast les assemble."""
 
+from __future__ import annotations
+
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import psycopg
 from psycopg.rows import TupleRow
@@ -14,13 +16,16 @@ from machincast.configuration import Crossfades
 from machincast.conversion import integer_or_none, text_or_none
 from machincast.i18n import N_
 from machincast.player import queries
-from machincast.player.engine import (
-	PlaybackTrack,
-)
 from machincast.player.rundown import Choice, Cutoff, Ongoing
 from machincast.player.saving import Play
-from machincast.shared.fades import Placement, crossfade, put
+from machincast.shared import crossfade_peak
+from machincast.shared.fades import Placement, chosen, crossfade, points, put
+from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
 from machincast.shared.grid import Priority
+from machincast.shared.result import Err, Ok
+
+if TYPE_CHECKING:
+	from machincast.player.engine import PlaybackTrack
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +70,11 @@ class Parameters:
 	"""Volume à la fin de la lecture, quand le fade-out déborde après la fin du fichier ; 0 sinon."""
 	buffer: timedelta | None = None
 	"""Mémoire tampon du stream d'un feed (https://github.com/dascritch/machincast/issues/351) ; None sinon."""
+	authentication: Authentication | None = None
+	"""L'authentification du feed du stream, son secret déchiffré (https://github.com/dascritch/machincast/issues/804) ;
+	None sans elle."""
+	fallback_urls: tuple[str, ...] = ()
+	"""Les adresses de secours du feed du stream (https://github.com/dascritch/machincast/issues/805)."""
 
 
 PRELOAD = timedelta(seconds=30)
@@ -90,6 +100,13 @@ class Playback:
 	play: Play
 	following_requested: bool = False
 	"""L'ordonnanceur a déjà donné le sonore suivant, au début du crossfade de fin."""
+	entering: tuple[Choice, Parameters] | None = None
+	"""Le sonore qui suit, donné au début du fondu de sortie, et qui attend son propre fade-in pour démarrer
+	(https://github.com/dascritch/machincast/issues/823)."""
+	announced: Reserve | None = None
+	"""Le sonore qui suit, tel que la socket d'état l'annonce tant qu'il n'a pas démarré : la réserve est vidée quand
+	l'ordonnanceur le donne, et il ne devait pas disparaître de la droite de l'onglet Antenne
+	(https://github.com/dascritch/machincast/issues/955)."""
 	off: bool = False
 	"""La voie s'éteint en fondu et s'arrêtera d'elle-même : la fin du passage est normale."""
 	details: dict[str, Any] | None = None
@@ -151,21 +168,41 @@ class Probe:
 
 
 def read_parameters(
-	connection: psycopg.Connection[TupleRow], choice: Choice, defects: Crossfades = WITHOUT_DEFECTS
+	connection: psycopg.Connection[TupleRow],
+	choice: Choice,
+	defects: Crossfades = WITHOUT_DEFECTS,
+	key: str | None = None,
 ) -> Parameters:
 	"""Ce qu'il faut pour jouer le sonore choisi. Ses crossfades suivent les règles de la banque qui l'a fourni
 	(https://github.com/dascritch/machincast/issues/143), puis, s'il n'en a pas de paramétré, les crossfades par défaut
 	de la configuration (https://github.com/dascritch/machincast/issues/145). Un fichier qui active la détection de
 	silence, ou fourni par une banque qui l'active, est joué sans ses silences détectés
-	(https://github.com/dascritch/machincast/issues/146, machincast.shared.fades.put)."""
+	(https://github.com/dascritch/machincast/issues/146, machincast.shared.fades.put). Le stream d'un feed a son
+	authentification, son secret déchiffré par la clé parameters.key (https://github.com/dascritch/machincast/issues/804) ;
+	une clé qui ne le déchiffre pas le laisse vide, et le serveur refusera le flux."""
 	with connection.transaction():
 		line = queries.playing_parameters(connection, choice.bank, choice.sound)
 	if line is None:
 		return Parameters(None, timedelta(0), timedelta(0))
 	duration, start, end, sound_type, address, fallback, artist, title, location, *remainder = line
-	detection, detected_start, detected_end, start_rule, bank_start, end_rule, bank_end, buffer = remainder
+	detection, detected_start, detected_end, start_rule, bank_start, end_rule, bank_end, buffer, properties, *own = (
+		remainder
+	)
+	sound_properties, bank_properties, edited_fields = own
+	authentication = None
+	match read_authentication(connection, properties, key):
+		case Ok(value=value):
+			authentication = value
+		case Err(error=error):
+			log.warning(str(error))
+			authentication = without_key(properties)
 	start_crossfade = crossfade(start, start_rule, bank_start, defects.start)
 	end_crossfade = crossfade(end, end_rule, bank_end, defects.end)
+	peaks = crossfade_peak.limited(
+		sound_properties, bank_properties, defects.peak_limit, start_crossfade, end_crossfade
+	)
+	start_crossfade, end_crossfade = peaks.start, peaks.end
+	entry, output = chosen(sound_properties, defects.entry, defects.output)
 	# Sans durée connue (un stream), les crossfades restent tels quels.
 	placement = Placement(timedelta(0), None, start_crossfade, 0.0, end_crossfade, 0.0)
 	played_duration = None
@@ -177,8 +214,13 @@ def read_parameters(
 			without_silences=(detection is True) and (sound_type == "file"),
 			start_crossfade=start_crossfade,
 			end_crossfade=end_crossfade,
-			entry=defects.entry,
-			output=defects.output,
+			entry=entry,
+			output=output,
+			first_peak=peaks.first,
+			last_peak=peaks.last,
+			manual_start="detected_start" in (edited_fields or []),
+			manual_end="detected_end" in (edited_fields or []),
+			own_points=points(sound_properties),
 		)
 		played_duration = placement.duration
 	return Parameters(
@@ -195,6 +237,8 @@ def read_parameters(
 		departure_volume=placement.departure,
 		arrival_volume=placement.arrival,
 		buffer=_interval(buffer),
+		authentication=authentication,
+		fallback_urls=fallback_urls(properties),
 	)
 
 

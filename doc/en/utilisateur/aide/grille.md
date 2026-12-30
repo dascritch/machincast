@@ -1,6 +1,6 @@
 # Help on the schedule
 
-![The calendar of the schedule, its elements numbered as below](../../../fr/captures/aide/grille.png)
+![The calendar of the schedule, its elements numbered as below](../../captures/aide/grille.png)
 
 The calendar shows what is planned, and, to the right of each past day, what was broadcast.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

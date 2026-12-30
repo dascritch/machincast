@@ -12,6 +12,7 @@ Fonctionnalité: Interrompre l'antenne depuis l'interface
 	Contexte:
 		Étant donné l'horloge de l'interface au « 2026-10-21 09:00:00 »
 		Et la socket d'état de Machin player ouverte pour l'interface
+		Et la base justifie de montrer les événements, les séquences et les banques
 
 	Scénario: Pendant un sonore d'une séquence, les trois interruptions sont proposées, avec ce qu'elles interrompent
 		Étant donné Machin player diffuse « Café à minuit », de la séquence « Pub », dans « Matinale »

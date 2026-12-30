@@ -1,6 +1,6 @@
 # Help on the card of a sound
 
-![The card of a sound, its elements numbered as below](../../../fr/captures/aide/fiche-sonore.png)
+![The card of a sound, its elements numbered as below](../../captures/aide/fiche-sonore.png)
 
 The card of a sound shows a file or a stream, its metadata, its broadcast and its last plays; a click on the title of a box unfolds it.
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

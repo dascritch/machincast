@@ -57,6 +57,65 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			Tom & Jerry <?Noël?> à 5 €
 			"""
 
+	# https://github.com/dascritch/machincast/issues/826
+
+	Plan du scénario: Le filtre xml suit l'échappement du document : aucun, minimal (le défaut) ou étendu
+		Étant donné l'antenne :
+			| quoi  | rang | nom                                          | début | fin |
+			| title | 0    | Tom & Jerry <"Noël"> l'été – 5 €             |       |     |
+		Quand le template est rendu avec l'échappement « <échappement> » :
+			"""
+			<title>{{ title(0).name | xml }}</title>
+			"""
+		Alors le document est :
+			"""
+			<title><rendu></title>
+			"""
+
+		Exemples:
+			| échappement | rendu                                                                              |
+			| aucun       | Tom & Jerry <"Noël"> l'été – 5 €                                                   |
+			| minimal     | Tom &amp; Jerry &lt;&quot;Noël&quot;&gt; l'été – 5 €                               |
+			| étendu      | Tom &amp; Jerry &lt;&quot;No&#235;l&quot;&gt; l&#39;&#233;t&#233; &#8211; 5 &#8364; |
+
+	Plan du scénario: Un document est encodé dans le jeu de caractères choisi, un caractère absent devenant « ? », ou « � » en UCS-2
+		Quand le document « essai.xml » de type « application/xml », en <encodage>, est rendu :
+			"""
+			é€😀
+			"""
+		Alors le contenu du document rendu est <octets>
+
+		Exemples:
+			| encodage     | octets                       |
+			| utf-8        | c3a9e282acf09f9880           |
+			| utf-8-bom    | efbbbfc3a9e282acf09f9880     |
+			| iso-8859-15  | e9a43f                       |
+			| iso-8859-1   | e93f3f                       |
+			| windows-1252 | e9803f                       |
+			| ascii        | 3f3f3f                       |
+			| cp437        | 823f3f                       |
+			| ucs-2        | 00e920acfffd                 |
+			| ucs-2-bom    | feff00e920acfffd             |
+			| utf-16       | 00e920acd83dde00             |
+			| utf-16-bom   | feff00e920acd83dde00         |
+
+	Plan du scénario: Un document encodé se relit dans son encodage, comme l'aperçu le montre
+		Quand le document « essai.xml » de type « application/xml », en <encodage>, est rendu :
+			"""
+			Café – 5 €
+			"""
+		Alors le document rendu se relit « Café – 5 € »
+
+		Exemples:
+			| encodage     |
+			| utf-8        |
+			| utf-8-bom    |
+			| windows-1252 |
+			| ucs-2        |
+			| ucs-2-bom    |
+			| utf-16       |
+			| utf-16-bom   |
+
 	Plan du scénario: Un template fautif est refusé, avec sa ligne
 		Quand le template est rendu :
 			"""
@@ -196,6 +255,63 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Alors le serveur a reçu « /dab/emission.xml » : « <e>Le journal</e> »
 		Et le serveur a reçu « /dab/emission.json » : « {"e": "Le journal"} »
 		Et le serveur a reçu 6 demandes
+
+	# ─── Destination modifiée sans redémarrage (https://github.com/dascritch/machincast/issues/788) ───
+
+	Scénario: Une destination modifiée reçoit de nouveau les documents de ses publications, même inchangés
+		Un nouvel implant n'attend pas que le titre change : il reçoit tout au prochain envoi.
+		Étant donné la destination « site », en HTTP, à l'adresse « /ancien/{filename} »
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand Machin player annonce un nouveau titre
+		Alors le serveur a reçu « /ancien/titre.txt » : « Café »
+		Quand la destination « site » passe à l'adresse « /nouveau/{filename} »
+		Et Machin player annonce un nouvel événement
+		Alors le serveur a reçu « /nouveau/titre.txt » : « Café »
+		Et le serveur a reçu 2 demandes
+
+	Scénario: Un envoi qui attend sa tentative suivante part à l'adresse enregistrée entre-temps
+		Le lecteur ne continue pas d'appeler une adresse que l'équipe vient de changer : un ancien implant retiré du
+		serveur ne reçoit plus rien.
+		Étant donné la destination « site », en HTTP, à l'adresse « /ancien/{filename} », 2 tentatives
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et le serveur répond 503 à la première demande
+		Et que pendant l'attente d'une deuxième tentative, la destination « site » passera à l'adresse « /nouveau/{filename} »
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand Machin player annonce un nouveau titre
+		Alors le serveur a reçu « /nouveau/titre.txt » : « Café »
+		Et le serveur a reçu 2 demandes
+		Et le log n'a aucun incident
+
+	Scénario: Un envoi qui attend sa tentative suivante est abandonné, sans incident, si sa destination est supprimée
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} », 2 tentatives
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et le serveur répond 503 à la première demande
+		Et que pendant l'attente d'une deuxième tentative, la destination « site » sera supprimée
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand Machin player annonce un nouveau titre
+		Alors la file de la destination a fini son envoi
+		Et le serveur a reçu 1 demandes
+		Et le log n'a aucun incident
+
+	Scénario: Les envois d'une publication qui attendent se fondent : la file d'une destination ne s'allonge pas
+		Pendant qu'un envoi attend sa tentative suivante, deux titres passent : seul le dernier part ensuite.
+		Étant donné la destination « site », en HTTP, à l'adresse « /site/{filename} », 2 tentatives
+		Et la publication « titre », vers « site », avec le document « titre.txt » : « {{ title(0).name }} »
+		Et le serveur répond 503 à la première demande
+		Et que pendant l'attente d'une deuxième tentative, Machin player annoncera les titres « Thé » et « Chocolat »
+		Et l'antenne :
+			| quoi  | rang | nom  | début | fin |
+			| title | 0    | Café |       |     |
+		Quand Machin player annonce un nouveau titre
+		Alors le serveur a reçu « /site/titre.txt » : « Chocolat »
+		Et le serveur a reçu 3 demandes
 
 	Scénario: Un document peut être un fichier du poste, comme l'image de l'émission en cours
 		Étant donné l'image « La matinale.jpg » du poste
@@ -364,8 +480,123 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| <span class="summary p-name">Concert</span>                                                      |
 			| fill="#3d3d3d"                                                                                   |
 			| <div class="details"><a href="https://radio.example/concert">https://radio.example/concert</a></div> |
-			| .calendrier .defilement { max-height: none; overflow: visible; }                                 |
+			| .calendrier { max-height: none; overflow: visible; }                                 |
+			| <meta name="viewport" content="width=device-width, initial-scale=1"> |
 		Et « grille.html » de « agenda » n'a pas de script
+
+	Scénario: La grille part du lundi de la semaine en cours, et la grille horaire dessine des semaines entières
+		https://github.com/dascritch/machincast/issues/760 : la grille horaire, de la semaine en cours à celle du dernier
+		jour publié, du lundi au dimanche ; grid(), du lundi de la semaine en cours au dernier jour publié. Les jours
+		publiés disent jusqu'où va la grille, pas d'où elle part ; ce qui finit avant ce lundi n'y est pas. Demandée le
+		jeudi, la grille garde ce qui a déjà été diffusé depuis lundi.
+
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
+		Et la publication « liste », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « liste.txt » : « {% for show in grid() %}{{ show.name }}{{ "\n" }}{% endfor %} »
+		Et dans la base, le spécial « Dimanche d'avant », le 2026-11-29 de 20:00 à 22:00
+		Et dans la base, le spécial « Concert de lundi », le 2026-11-30 de 20:00 à 22:00
+		Et dans la base, le spécial « Bal », le 2026-12-03 de 20:00 à 22:00
+		Et dans la base, le spécial « Fête du dimanche », le 2026-12-13 de 20:00 à 22:00
+		Et dans la base, le spécial « Trop loin », le 2026-12-14 de 20:00 à 22:00
+		Quand Machin player relit la grille, le 2026-12-03 à 08:00
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                |
+			| <section class="semaine"><h2>Semaine du 30/11/2026</h2> |
+			| <section class="semaine"><h2>Semaine du 07/12/2026</h2> |
+			| <span class="summary p-name">Concert de lundi</span>   |
+			| <span class="summary p-name">Bal</span>                |
+			| <span class="summary p-name">Fête du dimanche</span>   |
+		Et « grille.html » de « agenda » ne contient pas « Semaine du 14/12/2026 »
+		Et « grille.html » de « agenda » ne contient pas « Trop loin »
+		Et « grille.html » de « agenda » ne contient pas « Dimanche d'avant »
+		Et le répertoire local de « agenda » contient bientôt « liste.txt » :
+			"""
+			Concert de lundi
+			Bal
+			"""
+
+	Scénario: Une semaine qui commence le dimanche : la grille part du dimanche, et la grille horaire va jusqu'au samedi
+		https://github.com/dascritch/machincast/issues/762 : le premier jour de la semaine réglé, [grid] first_day.
+
+		Étant donné la semaine commence le dimanche
+		Et le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
+		Et la publication « liste », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « liste.txt » : « {% for show in grid() %}{{ show.name }}{{ "\n" }}{% endfor %} »
+		Et dans la base, le spécial « Samedi d'avant », le 2026-11-28 de 20:00 à 22:00
+		Et dans la base, le spécial « Dimanche », le 2026-11-29 de 20:00 à 22:00
+		Et dans la base, le spécial « Bal », le 2026-12-03 de 20:00 à 22:00
+		Et dans la base, le spécial « Samedi suivant », le 2026-12-12 de 20:00 à 22:00
+		Et dans la base, le spécial « Dimanche suivant », le 2026-12-13 de 20:00 à 22:00
+		Quand Machin player relit la grille, le 2026-12-03 à 08:00
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                 |
+			| <section class="semaine"><h2>Semaine du 29/11/2026</h2> |
+			| <section class="semaine"><h2>Semaine du 06/12/2026</h2> |
+			| <span class="summary p-name">Dimanche</span>            |
+			| <span class="summary p-name">Samedi suivant</span>      |
+		Et « grille.html » de « agenda » ne contient pas « Samedi d'avant »
+		Et « grille.html » de « agenda » ne contient pas « Dimanche suivant »
+		Et le répertoire local de « agenda » contient bientôt « liste.txt » :
+			"""
+			Dimanche
+			Bal
+			"""
+
+	Scénario: Un jour qui commence à 4 h : la grille horaire part de 04:00, et une émission de 2 h est dans la colonne de la veille
+		https://github.com/dascritch/machincast/issues/817 : l'heure où commence un jour du calendrier, [grid] day_start.
+
+		Étant donné un jour du calendrier commence à 4 h
+		Et le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
+		Et dans la base, le spécial « Aurore », le 2026-12-07 de 02:00 à 03:00
+		Quand Machin player relit la grille, le 2026-12-03 à 08:00
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                                   |
+			| y="0.0000%" dominant-baseline="hanging" text-anchor="end">04:00</text>    |
+			| <svg class="bloc special" x="0.0000%" y="91.6667%"                       |
+			| <section class="semaine"><h2>Semaine du 30/11/2026</h2>                   |
+
+	Scénario: Un jour qui commence à 4 h : à 2 h 30 le lundi, la semaine en cours est encore celle qui s'achève
+		https://github.com/dascritch/machincast/issues/817
+
+		Étant donné un jour du calendrier commence à 4 h
+		Et le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille sur 7 jours, vers « agenda », avec le document « grille.html » : « {{ hour_grid() }} »
+		Et dans la base, le spécial « Veille », le 2026-12-06 de 20:00 à 22:00
+		Quand Machin player relit la grille, le 2026-12-07 à 02:30
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                 |
+			| <section class="semaine"><h2>Semaine du 30/11/2026</h2> |
+			| <span class="summary p-name">Veille</span>              |
+
+	Scénario: Dans la grille horaire, le bloc d'une émission mène à l'adresse que donne un champ de ses métadonnées
+		https://github.com/dascritch/machincast/issues/761 : hour_grid(link="site") ; seule une adresse http:// ou
+		https:// fait du bloc entier un lien, au nom de l'émission ; une autre valeur est ignorée, sans erreur. Dans un bloc
+		qui est un lien, les métadonnées s'écrivent en texte : un lien n'en contient pas d'autre.
+
+		Étant donné le répertoire des tests locaux dans le répertoire du scénario
+		Et la destination « agenda », en test local
+		Et la publication « grille », déclenchée par la grille, vers « agenda », avec le document « grille.html » : « {{ hour_grid("site", link="site") }} »
+		Et dans la base, le spécial « Concert », le 2026-12-03 de 20:00 à 22:00
+		Et dans la base, le spécial « Bal », le 2026-12-04 de 20:00 à 22:00
+		Et dans la base, le spécial « Fête », le 2026-12-05 de 20:00 à 22:00
+		Et un plugin qui donne le champ de métadonnées « site » :
+			| événement | valeur                        |
+			| Concert   | https://radio.example/concert |
+			| Bal       | radio.example/bal             |
+		Quand Machin player relit la grille, le 2026-12-01 à 08:00
+		Alors le répertoire local de « agenda » a bientôt « grille.html », qui contient :
+			| extrait                                                                     |
+			| <a class="lien" href="https://radio.example/concert" aria-label="Concert"> |
+			| <div class="details">https://radio.example/concert</div>                    |
+			| <div class="details">radio.example/bal</div>                                |
+			| <span class="summary p-name">Fête</span>                                    |
+		Et « grille.html » de « agenda » contient 1 fois « <a class="lien" »
+		Et « grille.html » de « agenda » ne contient pas « href="radio.example/bal" »
 
 	Scénario: Dans la grille horaire, un bloc ne dit que son nom, sauf avec hour_grid(details=True)
 		https://github.com/dascritch/machincast/issues/717
@@ -444,6 +675,21 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et je choisis la destination « rds_fm »
 		Alors le champ « Mot de passe » est vide, et dit « enregistré, laisser vide pour le garder »
 
+	Scénario: « Enregistrer » d'une destination est grisé tant qu'un champ n'a pas changé, et le redevient une fois enregistré
+		https://github.com/dascritch/machincast/issues/959
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « rds_fm »
+		Alors le bouton « Enregistrer » de la destination est disponible
+		Quand j'enregistre la destination
+		Alors le bouton « Enregistrer » de la destination est grisé
+		Quand je règle la destination :
+			| champ   | valeur                   |
+			| Adresse | https://rds.example/push |
+		Alors le bouton « Enregistrer » de la destination est disponible
+		Quand j'enregistre la destination
+		Et je choisis la destination « rds_fm »
+		Alors le bouton « Enregistrer » de la destination est grisé
+
 	Scénario: Les destinations viennent d'abord, les publications ensuite
 		Quand la fenêtre du plugin s'ouvre
 		Alors les onglets de la fenêtre sont « Destinations », « Publications »
@@ -494,8 +740,21 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 
 		Exemples:
 			| source                                             | champs                                                       |
-			| Le document                                        | Nom du fichier, Le template donne, Type de contenu, Encodage, Template |
+			| Le document                                        | Nom du fichier, Le template donne, Type de contenu, Encodage, Échappement, Template |
 			| Le chemin d'un fichier du poste, envoyé tel quel   | Nom du fichier, Le template donne, Type de contenu, Template           |
+
+	Scénario: Le jeu de caractères et l'échappement d'un document se règlent et s'enregistrent
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « emission »
+		Et je règle le document : « Encodage » vaut « UTF-16 avec BOM »
+		Et je règle le document : « Échappement » vaut « Étendu »
+		Et j'enregistre la publication
+		Alors le document « onair.xml » de la publication « emission » est en base, en « utf-16-bom », échappé « extended »
+
+	Scénario: Un document sans réglage d'échappement est échappé au minimum
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « emission »
+		Alors le document montre l'échappement « Minimal » et l'encodage « UTF-8 »
 
 	Scénario: La fenêtre crée une publication de plusieurs documents, vers une destination cochée
 		Quand la fenêtre du plugin s'ouvre
@@ -506,6 +765,22 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et j'ajoute le document « emission.json », au template « {"e": {{ event(0).name | json }}} »
 		Et j'enregistre la publication
 		Alors la publication « emission » est en base, vers « site », avec les documents « onair.xml », « emission.json »
+
+	Scénario: « Enregistrer » d'une publication est grisé tant qu'un champ n'a pas changé, et le redevient une fois enregistré
+		https://github.com/dascritch/machincast/issues/959
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site »
+		Et j'enregistre la destination
+		Et je crée la publication « emission »
+		Alors le bouton « Enregistrer » de la publication est disponible
+		Quand je coche la destination « site »
+		Et j'enregistre la publication
+		Alors le bouton « Enregistrer » de la publication est grisé
+		Quand j'ajoute le document « emission.json », au template « {"e": 1} »
+		Alors le bouton « Enregistrer » de la publication est disponible
+		Quand j'enregistre la publication
+		Et je choisis le document « onair.xml » de la publication
+		Alors le bouton « Enregistrer » de la publication est grisé
 
 	Plan du scénario: Un document s'ajoute d'un modèle : l'antenne en XML, la grille en iCalendar ou en HTML
 		Quand la fenêtre du plugin s'ouvre
@@ -550,7 +825,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et je crée la publication « grille »
 		Alors le champ « Grille publiée » est masqué
 		Quand je règle le déclencheur « À chaque changement de la grille, et chaque heure »
-		Alors le champ « Grille publiée » montre « 14 jours, du début du jour »
+		Alors le champ « Grille publiée » montre « 14 jours à venir, et la semaine en cours depuis lundi »
 		Quand je règle la grille publiée sur 28 jours
 		Et j'enregistre la publication
 		Alors la publication « grille » est en base, déclenchée par « grid », sur 28 jours
@@ -658,7 +933,59 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 		Et je choisis la destination « site »
 		Et je clique sur « Tester la destination »
 		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le résultat dit « implant PHP version 2 »
 		Et le répertoire de l'implant contient bientôt le document d'essai « machincast_test.json »
+
+	# ─── Version de l'implant (https://github.com/dascritch/machincast/issues/781) ───
+
+	Scénario: L'implant donne sa version à un envoi authentifié réussi, et à lui seul
+		https://github.com/dascritch/machincast/issues/781 : dans l'en-tête X-MachinCast-Implant-Version de sa réponse ;
+		un envoi refusé n'apprend rien de l'implant.
+		Étant donné la destination « site » envoyée par un implant PHP, servi par PHP
+		Quand l'implant reçoit un envoi tel que sa destination l'envoie
+		Alors l'implant répond 200, et donne sa version, 2
+		Quand l'implant reçoit un envoi signé d'une autre clé
+		Alors l'implant répond 403, sans donner sa version
+
+	Scénario: « Tester la destination » dit de remplacer un implant posé d'une version ancienne
+		Un implant d'avant https://github.com/dascritch/machincast/issues/781 ne donne pas sa version : il est de la
+		version 1.
+		Étant donné la destination « site » envoyée par un implant PHP de la version 1, servi par PHP
+		Quand la fenêtre du plugin s'ouvre
+		Et je choisis la destination « site »
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Envoyé : HTTP 200 »
+		Et le résultat dit « L'implant PHP posé sur le serveur est de la version 1, et le plugin en est à la version 2 : regénérez-le, puis remplacez-le sur le serveur web. »
+
+	Scénario: Une destination à l'implant généré d'une version ancienne le signale, dans sa fenêtre et dans le menu « Plugins », jusqu'à le regénérer
+		Une destination enregistrée avant https://github.com/dascritch/machincast/issues/781 ne garde pas la version de
+		son implant : il est de la version 1.
+		Étant donné la destination « site » envoyée par un implant PHP, généré avant que l'implant ne donne sa version
+		Alors le plugin signale « implant PHP à regénérer : site » dans le menu « Plugins »
+		Quand la fenêtre du plugin s'ouvre
+		Et je choisis la destination « site »
+		Alors la fenêtre dit « Cet implant est de la version 1, et le plugin en est à la version 2 : regénérez-le, puis remplacez-le sur le serveur web. »
+		Et la fenêtre dit « Version 2 : l'implant donne sa version, pour que MachinCast sache quand le remplacer. »
+		Et le bouton « Regénérer l'implant PHP… » est proposé
+		Quand je génère l'implant PHP de la destination dans un répertoire
+		Alors la destination « site » est en base, avec un implant de la version 2
+		Et le bouton « Générer l'implant PHP… » est proposé
+		Et le plugin ne signale rien dans le menu « Plugins »
+
+	Scénario: Le script de l'implant ne change pas sans changer de version
+		https://github.com/dascritch/machincast/issues/781 : changer le modèle du script, implant.PHP, c'est augmenter
+		implant.VERSION, dire pourquoi dans implant.CHANGES, et noter ici l'empreinte du nouveau modèle.
+		Alors le modèle du script de l'implant a l'empreinte SHA-256 de sa version :
+			| version | empreinte                                                        |
+			| 2       | 80cd5f48134d6ce96b35deece006f6bab4cbf197bf343c91cc37b4ae8120e329 |
+
+	Scénario: Un implant tout juste généré est à jour, et le plugin ne signale rien
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site »
+		Et je génère l'implant PHP de la destination dans un répertoire
+		Alors la destination « site » est en base, avec un implant de la version 2
+		Et le script embarque sa version, 2
+		Et le plugin ne signale rien dans le menu « Plugins »
 
 	Scénario: Le nom du script de l'implant se copie, pour le coller dans l'adresse
 		Quand la fenêtre du plugin s'ouvre

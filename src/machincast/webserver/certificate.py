@@ -129,10 +129,7 @@ def covered(pair: Pair, addresses: list[str]) -> bool:
 		kind, _separator, value = entry.strip().partition(":")
 		if kind == "IP Address":
 			listed.add(ipaddress.ip_address(value.strip()))
-	for address in addresses:
-		if ipaddress.ip_address(address) not in listed:
-			return False
-	return True
+	return all(ipaddress.ip_address(address) in listed for address in addresses)
 
 
 def ensure(pair: Pair, names: list[str], addresses: list[str]) -> bool:

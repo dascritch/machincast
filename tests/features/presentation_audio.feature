@@ -71,6 +71,25 @@ Fonctionnalité: Chaque programme de MachinCast se présente au serveur audio so
 	Scénario: Machin_player et Machin_interface se nomment dès leur lancement
 		Alors la fonction run de Machin_player et de Machin_interface commence par se nommer
 
+	Plan du scénario: Le nœud PipeWire d'un flux porte le nom de son programme et de son flux, pas celui de l'interpréteur
+		https://github.com/dascritch/machincast/issues/855. PipeWire nomme le nœud d'un flux, et donc ses ports, d'après
+		le nom du processus (« python ») tant que node.name n'est pas donné : pw-link et les graphes de connexions
+		montraient « python:capture_FL ». Le nom de nœud est celui du programme et de son flux, sans espace ni accent.
+
+		Quand je crée la sortie « pipewire » de <programme>
+		Alors le nœud PipeWire du flux se nomme « <nœud> », décrit « <description> »
+
+		Exemples:
+			| programme            | nœud                                    | description                                     |
+			| Machin player       | MachinCast_lecteur.Antenne              | MachinCast lecteur : Antenne                   |
+			| la pré-écoute        | MachinCast_interface.Pre_ecoute         | MachinCast interface : Pré-écoute              |
+			| l'essai de la sortie | MachinCast_installation.Son_de_test     | MachinCast installation : Son de test          |
+
+	Scénario: La capture de l'antenne par le streaming a son nœud PipeWire, et ne perd pas son écoute de la sortie
+		Quand je crée la capture du streaming « pipewire »
+		Alors le nœud PipeWire de la source se nomme « MachinCast_lecteur.Stream », décrit « MachinCast lecteur : Stream »
+		Et la source écoute la sortie de son périphérique (stream.capture.sink)
+
 	Scénario: PipeWire reçoit aussi le nom et l'icône pour le programme, pas seulement pour son flux
 		Quand je crée la sortie « pipewire » de Machin player
 		Alors les propriétés du client PipeWire de la sortie nomment « MachinCast lecteur », avec l'icône « machincast »

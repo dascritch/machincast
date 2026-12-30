@@ -5,7 +5,7 @@ Les valeurs que prend une nouvelle fiche, section [blank_cards] de la configurat
 - une séquence, « Artiste et titre » ;
 - une banque, « Mode », « Artiste et titre », « Détection de silence », « Durée minimale des sonores » (2 secondes par
   défaut) et « Durée maximale des sonores » ;
-- un sonore, « Jouer sans les silences détectés », « Crossfade de début » et « Crossfade de fin » : un nouveau stream,
+- un sonore, « Toujours jouer sans les silences en début et en fin », « Crossfade de début » et « Crossfade de fin » : un nouveau stream,
   et chaque nouveau fichier qu'indexe Machin indexer.
 
 Les textes sont ceux des fiches : ce module ne les importe pas, elles importent les préférences.

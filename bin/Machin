@@ -22,7 +22,7 @@ REPERTOIRE_DU_WRAPPER="${WRAPPER%/*}"
 charger_messages "${REPERTOIRE_DU_WRAPPER}/.."
 
 # Binaires connus, dans l'ordre de l'aide. Un test vérifie qu'ils correspondent à [project.scripts] de pyproject.toml.
-BINAIRES=(player indexer interface maintenance-db backup-db restore-db purge grant-read status webserver)
+BINAIRES=(player indexer interface maintenance-db backup-db restore-db purge grant-read status webserver prepare)
 UNITE_LECTURE="machincast.service"
 
 CODE_USAGE=2
@@ -111,9 +111,10 @@ Development (computer installed by ./install.sh --dev):
                With --coverage (before --scenarios), pytest runs under coverage, the code
                started in subprocesses included, and the summary adds the coverage report:
                the percentage of each module, with the lines never run.
-  dev-screenshots redoes the screenshots of the on-air guide, in doc/fr/captures
-               or in DIRECTORY: the interface off screen, on a demonstration
-               written in the test database, never in the production one.
+  dev-screenshots redoes the screenshots of the on-air guide, in each of its
+               languages: doc/fr/captures and doc/en/captures, or the fr and en
+               subdirectories of DIRECTORY; the interface off screen, on a
+               demonstration written in the test database, never in the production one.
 
 Wrapper options:
   --config FILE, --config=FILE
@@ -333,14 +334,15 @@ verifier_avec() {
 # section « Qualité » et « Tests » de AGENTS.md, toutes lancées même après un échec.
 # Scénarios toujours lancés avec --scenarios : le style, les catalogues de traduction et la documentation, que tout
 # ticket peut casser, en une dizaine de secondes (https://github.com/dascritch/machincast/issues/408).
-TOUJOURS=(tests/test_base.py tests/test_language.py tests/test_documentation.py tests/test_guide.py)
+TOUJOURS=(tests/socle/test_base.py tests/socle/test_language.py tests/socle/test_documentation.py tests/socle/test_guide.py)
 
 # Module de test d'une fonctionnalité : streams, streams.feature ou tests/features/streams.feature donnent celui qui
 # appelle scenarios("streams.feature"). Échec pour une fonctionnalité inconnue.
 module_de() {
 	local nom="${1##*/}" module
 	nom="${nom%.feature}"
-	for module in tests/test_*.py; do
+	for module in tests/test_*.py tests/*/test_*.py; do
+		[[ -f "${module}" ]] || continue
 		# Un module peut charger plusieurs fonctionnalités : scenarios("a.feature", "b.feature")
 		# (https://github.com/dascritch/machincast/issues/715) ; le nom entier, entre ses guillemets.
 		if grep -E '^scenarios\(' "${module}" | grep -qF "\"${nom}.feature\""; then

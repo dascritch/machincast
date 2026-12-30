@@ -10,10 +10,13 @@ premier libre parmi « Fil musical 2 », « Fil musical 3 »…
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast.i18n import _
+from machincast.i18n import N_, _
 from machincast.interface.queries import events as queries
 
-NAME = _("Background programming")
+CANONICAL_NAME = N_("Background programming")
+"""Le nom canonique, en anglais, que le fil musical créé porte en base, dans properties.automatically_created_for
+(https://github.com/dascritch/machincast/issues/825)."""
+NAME = _(CANONICAL_NAME)
 
 
 def guarantee(connection: psycopg.Connection[TupleRow]) -> str | None:
@@ -29,5 +32,5 @@ def guarantee(connection: psycopg.Connection[TupleRow]) -> str | None:
 		while name in taken:
 			number += 1
 			name = f"{NAME} {number}"
-		queries.insert_background_programming(connection, name)
+		queries.insert_background_programming(connection, name, CANONICAL_NAME)
 	return name

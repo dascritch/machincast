@@ -1,6 +1,6 @@
 # Help on the API tab
 
-![The API tab, its elements numbered as below](../../../fr/captures/aide/api.png)
+![The API tab, its elements numbered as below](../../captures/aide/api.png)
 
 The API tab manages the accounts that can connect to the intranet and to the API ([#537](https://github.com/dascritch/machincast/issues/537)).
 The numbers refer to the picture; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.

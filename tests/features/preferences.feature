@@ -88,7 +88,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 			| Préférences de l'interface… | inactive |           | Sans fichier de configuration, les préférences ne s'enregistrent pas |
 			| Paramètres du service… | inactive |           | Sans fichier de configuration, les préférences ne s'enregistrent pas |
 			| —            |          |           |                                                                 |
-			| Quitter      | active   | Alt+Q     |                                                                 |
+			| Quitter      | active   | Ctrl+Q    |                                                                 |
 
 	Scénario: Renoncer aux préférences ne change rien
 		Étant donné le fichier de configuration de l'interface, avec :
@@ -182,7 +182,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
 		Alors Machin indexer a été lancé une fois, avec « --window », « --full-audit »
 		Et la barre d'état annonce « Préférences enregistrées dans …/machincast.toml ; Machin player prendra les crossfades par défaut à son prochain démarrage. Seuil de silence changé : audit complet lancé, dans sa propre fenêtre. »
-		Et le menu « Maintenance » propose « Indexation rapide », « Statut des indexations… », « Exporter la base… », « Espace disque… », « Éléments supprimés… », « Vérifier la grille… »
+		Et le menu « Maintenance » propose « Indexation rapide », « Statut des indexations… », « Exporter la base… », « Exporter le fichier de paramètres… », « Espace disque… », « Éléments supprimés… », « Vérifier la grille… »
 
 	Scénario: Garder le seuil de silence ne relance pas d'audit complet
 		Étant donné le fichier de configuration de l'interface, avec :
@@ -287,13 +287,32 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Alors le voyant « Saturation » de l'antenne est caché dans l'onglet
 		Et le voyant « Blanc » de l'antenne est affiché dans l'onglet
 
+	Scénario: Le décompte du prochain sonore réglé dans les préférences va dans la section [interface], et l'onglet Antenne le suit aussitôt
+		https://github.com/dascritch/machincast/issues/793 : 10 secondes par défaut.
+
+		Étant donné les préférences seront réglées avec le décompte du prochain sonore « toujours »
+		Quand la fenêtre de l'interface s'ouvre
+		Alors l'onglet Antenne montre le décompte du prochain sonore à 10 secondes
+		Quand je choisis « Préférences de l'interface… » dans le menu « Fichier »
+		Alors le fichier de configuration contient la ligne « next_countdown = "always" »
+		Et l'onglet Antenne montre toujours le décompte du prochain sonore
+
+	Scénario: L'onglet Antenne s'ouvre avec le décompte du prochain sonore de la configuration
+		Étant donné le fichier de configuration de l'interface, avec :
+			"""
+			[interface]
+			next_countdown = 25
+			"""
+		Quand la fenêtre de l'interface s'ouvre
+		Alors l'onglet Antenne montre le décompte du prochain sonore à 25 secondes
+
 	# ─── Fenêtre des préférences ───────────────────────────────
 
 	Scénario: La page « Crossfades » montre les réglages, et donne ceux qui sont saisis
 		Les crossfades ont leur propre page, la première (https://github.com/dascritch/machincast/issues/234).
 
 		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 1,5 s, fin par défaut aucune
-		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Plugins »
+		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Grille », « Langue », « Plugins »
 		Et elle montre : granularité « Au dixième de seconde », maximum « 5,0 s », début par défaut « 1,5 s », fin par défaut aucune
 		Et son maximum se règle par pas de 0,1 s, à partir de 0,1 s
 		Quand j'y choisis la granularité « À la seconde »
@@ -337,6 +356,28 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et le fichier de configuration contient la ligne « fade_out_position = "ends" »
 		Et le fichier de configuration donne les positions des fondus : fade-in « ongoing », fade-out « ends »
 
+	Scénario: La page « Crossfades » montre le seuil de pic des crossfades, et donne celui qui est saisi
+		https://github.com/dascritch/machincast/issues/823
+		Quand la fenêtre des préférences s'ouvre sur le seuil de pic des crossfades -10 dB
+		Alors elle montre le seuil de pic « -10,0 dB », réglable de -100,0 à 0,0 dB
+		Et le champ « peak_limit » est à la page « Crossfades »
+		Quand j'y saisis le seuil de pic -6,5
+		Et j'y clique sur « OK »
+		Alors elle a donné le seuil de pic -6,5 dB
+
+	Scénario: Le seuil de pic enregistré va dans la section [crossfades] du fichier de configuration
+		https://github.com/dascritch/machincast/issues/823
+		Étant donné le seuil de pic des crossfades sera réglé à -6,5 dB
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors le fichier de configuration contient la ligne « peak_limit = -6.5 »
+		Et le fichier de configuration donne le seuil de pic -6,5 dB
+
+	Scénario: Changer le seuil de pic des crossfades redémarre la diffusion
+		https://github.com/dascritch/machincast/issues/823
+		Quand les paramètres du service passent du seuil de pic -10 dB à -6 dB
+		Alors le service est à redémarrer
+
 	Scénario: Une durée par défaut ne dépasse pas le maximum
 		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 5 s, début par défaut 4 s, fin par défaut 5 s
 		Et j'y saisis le maximum 3
@@ -358,14 +399,18 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et j'y clique sur « OK »
 		Alors elle a donné le voyant « Saturation » caché
 
-	Scénario: La page « Interface » montre les suggestions au lancement, et donne ce qui est coché
-		https://github.com/dascritch/machincast/issues/119
-
-		Quand la fenêtre des préférences s'ouvre sur les suggestions au lancement actives
-		Alors elle montre la case des suggestions « Proposer au lancement ce qui manque pour démarrer », cochée
-		Quand j'y décoche la case des suggestions au lancement
+	Scénario: La page « Interface » règle le décompte du prochain sonore, toujours ou de 0 à 60 secondes
+		https://github.com/dascritch/machincast/issues/793
+		Quand la fenêtre des préférences s'ouvre sur le décompte du prochain sonore à 10 secondes
+		Alors elle montre le décompte du prochain sonore à « 10 s », de 0 à 60 secondes à la seconde, sans « toujours »
+		Quand j'y règle le décompte du prochain sonore à 25 secondes
 		Et j'y clique sur « OK »
-		Alors elle a donné les suggestions au lancement éteintes
+		Alors elle a donné le décompte du prochain sonore à 25 secondes
+		Quand la fenêtre des préférences s'ouvre sur le décompte du prochain sonore à 10 secondes
+		Et j'y coche « toujours » pour le décompte du prochain sonore
+		Alors son curseur du décompte du prochain sonore est inactif
+		Quand j'y clique sur « OK »
+		Alors elle a donné le décompte du prochain sonore toujours
 
 	Scénario: Le seuil de silence est à la page « Crossfades », avec les fondus qu'il place ; le blanc reste à la page « Audio »
 		https://github.com/dascritch/machincast/issues/324
@@ -414,7 +459,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 			| casque-usb        | Casque USB    |
 			| preecoute-factice | Haut-parleurs |
 		Quand la fenêtre des préférences s'ouvre sur l'antenne « carte-1 » et la pré-écoute « preecoute-factice »
-		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Plugins »
+		Alors elle s'intitule « Paramètres du service », avec les pages « Crossfades », « Audio », « Tâches », « Sauvegarde », « Intranet », « Grille », « Langue », « Plugins »
 		Et le choix de l'antenne propose :
 			| sortie         | état     |
 			| Carte 1        | active   |
@@ -579,6 +624,56 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Alors les préférences ont montré la tâche quotidienne à « 10:00 »
 		Et le fichier de configuration contient la ligne « daily = "06:30" »
 
+	# ─── Premier jour de la semaine (https://github.com/dascritch/machincast/issues/762) ───
+
+	Scénario: La page « Grille » des paramètres du service montre le premier jour de la semaine, et donne celui qui est choisi
+		Celui du système dit le jour qu'il donne sur ce poste : le lundi pour la locale C des scénarios.
+		Quand la fenêtre des paramètres du service s'ouvre sur le premier jour de la semaine « system »
+		Alors la page « Grille » propose « Celui du système (lundi) », « lundi » et « dimanche », et montre « Celui du système (lundi) »
+		Quand j'y choisis le premier jour de la semaine « dimanche »
+		Et j'y clique sur « OK »
+		Alors elle a donné le premier jour de la semaine « sunday »
+
+	Scénario: Les préférences de l'interface n'ont pas de page « Grille »
+		Quand la fenêtre des préférences de l'interface s'ouvre
+		Alors elle n'a pas de page « Grille »
+
+	Plan du scénario: Le premier jour choisi va dans la section [grid] ; celui du système n'en crée pas
+		Étant donné un fichier de configuration sans section [grid]
+		Quand les préférences y sont écrites avec le premier jour de la semaine « <réglage> »
+		Alors la section [grid] du fichier <section>
+
+		Exemples:
+			| réglage | section                       |
+			| sunday  | donne first_day = "sunday"    |
+			| monday  | donne first_day = "monday"    |
+			| system  | n'existe pas                  |
+
+	# ─── Début d'un jour du calendrier (https://github.com/dascritch/machincast/issues/787) ───
+
+	Scénario: La page « Grille » des paramètres du service montre le début d'un jour, et donne celui qui est choisi
+		Quand la fenêtre des paramètres du service s'ouvre sur le début du jour à 4 h
+		Alors le début d'un jour se choisit parmi « 00:00 (minuit) », « 02:00 », « 04:00 » et « 06:00 », et montre « 04:00 »
+		Quand j'y choisis le début d'un jour « 06:00 »
+		Et j'y clique sur « OK »
+		Alors elle a donné le début du jour à 6 h
+
+	Scénario: Les préférences de l'interface gardent le début d'un jour, sans le montrer
+		Quand la fenêtre des préférences de l'interface s'ouvre sur le début du jour à 4 h
+		Et j'y clique sur « OK »
+		Alors elle a donné le début du jour à 4 h
+
+	Plan du scénario: Le début d'un jour va dans la section [grid] ; minuit n'en crée pas
+		Étant donné un fichier de configuration sans section [grid]
+		Quand les préférences y sont écrites avec le début du jour à <heure> h
+		Alors la section [grid] du fichier <section>
+
+		Exemples:
+			| heure | section                  |
+			| 6     | donne day_start = 6      |
+			| 2     | donne day_start = 2      |
+			| 0     | n'existe pas             |
+
 	# ─── Sauvegarde (https://github.com/dascritch/machincast/issues/347) ───
 
 	Scénario: La page « Sauvegarde » des paramètres du service montre le répertoire des sauvegardes, et donne celui qui est choisi
@@ -625,7 +720,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Exemples:
 			| fenêtre                    | titre                       | pages                                       | montrés                                                        | cachés                                                                 |
 			| préférences de l'interface | Préférences de l'interface  | Crossfades et silences, Interface, Audio, Base, Fiches vierges | la granularité, le seuil de silence, la pré-écoute              | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie |
-			| paramètres du service      | Paramètres du service       | Crossfades, Audio, Tâches, Sauvegarde, Intranet, Plugins | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie | la granularité, le seuil de silence, la pré-écoute              |
+			| paramètres du service      | Paramètres du service       | Crossfades, Audio, Tâches, Sauvegarde, Intranet, Grille, Langue, Plugins | le maximum, les durées par défaut, les positions, le blanc, l'antenne, le type de sortie | la granularité, le seuil de silence, la pré-écoute              |
 
 	Scénario: Les paramètres du service rendent tels quels les réglages de l'interface qu'ils ne montrent pas
 		Quand j'ouvre la fenêtre des paramètres du service, sur une granularité « second », un seuil de silence de -55 dB et la pré-écoute « casque-usb »
@@ -713,3 +808,36 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Étant donné un fichier de configuration sans section [intranet]
 		Quand j'enregistre l'intranet par défaut
 		Alors le fichier n'a toujours pas de section [intranet]
+
+	# ─── Langue des services (https://github.com/dascritch/machincast/issues/855) ───
+
+	Scénario: La page « Langue » des paramètres du service propose la langue du poste, l'anglais et le français, et donne celle qui est choisie
+		Quand la fenêtre des paramètres du service s'ouvre sur la langue des services « system »
+		Alors la page « Langue » propose « Celle du poste », « English » et « Français », et montre « Celle du poste »
+		Quand j'y choisis la langue des services « Français »
+		Et j'y clique sur « OK »
+		Alors elle a donné la langue des services « fr »
+
+	Scénario: Les préférences de l'interface n'ont pas de page « Langue »
+		Quand la fenêtre des préférences de l'interface s'ouvre
+		Alors elle n'a pas de page « Langue »
+
+	Scénario: Les préférences de l'interface gardent la langue des services, sans la montrer
+		Quand la fenêtre des préférences de l'interface s'ouvre sur la langue des services « fr »
+		Et j'y clique sur « OK »
+		Alors elle a donné la langue des services « fr »
+
+	Plan du scénario: La langue choisie va dans la section [service] ; celle du poste n'en crée pas
+		Étant donné un fichier de configuration sans section [service]
+		Quand les préférences y sont écrites avec la langue des services « <réglage> »
+		Alors la section [service] du fichier <section>
+
+		Exemples:
+			| réglage | section                  |
+			| fr      | donne language = "fr"    |
+			| en      | donne language = "en"    |
+			| system  | n'existe pas             |
+
+	Scénario: Changer la langue des services redémarre la diffusion
+		Quand les paramètres du service passent de la langue « system » à « fr »
+		Alors le service est à redémarrer

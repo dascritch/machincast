@@ -36,11 +36,13 @@ Fonctionnalité: Moteur audio GStreamer avec crossfade
 
 		Exemples:
 			| duree | fin | debut | enchainement | fondu                  |
-			| 60    | 4   | 2     | 56           | avec fondu d'entrée    |
+			| 60    | 4   | 2     | 58           | avec fondu d'entrée    |
+			| 60    | 2   | 0,5   | 59,5         | avec fondu d'entrée    |
+			| 60    | 2   | 4     | 58           | avec fondu d'entrée    |
 			| 60    | 4   | 0     | 60           | sans fondu d'entrée    |
 			| 60    | 0   | 2     | 60           | sans fondu d'entrée    |
 			| 60    | 0   | 0     | 60           | sans fondu d'entrée    |
-			| 3     | 5   | 2     | 0            | avec fondu d'entrée    |
+			| 3     | 5   | 2     | 1            | avec fondu d'entrée    |
 
 	Scénario: Sans superposition, le sonore sortant joue jusqu'au bout à plein volume
 		Étant donné une voie pour un sonore de 60 secondes, avec 0 secondes de crossfade de début et 4 de fin

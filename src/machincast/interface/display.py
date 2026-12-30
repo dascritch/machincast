@@ -9,9 +9,10 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from PySide6.QtGui import QAction, QGuiApplication, QIcon
+from PySide6.QtGui import QAction, QFont, QFontDatabase, QGuiApplication, QIcon
 from PySide6.QtWidgets import QAbstractButton, QCheckBox, QDateTimeEdit, QMenu, QStyle, QWidget
 
+from machincast import counter_font
 from machincast.conversion import text_or_none
 from machincast.i18n import _, decimal
 from machincast.interface import icons
@@ -245,3 +246,29 @@ def offer_location(menu: QMenu, location: str | None, *, stream: bool, open_fold
 	if not stream:
 		folder = menu.addAction(OPEN_FOLDER)
 		folder.triggered.connect(lambda _ticked=False: open_folder(Path(location).parent))
+
+
+def install_counter_font() -> bool:
+	"""La police des horloges et des décomptes, livrée avec MachinCast (machincast.counter_font,
+	https://github.com/dascritch/machincast/issues/732), connue de l'application ; une seule fois. Faux si Qt ne la lit
+	pas : la police de repli la remplace."""
+	if len(QFontDatabase.styles(counter_font.FAMILY)) >= len(counter_font.FILE_NAMES):
+		return True
+	loaded = True
+	for name in counter_font.FILE_NAMES:
+		loaded = (QFontDatabase.addApplicationFontFromData(counter_font.read(name)) >= 0) and (loaded)
+	return loaded
+
+
+def counter(base: QFont, scale: float = 1.0, *, bold: bool = False) -> QFont:
+	"""La police des horloges et des décomptes, en italique, en gras pour l'heure et le temps restant, à la taille de
+	base fois scale (https://github.com/dascritch/machincast/issues/732) ; la police de base pour les caractères qu'elle
+	n'a pas."""
+	install_counter_font()
+	found = QFont(base)
+	found.setFamilies([counter_font.FAMILY, *base.families()])
+	found.setItalic(True)
+	found.setBold(bold)
+	if base.pointSizeF() > 0:
+		found.setPointSizeF(base.pointSizeF() * scale)
+	return found

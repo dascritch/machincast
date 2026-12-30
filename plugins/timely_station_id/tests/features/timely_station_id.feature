@@ -146,9 +146,21 @@ Fonctionnalité: Le station ID régulier : un station ID environ tous les quarts
 		Quand j'ouvre la fenêtre du plugin
 		Alors la banque des station ID est « — choisir une banque — », parmi « — choisir une banque — », « Saison », « Station ID »
 		Et l'écart va de 12 à 18 minutes, placement « Avant le morceau qui ferait dépasser le maximum, une fois le minimum passé »
-		Quand j'enregistre les réglages du plugin
+		Quand je règle l'écart de 12 à 20 minutes
+		Et j'enregistre les réglages du plugin
 		Alors le message de la fenêtre dit « la banque des station ID manque : bank = "…" »
 		Et le fichier de configuration est inchangé
+
+	Scénario: « Enregistrer » est grisé tant qu'un réglage n'a pas changé, et le redevient une fois enregistré
+		https://github.com/dascritch/machincast/issues/959
+		Étant donné les réglages : minimum 12, maximum 18, placement « after », autres identifiants de la station « Saison »
+		Et le plugin du station ID régulier, chargé dans « Machin_interface »
+		Quand j'ouvre la fenêtre du plugin
+		Alors le bouton « Enregistrer » de la fenêtre est grisé
+		Quand je règle l'écart de 10 à 20 minutes
+		Alors le bouton « Enregistrer » de la fenêtre est disponible
+		Quand j'enregistre les réglages du plugin
+		Alors le bouton « Enregistrer » de la fenêtre est grisé
 
 	Scénario: Enregistrer écrit la section du plugin dans machincast.toml, sans toucher au reste du fichier
 		Étant donné aucun réglage

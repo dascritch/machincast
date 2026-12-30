@@ -1,0 +1,22 @@
+{#- La base de chaque document autonome de MachinCast (https://github.com/dascritch/machincast/issues/736) : sa
+langue, son titre, sa feuille de style, et son corps. Un document l'étend, et remplit les blocs « head », « style »
+et « body » ; « title » attend le titre du document. -#}
+<!DOCTYPE html>
+<html lang="{{ language() }}">
+<head>
+	<meta charset="utf-8">
+{% block head %}{% endblock %}
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{% block title %}{{ title }}{% endblock %}</title>
+	<style>
+{% block style %}
+		body { font-family: system-ui, sans-serif; margin: 1rem; }
+		table { border-collapse: collapse; }
+		th, td { border-bottom: 1px solid #ccc; padding: 0.2rem 0.6rem; text-align: left; }
+{% endblock %}
+	</style>
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

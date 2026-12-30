@@ -17,9 +17,10 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QFormLayout, QFrame,
     QGroupBox, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QProgressBar, QPushButton, QSizePolicy,
-    QSpacerItem, QTableView, QToolButton, QVBoxLayout,
-    QWidget)
+    QLineEdit, QPushButton, QSizePolicy, QSpacerItem,
+    QTableView, QToolButton, QVBoxLayout, QWidget)
+
+from machincast.interface.buffer_gauge import BufferGauge
 
 class Ui_DefaultScreen(object):
     def setupUi(self, DefaultScreen):
@@ -112,13 +113,10 @@ class Ui_DefaultScreen(object):
 
         self.ongoing_layout.addWidget(self.ongoing_timeline_place)
 
-        self.ongoing_progress = QProgressBar(self.ongoing_frame)
-        self.ongoing_progress.setObjectName(u"ongoing_progress")
-        self.ongoing_progress.setMaximum(100)
-        self.ongoing_progress.setValue(0)
-        self.ongoing_progress.setFormat(u"\u2014")
+        self.ongoing_cartouche_place = QWidget(self.ongoing_frame)
+        self.ongoing_cartouche_place.setObjectName(u"ongoing_cartouche_place")
 
-        self.ongoing_layout.addWidget(self.ongoing_progress)
+        self.ongoing_layout.addWidget(self.ongoing_cartouche_place)
 
         self.ongoing_title_line = QHBoxLayout()
         self.ongoing_title_line.setObjectName(u"ongoing_title_line")
@@ -226,18 +224,32 @@ class Ui_DefaultScreen(object):
 
         self.ongoing_form.setWidget(3, QFormLayout.ItemRole.LabelRole, self.ongoing_schedule_heading)
 
+        self.ongoing_schedule_line = QHBoxLayout()
+        self.ongoing_schedule_line.setObjectName(u"ongoing_schedule_line")
         self.ongoing_schedule = QLabel(self.ongoing_frame)
         self.ongoing_schedule.setObjectName(u"ongoing_schedule")
         self.ongoing_schedule.setText(u"\u2014")
         self.ongoing_schedule.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.ongoing_schedule.setWordWrap(True)
 
-        self.ongoing_form.setWidget(3, QFormLayout.ItemRole.FieldRole, self.ongoing_schedule)
+        self.ongoing_schedule_line.addWidget(self.ongoing_schedule)
 
         self.ongoing_location_heading = QLabel(self.ongoing_frame)
         self.ongoing_location_heading.setObjectName(u"ongoing_location_heading")
 
-        self.ongoing_form.setWidget(4, QFormLayout.ItemRole.LabelRole, self.ongoing_location_heading)
+        self.ongoing_schedule_line.addWidget(self.ongoing_location_heading)
+
+        self.ongoing_gain = QLabel(self.ongoing_frame)
+        self.ongoing_gain.setObjectName(u"ongoing_gain")
+        self.ongoing_gain.setVisible(False)
+        self.ongoing_gain.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)
+        self.ongoing_gain.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.ongoing_schedule_line.addWidget(self.ongoing_gain)
+
+        self.ongoing_schedule_line.setStretch(0, 1)
+
+        self.ongoing_form.setLayout(3, QFormLayout.ItemRole.FieldRole, self.ongoing_schedule_line)
 
         self.ongoing_location = QLineEdit(self.ongoing_frame)
         self.ongoing_location.setObjectName(u"ongoing_location")
@@ -252,10 +264,8 @@ class Ui_DefaultScreen(object):
 
         self.ongoing_form.setWidget(5, QFormLayout.ItemRole.LabelRole, self.ongoing_buffer_heading)
 
-        self.ongoing_buffer = QProgressBar(self.ongoing_frame)
+        self.ongoing_buffer = BufferGauge(self.ongoing_frame)
         self.ongoing_buffer.setObjectName(u"ongoing_buffer")
-        self.ongoing_buffer.setMaximum(1000)
-        self.ongoing_buffer.setValue(0)
 
         self.ongoing_form.setWidget(5, QFormLayout.ItemRole.FieldRole, self.ongoing_buffer)
 
@@ -314,6 +324,11 @@ class Ui_DefaultScreen(object):
         self.next_timeline_place.setMinimumSize(QSize(0, 72))
 
         self.next_layout.addWidget(self.next_timeline_place)
+
+        self.next_cartouche_place = QWidget(self.next_frame)
+        self.next_cartouche_place.setObjectName(u"next_cartouche_place")
+
+        self.next_layout.addWidget(self.next_cartouche_place)
 
         self.next_title_line = QHBoxLayout()
         self.next_title_line.setObjectName(u"next_title_line")
@@ -418,18 +433,32 @@ class Ui_DefaultScreen(object):
 
         self.next_form.setWidget(3, QFormLayout.ItemRole.LabelRole, self.next_schedule_heading)
 
+        self.next_schedule_line = QHBoxLayout()
+        self.next_schedule_line.setObjectName(u"next_schedule_line")
         self.next_schedule = QLabel(self.next_frame)
         self.next_schedule.setObjectName(u"next_schedule")
         self.next_schedule.setText(u"\u2014")
         self.next_schedule.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.next_schedule.setWordWrap(True)
 
-        self.next_form.setWidget(3, QFormLayout.ItemRole.FieldRole, self.next_schedule)
+        self.next_schedule_line.addWidget(self.next_schedule)
 
         self.next_location_heading = QLabel(self.next_frame)
         self.next_location_heading.setObjectName(u"next_location_heading")
 
-        self.next_form.setWidget(4, QFormLayout.ItemRole.LabelRole, self.next_location_heading)
+        self.next_schedule_line.addWidget(self.next_location_heading)
+
+        self.next_gain = QLabel(self.next_frame)
+        self.next_gain.setObjectName(u"next_gain")
+        self.next_gain.setVisible(False)
+        self.next_gain.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)
+        self.next_gain.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        self.next_schedule_line.addWidget(self.next_gain)
+
+        self.next_schedule_line.setStretch(0, 1)
+
+        self.next_form.setLayout(3, QFormLayout.ItemRole.FieldRole, self.next_schedule_line)
 
         self.next_location = QLineEdit(self.next_frame)
         self.next_location.setObjectName(u"next_location")
@@ -539,6 +568,9 @@ class Ui_DefaultScreen(object):
         self.ongoing_timeline_place.setToolTip(QCoreApplication.translate("DefaultScreen", u"Waveform, silences and fades of the current sound, as the broadcast plays it", None))
 #endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
+        self.ongoing_cartouche_place.setToolTip(QCoreApplication.translate("DefaultScreen", u"Time left to the current stream", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
         self.open_ongoing_sound.setToolTip(QCoreApplication.translate("DefaultScreen", u"Open the card of the sound", None))
 #endif // QT_CONFIG(tooltip)
         self.open_ongoing_sound.setText(QCoreApplication.translate("DefaultScreen", u"Card\u2026", None))
@@ -572,6 +604,9 @@ class Ui_DefaultScreen(object):
         self.next_frame.setTitle(QCoreApplication.translate("DefaultScreen", u"Next sound", None))
 #if QT_CONFIG(tooltip)
         self.next_timeline_place.setToolTip(QCoreApplication.translate("DefaultScreen", u"Waveform, silences and fades of the next sound, as the broadcast will play it", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.next_cartouche_place.setToolTip(QCoreApplication.translate("DefaultScreen", u"Countdown before the start of the next stream", None))
 #endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
         self.open_next_sound.setToolTip(QCoreApplication.translate("DefaultScreen", u"Open the card of the sound", None))

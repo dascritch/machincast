@@ -19,6 +19,7 @@ import machincast_calendar
 import psycopg
 import pytest
 from machincast_alternation import rotation
+from machincast_calendar import planning, rendering
 from machincast_calendar.window import CalendarWindow
 from machincast_rerun import replay
 from PySide6.QtCore import QDate
@@ -339,6 +340,18 @@ def says(context: Context, text: str) -> None:
 	assert text in _window(context).result.text(), _window(context).result.text()
 
 
+@then("les dates ne se choisissent pas")
+def no_dates(context: Context) -> None:
+	window = _window(context)
+	assert (not window.first.isEnabled()) and (not window.last.isEnabled())
+
+
+@then("les dates se choisissent")
+def dates(context: Context) -> None:
+	window = _window(context)
+	assert window.first.isEnabled() and window.last.isEnabled()
+
+
 @then("la présentation ne se choisit pas")
 def no_layout(context: Context) -> None:
 	assert not _window(context).layout_choice.isEnabled()
@@ -378,3 +391,56 @@ def ticked(context: Context, label: str, state: str) -> None:
 			assert box.isChecked() == (state == "est cochée")
 			return
 	raise AssertionError(label)
+
+
+@then(parsers.parse("« {label} » a pour infobulle « {tooltip} »"))
+def box_tooltip(context: Context, label: str, tooltip: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/762"""
+	for box in _window(context).findChildren(QCheckBox):
+		if box.text() == label:
+			assert box.toolTip() == tooltip
+			return
+	raise AssertionError(label)
+
+
+# ─── Semaine type, la part du créneau que donne un plugin (https://github.com/dascritch/machincast/issues/856) ───
+
+
+@when(
+	parsers.parse("la semaine type est exportée avec « {slow} » à la moitié de son créneau, et « {weekly} » en entier"),
+	target_fixture="exported_document",
+)
+def typical_exported(slow: str, weekly: str) -> str:
+	days = planning.typical_days()
+	sessions = []
+	for rank, (name, share) in enumerate(((slow, 0.5), (weekly, None))):
+		day = days[rank]
+		sessions.append(
+			planning.Session(
+				event=rank + 1,
+				start=datetime(day.year, day.month, day.day, 7).astimezone(),
+				end=datetime(day.year, day.month, day.day, 9).astimezone(),
+				internal_name=name,
+				public_name=None,
+				priority="show",
+				share=share,
+			)
+		)
+	options = planning.Options(first=days[0], last=days[-1], layout=planning.TYPICAL, format=planning.HTML)
+	return rendering.typical_document(sessions, options)
+
+
+@then(
+	parsers.parse(
+		"dans le document, « {slow} » occupe {slow_width} % de la largeur de sa colonne, et « {weekly} » {width} %"
+	)
+)
+def widths_in_document(exported_document: str, slow: str, slow_width: str, weekly: str, width: str) -> None:
+	found = {}
+	for block in re.finditer(
+		r'<svg class="bloc [^"]*" x="[\d.]+%" y="[^"]*" width="([\d.]+)%"[^>]*>.*?</svg>', exported_document, re.DOTALL
+	):
+		for name in (slow, weekly):
+			if f'<span class="summary p-name">{name}</span>' in block.group(0):
+				found[name] = block.group(1)
+	assert found == {slow: slow_width, weekly: width}, found

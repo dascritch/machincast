@@ -22,6 +22,7 @@ from machincast.configuration import Metadata
 from machincast.conversion import text_or_none
 from machincast.i18n import current, short_date
 from machincast.player.outputs import first_public_name, hides, public_text, read_plays
+from machincast.shared import week as first_day
 from machincast.shared.colours import event_colour, readable_text
 from machincast.shared.grid import Priority, plan, read_grid
 from machincast.shared.metadata import Values, event_metadata
@@ -35,8 +36,8 @@ Connection = psycopg.Connection[TupleRow]
 PREVIOUS = 5
 """Le nombre de titres et d'événements passés que l'antenne connaît."""
 GRID_DAYS = 14
-"""La grille publiée, par défaut : du début du jour, pendant deux semaines ; une publication en règle la durée
-(model.Publication.days)."""
+"""La grille publiée, par défaut : deux semaines à venir, du début du jour, et la semaine en cours depuis son premier jour
+(https://github.com/dascritch/machincast/issues/760) ; une publication en règle la durée (model.Publication.days)."""
 PUBLISHED = (Priority.SHOW, Priority.SPECIAL)
 """Seuls les émissions et les spéciaux sont publiés : ni fil musical, ni imprévu."""
 
@@ -95,27 +96,39 @@ class Antenna:
 	events: Mapping[int, Item] = field(default_factory=dict)
 	titles: Mapping[int, Item] = field(default_factory=dict)
 	shows: tuple["Show", ...] = ()
-	"""La grille à venir, pour les publications de la grille (https://github.com/dascritch/machincast/issues/303)."""
+	"""La grille, pour les publications de la grille (https://github.com/dascritch/machincast/issues/303) : du premier
+	jour de la semaine en cours au dernier jour publié (https://github.com/dascritch/machincast/issues/760)."""
 	days: int = GRID_DAYS
-	"""Les jours de la grille publiée, du début du jour (model.Publication.days) : la grille horaire les couvre."""
+	"""Les jours à venir de la grille publiée, du début du jour (model.Publication.days) : ils disent jusqu'où elle va."""
+	week_shows: tuple["Show", ...] | None = None
+	"""Les sessions des semaines entières de la grille horaire, du premier jour de la semaine en cours au dernier de celle du
+	dernier jour publié (week_shows, https://github.com/dascritch/machincast/issues/760) ; None : celles de shows."""
 
 	def grid(self) -> list["Show"]:
-		"""Les émissions et les spéciaux de la grille, du début du jour pendant GRID_DAYS jours, dans l'ordre."""
+		"""Les émissions et les spéciaux de la grille, du premier jour de la semaine en cours au dernier jour publié, ce qui a déjà
+		été diffusé compris (https://github.com/dascritch/machincast/issues/760), dans l'ordre."""
 		return list(self.shows)
 
 	def event(self, rank: int = 0) -> Item:
 		return self.events.get(rank, EMPTY)
 
-	def hour_grid(self, *fields: str, details: bool = False) -> str:
+	def hour_grid(self, *fields: str, details: bool = False, link: str = "") -> str:
 		"""La grille, en grille horaire, comme l'agenda de l'intranet (machincast.webserver.hour_grid,
-		https://github.com/dascritch/machincast/issues/715) : un document HTML autonome, une semaine après l'autre, du
-		lundi de la semaine en cours à celle du dernier jour publié (days) ; sous le nom, la valeur des champs de métadonnées
-		donnés, hour_grid("podcast") ; avec details, chaque bloc dit aussi ses heures et sa priorité,
-		hour_grid(details=True) (https://github.com/dascritch/machincast/issues/717)."""
+		https://github.com/dascritch/machincast/issues/715) : un document HTML autonome, une semaine après l'autre,
+		entières, du premier jour de la semaine en cours au dernier de celle du dernier jour publié (days), les jours passés de la
+		semaine en cours compris (https://github.com/dascritch/machincast/issues/760) ; sous le nom, la valeur des champs
+		de métadonnées donnés, hour_grid("podcast") ; avec details, chaque bloc dit aussi ses heures et sa priorité,
+		hour_grid(details=True) (https://github.com/dascritch/machincast/issues/717) ; avec link, le nom d'un champ de
+		métadonnées, le bloc d'une session dont ce champ a une adresse http:// ou https:// en est le lien entier,
+		hour_grid(link="site") (https://github.com/dascritch/machincast/issues/761)."""
 		exported = []
-		first = self.now.astimezone().date()
-		last = first + timedelta(days=self.days - 1)
-		for show in self.shows:
+		start, end = weeks_bounds(self.now, self.days)
+		first = start.date()
+		last = end.date() - timedelta(days=1)
+		shows = self.shows
+		if self.week_shows is not None:
+			shows = self.week_shows
+		for show in shows:
 			name = show.name
 			if show.rerun is not None:
 				name += t(" (rerun of {day})").format(day=short_date(show.rerun.date()))
@@ -123,10 +136,17 @@ class Antenna:
 			for chosen in fields:
 				value = show.metadata.get(chosen, "")
 				if value != "":
-					values.append(hour_grid.metadata_html(value))
+					values.append(value)
 			exported.append(
 				hour_grid.Exported(
-					show.event, name, show.priority, show.start, show.end, show.colour, details="<br>".join(values)
+					show.event,
+					name,
+					show.priority,
+					show.start,
+					show.end,
+					show.colour,
+					metadata=tuple(values),
+					link=_link(show, link),
 				)
 			)
 		return hour_grid.document(
@@ -137,8 +157,15 @@ class Antenna:
 		return self.titles.get(rank, EMPTY)
 
 
-def _week_title(monday: date) -> str:
-	return t("Week of {day}").format(day=short_date(monday))
+def _link(show: "Show", field: str) -> str:
+	"""La valeur du champ de métadonnées de la session qui donne l'adresse de sa page ; vide sans champ."""
+	if field == "":
+		return ""
+	return show.metadata.get(field, "")
+
+
+def _week_title(first: date) -> str:
+	return t("Week of {day}").format(day=short_date(first))
 
 
 def _hour(day: datetime, hours: int, minutes: int = 0) -> datetime:
@@ -406,12 +433,38 @@ def build(connection: Connection, state: Mapping[str, Any] | None, metadata: Met
 
 
 def grid_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> tuple[Show, ...]:
-	"""Les émissions et les spéciaux de la grille, du début du jour pendant tant de jours, sans les sessions annulées,
-	telles que le calendrier de l'interface les montre (https://github.com/dascritch/machincast/issues/303)."""
-	start = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
-	end = grid_end(now, days)
+	"""Les émissions et les spéciaux de la grille, du premier jour de la semaine en cours, ce qui a déjà été diffusé compris
+	(https://github.com/dascritch/machincast/issues/760), au dernier de tant de jours à venir, sans les sessions
+	annulées, telles que le calendrier de l'interface les montre (https://github.com/dascritch/machincast/issues/303)."""
+	return _shows(connection, weeks_bounds(now, days)[0], grid_end(now, days))
+
+
+def weeks_bounds(now: datetime, days: int) -> tuple[datetime, datetime]:
+	"""Les semaines entières de la grille horaire : du premier jour de la semaine en cours, à son début, au premier jour
+	de celle qui suit le dernier jour publié (https://github.com/dascritch/machincast/issues/760) ; lundi ou dimanche,
+	selon [grid] first_day (https://github.com/dascritch/machincast/issues/762) ; un jour commence à minuit, ou à
+	l'heure de [grid] day_start (https://github.com/dascritch/machincast/issues/817) : à 4 h, à 2 h du matin, on est
+	encore la veille."""
+	today = first_day.grid_day(now.astimezone())
+	last = today + timedelta(days=days - 1)
+	start = first_day.opening(first_day.start(today)).astimezone()
+	end = first_day.opening(first_day.last(last) + timedelta(days=1)).astimezone()
+	return start, end
+
+
+def week_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> tuple[Show, ...]:
+	"""Les émissions et les spéciaux des semaines entières de la grille horaire, du premier jour de la semaine en cours au
+	dimanche de celle du dernier jour publié, jours passés compris, comme grid_shows
+	(https://github.com/dascritch/machincast/issues/760)."""
+	start, end = weeks_bounds(now, days)
+	return _shows(connection, start, end)
+
+
+def _shows(connection: Connection, start: datetime, end: datetime) -> tuple[Show, ...]:
+	"""Les émissions et les spéciaux de la grille qui touchent la période [start, end[ : ceux qui commencent avant end,
+	et finissent après start ; plan remonte des jours avant start, pour une occurrence qui la toucherait encore."""
 	with connection.transaction():
-		planned = plan(read_grid(connection), start, end)
+		planned = plan(read_grid(connection), start, end, first_day.day_start())
 	names: dict[int, tuple[str | None, str | None]] = {}
 	found = []
 	for session in planned:
@@ -422,6 +475,7 @@ def grid_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> 
 			and (not session.skipped)
 			and (begins_at is not None)
 			and (begins_at.astimezone() < end)
+			and (session.end.astimezone() > start)
 		):
 			if event.id not in names:
 				with connection.transaction():
@@ -457,14 +511,28 @@ def grid_shows(connection: Connection, now: datetime, days: int = GRID_DAYS) -> 
 
 
 def grid_end(now: datetime, days: int) -> datetime:
-	"""La fin de la grille publiée : minuit, tant de jours après le début du jour."""
-	return now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=days)
+	"""La fin de la grille publiée : le début d'un jour, tant de jours après celui du jour en cours, à minuit ou à
+	l'heure de [grid] day_start (https://github.com/dascritch/machincast/issues/817)."""
+	return first_day.opening(first_day.grid_day(now.astimezone()) + timedelta(days=days)).astimezone()
 
 
 def within(shows: tuple[Show, ...], now: datetime, days: int, *, reruns: bool = True) -> tuple[Show, ...]:
-	"""Les sessions de la grille qui commencent dans ces jours, du début du jour ; sans reruns, aucune n'est signalée
+	"""Les sessions de la grille qui commencent avant la fin de ces jours à venir ; sans reruns, aucune n'est signalée
 	comme une rediffusion (https://github.com/dascritch/machincast/issues/664)."""
-	end = grid_end(now, days)
+	return _before(shows, grid_end(now, days), reruns=reruns)
+
+
+def weeks_within(
+	shows: tuple[Show, ...] | None, now: datetime, days: int, *, reruns: bool = True
+) -> tuple[Show, ...] | None:
+	"""Les sessions des semaines entières de la grille horaire d'une publication de tant de jours, comme within
+	(https://github.com/dascritch/machincast/issues/760) ; None sans elles."""
+	if shows is None:
+		return None
+	return _before(shows, weeks_bounds(now, days)[1], reruns=reruns)
+
+
+def _before(shows: tuple[Show, ...], end: datetime, *, reruns: bool) -> tuple[Show, ...]:
 	found = []
 	for show in shows:
 		if show.start < end:

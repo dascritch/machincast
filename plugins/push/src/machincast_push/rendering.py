@@ -7,7 +7,9 @@ Balises : event(rang) et title(rang), 0 pour celui en cours, -1 pour le suivant,
 (machincast_push.antenna), chacun avec name, public_name, internal_name, artist, title, start, end et duration ;
 now, l'heure du rendu ; channel, le nom de la publication.
 
-Filtres, en plus de ceux de Jinja2 : xml, le texte échappé pour XML et HTML ; json, le texte en chaîne JSON, guillemets
+Filtres, en plus de ceux de Jinja2 : xml, le texte échappé pour XML et HTML, selon l'échappement du document (aucun ;
+minimal, « & », « < », « > » et « " » seuls, par défaut ; étendu, avec « ' » et chaque caractère hors de l'ASCII en entité
+numérique, https://github.com/dascritch/machincast/issues/826) ; json, le texte en chaîne JSON, guillemets
 compris ; charset("iso-8859-15"), le texte réduit à ce jeu de caractères, chaque caractère absent remplacé par « ? » ;
 hour, l'heure « 07:00 » ; iso, l'heure en ISO 8601 ; date, le jour « 2026-12-01 » ; short_date, le jour dans la langue de
 MachinCast, « 01/12/2026 » en français.
@@ -18,7 +20,7 @@ par exemple l'image de l'émission en cours : /srv/images/{{ event(0).internal_n
 """
 
 import codecs
-import html
+import functools
 import json
 import traceback
 from dataclasses import dataclass
@@ -29,8 +31,9 @@ from jinja2 import StrictUndefined, TemplateError, TemplateSyntaxError
 from jinja2.sandbox import SandboxedEnvironment
 
 from machincast.i18n import short_date
+from machincast_push import charsets
 from machincast_push.antenna import Antenna
-from machincast_push.model import FILE, Document
+from machincast_push.model import EXTENDED_ESCAPING, FILE, MINIMAL_ESCAPING, NO_ESCAPING, Document
 from machincast_push.texts import t
 
 TEMPLATE_NAME = "<template>"
@@ -55,8 +58,24 @@ def _finalize(value: object) -> object:
 	return value
 
 
-def xml(value: object) -> str:
-	return html.escape(str(_finalize(value)), quote=True)
+MINIMAL_ENTITIES = {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}
+"""Les quatre symboles que XML demande d'échapper dans un texte et dans la valeur d'un attribut."""
+EXTENDED_ENTITIES = {**MINIMAL_ENTITIES, "'": "&#39;"}
+
+
+def xml(value: object, escaping: str = MINIMAL_ESCAPING) -> str:
+	"""Le texte échappé pour XML et HTML : aucun, minimal (« & », « < », « > » et « " ») ou étendu (de plus, « ' » et
+	chaque caractère hors de l'ASCII en entité numérique)."""
+	text = str(_finalize(value))
+	if escaping == NO_ESCAPING:
+		return text
+	entities = MINIMAL_ENTITIES
+	if escaping == EXTENDED_ESCAPING:
+		entities = EXTENDED_ENTITIES
+	text = "".join(entities.get(character, character) for character in text)
+	if escaping == EXTENDED_ESCAPING:
+		return text.encode("ascii", errors="xmlcharrefreplace").decode("ascii")
+	return text
 
 
 def json_text(value: object) -> str:
@@ -130,9 +149,9 @@ def fold(text: str) -> str:
 	return "\r\n".join(lines) + "\r\n"
 
 
-def environment() -> SandboxedEnvironment:
+def environment(escaping: str = MINIMAL_ESCAPING) -> SandboxedEnvironment:
 	found = SandboxedEnvironment(undefined=StrictUndefined, finalize=_finalize, autoescape=False)
-	found.filters["xml"] = xml
+	found.filters["xml"] = functools.partial(xml, escaping=escaping)
 	found.filters["json"] = json_text
 	found.filters["charset"] = charset
 	found.filters["hour"] = hour
@@ -153,10 +172,10 @@ def _line(error: BaseException) -> int | None:
 	return found
 
 
-def render(template: str, antenna: Antenna, channel: str = "") -> str:
+def render(template: str, antenna: Antenna, channel: str = "", escaping: str = MINIMAL_ESCAPING) -> str:
 	"""Le document que rend le template ; lève RenderingError, avec sa ligne, pour un template fautif."""
 	try:
-		compiled = environment().from_string(template)
+		compiled = environment(escaping).from_string(template)
 		return compiled.render(
 			event=antenna.event,
 			title=antenna.title,
@@ -199,9 +218,9 @@ def _file(path_text: str) -> bytes:
 
 def render_document(document: Document, antenna: Antenna, publication: str = "") -> Rendered:
 	"""Le document rendu : son template, encodé dans son encodage, ou le fichier du poste dont il donne le chemin."""
-	text = render(document.template, antenna, publication)
+	text = render(document.template, antenna, publication, document.escaping)
 	if document.content_type.startswith(CALENDAR):
 		text = fold(text)
 	if document.source == FILE:
 		return Rendered(document.filename, document.content_type, _file(text))
-	return Rendered(document.filename, document.content_type, text.encode(document.encoding, errors="replace"))
+	return Rendered(document.filename, document.content_type, charsets.encode(text, document.encoding))

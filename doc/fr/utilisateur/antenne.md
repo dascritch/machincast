@@ -23,7 +23,7 @@
 - **Priorité** : un `imprévu` ([#402](https://github.com/dascritch/machincast/issues/402)), comme une alerte de la sécurité civile, l'emporte sur tout ; un `spécial` l'emporte sur une `émission`, qui l'emporte sur un `fil musical`. Quand l'événement prioritaire se termine, celui qui est en dessous reprend.
 - **Fil musical permanent** : un fil musical sans date de début ni de fin sert de fond ; il couvre tout le temps où rien d'autre n'est programmé, pas même un autre fil musical.
 - **Fils musicaux selon l'heure** : plusieurs fils musicaux peuvent se relayer, par exemple un fil de nuit de 00:00 à 06:00, tous les jours, sur un fil de jour permanent.
-- **Toujours un fil musical** : s'il n'en existe aucun, l'interface en crée un, « Fil musical », permanent et vide ([Pour bien démarrer](prise-en-main.md#pour-bien-démarrer)). Vide, il laisse un blanc à l'antenne, avec une alerte.
+- **Toujours un fil musical** : s'il n'en existe aucun, l'interface en crée un, « Fil musical », permanent et vide ([Les premiers pas](prise-en-main.md#les-premiers-pas)). Vide, il laisse un blanc à l'antenne, avec une alerte.
 - **Heures** : un événement est à l'antenne de son début, inclus, à sa fin, exclue : une émission de 20:00 à 22:00 laisse la place à 22:00 pile. Toutes les heures sont celles de Paris, l'heure locale du poste.
 - **Récurrence** : un événement qui se répète revient chacun des jours cochés, à la même heure, à partir de sa première diffusion, sans date de fin. Pour des vacances ou un jour férié, ses sessions se sautent depuis le calendrier ([Sauter une session](grille.md#sauter-une-session)).
 - **Passage de minuit** : un événement peut finir le lendemain, par exemple de 23:00 à 01:00 ; pour un événement récurrent, c'est le jour du début qui compte.
@@ -174,7 +174,7 @@ Après **Démarrer la diffusion**, la barre d'état dit `Démarrage de la diffus
 
 ## Interrompre l'antenne
 
-Le menu **Diffusion** propose aussi, après un trait, de corriger ce qui passe, sans attendre ([#228](https://github.com/dascritch/machincast/issues/228)), dans quatre sous-menus ([#530](https://github.com/dascritch/machincast/issues/530)) : **Recommencer**, **Sauter**, **Insérer après ce sonore** et **Couper**. Le **clic droit sur le sonore en cours** et sur le **prochain sonore**, sur l'onglet Antenne, proposent les mêmes :
+Le menu **Diffusion** propose aussi, après un trait, de corriger ce qui passe, sans attendre ([#228](https://github.com/dascritch/machincast/issues/228)), dans quatre sous-menus ([#530](https://github.com/dascritch/machincast/issues/530)) : **Recommencer**, **Sauter**, **Insérer après ce sonore** et **Couper**, puis **Régénérer les prochains titres** ([#858](https://github.com/dascritch/machincast/issues/858)) : le prochain sonore et les sonores à venir sont tirés de nouveau, sans arrêter le sonore en cours, même si rien n'a changé dans la grille ; utile après avoir modifié un événement ou une séquence, ou pour des titres tirés au hasard qui ne plaisent pas. Le **clic droit sur le sonore en cours** et sur le **prochain sonore**, sur l'onglet Antenne, proposent les quatre sous-menus :
 
 | Entrée | Effet |
 | --- | --- |
@@ -218,7 +218,7 @@ Chaque passage à l'antenne est noté dans l'**historique**, l'airplay : son dé
 
 La diffusion tient aussi un **journal** de ce qu'elle fait. L'onglet **Incidents** en montre les alertes et les incidents, du plus récent au plus ancien : horaire, niveau, nature, message, et le sonore, la banque et l'événement concernés. L'indexation, la maintenance et la purge de la base y notent aussi une fin en erreur, et un `plantage probable` quand leur lancement précédent n'est pas allé au bout ([#341](https://github.com/dascritch/machincast/issues/341)) : c'est à signaler à l'administrateur du poste.
 
-![L'onglet Incidents : un fichier introuvable, un fichier modifié, un blanc](../captures/incidents.png)
+![L'onglet Incidents : un fichier introuvable, un événement terminé plus tôt, un blanc](../captures/incidents.png)
 
 - **Montrer aussi les informations** ajoute les opérations normales : démarrages, débuts et fins d'événements, interruptions manuelles…
 - **Filtre** : comme dans les listes, sans tenir compte des majuscules ni des accents.

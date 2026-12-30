@@ -141,10 +141,30 @@ class Ui_BankCard(object):
 
         self.form.setLayout(7, QFormLayout.ItemRole.FieldRole, self.end_crossfade_layout)
 
+        self.fade_in_rule_caption = QLabel(BankCard)
+        self.fade_in_rule_caption.setObjectName(u"fade_in_rule_caption")
+
+        self.form.setWidget(8, QFormLayout.ItemRole.LabelRole, self.fade_in_rule_caption)
+
+        self.fade_in_rule = QComboBox(BankCard)
+        self.fade_in_rule.setObjectName(u"fade_in_rule")
+
+        self.form.setWidget(8, QFormLayout.ItemRole.FieldRole, self.fade_in_rule)
+
+        self.fade_out_rule_caption = QLabel(BankCard)
+        self.fade_out_rule_caption.setObjectName(u"fade_out_rule_caption")
+
+        self.form.setWidget(9, QFormLayout.ItemRole.LabelRole, self.fade_out_rule_caption)
+
+        self.fade_out_rule = QComboBox(BankCard)
+        self.fade_out_rule.setObjectName(u"fade_out_rule")
+
+        self.form.setWidget(9, QFormLayout.ItemRole.FieldRole, self.fade_out_rule)
+
         self.has_min_duration = QCheckBox(BankCard)
         self.has_min_duration.setObjectName(u"has_min_duration")
 
-        self.form.setWidget(8, QFormLayout.ItemRole.LabelRole, self.has_min_duration)
+        self.form.setWidget(10, QFormLayout.ItemRole.LabelRole, self.has_min_duration)
 
         self.min_duration_layout = QHBoxLayout()
         self.min_duration_layout.setObjectName(u"min_duration_layout")
@@ -161,12 +181,12 @@ class Ui_BankCard(object):
 
         self.min_duration_layout.setStretch(1, 1)
 
-        self.form.setLayout(8, QFormLayout.ItemRole.FieldRole, self.min_duration_layout)
+        self.form.setLayout(10, QFormLayout.ItemRole.FieldRole, self.min_duration_layout)
 
         self.has_max_duration = QCheckBox(BankCard)
         self.has_max_duration.setObjectName(u"has_max_duration")
 
-        self.form.setWidget(9, QFormLayout.ItemRole.LabelRole, self.has_max_duration)
+        self.form.setWidget(11, QFormLayout.ItemRole.LabelRole, self.has_max_duration)
 
         self.max_duration_layout = QHBoxLayout()
         self.max_duration_layout.setObjectName(u"max_duration_layout")
@@ -183,7 +203,7 @@ class Ui_BankCard(object):
 
         self.max_duration_layout.setStretch(1, 1)
 
-        self.form.setLayout(9, QFormLayout.ItemRole.FieldRole, self.max_duration_layout)
+        self.form.setLayout(11, QFormLayout.ItemRole.FieldRole, self.max_duration_layout)
 
 
         self.arrangement.addLayout(self.form)
@@ -320,6 +340,8 @@ class Ui_BankCard(object):
         self.hiding_caption.setBuddy(self.hiding)
         self.start_crossfade_caption.setBuddy(self.start_crossfade_rule)
         self.end_crossfade_caption.setBuddy(self.end_crossfade_rule)
+        self.fade_in_rule_caption.setBuddy(self.fade_in_rule)
+        self.fade_out_rule_caption.setBuddy(self.fade_out_rule)
 #endif // QT_CONFIG(shortcut)
 
         self.retranslateUi(BankCard)
@@ -349,6 +371,14 @@ class Ui_BankCard(object):
         self.end_crossfade_caption.setText(QCoreApplication.translate("BankCard", u"End crossfade", None))
 #if QT_CONFIG(tooltip)
         self.end_crossfade_rule.setToolTip(QCoreApplication.translate("BankCard", u"The end crossfade of the sounds played through this bank: their own, the bank's for those that have none, or the bank's for all", None))
+#endif // QT_CONFIG(tooltip)
+        self.fade_in_rule_caption.setText(QCoreApplication.translate("BankCard", u"Fade-in near a peak", None))
+#if QT_CONFIG(tooltip)
+        self.fade_in_rule.setToolTip(QCoreApplication.translate("BankCard", u"Whether the sounds of this bank keep their start crossfade where they peak: force it, forbid it, or follow the sound's and the service's peak limit", None))
+#endif // QT_CONFIG(tooltip)
+        self.fade_out_rule_caption.setText(QCoreApplication.translate("BankCard", u"Fade-out near a peak", None))
+#if QT_CONFIG(tooltip)
+        self.fade_out_rule.setToolTip(QCoreApplication.translate("BankCard", u"Whether the sounds of this bank keep their end crossfade where they peak: force it, forbid it, or follow the sound's and the service's peak limit", None))
 #endif // QT_CONFIG(tooltip)
         self.has_min_duration.setText(QCoreApplication.translate("BankCard", u"Minimum duration of the sounds", None))
 #if QT_CONFIG(tooltip)
@@ -384,7 +414,7 @@ class Ui_BankCard(object):
 #if QT_CONFIG(tooltip)
         self.duplicate.setToolTip(QCoreApplication.translate("BankCard", u"Opens a copy of the element in a new card; nothing is saved before \u201cSave\u201d.", None))
 #endif // QT_CONFIG(tooltip)
-        self.cancel.setText(QCoreApplication.translate("BankCard", u"Cancel", None))
+        self.cancel.setText(QCoreApplication.translate("BankCard", u"Cancel the changes", None))
         self.save.setText(QCoreApplication.translate("BankCard", u"Save", None))
         pass
     # retranslateUi

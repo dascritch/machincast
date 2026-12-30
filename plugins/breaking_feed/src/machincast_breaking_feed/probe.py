@@ -20,7 +20,7 @@ from PySide6.QtCore import QObject, QTimer, Signal  # noqa: E402
 from machincast import antenna_port  # noqa: E402
 from machincast.audio import PLAYER, input_device  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
-from machincast.interface import states  # noqa: E402
+from machincast.interface import states, vu_meter  # noqa: E402
 
 ONLY_AUDIO = 0x00000002
 BUFFERING = 0x00000100
@@ -38,15 +38,6 @@ def _set_source(_player: Gst.Element, source: Gst.Element) -> None:
 		source.set_property("retries", 0)
 	if hasattr(source.props, "timeout"):
 		source.set_property("timeout", TIMEOUT)
-
-
-def _decibels(value: object) -> list[float]:
-	"""Les niveaux d'un message level, un par canal."""
-	found = []
-	if isinstance(value, list):
-		for level in value:
-			found.append(float(level))
-	return found
 
 
 class Probe(QObject):
@@ -166,7 +157,6 @@ class Probe(QObject):
 		if kind == Gst.MessageType.BUFFERING:
 			self.filling = message.parse_buffering()
 		if kind == Gst.MessageType.ELEMENT:
-			structure = message.get_structure()
-			if (structure is not None) and (structure.get_name() == "level"):
-				self.levels = _decibels(structure.get_value("rms"))
-				self.peaks = _decibels(structure.get_value("peak"))
+			found = vu_meter.reading(message.get_structure())
+			if found is not None:
+				self.levels, self.peaks = found.levels, found.peaks
