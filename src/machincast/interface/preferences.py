@@ -42,11 +42,11 @@ telle quelle.
 
 import dataclasses
 import html
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import time, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import tomlkit
 from PySide6.QtCore import QTime
@@ -320,24 +320,35 @@ def define_blank_cards(blank: BlankCards) -> None:
 	_blank_cards = blank
 
 
+def _section(document: tomlkit.TOMLDocument, name: str) -> tomlkit.items.Table:
+	"""Cette section du fichier, créée si elle manque."""
+	if name not in document:
+		document.add(name, tomlkit.table())
+	section = document[name]
+	assert isinstance(section, tomlkit.items.Table)
+	return section
+
+
+def _write_optional(
+	section: tomlkit.items.Table, entries: Mapping[str, Any], written: Callable[[Any], str | int | float]
+) -> None:
+	"""Ces clés de la section, chacune telle que written l'écrit ; sans valeur (None), elle en est retirée."""
+	for key, value in entries.items():
+		if value is None:
+			section.pop(key, None)
+		else:
+			section[key] = written(value)
+
+
 def _write_defaulted(
 	document: tomlkit.TOMLDocument, name: str, entries: tuple[tuple[str, str | int, str | int], ...]
 ) -> None:
 	"""Les clés de la section name, chacune avec sa valeur et sa valeur par défaut : une valeur par défaut ne s'écrit pas
 	dans une section qui ne donne pas sa clé ; ni la section, si elle manque."""
-	section = document.get(name)
-	written = []
+	given = document.get(name, {})
 	for key, value, default in entries:
-		if ((section is not None) and (key in section)) or (value != default):
-			written.append((key, value))
-	if written == []:
-		return
-	if section is None:
-		document.add(name, tomlkit.table())
-		section = document[name]
-	assert isinstance(section, tomlkit.items.Table)
-	for key, value in written:
-		section[key] = value
+		if (key in given) or (value != default):
+			_section(document, name)[key] = value
 
 
 def _write_grid(document: tomlkit.TOMLDocument, first_day: str, day_start: int) -> None:
@@ -371,19 +382,14 @@ def service_language(path: Path) -> str:
 def _write_blank_cards(document: tomlkit.TOMLDocument, blank: BlankCards) -> None:
 	"""La section [blank_cards] ; celle par défaut ne s'écrit pas dans un fichier qui ne l'a pas. Ses clés changent en
 	place, ses commentaires gardés ; un crossfade absent en retire la clé."""
-	section = document.get("blank_cards")
-	if (section is None) and (blank == BlankCards()):
+	if ("blank_cards" not in document) and (blank == BlankCards()):
 		return
-	if section is None:
-		document.add("blank_cards", tomlkit.table())
-		section = document["blank_cards"]
-	assert isinstance(section, tomlkit.items.Table)
+	section = _section(document, "blank_cards")
 	written = blank_cards_module.section(blank)
 	for key, value in written.items():
 		section[key] = value
-	for key in blank_cards_module.CROSSFADES:
-		if (key not in written) and (key in section):
-			del section[key]
+	for key in {*blank_cards_module.CROSSFADES} - written.keys():
+		section.pop(key, None)
 
 
 def set_(field: QDoubleSpinBox, granularity: Granularity, maximum: timedelta) -> None:
@@ -421,13 +427,9 @@ def _count(value: float) -> int | float:
 def _write_daily(document: tomlkit.TOMLDocument, daily: time) -> None:
 	"""schedule.daily, « HH:MM » : l'heure par défaut ne s'écrit pas dans un fichier qui ne la donne pas
 	(https://github.com/dascritch/machincast/issues/455)."""
-	section = document.get("schedule")
-	if (section is None) and (daily == DAILY):
+	if ("schedule" not in document) and (daily == DAILY):
 		return
-	if section is None:
-		document.add("schedule", tomlkit.table())
-		section = document["schedule"]
-	assert isinstance(section, tomlkit.items.Table)
+	section = _section(document, "schedule")
 	section["daily"] = daily.isoformat(timespec="minutes")
 
 
@@ -470,14 +472,10 @@ def _write_intranet(document: tomlkit.TOMLDocument, intranet: Intranet) -> None:
 	(https://github.com/dascritch/machincast/issues/600) : les valeurs par
 	défaut ne s'écrivent pas dans un fichier qui n'a pas la section ; l'adresse d'écoute et le certificat restent
 	ceux du fichier."""
-	section = document.get("intranet")
 	default = Intranet()
-	if (section is None) and (intranet == default):
+	if ("intranet" not in document) and (intranet == default):
 		return
-	if section is None:
-		document.add("intranet", tomlkit.table())
-		section = document["intranet"]
-	assert isinstance(section, tomlkit.items.Table)
+	section = _section(document, "intranet")
 	section["enabled"] = intranet.enabled
 	section["port"] = intranet.port
 	section["validation"] = intranet.validation
@@ -507,13 +505,9 @@ def intranet_changed(before: Settings, after: Settings, plugins: Collection[str]
 def _write_backup(document: tomlkit.TOMLDocument, directory: Path) -> None:
 	"""backup.directory : le répertoire personnel, par défaut, ne s'écrit pas dans un fichier qui ne donne pas la clé
 	(https://github.com/dascritch/machincast/issues/347)."""
-	section = document.get("backup")
-	if (section is None) and (directory == Path.home()):
+	if ("backup" not in document) and (directory == Path.home()):
 		return
-	if section is None:
-		document.add("backup", tomlkit.table())
-		section = document["backup"]
-	assert isinstance(section, tomlkit.items.Table)
+	section = _section(document, "backup")
 	section["directory"] = str(directory)
 
 
@@ -535,10 +529,7 @@ def copy_configuration(configuration: Path, directory: Path) -> Path:
 
 def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None:
 	"""La section [interface] : voyant, lignes des tableaux, icône, document et lien de l'équipe."""
-	if "interface" not in document:
-		document.add("interface", tomlkit.table())
-	section_interface = document["interface"]
-	assert isinstance(section_interface, tomlkit.items.Table)
+	section_interface = _section(document, "interface")
 	section_interface["clipping"] = settings.clipping
 	section_interface["single_instance"] = settings.single_instance
 	# Le décompte du prochain sonore (https://github.com/dascritch/machincast/issues/793) : par défaut, il ne s'écrit
@@ -551,17 +542,9 @@ def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None
 	# Le nombre par défaut ne s'écrit pas dans une section qui ne le donne pas.
 	if ("table_rows" in section_interface) or (settings.table_rows != TABLE_ROWS):
 		section_interface["table_rows"] = settings.table_rows
-	if settings.icon is not None:
-		section_interface["icon"] = str(settings.icon)
-	else:
-		if "icon" in section_interface:
-			del section_interface["icon"]
-	# Le document et le lien de l'équipe (https://github.com/dascritch/machincast/issues/451) : retirés sans valeur.
-	for key, value in (("notes", settings.notes), ("team_link", settings.team_link)):
-		if value is not None:
-			section_interface[key] = str(value)
-		if (value is None) and (key in section_interface):
-			del section_interface[key]
+	# Dont le document et le lien de l'équipe (https://github.com/dascritch/machincast/issues/451).
+	optional = {"icon": settings.icon, "notes": settings.notes, "team_link": settings.team_link}
+	_write_optional(section_interface, optional, str)
 
 
 def _write_plugins(document: tomlkit.TOMLDocument, enabled: tuple[str, ...]) -> None:
@@ -569,13 +552,9 @@ def _write_plugins(document: tomlkit.TOMLDocument, enabled: tuple[str, ...]) -> 
 	[plugins.<nom>], restent tels quels. Sans plugin activé, une section absente ne se crée pas."""
 	if ("plugins" not in document) and (enabled == ()):
 		return
-	if "plugins" not in document:
-		document.add("plugins", tomlkit.table())
-	section = document["plugins"]
-	assert isinstance(section, tomlkit.items.Table)
 	names = tomlkit.array()
 	names.extend(enabled)
-	section["enabled"] = names
+	_section(document, "plugins")["enabled"] = names
 
 
 def plugins_enabled(path: Path) -> tuple[str, ...]:
@@ -591,8 +570,7 @@ def write(path: Path, settings: Settings) -> None:
 	fichier de configuration, sous leurs noms anglais (https://github.com/dascritch/machincast/issues/357) ; le reste du
 	fichier reste tel quel, commentaires compris."""
 	document = tomlkit.parse(path.read_text(encoding="utf-8"))
-	database = document["database"]
-	assert isinstance(database, tomlkit.items.Table)
+	database = _section(document, "database")
 	# La durée par défaut ne s'écrit pas dans une section qui ne la donne pas : [database] reste telle quelle.
 	if ("retention" in database) or (settings.retention != RETENTION):
 		database["retention"] = settings.retention
@@ -609,15 +587,8 @@ def write(path: Path, settings: Settings) -> None:
 	section["peak_limit"] = _count(crossfades.peak_limit)
 	write_audio(document, settings.output, settings.on_air, settings.preview)
 	write_inputs(document, settings.inputs)
-	if "silences" not in document:
-		document.add("silences", tomlkit.table())
-	silences = document["silences"]
-	assert isinstance(silences, tomlkit.items.Table)
-	silences["threshold"] = _count(settings.silence_threshold)
-	if "dead_air" not in document:
-		document.add("dead_air", tomlkit.table())
-	dead_air = document["dead_air"]
-	assert isinstance(dead_air, tomlkit.items.Table)
+	_section(document, "silences")["threshold"] = _count(settings.silence_threshold)
+	dead_air = _section(document, "dead_air")
 	dead_air["duration"] = _seconds(settings.dead_air.duration)
 	dead_air["threshold"] = _count(settings.dead_air.threshold)
 	dead_air["fallback"] = settings.dead_air.fallback
@@ -638,15 +609,8 @@ def write_default_crossfades(path: Path, settings: Crossfades) -> None:
 
 def _write_default_crossfades(document: tomlkit.TOMLDocument, settings: Crossfades) -> tomlkit.items.Table:
 	"""crossfades.start et crossfades.end, dans leur section, qu'il rend ; une durée absente retire sa clé."""
-	if "crossfades" not in document:
-		document.add("crossfades", tomlkit.table())
-	section = document["crossfades"]
-	assert isinstance(section, tomlkit.items.Table)
-	for key, duration in (("start", settings.start), ("end", settings.end)):
-		if duration is None:
-			section.pop(key, None)
-		else:
-			section[key] = _seconds(duration)
+	section = _section(document, "crossfades")
+	_write_optional(section, {"start": settings.start, "end": settings.end}, _seconds)
 	return section
 
 
@@ -655,8 +619,7 @@ def write_audio(
 ) -> None:
 	"""La section [audio] : audio.output, audio.device et audio.preview, chacun s'il est donné, en valeurs du fichier
 	(« dummy » pour la sortie factice) ; partagée par les préférences, les suggestions et la pré-écoute."""
-	audio = document["audio"]
-	assert isinstance(audio, tomlkit.items.Table)
+	audio = _section(document, "audio")
 	if output is not None:
 		audio["output"] = output
 	if on_air is not None:
@@ -668,11 +631,9 @@ def write_audio(
 def write_inputs(document: tomlkit.TOMLDocument, inputs: Sequence[AudioInput]) -> None:
 	"""audio.inputs, une table en ligne par entrée ; aucune entrée, la clé disparaît
 	(https://github.com/dascritch/machincast/issues/622)."""
-	audio = document["audio"]
-	assert isinstance(audio, tomlkit.items.Table)
+	audio = _section(document, "audio")
 	if not inputs:
-		if "inputs" in audio:
-			del audio["inputs"]
+		audio.pop("inputs", None)
 		return
 	entries = tomlkit.array()
 	for audio_input in inputs:

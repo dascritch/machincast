@@ -668,8 +668,8 @@ class Broadcast:
 		configuration, que lira le prochain démarrage."""
 		self.crossfades = dataclasses.replace(self.crossfades, start=start, end=end)
 		log.info(_("default crossfades changed: start {start}, end {end}").format(start=start, end=end))
-		if self._refresh_announced():
-			self._publish(self.clock.now())
+		self._refresh_announced()
+		self._publish(self.clock.now())
 
 	def _refresh_announced(self) -> bool:
 		"""Le prochain sonore et les sonores à venir gardent leur tirage, mais relisent ce qu'il faut pour les jouer :
