@@ -1,7 +1,9 @@
 """Allumer et éteindre le serveur intranet depuis les paramètres du service
 (https://github.com/dascritch/machincast/issues/538, https://github.com/dascritch/machincast/issues/544).
 
-La page « Intranet » écrit intranet.enabled, port et validation dans machincast.toml, puis :
+La page « Intranet » écrit intranet.enabled, port et validation dans machincast.toml ; un plugin de Machin webserver
+coché ou décoché, l'intranet allumé, vaut comme un nouveau réglage (https://github.com/dascritch/machincast/issues/999).
+Puis :
 
 - avec le service installé (install.sh --service), l'unité machincast-webserver.service les prend aussitôt :
   systemctl restart pour l'allumer, ou pour qu'il prenne un nouveau réglage, systemctl stop pour l'éteindre ; la règle
@@ -36,7 +38,9 @@ STARTING = _("Intranet server starting…")
 NOT_SWITCHED = _("Intranet server unchanged: systemctl said “{said}”.")
 SAVED_ON = _("The setting is saved: the intranet server will start with the computer.")
 SAVED_OFF = _("The setting is saved: the intranet server will not start with the computer any more.")
-"""Ce qu'ajoute l'alerte d'un échec (https://github.com/dascritch/machincast/issues/558)."""
+SAVED = {"restart": [SAVED_ON], "stop": [SAVED_OFF]}
+"""Ce qu'ajoute l'alerte d'un échec, selon ce qu'a demandé l'interface
+(https://github.com/dascritch/machincast/issues/558)."""
 IN_TERMINAL = _("No password dialog in this session: the password is asked in a terminal window.")
 NO_ANSWER = _("Intranet server unchanged: no authentication in the terminal window.")
 NO_AUTHENTICATION = _(
@@ -50,7 +54,10 @@ LAST_LINES = {INTRANET_UNIT: 1, NGINX_UNIT: 2}
 CODES = {
 	2: _("Its configuration is invalid."),
 	3: _("The nginx of the computer does not serve the intranet: it must be running, and the port must be free."),
-	4: _("It is switched off in machincast.toml of the MachinCast directory, which the service reads."),
+	process.DISABLED_CODE: _(
+		"It is switched off, or its “API” plugin is not enabled, in machincast.toml of the MachinCast directory, which "
+		"the service reads."
+	),
 	127: _("A program is missing: after an update of MachinCast, run ./install.sh again, which updates the service."),
 }
 """Ce que veut dire le code de sortie de Machin webserver, de Machin qui le lance, ou du lancement de nginx."""
@@ -146,13 +153,10 @@ class IntranetSwitch(QObject):
 		launched.finished.connect(lambda code, _status: self._end(launched, code, verb, addresses, started_at))
 		launched.start()
 
-	def _alert(self, said: str, verb: str) -> None:
+	def _alert(self, said: str, saved: list[str]) -> None:
 		"""Dans la barre d'état, et dans une boîte d'alerte, avec ce que devient le réglage enregistré."""
 		self.announced.emit(said)
-		saved = SAVED_OFF
-		if verb == "restart":
-			saved = SAVED_ON
-		self.alerted.emit(f"{said}\n\n{saved}")
+		self.alerted.emit("\n\n".join([said, *saved]))
 
 	def _end(self, launched: QProcess, code: int, verb: str, addresses: list[str], started_at: datetime) -> None:
 		self.processes.remove(launched)
@@ -161,7 +165,7 @@ class IntranetSwitch(QObject):
 			if control.without_agent(said):
 				self._in_terminal(verb, addresses, started_at)
 				return
-			self._alert(NOT_SWITCHED.format(said=said), verb)
+			self._alert(NOT_SWITCHED.format(said=said), SAVED[verb])
 			return
 		self._done(verb, addresses, started_at)
 
@@ -177,7 +181,7 @@ class IntranetSwitch(QObject):
 		mot de passe ; l'unité suivie jusqu'à ce qu'elle change, ou que le délai passe."""
 		before = service.invocation(INTRANET_UNIT)
 		if not control.authenticate_in_terminal([verb, INTRANET_UNIT]):
-			self._alert(NO_AUTHENTICATION.format(verb=verb, unit=INTRANET_UNIT), verb)
+			self._alert(NO_AUTHENTICATION.format(verb=verb, unit=INTRANET_UNIT), SAVED[verb])
 			return
 		self.announced.emit(IN_TERMINAL)
 		remaining = round(control.AUTHENTICATION_WINDOW / control.STARTUP_STEP)
@@ -193,7 +197,7 @@ class IntranetSwitch(QObject):
 			self._done(verb, addresses, started_at)
 			return
 		if remaining <= 0:
-			self._alert(NO_ANSWER, verb)
+			self._alert(NO_ANSWER, SAVED[verb])
 			return
 		# Rattachée à l'objet : elle ne part pas s'il est détruit entre-temps.
 		QTimer.singleShot(
@@ -229,7 +233,10 @@ class IntranetSwitch(QObject):
 		# La fin de son journal dit le plus souvent pourquoi.
 		lines = LAST_LINES[unit]
 		parts.extend(service.journal(started_at, lines, unit)[-lines:])
-		self._alert(" ".join(parts), "restart")
+		# Avec ce code, ses réglages l'empêchent aussi de démarrer avec le poste
+		# (https://github.com/dascritch/machincast/issues/999).
+		saved = {True: [], False: SAVED["restart"]}[found.code == process.DISABLED_CODE]
+		self._alert(" ".join(parts), saved)
 
 	def _by_hand(self, *, enabled: bool, addresses: list[str]) -> None:
 		"""Sans le service : arrête celui qui tourne, puis le relance s'il est allumé."""

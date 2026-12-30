@@ -202,7 +202,8 @@ def application(socket_path: Path, player: FakePlayer) -> Api:
 	extensions = Extensions(portal, connect, socket_path, "Radio Thune", points.collect(POINT), grid_of=grid_of)
 	pages.navigation = extensions.navigation
 	pages.home_sections = extensions.home
-	return Api(Intranet({**portal.routes(), **pages.routes(), **extensions.routes()}), socket_path, NOW)
+	routes = {**portal.routes(), **pages.routes(), **extensions.api_routes(), **extensions.page_routes()}
+	return Api(Intranet(routes), socket_path, NOW)
 
 
 # ─── La base ───────────────────────────────────────────────

@@ -218,8 +218,10 @@ fallback = false
 
 [intranet]
 # The intranet server and its API (https://github.com/dascritch/machincast/issues/538). Optional section, like its keys.
-# Off by default: Machin webserver refuses to start until enabled is true. Also set in Machin interface, Fichier →
-# Paramètres du service…, « Intranet » page, which restarts or stops machincast-webserver.service.
+# Off by default: Machin webserver refuses to start until enabled is true, and without the plugin "api" in [plugins]
+# below; its pages also need the plugin "web_space" (https://github.com/dascritch/machincast/issues/999). Also set in
+# Machin interface, Fichier → Paramètres du service…, « Intranet » page, which restarts or stops
+# machincast-webserver.service.
 # Run by its service, it is behind an nginx of its own (machincast-nginx.service), which answers the other computers of
 # the network, in HTTPS only, even on a simple IP address: without a certificate given here, a self-signed one is
 # generated, for the name and each IP address of the computer, and made again when an address changes. Run without the service, it only answers its own computer, on

@@ -7,6 +7,11 @@ MachinCast fonctionne hors ligne ; un serveur intranet et son API s'ouvrent à l
 `Machin_webserver` ([#538](https://github.com/dascritch/machincast/issues/538), `machincast.webserver`) sert une application ASGI, sans framework (`machincast.webserver.app`), par Hypercorn, dépendance d'exécution.
 
 - **Éteint par défaut**, pour d'évidentes raisons de sécurité : tant que `intranet.enabled` n'est pas vrai, il refuse de démarrer, code 4 (`DISABLED_CODE`), qui n'est pas celui d'une configuration invalide, 2.
+- **Fermé sans ses plugins** ([#999](https://github.com/dascritch/machincast/issues/999)) : même allumé, il refuse de démarrer, code 4 aussi, si aucun plugin n'active la fonction « api », et son journal dit quels plugins activer.
+	nginx, devant lui, refuse de même (`webserver.process.refusal`) : le port ne reste pas ouvert sans rien derrière.
+	Avec « api » seul, il ouvre la connexion, ses fichiers statiques et l'API ; « web_space » y ajoute les pages ([§ 14.21](14-plugins/14.21-api.md), [§ 14.22](14-plugins/14.22-web-space.md)).
+	Un plugin de Machin webserver coché ou décoché, l'intranet allumé, relance le serveur (`preferences.intranet_changed`) : il ne charge ses plugins qu'à son démarrage, et un plugin décoché y resterait ouvert.
+	Avec le code 4, que ses réglages lui font rendre, l'alerte de l'interface ne promet pas qu'il démarrera avec le poste.
 - **Sur le réseau, nginx seulement** ([#1183](https://github.com/dascritch/machincast/issues/1183)) : lancé par son service, `Machin webserver --service`, il n'ouvre aucun port, et ne répond qu'à nginx, par la socket Unix `/run/machincast-web/webserver.sock` (`service.WEB_RUNTIME`), que tmpfiles.d prépare en `2750`, au compte `machincast-webserver` et au groupe `machincast-nginx` ; la socket est en `0770`.
 	L'adresse du client, l'hôte et le protocole sont ceux que nginx donne (`ProxyFixMiddleware` d'Hypercorn), jamais ceux que le client dit de lui-même ; sans le service, ces en-têtes ne comptent pas.
 - **nginx** (`machincast.webserver.nginx`) : l'unité `machincast-nginx.service` lance ce module, sous le compte `machincast-nginx`, qui choisit le certificat, écrit la configuration de nginx d'après la section `[intranet]` dans son répertoire d'exécution, `/run/machincast-nginx`, puis laisse sa place à `/usr/sbin/nginx`, dans le même processus.

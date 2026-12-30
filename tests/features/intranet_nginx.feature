@@ -60,6 +60,12 @@ Fonctionnalité: nginx devant l'intranet : HTTPS seulement, même sur une simple
 		Quand je lance nginx pour l'intranet éteint
 		Alors le lancement de nginx s'arrête avec le code 4, et dit « l'intranet est éteint »
 
+	Scénario: Allumé sans le plugin « api », l'intranet n'a pas de nginx
+		https://github.com/dascritch/machincast/issues/999 : Machin webserver ne démarre pas non plus. Le port ne reste pas
+		ouvert, sans rien derrière.
+		Quand je lance nginx pour l'intranet allumé, sans aucun plugin
+		Alors le lancement de nginx s'arrête avec le code 4, et dit « l'intranet ne démarre pas sans le plugin « api » »
+
 	Scénario: Un certificat illisible est nommé
 		Quand je lance nginx avec un certificat donné qui n'existe pas
 		Alors le lancement de nginx s'arrête avec le code 1, et dit « absent.pem »

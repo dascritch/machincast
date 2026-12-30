@@ -13,6 +13,10 @@ Au démarrage, le serveur demande à chaque plugin chargé abonné au point POIN
   demandent, avec leurs feuilles de style et leurs scripts, sans page ni entrée au bandeau
   (https://github.com/dascritch/machincast/issues/512).
 
+Les routes d'API sont servies avec celle de l'intranet ; les pages, leurs fichiers statiques et les sections de
+l'accueil, avec les siennes seulement, qu'ouvre le plugin virtuel « web_space »
+(https://github.com/dascritch/machincast/issues/999).
+
 Pages et routes passent par la même application (machincast.webserver.app) : mêmes en-têtes de sécurité, même
 politique de contenu, même refus d'un formulaire d'un autre site. Leurs fonctions reçoivent un Tools : la session, de
 quoi se servir du dépôt du plugin dans un fil à part, l'état de l'antenne, l'agenda, le rendu, et les demandes à
@@ -235,17 +239,25 @@ class Extensions:
 					heads.append(_assets(name, section.assets))
 		return "\n".join(sections), "".join(heads)
 
-	def routes(self) -> dict[tuple[str, str], Route]:
+	def api_routes(self) -> dict[tuple[str, str], Route]:
+		"""Les routes d'API des plugins : elles vont avec l'API de l'intranet."""
 		found: dict[tuple[str, str], Route] = {}
 		for name, extension in self.extensions:
-			for each in extension.pages:
-				self._add(found, name, ("GET", f"/plugins/{name}/", each.path), self._page(name, each))
 			for endpoint in extension.endpoints:
 				method = endpoint.method.upper()
 				if method in ("GET", "POST"):
 					self._add(
 						found, name, (method, f"/api/v1/plugins/{name}/", endpoint.path), self._endpoint(endpoint)
 					)
+		return found
+
+	def page_routes(self) -> dict[tuple[str, str], Route]:
+		"""Les pages des plugins, et leurs fichiers statiques : ils vont avec les pages de l'intranet, celles du plugin
+		virtuel « web_space » (https://github.com/dascritch/machincast/issues/999)."""
+		found: dict[tuple[str, str], Route] = {}
+		for name, extension in self.extensions:
+			for each in extension.pages:
+				self._add(found, name, ("GET", f"/plugins/{name}/", each.path), self._page(name, each))
 			if extension.static is not None:
 				found[("GET", f"/plugins/{name}/static/*")] = self._static(name, extension.static)
 		return found

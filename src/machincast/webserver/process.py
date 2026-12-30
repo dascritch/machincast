@@ -10,14 +10,33 @@ Sans dépendance à Hypercorn ni à Qt : l'interface l'importe.
 """
 
 import os
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from machincast.configuration import Intranet
+from machincast.i18n import _
+
 PID_FILE = "machincast-webserver.pid"
 DISABLED_CODE = 4
-"""L'intranet éteint dans la configuration : un autre code que celui d'une configuration invalide, 2, que systemd ne doit
+"""L'intranet qui ne s'ouvre pas (refusal) : un autre code que celui d'une configuration invalide, 2, que systemd ne doit
 pas prendre pour un arrêt voulu. Celui de Machin webserver, et de nginx devant lui."""
+API = "api"
+"""La fonction d'un plugin sans laquelle rien n'est servi (https://github.com/dascritch/machincast/issues/999)."""
+WEB_SPACE = "web_space"
+"""Celle qui ouvre les pages, celles des plugins comprises : sans elle, il n'y a que la connexion et l'API."""
+
+
+def refusal(settings: Intranet, offered: Collection[str]) -> str:
+	"""Pourquoi l'intranet ne s'ouvre pas, avec les fonctions qu'activent ses plugins (offered) ; vide, il s'ouvre."""
+	if not settings.enabled:
+		return _("the intranet is switched off: intranet.enabled, or the « Intranet » page of the service settings")
+	if API not in offered:
+		return _(
+			"the intranet does not start without the plugin “api”, and has no pages without the plugin “web_space”: "
+			"plugins.enabled, or the “Plugins” page of the service settings"
+		)
+	return ""
 
 
 def state_directory() -> Path:

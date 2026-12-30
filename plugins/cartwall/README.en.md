@@ -9,6 +9,7 @@ Touch buttons in Machin webserver, which act on the air, set per account of the 
 
 Tick it in the « Plugins » tab of the « Broadcast service settings… », then validate: MachinCast creates its `cartwall__buttons` table, after a backup of the database, by running its `install.sh`.
 Then restart the intranet server and the interface.
+Its buttons are on the home page of the intranet, which the « API » and « Web space » plugins open: tick them too.
 
 By hand, or in `machincast.toml`:
 

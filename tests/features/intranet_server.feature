@@ -114,6 +114,28 @@ Fonctionnalité: Serveur intranet, éteint par défaut, derrière nginx avec le 
 		Alors Machin webserver s'arrête avec le code 4
 		Et son journal dit « l'intranet est éteint : intranet.enabled, ou la page « Intranet » des paramètres du service »
 
+	Plan du scénario: Allumé sans le plugin « api », Machin webserver refuse de démarrer, et dit quels plugins activer
+		https://github.com/dascritch/machincast/issues/999 : la connexion et l'API s'ouvraient sans lui. « web_space » le
+		demande : seul, il est écarté.
+		Quand je lance Machin webserver avec l'intranet allumé, et les plugins <plugins>
+		Alors Machin webserver s'arrête avec le code 4
+		Et son journal dit « l'intranet ne démarre pas sans le plugin « api », et n'a pas de pages sans le plugin « web_space » : plugins.enabled, ou la page « Plugins » des paramètres du service »
+		Et son PID n'est plus noté
+
+		Exemples:
+			| plugins       |
+			| aucun         |
+			| « web_space » |
+			| « feed »      |
+
+	Scénario: Allumé avec le plugin « api » seul, Machin webserver ouvre la connexion et l'API, sans aucune page
+		https://github.com/dascritch/machincast/issues/999
+		Quand je lance Machin webserver avec l'intranet allumé, et les plugins « api »
+		Alors une requête HTTP « GET /login » reçoit 200, une page « Machin webserver »
+		Et une requête HTTP « GET /api/v1/live » reçoit 401
+		Et une requête HTTP « GET / » reçoit 404
+		Et une requête HTTP « GET /calendar » reçoit 404
+
 	Scénario: Une page qui plante répond 500, et le journal donne le traceback de son erreur
 		https://github.com/dascritch/machincast/issues/574 : le journal ne disait que « intranet: request … failed ».
 		Étant donné une page « /panne » de l'intranet qui plante sur « base injoignable »

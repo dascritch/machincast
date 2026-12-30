@@ -42,7 +42,7 @@ telle quelle.
 
 import dataclasses
 import html
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import time, timedelta
 from pathlib import Path
@@ -497,9 +497,12 @@ def intranet(path: Path) -> Intranet:
 		return Intranet()
 
 
-def intranet_changed(before: Settings, after: Settings) -> bool:
-	"""Le serveur intranet est à rallumer ou à éteindre : un de ses réglages est changé."""
-	return before.intranet != after.intranet
+def intranet_changed(before: Settings, after: Settings, plugins: Collection[str] = ()) -> bool:
+	"""Le serveur intranet est à rallumer ou à éteindre : un de ses réglages est changé ; ou, allumé, un de ses plugins
+	(plugins), qu'il ne charge ou n'oublie qu'à son démarrage (https://github.com/dascritch/machincast/issues/999)."""
+	switched = {*before.plugins} ^ {*after.plugins}
+	reloaded = all([after.intranet.enabled, not switched.isdisjoint(plugins)])
+	return (reloaded) or (before.intranet != after.intranet)
 
 
 def _write_backup(document: tomlkit.TOMLDocument, directory: Path) -> None:

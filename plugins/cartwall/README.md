@@ -9,6 +9,7 @@ Des boutons tactiles dans Machin webserver, qui agissent sur l'antenne, réglés
 
 Le cocher dans l'onglet « Plugins » des « Paramètres du service… », puis valider : MachinCast crée sa table `cartwall__buttons`, après une sauvegarde de la base, en lançant son `install.sh`.
 Relancer ensuite le serveur intranet et l'interface.
+Ses boutons sont sur l'accueil de l'intranet, qu'ouvrent les plugins « API » et « Espace web » : les cocher aussi.
 
 À la main, ou dans `machincast.toml` :
 

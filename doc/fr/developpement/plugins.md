@@ -119,6 +119,8 @@ if "feeds" in self.offered:
 
 Pour une fonction nouvelle, ajouter son nom à `FUNCTIONS`, dans `machincast/plugins/manifest.py`.
 
+Une fonction ouverte au réseau, comme l'API et les pages de l'intranet, ne s'ouvre que par son plugin : rien ne la rouvre parce qu'elle a déjà servi ([#999](https://github.com/dascritch/machincast/issues/999)).
+
 - Un plugin virtuel est désactivé par défaut ; il s'active comme les autres, dans l'onglet « Plugins » ou dans `[plugins] enabled`.
 - La fonction masque ses éléments d'interface tant qu'il n'est pas activé ; ses scénarios sont dans le répertoire du plugin, `plugins/<nom>/tests/`.
 - Les points d'extension qu'une fonction du cœur offre pour ces plugins ont un nom générique, pour servir à d'autres plugins.

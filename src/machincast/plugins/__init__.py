@@ -201,11 +201,21 @@ def active() -> Loaded:
 	return _active
 
 
+def _enabled_manifests(configuration: Configuration) -> dict[str, Manifest]:
+	manifests = _all_manifests(configuration)
+	return {name: manifests[name] for name in configuration.plugins.enabled if name in manifests}
+
+
 def virtual_outputs(configuration: Configuration) -> list[str]:
 	"""Les plugins activés dont le manifest déclare virtual_output, même non chargés : l'installation du service les
 	lit hors d'un binaire (https://github.com/dascritch/machincast/issues/822)."""
-	manifests = _all_manifests(configuration)
-	return [name for name in configuration.plugins.enabled if (name in manifests) and (manifests[name].virtual_output)]
+	return [name for name, manifest in _enabled_manifests(configuration).items() if manifest.virtual_output]
+
+
+def enabled_functions(configuration: Configuration) -> frozenset[str]:
+	"""Les fonctions du cœur qu'activent les plugins de la configuration, même non chargés : nginx les lit devant Machin
+	webserver (https://github.com/dascritch/machincast/issues/999). Un binaire lit celles des siens, Loaded.offered."""
+	return frozenset(chain.from_iterable(each.offers for each in _enabled_manifests(configuration).values()))
 
 
 def directory(configuration: Configuration) -> Path:
