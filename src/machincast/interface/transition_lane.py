@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import cast
 
-from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath
+from PySide6.QtCore import Signal
+from PySide6.QtGui import QColor, QImage, QMouseEvent, QPainter, QPainterPath
 from PySide6.QtWidgets import QWidget
 
 from machincast.interface.timeline import Drawing, Timeline, draw_chunk
@@ -50,8 +51,12 @@ def _drawn(excerpt: Excerpt, view: View, size: tuple[int, int], ratio: float, co
 
 
 class Lane(Timeline):
+	dropped = Signal(str, float)
+	"""Un curseur est posé à cette position du fichier. Pendant le glissement, la piste garde son cadre : le suivre
+	déplacerait le temps sous la souris."""
+
 	def __init__(self, parent: QWidget | None = None) -> None:
-		super().__init__(parent, locked=True)
+		super().__init__(parent)
 		self.view = View()
 		self.excerpt = EMPTY
 		self._draw = lru_cache(maxsize=1)(_drawn)
@@ -65,6 +70,12 @@ class Lane(Timeline):
 	def show_excerpt(self, excerpt: Excerpt) -> None:
 		self.excerpt = excerpt
 		self.update()
+
+	def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+		taken = self._taken_slider
+		super().mouseReleaseEvent(event)
+		if taken is not None:
+			self.dropped.emit(taken, self.sliders[taken])
 
 	def x_to_seconds(self, x: float) -> float:
 		return self.view.start + x / max(1, self.width()) * (self.view.end - self.view.start)

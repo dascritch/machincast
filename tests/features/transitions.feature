@@ -179,3 +179,97 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Quand l'enchaînement est écouté
 		Et l'onglet est fermé
 		Alors la lecture est arrêtée
+
+	# ─── Régler ────────────────────────────────────────────────
+
+	Scénario: Un réglage changé s'essaie aussitôt, sans rien enregistrer
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le sonore « Départ lancé » est choisi pour l'entrant
+		Et la durée du fondu de l'entrant est réglée à 3 secondes
+		Alors l'onglet dit « Les deux sonores se superposent pendant 3,00 s. »
+		Et rien n'est enregistré
+		Quand les réglages enregistrés de l'entrant sont repris
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	Scénario: Le fondu décoché, les deux sonores se jouent bout à bout
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et le fondu de l'entrant est décoché
+		Alors l'onglet dit « le sonore entrant n'a pas de crossfade de début. »
+
+	Scénario: Un curseur de la frise se glisse
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le curseur du fondu du sortant est glissé à 54 secondes
+		Alors le fondu du sortant va de 54 à 58 secondes
+		Et rien n'est enregistré
+
+	Scénario: Le curseur d'un fondu en auto reprend sa place
+		Quand le sonore « Départ lancé » est choisi pour le sortant
+		Et le curseur du fondu du sortant est glissé à 35 secondes
+		Alors le fondu du sortant va de 37 à 40 secondes
+		Et rien n'est enregistré
+
+	Scénario: Seuls les curseurs de l'enchaînement se montrent
+		Étant donné que « Départ lancé » a 1 seconde de silence au début et 2 secondes à la fin
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Alors les curseurs de l'entrant sont « fade_in, start »
+
+	Scénario: Relire l'onglet garde un réglage en cours
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la durée du fondu du sortant est réglée à 1 seconde
+		Et l'onglet est relu
+		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	# ─── Enregistrer ───────────────────────────────────────────
+
+	Scénario: Les réglages s'enregistrent pour le sonore, le côté de l'enchaînement seulement
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la durée du fondu du sortant est réglée à 2,5 secondes
+		Et les réglages du sortant sont enregistrés pour « Ce sonore »
+		Alors « Fin de bobine » a été enregistré avec « crossfade_end = 2,5 s »
+		Et le sortant a les réglages « Réglages du sonore »
+
+	Scénario: Les réglages d'une banque s'enregistrent pour le sonore
+		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « Réglages de la banque « Jingles » » de l'entrant sont choisis
+		Et les réglages de l'entrant sont enregistrés pour « Ce sonore »
+		Alors « Départ lancé » a été enregistré avec « crossfade_start = 3,0 s »
+		Et l'entrant a les réglages « Réglages du sonore »
+
+	Plan du scénario: Les réglages s'enregistrent pour une banque, qui garde sa règle si elle en a une
+		Étant donné que « Départ lancé » est dans la banque « Jingles », dont la règle est « <règle> » avec 1 seconde
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et la durée du fondu de l'entrant est réglée à 4 secondes
+		Et les réglages de l'entrant sont enregistrés pour « La banque « Jingles » », et confirmés
+		Alors la question dit « <question> »
+		Et la règle de la banque « Jingles » est « <ensuite> » avec 4 secondes
+		Et l'entrant a les réglages « Réglages de la banque « Jingles » »
+
+		Exemples:
+			| règle   | ensuite | question                                                                    |
+			| forced  | forced  | pour tous les sonores de la banque « Jingles », quels que soient les leurs ? |
+			| default | default | Les autres gardent le leur, dont celui-ci.                                  |
+			| sound   | default | Les autres gardent le leur, dont celui-ci.                                  |
+
+	Scénario: Un enregistrement pour une banque se refuse
+		Étant donné que « Départ lancé » est dans la banque « Jingles », dont la règle est « forced » avec 1 seconde
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et la durée du fondu de l'entrant est réglée à 4 secondes
+		Et les réglages de l'entrant sont enregistrés pour « La banque « Jingles » », et abandonnés
+		Alors la règle de la banque « Jingles » est « forced » avec 1 seconde
+		Et l'onglet dit « Les deux sonores se superposent pendant 3,00 s. »
+
+	Scénario: Les réglages par défaut ne s'enregistrent pas ici
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Alors l'entrant s'enregistre pour « Ce sonore », mais pas pour « Par défaut »
+
+	Scénario: Un son de référence ne s'enregistre pas
+		Alors l'entrant ne s'enregistre pour rien
+
+	Scénario: Un enregistrement que la base refuse le dit, et garde les réglages
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la durée du fondu du sortant est réglée à 1 seconde
+		Et la base ne répond plus
+		Et les réglages du sortant sont enregistrés pour « Ce sonore »
+		Alors l'onglet dit « Réglages non enregistrés : connexion perdue »
+		Et l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »

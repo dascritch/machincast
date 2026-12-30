@@ -12,11 +12,13 @@ from machincast.i18n import _
 from machincast.interface import display
 from machincast.interface.card_ports import ChooseElements
 from machincast.interface.excerpt_port import ExcerptPort
-from machincast.interface.on_air_repository import OnAirRepository
+from machincast.interface.fine_settings_repository import StoredSettings
+from machincast.interface.on_air_repository import OnAirRepository, StoredPlan
 from machincast.interface.playback_port import PlaybackPort
 from machincast.interface.preview_repository import PreviewRepository
 from machincast.interface.sound_uses_repository import SoundUsesRepository
-from machincast.interface.timeline import Plan, plan_of, sound_plan
+from machincast.interface.timeline import Plan, plan_of
+from machincast.interface.transition_fields import BankTarget, DefaultTarget, SavingPorts, SoundTarget, Target
 from machincast.interface.transition_rules import Excerpt
 from machincast.interface.transition_rules import tone as tone_sound
 from machincast.plugins.repository import Unreachable
@@ -34,6 +36,7 @@ class TransitionPorts:
 	sounds: PreviewRepository
 	plans: OnAirRepository
 	uses: SoundUsesRepository
+	saving: SavingPorts
 	choose: ChooseElements
 	playback: PlaybackPort
 	excerpts: ExcerptPort
@@ -45,6 +48,7 @@ class Setting:
 
 	name: str
 	plan: Plan
+	target: Target
 
 
 @dataclass(frozen=True)
@@ -60,25 +64,42 @@ class Piece:
 	source: int | Tone
 	"""L'identifiant du sonore, ou le son de référence."""
 	title: str
+	stored: StoredSettings
+	"""Ce que la base règle de lui-même."""
 	settings: tuple[Setting, ...]
-	"""Les siens d'abord."""
+	"""Les siens d'abord, ceux par défaut à la fin."""
 	decode: Callable[[float, float], Excerpt]
 	"""Son extrait, d'un instant du fichier et d'une durée, en secondes ; à appeler hors du fil de l'interface."""
 
 
+BARE = StoredPlan(TONE, None, None, False, None, None, True, {}, ())
+"""Un son de référence n'a aucun réglage à lui."""
+
+
 def tone_piece(tone: Tone, defects: Crossfades) -> Piece:
-	plan = sound_plan(
-		TONE,
-		None,
-		None,
-		detection_silences=False,
-		start_crossfade=None,
-		end_crossfade=None,
-		defects=defects,
-		audited=True,
-	)
 	title = _("{frequency} Hz tone").format(frequency=tone.frequency)
-	return Piece(tone, title, (Setting(_("Default settings"), plan),), partial(tone_sound, tone.frequency))
+	return Piece(tone, title, _own(BARE), (_by_default(BARE, defects),), partial(tone_sound, tone.frequency))
+
+
+def _own(plan: StoredPlan) -> StoredSettings:
+	"""Les réglages propres du sonore, hors de toute banque."""
+	return StoredSettings(
+		plan.duration,
+		plan.detected_start,
+		plan.detected_end,
+		plan.silence_detection,
+		plan.crossfade_start,
+		plan.crossfade_end,
+		plan.audited,
+		plan.properties,
+		plan.edited_fields,
+		banked=False,
+	)
+
+
+def _by_default(own: StoredPlan, defects: Crossfades) -> Setting:
+	bare = replace(own, crossfade_start=None, crossfade_end=None, properties={**own.properties, **WITHOUT_FADES})
+	return Setting(_("Default settings"), plan_of(bare, defects), DefaultTarget())
 
 
 def read_piece(ports: TransitionPorts, source: int | Tone, defects: Crossfades) -> Result[Piece, str]:
@@ -95,13 +116,13 @@ def _stored_piece(ports: TransitionPorts, sound: int, defects: Crossfades) -> Re
 	stored, own = ports.sounds.stored(sound), ports.plans.stored_plan(sound, None)
 	if (stored is None) or (own is None):
 		return Err(_("Only a file whose duration is known can be tried: not a stream."))
-	settings = [Setting(_("Settings of the sound"), plan_of(own, defects))]
+	settings = [Setting(_("Settings of the sound"), plan_of(own, defects), SoundTarget(sound))]
 	for bank in [relation for relation in ports.uses.relations(sound) if relation.category == "bank"]:
 		name = _("Settings of the bank “{name}”").format(name=bank.name)
 		banked = (ports.plans.stored_plan(sound, bank.identifier)) or (own)
-		settings.append(Setting(name, plan_of(banked, defects)))
-	bare = replace(own, crossfade_start=None, crossfade_end=None, properties={**own.properties, **WITHOUT_FADES})
-	settings.append(Setting(_("Default settings"), plan_of(bare, defects)))
+		settings.append(Setting(name, plan_of(banked, defects), BankTarget(bank.identifier, bank.name)))
+	settings.append(_by_default(own, defects))
 	title = display.sound_name(stored.artist, stored.title, stored.location, stored.url)
 	# Un fichier de durée connue a toujours son emplacement.
-	return Ok(Piece(sound, title, tuple(settings), partial(ports.excerpts.decode, Path(str(stored.location)))))
+	decode = partial(ports.excerpts.decode, Path(str(stored.location)))
+	return Ok(Piece(sound, title, _own(own), tuple(settings), decode))

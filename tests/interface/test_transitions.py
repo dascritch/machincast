@@ -1,26 +1,32 @@
 """Scénarios de l'onglet « Enchaînements », sur les doublures de ses ports
 (https://github.com/dascritch/machincast/issues/1006)."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast.configuration import Audio, Crossfades
 from machincast.interface import dialogs, preferences
+from machincast.interface.banks_repository import StoredBank
+from machincast.interface.fine_settings_repository import StoredSettings
 from machincast.interface.on_air_repository import StoredPlan
 from machincast.interface.playback_port import End, PlaybackFailure
 from machincast.interface.preview_repository import StoredSource
 from machincast.interface.sound_uses_repository import Relation
+from machincast.interface.transition_fields import SavingPorts
 from machincast.interface.transition_pieces import TransitionPorts
 from machincast.interface.transition_rules import EMPTY
 from machincast.interface.transitions import Track, TransitionScreen
+from machincast.plugins.repository import Unreachable
+from tests.doubles.banks import InMemoryBanks
 from tests.doubles.excerpts import InMemoryExcerpts
 from tests.doubles.on_air import InMemoryOnAir
 from tests.doubles.playback import InMemoryPlayback, InMemoryPlaybacks
@@ -38,6 +44,28 @@ def seconds(text: str) -> timedelta:
 	return timedelta(seconds=float(text.replace(",", ".")))
 
 
+class SavedSettings:
+	"""Le port des réglages du sonore, sur les mêmes sonores que ceux que l'onglet relit."""
+
+	def __init__(self) -> None:
+		self.plans: dict[tuple[int, int | None], StoredPlan] = {}
+		self.written: list[tuple[int, dict[str, object]]] = []
+		self.error = ""
+
+	def stored(self, sound: int) -> StoredSettings | None:
+		raise NotImplementedError
+
+	def save(self, sound: int, columns: Mapping[str, Any], points: Mapping[str, object]) -> None:
+		if self.error != "":
+			raise Unreachable(self.error)
+		self.written.append((sound, {**columns, **points}))
+		own = self.plans[(sound, None)]
+		self.plans[(sound, None)] = replace(own, **columns, properties={**own.properties, **points})
+
+	def measure_silences_again(self, sound: int) -> None:
+		raise NotImplementedError
+
+
 @dataclass
 class Bench:
 	"""La base, le son et l'onglet d'un scénario."""
@@ -49,6 +77,10 @@ class Bench:
 	uses: InMemorySoundUses = field(default_factory=InMemorySoundUses)
 	playbacks: InMemoryPlaybacks = field(default_factory=InMemoryPlaybacks)
 	excerpts: InMemoryExcerpts = field(default_factory=InMemoryExcerpts)
+	saved: SavedSettings = field(default_factory=SavedSettings)
+	banks: InMemoryBanks = field(default_factory=InMemoryBanks)
+	questions: list[str] = field(default_factory=list)
+	"""Ce que les fenêtres de confirmation ont demandé."""
 	identifiers: dict[str, int] = field(default_factory=dict)
 	chosen: list[int] = field(default_factory=list)
 	"""Ce que rend la fenêtre du choix."""
@@ -121,6 +153,7 @@ def file(bench: Bench, title: str, duration: str, which: str, fade: str) -> None
 		end = seconds(fade)
 	bench.sounds.sounds[identifier] = replace(FILE, location=str(path), title=title, duration=seconds(duration))
 	bench.plans.plans[(identifier, None)] = StoredPlan(seconds(duration), None, None, False, start, end, True, {}, ())
+	bench.saved.plans = bench.plans.plans
 	bench.excerpts.durations[path] = float(duration)
 
 
@@ -154,8 +187,9 @@ def missing_file(bench: Bench, title: str) -> None:
 
 
 @given("la base ne répond plus")
+@when("la base ne répond plus")
 def unreachable(bench: Bench) -> None:
-	bench.sounds.error = "connexion perdue"
+	bench.sounds.error = bench.saved.error = "connexion perdue"
 
 
 @when(parsers.re(r"le crossfade de fin de « (?P<title>[^»]+) » passe à (?P<fade>\d+) secondes?"))
@@ -164,12 +198,43 @@ def changed_card(bench: Bench, title: str, fade: str) -> None:
 	bench.plans.plans[key] = replace(bench.plans.plans[key], crossfade_end=seconds(fade))
 
 
+@given(
+	parsers.re(
+		r"« (?P<title>[^»]+) » est dans la banque « (?P<bank>[^»]+) », dont la règle est « (?P<rule>\w+) » avec"
+		r" (?P<fade>\d+) secondes?"
+	)
+)
+def bank_of(bench: Bench, title: str, bank: str, rule: str, fade: str) -> None:
+	imposing_bank(bench, bank, title, fade)
+	bench.banks.banks[BANK] = StoredBank(
+		bank, None, "random", None, no_repeat=False, crossfade_start_rule=rule, crossfade_start=seconds(fade)
+	)
+
+
+@given(
+	parsers.re(r"« (?P<title>[^»]+) » a (?P<start>\d+) seconde de silence au début et (?P<end>\d+) secondes à la fin")
+)
+def silences(bench: Bench, title: str, start: str, end: str) -> None:
+	key = (bench.identifiers[title], None)
+	bench.plans.plans[key] = replace(
+		bench.plans.plans[key], detected_start=seconds(start), detected_end=seconds(end), silence_detection=True
+	)
+
+
 # ─── L'onglet ──────────────────────────────────────────────
 
 
 @given("l'onglet Enchaînements ouvert")
 def opened(bench: Bench) -> None:
-	ports = TransitionPorts(bench.sounds, bench.plans, bench.uses, bench.choose, bench.playbacks, bench.excerpts)
+	ports = TransitionPorts(
+		sounds=bench.sounds,
+		plans=bench.plans,
+		uses=bench.uses,
+		saving=SavingPorts(bench.saved, bench.banks),
+		choose=bench.choose,
+		playback=bench.playbacks,
+		excerpts=bench.excerpts,
+	)
 	bench.opened = TransitionScreen(ports, Audio(output="pipewire", device=None, preview="enceintes"))
 	bench.opened.listening.connect(lambda: bench.halted.append(True))
 	bench.qtbot.addWidget(bench.opened)
@@ -225,6 +290,53 @@ def service_settings(bench: Bench, fade: str, device: str) -> None:
 @when("l'onglet est fermé")
 def closed(bench: Bench) -> None:
 	bench.screen.shut_down()
+
+
+# ─── Les réglages ──────────────────────────────────────────
+
+
+@when(parsers.re(rf"la durée du fondu {SIDE} est réglée à (?P<fade>[\d,]+) secondes?"))
+def tuned(bench: Bench, side: str, fade: str) -> None:
+	bench.track(side).fields.side.duration.setValue(round(seconds(fade).total_seconds() * 10))
+
+
+@when(parsers.re(rf"le fondu {SIDE} est décoché"))
+def without_fade(bench: Bench, side: str) -> None:
+	bench.track(side).fields.side.fade.click()
+
+
+@when(parsers.re(rf"les réglages enregistrés {SIDE} sont repris"))
+def reverted(bench: Bench, side: str) -> None:
+	bench.track(side).fields.revert.click()
+
+
+@when(parsers.re(rf"le curseur du fondu {SIDE} est glissé à (?P<position>\d+) secondes"))
+def slid(bench: Bench, side: str, position: str) -> None:
+	"""Par la souris, de sa place à cet instant de la piste."""
+	bench.settle()
+	lane = bench.track(side).lane
+	points = [QPoint(round(lane.seconds_to_x(at)), 50) for at in (lane.sliders["fade_out"], float(position))]
+	bench.qtbot.mousePress(lane, Qt.MouseButton.LeftButton, pos=points[0])
+	bench.qtbot.mouseMove(lane, points[1])
+	bench.qtbot.mouseRelease(lane, Qt.MouseButton.LeftButton, pos=points[1])
+
+
+@when(
+	parsers.re(
+		rf"les réglages {SIDE} sont enregistrés pour « (?P<target>.+?) »(?P<answer>|, et confirmés|, et abandonnés)$"
+	)
+)
+def saved(bench: Bench, side: str, target: str, answer: str, monkeypatch: pytest.MonkeyPatch) -> None:
+	def confirm(
+		_parent: QWidget, _title: str, text: str, _button: str | None = None, cancel: str | None = None
+	) -> bool:
+		assert cancel == "Annuler l'enregistrement pour la banque"
+		bench.questions.append(text)
+		return answer == ", et confirmés"
+
+	monkeypatch.setattr(dialogs, "confirm_action", confirm)
+	(action,) = [one for one in bench.track(side).fields.menu.actions() if one.text() == target]
+	action.trigger()
 
 
 # ─── L'écoute ──────────────────────────────────────────────
@@ -295,11 +407,6 @@ def offered(bench: Bench, first: str, second: str, third: str) -> None:
 	assert [box.itemText(index) for index in range(box.count())] == [first, second, third]
 
 
-@then(parsers.parse("l'entrant a les réglages « {name} »"))
-def current_settings(bench: Bench, name: str) -> None:
-	assert bench.screen.incoming.settings.currentText() == name
-
-
 @then(parsers.parse("l'onglet dit « {text} »"))
 def said(bench: Bench, text: str) -> None:
 	bench.settle()
@@ -310,6 +417,58 @@ def said(bench: Bench, text: str) -> None:
 def views(bench: Bench, outgoing: str, incoming: str) -> None:
 	shown = [bench.screen.outgoing.lane.view, bench.screen.incoming.lane.view]
 	assert [f"{view.start:g} → {view.end:g}" for view in shown] == [outgoing, incoming]
+
+
+@then("rien n'est enregistré")
+def nothing_saved(bench: Bench) -> None:
+	assert (bench.saved.written, bench.questions) == ([], [])
+
+
+@then(parsers.re(rf"le fondu {SIDE} va de (?P<start>\d+) à (?P<end>\d+) secondes"))
+def placed_fade(bench: Bench, side: str, start: str, end: str) -> None:
+	"""À un dixième près : la précision des commandes, et d'un point de la piste."""
+	_entry, output = bench.track(side).plan.fades()
+	assert output == pytest.approx((float(start), float(end)), abs=0.1)
+	assert bench.track(side).lane.sliders["fade_out"] == pytest.approx(float(start), abs=0.1)
+
+
+@then(parsers.re(rf"les curseurs {SIDE} sont « (?P<names>[^»]+) »"))
+def sliders(bench: Bench, side: str, names: str) -> None:
+	assert ", ".join(sorted(bench.track(side).lane.sliders)) == names
+
+
+@then(parsers.parse("« {title} » a été enregistré avec « {column} = {value} s »"))
+def written(bench: Bench, title: str, column: str, value: str) -> None:
+	assert bench.saved.written == [(bench.identifiers[title], {column: seconds(value)})]
+
+
+@then(parsers.re(r"(?P<side>le sortant|l'entrant) a les réglages « (?P<name>.+) »"))
+def current_settings(bench: Bench, side: str, name: str) -> None:
+	assert bench.track(side).settings.currentText() == name
+
+
+@then(parsers.parse("la question dit « {text} »"))
+def asked(bench: Bench, text: str) -> None:
+	(question,) = bench.questions
+	assert text in question
+
+
+@then(parsers.re(r"la règle de la banque « (?P<bank>[^»]+) » est « (?P<rule>\w+) » avec (?P<fade>\d+) secondes?"))
+def rule_of(bench: Bench, bank: str, rule: str, fade: str) -> None:
+	found = bench.banks.banks[BANK]
+	assert (found.name, found.crossfade_start_rule, found.crossfade_start) == (bank, rule, seconds(fade))
+
+
+@then(parsers.parse("l'entrant s'enregistre pour « {target} », mais pas pour « {other} »"))
+def targets(bench: Bench, target: str, other: str) -> None:
+	offered = {action.text(): action for action in bench.screen.incoming.fields.menu.actions()}
+	assert (offered[target].isEnabled(), offered[other].isEnabled()) == (True, False)
+	assert "Paramètres du service" in offered[other].toolTip()
+
+
+@then("l'entrant ne s'enregistre pour rien")
+def no_target(bench: Bench) -> None:
+	assert not any(action.isEnabled() for action in bench.screen.incoming.fields.menu.actions())
 
 
 @then("l'écoute est offerte")
