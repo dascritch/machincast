@@ -7,7 +7,7 @@ version, most recent first, titled "## <version> — <YYYY-MM-DD>", the same as 
 precedes the first section is not shown. Procedure: doc/fr/developpement/release.md (French).
 -->
 
-## 0.9.4 — 2026-12-21
+## 0.9.4 — 2026-12-30
 
 - **The fades** are fixed: a sound too loud at its edge no longer fades, the position of the fade is set in its card, and during a crossfade the Antenna tab shows the outgoing sound on the left and the incoming one on the right.
 - **Waveforms** no longer freeze the interface, even for a sound longer than an hour: they are drawn in the background and kept from one opening to the next.

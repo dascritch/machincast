@@ -4,7 +4,7 @@
 
 Les versions publiées, la plus récente d'abord. Procédure : [doc/fr/developpement/release.md](doc/fr/developpement/release.md).
 
-## 0.9.4 — 2026-12-21
+## 0.9.4 — 2026-12-30
 
 Une version d'affinage de l'antenne : les fondus se corrigent et se montrent, les formes d'onde ne figent plus l'interface, la grille se règle par jour et par semaine, le calendrier de l'intranet tient sur un téléphone, et l'assistant de prise en main se lance dès l'installation.
 
@@ -51,6 +51,7 @@ Une version d'affinage de l'antenne : les fondus se corrigent et se montrent, le
 - La fenêtre de pré-écoute et l'onglet Antenne se ressemblent : police numérique des décomptes, bouton « Recommencer », VU-mètre commun ([#732](https://github.com/dascritch/machincast/issues/732), [#796](https://github.com/dascritch/machincast/issues/796)).
 - La fiche d'un feed : adresses de secours, authentification par compte et mot de passe ou par jeton, pré-écoute, mémoire tampon et erreurs de connexion ([#795](https://github.com/dascritch/machincast/issues/795), [#803](https://github.com/dascritch/machincast/issues/803), [#804](https://github.com/dascritch/machincast/issues/804), [#805](https://github.com/dascritch/machincast/issues/805)).
 - Ctrl+Q ferme l'interface, Ctrl+W l'onglet ou la fenêtre, les fenêtres s'ouvrent à une taille lisible, le curseur d'aide et le clic du milieu sur les onglets ([#854](https://github.com/dascritch/machincast/issues/854)).
+- Montrer les raccourcis, en tenant Ctrl ou Alt, n'abîme plus les menus : fermer un onglet ou en changer ensuite marche comme d'habitude ([#735](https://github.com/dascritch/machincast/issues/735)).
 - Les boutons inutiles se masquent ; la colonne « Séquence » n'apparaît que s'il y a des séquences, la colonne « Événement » qu'avec au moins deux événements ; de petits réglages d'aspect ([#737](https://github.com/dascritch/machincast/issues/737), [#819](https://github.com/dascritch/machincast/issues/819), [#898](https://github.com/dascritch/machincast/issues/898)).
 - Les fenêtres des plugins n'ont plus de bouton « Fermer » : « Enregistrer » est grisé tant qu'un champ n'a pas changé ([#959](https://github.com/dascritch/machincast/issues/959)).
 - La recherche des onglets Sonores et Recherche est paginée ([#857](https://github.com/dascritch/machincast/issues/857)).
