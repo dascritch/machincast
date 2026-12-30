@@ -15,6 +15,7 @@ from gi.repository import Gst  # noqa: E402
 from machincast.i18n import _  # noqa: E402
 from machincast.interface.transition_rules import RATE, Sound  # noqa: E402
 from machincast.interface.wave_port import DecodingFailure  # noqa: E402
+from machincast.listening.states import Pilot  # noqa: E402
 
 GUARD_DELAY = 10
 """Secondes sans rien recevoir après lesquelles le décodage est bloqué
@@ -35,23 +36,25 @@ class GStreamerExcerpts:
 		source, sink = pipeline.get_by_name("source"), pipeline.get_by_name("sink")
 		assert (source is not None) and (sink is not None), _("install gstreamer1.0-plugins-base and -good")
 		source.set_property("uri", Gst.filename_to_uri(str(path)))
+		pilot = Pilot(pipeline)
 		try:
-			_place(pipeline, start, start + duration)
+			_place(pipeline, pilot, start, start + duration)
 			return _read(pipeline, sink, start, round(duration * RATE))
 		finally:
-			pipeline.set_state(Gst.State.NULL)
+			pilot.switch_off()
 
 
-def _place(pipeline: Gst.Bin, start: float, end: float) -> None:
+def _place(pipeline: Gst.Bin, pilot: Pilot, start: float, end: float) -> None:
 	"""Précharge le fichier, et n'en garde que cette partie."""
-	pipeline.set_state(Gst.State.PAUSED)
+	pilot.to(Gst.State.PAUSED)
+	pilot.wait(GUARD_DELAY)
 	result, _current, _pending = pipeline.get_state(GUARD_DELAY * Gst.SECOND)
 	if result != Gst.StateChangeReturn.SUCCESS:
 		raise _failure(pipeline)
 	flags = Gst.SeekFlags.FLUSH | Gst.SeekFlags.ACCURATE
 	bounds = (Gst.SeekType.SET, round(start * Gst.SECOND), Gst.SeekType.SET, round(end * Gst.SECOND))
 	pipeline.seek(1.0, Gst.Format.TIME, flags, *bounds)
-	pipeline.set_state(Gst.State.PLAYING)
+	pilot.to(Gst.State.PLAYING)
 
 
 def _read(pipeline: Gst.Bin, sink: Gst.Element, start: float, frames: int) -> Sound:
