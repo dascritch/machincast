@@ -12,15 +12,14 @@ from PySide6.QtWidgets import QGridLayout, QGroupBox, QLabel, QSlider, QVBoxLayo
 
 from machincast.i18n import _, decimal
 from machincast.interface import dialogs
-from machincast.interface.transition_rules import Mix, Transition
 from machincast.interface.vu_meter import VuMeter
+from machincast.listening.level_reading import Reading
 
 HEIGHT = 150
 """Points des faders et des VU-mètres en hauteur."""
 METER_WIDTH = 56
 FULL = 100
 """Un fader tout en haut, un cross-fader tout à droite."""
-METERS = (_("Level of the outgoing sound"), _("Level of the mix"), _("Level of the incoming sound"))
 
 
 def tenths(value: float) -> str:
@@ -66,30 +65,29 @@ class Mixer(QGroupBox):
 		self.outgoing = _fader(Qt.Orientation.Vertical, _("Volume of the outgoing sound"))
 		self.incoming = _fader(Qt.Orientation.Vertical, _("Volume of the incoming sound"))
 		self.cross = _fader(Qt.Orientation.Horizontal, _("Cross-fader, from the outgoing sound to the incoming one"))
-		self.meters: list[VuMeter] = []
-		"""Dans l'ordre de METERS."""
+		self.meters = (
+			_meter(_("Level of the outgoing sound")),
+			_meter(_("Level of the mix")),
+			_meter(_("Level of the incoming sound")),
+		)
 		parts = QGridLayout(face)
 		parts.setContentsMargins(0, 0, 0, 0)
-		for rank, name in enumerate(METERS):
-			meter = VuMeter(face, vertical=True)
-			meter.setFixedSize(METER_WIDTH, HEIGHT)
-			meter.setAccessibleName(name)
-			parts.addWidget(meter, 0, 2 * rank)
-			self.meters.append(meter)
+		parts.addWidget(self.meters[0], 0, 0)
 		parts.addWidget(self.outgoing, 0, 1)
+		parts.addWidget(self.meters[1], 0, 2)
 		parts.addWidget(self.incoming, 0, 3)
+		parts.addWidget(self.meters[2], 0, 4)
 		parts.addWidget(self.cross, 1, 0, 1, 5)
 		arrangement = QVBoxLayout(self)
 		arrangement.addWidget(face)
 		arrangement.addStretch(1)
 
-	def show_volumes(self, played: Transition, instant: float) -> None:
-		for fader, volume in zip((self.outgoing, self.incoming, self.cross), played.faders(instant), strict=True):
-			fader.setValue(round(volume * FULL))
-
-	def show_levels(self, mix: Mix, position: float) -> None:
-		"""Les niveaux de ce mélange, à cette position de la lecture."""
-		for meter, reading in zip(self.meters, mix.readings(position), strict=True):
+	def show_mix(self, faders: tuple[float, float, float], readings: tuple[Reading, Reading, Reading]) -> None:
+		"""Les volumes (Transition.faders) et les niveaux (Mix.readings) à un instant."""
+		self.outgoing.setValue(round(faders[0] * FULL))
+		self.incoming.setValue(round(faders[1] * FULL))
+		self.cross.setValue(round(faders[2] * FULL))
+		for meter, reading in zip(self.meters, readings, strict=True):
 			meter.display(reading.levels, reading.peaks)
 
 	def mouseReleaseEvent(self, _event: QMouseEvent) -> None:
@@ -103,3 +101,10 @@ def _fader(orientation: Qt.Orientation, name: str) -> QSlider:
 	fader.setAccessibleName(name)
 	fader.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 	return fader
+
+
+def _meter(name: str) -> VuMeter:
+	meter = VuMeter(vertical=True)
+	meter.setFixedSize(METER_WIDTH, HEIGHT)
+	meter.setAccessibleName(name)
+	return meter

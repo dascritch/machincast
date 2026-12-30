@@ -279,8 +279,7 @@ class TransitionScreen(QWidget):
 			heads = (self.played.outgoing.origin + instant, self.played.incoming.origin + instant)
 		self.outgoing.lane.put_head(heads[0])
 		self.incoming.lane.put_head(heads[1])
-		self.mixer.show_volumes(self.played, instant)
-		self.mixer.show_levels(mix, instant - self._begin())
+		self.mixer.show_mix(self.played.faders(instant), mix.readings(instant - self._begin()))
 		self.ending.time.setText(ending(self.played.outgoing.end - instant))
 		self.starting.time.setText(starting(instant))
 

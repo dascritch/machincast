@@ -7894,18 +7894,6 @@ msgid "file not found, {path}"
 msgstr "fichier introuvable, {path}"
 
 #: machincast/interface/transition_mixer.py
-msgid "Level of the outgoing sound"
-msgstr "Niveau du sonore sortant"
-
-#: machincast/interface/transition_mixer.py
-msgid "Level of the mix"
-msgstr "Niveau du mélange"
-
-#: machincast/interface/transition_mixer.py
-msgid "Level of the incoming sound"
-msgstr "Niveau du sonore entrant"
-
-#: machincast/interface/transition_mixer.py
 msgid "ended"
 msgstr "fini"
 
@@ -7944,6 +7932,18 @@ msgstr "Cross-fader, du sonore sortant à l'entrant"
 #: machincast/interface/transition_mixer.py
 msgid "Hands off! I'm the one doing the mix!"
 msgstr "Pas touche ! C'est moi qui fais le mix !"
+
+#: machincast/interface/transition_mixer.py
+msgid "Level of the outgoing sound"
+msgstr "Niveau du sonore sortant"
+
+#: machincast/interface/transition_mixer.py
+msgid "Level of the mix"
+msgstr "Niveau du mélange"
+
+#: machincast/interface/transition_mixer.py
+msgid "Level of the incoming sound"
+msgstr "Niveau du sonore entrant"
 
 #: machincast/interface/transition_pieces.py
 #, python-brace-format

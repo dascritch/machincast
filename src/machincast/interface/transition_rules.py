@@ -128,9 +128,9 @@ def loudness(sound: Sound, position: float) -> Reading:
 	heard = numpy.abs(sound[max(0, last - round(METERED * RATE)) : last])
 	if len(heard) == 0:
 		return Reading([], [])
-	means = numpy.sqrt(numpy.square(heard).mean(axis=0))
-	levels, peaks = (20 * numpy.log10(numpy.maximum(found, SILENT)) for found in (means, heard.max(axis=0)))
-	return Reading(levels.tolist(), peaks.tolist())
+	measures = numpy.stack((numpy.sqrt(numpy.square(heard).mean(axis=0)), heard.max(axis=0)))
+	levels, peaks = (20 * numpy.log10(numpy.maximum(measures, SILENT))).tolist()
+	return Reading(levels, peaks)
 
 
 def _voice(placement: Placement, at: float, rise: timedelta, fall: timedelta, gain: float) -> Voice:
