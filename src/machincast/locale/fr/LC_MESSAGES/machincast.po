@@ -62,6 +62,7 @@ msgstr ""
 
 #: machincast/access.py
 #: machincast/player/broadcast.py
+#: machincast/player/loss_rules.py
 #: machincast/player/outputs.py
 #, python-brace-format
 msgid "{path}: {error}"
@@ -8718,24 +8719,12 @@ msgid "the stream stopped before the end of its event"
 msgstr "le flux s'est arrêté avant la fin de son événement"
 
 #: machincast/player/broadcast.py
-msgid "dropped stream"
-msgstr "flux tombé"
-
-#: machincast/player/broadcast.py
 msgid "stream address without sound"
 msgstr "adresse de flux sans son"
 
 #: machincast/player/broadcast.py
 msgid "stream resumption"
 msgstr "reprise du flux"
-
-#: machincast/player/broadcast.py
-msgid "dead air in a sound"
-msgstr "blanc dans un sonore"
-
-#: machincast/player/broadcast.py
-msgid "blocked playback"
-msgstr "lecture bloquée"
 
 #: machincast/player/broadcast.py
 msgid "event start"
@@ -8752,23 +8741,6 @@ msgstr "début de séquence"
 #: machincast/player/broadcast.py
 msgid "sequence end"
 msgstr "fin de séquence"
-
-#: machincast/player/broadcast.py
-#, python-brace-format
-msgid ""
-"no sound for {guard_delay:g} seconds, without a player error: the "
-"connection stays open, but nothing arrives any more"
-msgstr ""
-"plus de son depuis {guard_delay:g} secondes, sans erreur du lecteur : la "
-"connexion reste ouverte, mais plus rien n'arrive"
-
-#: machincast/player/broadcast.py
-#, python-brace-format
-msgid ""
-"no sound {guard_delay:g} seconds after its start, the next sound is played"
-msgstr ""
-"aucun son {guard_delay:g} secondes après son démarrage, le sonore suivant "
-"est joué"
 
 #: machincast/player/broadcast.py
 #: machincast/player/history.py
@@ -8788,12 +8760,6 @@ msgstr "arrêt demandé"
 #: machincast/player/broadcast.py
 msgid "analysis of the next sound"
 msgstr "analyse du prochain sonore"
-
-#: machincast/player/broadcast.py
-#, python-brace-format
-msgid ""
-"{message}, the stream leaves the on-air output until its sound comes back"
-msgstr "{message}, le stream laisse l'antenne jusqu'au retour de son son"
 
 #: machincast/player/broadcast.py
 msgid "reconnection abandoned"
@@ -8846,11 +8812,6 @@ msgstr ""
 
 #: machincast/player/broadcast.py
 #, python-brace-format
-msgid "{message}, the next sound is played"
-msgstr "{message}, le sonore suivant est joué"
-
-#: machincast/player/broadcast.py
-#, python-brace-format
 msgid "crash report context unavailable: {error}"
 msgstr "contexte du rapport de crash indisponible : {error}"
 
@@ -8883,25 +8844,8 @@ msgid "Sounds on air"
 msgstr "Sonores de l'antenne"
 
 #: machincast/player/broadcast_text.py
-msgid "digital silence"
-msgstr "silence numérique"
-
-#: machincast/player/broadcast_text.py
-msgid "of the sound"
-msgstr "du sonore"
-
-#: machincast/player/broadcast_text.py
-msgid "of its playback"
-msgstr "de sa lecture"
-
-#: machincast/player/broadcast_text.py
 msgid "Event / sequence / bank / sound / file"
 msgstr "Événement / séquence / banque / sonore / fichier"
-
-#: machincast/player/broadcast_text.py
-#, python-brace-format
-msgid "{sound}: dead air of {duration} s at {timecode} {ou}, {level}"
-msgstr "{sound} : blanc de {duration} s à {timecode} {ou}, {level}"
 
 #: machincast/player/broadcast_text.py
 msgid "Previous"
@@ -8910,11 +8854,6 @@ msgstr "Précédent"
 #: machincast/player/broadcast_text.py
 msgid "Playing now"
 msgstr "À l'antenne"
-
-#: machincast/player/broadcast_text.py
-#, python-brace-format
-msgid "average level {level:.1f} dB"
-msgstr "niveau moyen {level:.1f} dB"
 
 #: machincast/player/broadcast_text.py
 #, python-brace-format
@@ -9282,6 +9221,68 @@ msgstr "le feed n°{feed} n'existe pas"
 #, python-brace-format
 msgid "no active stream follows the feed “{name}”"
 msgstr "aucun stream actif ne suit le feed « {name} »"
+
+#: machincast/player/loss_rules.py
+msgid "dropped stream"
+msgstr "flux tombé"
+
+#: machincast/player/loss_rules.py
+msgid "blocked playback"
+msgstr "lecture bloquée"
+
+#: machincast/player/loss_rules.py
+msgid "dead air in a sound"
+msgstr "blanc dans un sonore"
+
+#: machincast/player/loss_rules.py
+msgid "digital silence"
+msgstr "silence numérique"
+
+#: machincast/player/loss_rules.py
+msgid "of the sound"
+msgstr "du sonore"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid ""
+"no sound for {guard_delay:g} seconds, without a player error: the "
+"connection stays open, but nothing arrives any more"
+msgstr ""
+"plus de son depuis {guard_delay:g} secondes, sans erreur du lecteur : la "
+"connexion reste ouverte, mais plus rien n'arrive"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid ""
+"no sound {guard_delay:g} seconds after its start, the next sound is played"
+msgstr ""
+"aucun son {guard_delay:g} secondes après son démarrage, le sonore suivant "
+"est joué"
+
+#: machincast/player/loss_rules.py
+msgid "of its playback"
+msgstr "de sa lecture"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid "{sound}: dead air of {duration} s at {timecode} {ou}, {level}"
+msgstr "{sound} : blanc de {duration} s à {timecode} {ou}, {level}"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid ""
+"{message}, the stream leaves the on-air output until its sound comes back"
+msgstr "{message}, le stream laisse l'antenne jusqu'au retour de son son"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid "average level {level:.1f} dB"
+msgstr "niveau moyen {level:.1f} dB"
+
+#: machincast/player/loss_rules.py
+#, python-brace-format
+msgid "{message}, the next sound is played"
+msgstr "{message}, le sonore suivant est joué"
 
 #: machincast/player/outputs.py
 msgid "inaccessible output"
