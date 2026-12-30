@@ -5,7 +5,8 @@
 
 Le code se lit par ast, sans l'exécuter. Chaque règle vérifiable a un numéro, celui de la page, et une fonction qui
 rend ses écarts. Une règle bloquante n'en a plus, et n'en accepte plus ; les autres avertissent, et leur liste est ce
-qui reste à refactoriser. tests/socle/test_architecture.py les joue toutes.
+qui reste à refactoriser : elles n'en acceptent pas plus que leur référence (harness/baseline.py,
+https://github.com/dascritch/machincast/issues/906). tests/socle/test_architecture.py les joue toutes.
 
 RULES lit chaque fichier seul ; IMPORT_RULES suit les imports de proche en proche, et demande grimp
 (https://github.com/dascritch/machincast/issues/1199).
@@ -21,6 +22,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from harness import baseline
 from harness.dependencies import Import, Imports, Told, loops, module_of, package_of, passing_by, repository, told
 from harness.player_plugins import module_state, played_modules, player_internals, started_threads
 from harness.source_code import CORE, ROOT, Gap, Source, calls, functions, imported, source_paths
@@ -580,6 +582,25 @@ def summary(rule: Rule | ImportRule, gaps: Sequence[Gap]) -> str:
 	return f"règle {rule.number}, {rule.text} : {len(gaps)} écarts, dans {len(files)} fichiers"
 
 
+def comparison(rule: Rule | ImportRule, gaps: Sequence[Gap], known: baseline.Counts) -> str:
+	"""Ce qui sépare la règle de sa référence : les écarts parmi lesquels chercher les nouveaux, ou la référence à baisser."""
+	difference = baseline.difference(gaps, known)
+	if difference == 0:
+		return ""
+	if difference < 0:
+		return f"règle {rule.number}, {rule.text} : {-difference} de moins que la référence, à baisser par {baseline.UPDATE}\n"
+	shown = "".join(f"\t{gap}\n" for gap in baseline.suspects(gaps, known))
+	return f"règle {rule.number}, {rule.text} : {difference} de plus que la référence, à chercher parmi :\n{shown}"
+
+
+def update_baseline() -> None:
+	found = {}
+	for rule in EVERY_RULE:
+		if not rule.blocking:
+			found[rule.key] = baseline.counted(rule.gaps(sources()))
+	baseline.write(found)
+
+
 def hotspots(count: int) -> str:
 	from harness.hotspots import ranked, revisions, table
 
@@ -599,20 +620,31 @@ def main(arguments: Sequence[str] | None = None) -> int:
 		metavar="NOMBRE",
 		help="les fichiers à découpler en premier, par écarts × révisions : 10, ou le nombre demandé",
 	)
+	parser.add_argument(
+		"--update-baseline",
+		action="store_true",
+		help="écrit les écarts d'aujourd'hui dans la référence, et rien d'autre",
+	)
 	options = parser.parse_args(arguments)
 	if options.hotspots is not None:
 		sys.stdout.write(hotspots(options.hotspots))
 		return 0
-	refused = 0
+	if options.update_baseline:
+		update_baseline()
+		return 0
+	known = baseline.read()
+	compared, added = "", 0
 	for rule in EVERY_RULE:
 		if options.rule in (None, rule.key):
 			gaps = rule.gaps(sources())
 			sys.stdout.write(f"{summary(rule, gaps)} ({rule.key})\n")
 			if not options.summary:
 				sys.stdout.writelines(f"\t{gap}\n" for gap in gaps)
-			if rule.blocking:
-				refused += len(gaps)
-	return min(refused, 1)
+			reference = known.get(rule.key, {})
+			compared += comparison(rule, gaps, reference)
+			added += max(0, baseline.difference(gaps, reference))
+	sys.stdout.write(f"{compared}Écarts de plus que la référence : {added}\n")
+	return min(added, 1)
 
 
 if __name__ == "__main__":

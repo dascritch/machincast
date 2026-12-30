@@ -11,7 +11,8 @@ sorties du job (`$GITHUB_OUTPUT`). Les portées :
   en font partie, par prudence. Un plugin qui a une suite de contrat (`plugins/<nom>/tests/contrat/`) la rejoue quand
   son code, ses migrations ou ses tests changent (https://github.com/dascritch/machincast/issues/913) ;
 - `metriques` : le Python de `src/machincast`, que les métriques mesurent, et `harness/` ;
-- `qualite` : tout fichier Python du dépôt, que ruff et mypy lisent.
+- `qualite` : tout fichier Python du dépôt, que ruff, mypy et les règles d'architecture lisent, et la référence de ces
+  règles.
 
 Chaque job dépend aussi de son workflow, de `pyproject.toml`, de `constraints.txt` et de ce module. Aucun fichier
 modifié, ou un lancement hors PR, fait tourner tous les jobs.
@@ -32,6 +33,7 @@ PACKAGES = {"machincast": SOURCES, "tests": ""}
 COMMON = frozenset({"pyproject.toml", "constraints.txt", "harness/code_changes.py"})
 TESTS_WORKFLOW = ".github/workflows/tests-ci.yml"
 METRICS_WORKFLOW = ".github/workflows/metriques.yml"
+BASELINE = "harness/architecture_baseline.json"
 
 TEST_ENTRIES: dict[str, tuple[str, ...]] = {
 	"decodage": ("tests/integration_ci", "tests/playback_steps.py", "tests/contrat/son"),
@@ -157,7 +159,7 @@ def _metrics_scope(path: str) -> bool:
 
 
 def _quality_scope(path: str) -> bool:
-	return path in COMMON or path == METRICS_WORKFLOW or PurePosixPath(path).suffix in {".py", ".pyi"}
+	return path in COMMON or path in (METRICS_WORKFLOW, BASELINE) or PurePosixPath(path).suffix in {".py", ".pyi"}
 
 
 def scopes(root: Path = ROOT) -> dict[str, Callable[[str], bool]]:

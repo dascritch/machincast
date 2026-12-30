@@ -1,5 +1,6 @@
 """Les tests du commentaire de qualité (https://github.com/dascritch/machincast/issues/738)."""
 
+import pytest
 from harness import quality
 
 
@@ -22,6 +23,12 @@ def test_mypy_counts_its_errors() -> None:
 
 def test_a_clean_mypy_run_has_no_problem() -> None:
 	assert quality._problems("mypy", "Success: no issues found in 206 source files", 0) == 0
+
+
+@pytest.mark.parametrize("added", [0, 3])
+def test_architecture_counts_the_gaps_above_its_baseline(added: int) -> None:
+	output = f"règle 1, seuls les adaptateurs : 40 écarts\nÉcarts de plus que la référence : {added}"
+	assert quality._problems("architecture", output, min(added, 1)) == added
 
 
 def test_an_unexpected_failure_counts_as_one_problem() -> None:
