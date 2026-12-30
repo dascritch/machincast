@@ -28,7 +28,7 @@ MachinCast fait tourner l'antenne tout seul, en dehors des émissions en direct,
 5. [Listes et actions](listes.md) : les listes, agir sur plusieurs éléments, dupliquer, supprimer.
 6. [Suivre l'antenne depuis un autre poste](intranet.md) : l'intranet, sur un ordinateur, une tablette ou un téléphone.
 7. [Les plugins](#les-plugins) : ce qu'ils ajoutent, et leurs guides.
-8. Aide de chaque onglet, que donne **Aide → Aide sur …** : [Antenne](aide/antenne.md), listes des [sonores](aide/liste-sonores.md), [banques](aide/liste-banques.md), [séquences](aide/liste-sequences.md), [événements](aide/liste-evenements.md) et [feeds](aide/liste-feeds.md), fiches d'un [sonore](aide/fiche-sonore.md), d'une [banque](aide/fiche-banque.md), d'une [séquence](aide/fiche-sequence.md), d'un [événement](aide/fiche-evenement.md) et d'un [feed](aide/fiche-feed.md), [grille horaire](aide/grille.md), [simulation](aide/simulation.md), [Airplay](aide/airplay.md), [API](aide/api.md), [recherche](aide/recherche.md) et [Incidents](aide/incidents.md).
+8. Aide de chaque onglet, que donne **Aide → Aide sur …** : [Antenne](aide/antenne.md), listes des [sonores](aide/liste-sonores.md), [banques](aide/liste-banques.md), [séquences](aide/liste-sequences.md), [événements](aide/liste-evenements.md) et [feeds](aide/liste-feeds.md), fiches d'un [sonore](aide/fiche-sonore.md), d'une [banque](aide/fiche-banque.md), d'une [séquence](aide/fiche-sequence.md), d'un [événement](aide/fiche-evenement.md) et d'un [feed](aide/fiche-feed.md), [grille horaire](aide/grille.md), [simulation](aide/simulation.md), [enchaînements](aide/enchainements.md), [Airplay](aide/airplay.md), [API](aide/api.md), [recherche](aide/recherche.md) et [Incidents](aide/incidents.md).
 
 ## Les plugins
 
@@ -70,6 +70,7 @@ D'autres plugins n'ajoutent rien de nouveau : ils montrent, ou cachent, une fonc
 | --- | --- |
 | [Feeds](../../../plugins/feed/doc/feed.md) | L'onglet **Feeds** et les fiches des feeds. Ils restent montrés si un feed existe déjà. |
 | [Simulations](../../../plugins/simulation/doc/simulation.md) | L'onglet **Simulation**. |
+| [Enchaînements](../../../plugins/crossfades/doc/enchainements.md) | L'onglet **Enchaînements**, pour voir et entendre comment un sonore en suit un autre. |
 | [Titrage public](../../../plugins/public_title/doc/titrage-public.md) | Les champs **Nom public** et **Artiste et titre** des fiches. |
 | [API](../../../plugins/api/doc/api.md) | L'onglet **API**, et la page **Intranet** des paramètres du service. |
 | [Espace web](../../../plugins/web_space/doc/web-space.md) | Les pages de l'[intranet](intranet.md). |

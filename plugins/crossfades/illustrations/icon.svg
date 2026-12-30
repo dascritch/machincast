@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Un sonore qui s'éteint pendant que l'autre monte</title>
+	<rect width="100" height="100" rx="18" fill="#00695c"/>
+	<path d="M14 30H40L86 70" stroke="#ffd166" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+	<path d="M86 30H60L14 70" stroke="#ffffff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+	<path d="M50 16V84" stroke="#ff7043" stroke-width="4" stroke-linecap="round"/>
+</svg>

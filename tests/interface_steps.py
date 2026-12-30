@@ -407,7 +407,7 @@ def _replace_choices(interface: Context) -> None:
 		return interface.chosen_directories.pop(0)
 
 	def choose(
-		_connection: Connection, _parent: QWidget, category: str, remark: str = "", among: list[int] | None = None
+		_connection: Connection, _parent: QWidget, category: str, remark: str = "", among: object = None, **_one: bool
 	) -> list[int]:
 		interface.remarks.append(remark)
 		if category == "bank":

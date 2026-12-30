@@ -150,6 +150,8 @@ from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
 from machincast.interface.table_formats import TableFormats
+from machincast.interface.transition_pieces import TransitionPorts
+from machincast.interface.transitions import TransitionScreen
 from machincast.interface.ui.main_window import Ui_MainWindow
 from machincast.plugins.repository import Unreachable
 from machincast.shared import week
@@ -214,6 +216,12 @@ BANK_REMOVAL = _("Only the banks containing one of the chosen sounds are offered
 
 class MainWindow(QMainWindow):
 	requested_detail = Signal(str, int)
+	preview_shown = Signal()
+	"""La fenêtre de pré-écoute vient au premier plan : l'onglet Enchaînements arrête son écoute."""
+	transition_heard = Signal()
+	"""L'onglet Enchaînements commence une écoute : la fenêtre de pré-écoute arrête la sienne."""
+	audio_changed = Signal(object)
+	"""D'autres réglages du son (configuration.Audio)."""
 	"""Écran de détail demandé : genre et identifiant de l'élément."""
 
 	def __init__(
@@ -424,6 +432,8 @@ class MainWindow(QMainWindow):
 		self.incidents.opened.connect(self._open)
 		self.tab_manager.add_fixed(self.incidents, _("Incidents"), "incidents")
 		self.ui.tabs.setCurrentIndex(0)
+		self._calendar_requested = False
+		"""Le menu « Affichage » a appelé le calendrier : son onglet reste, même sans événement borné."""
 		self.ui.tabs.currentChanged.connect(self._opened_tab)
 		self.ui.tabs.currentChanged.connect(self._follow_help)
 		self.ui.tabs.tabCloseRequested.connect(self._close)
@@ -431,8 +441,6 @@ class MainWindow(QMainWindow):
 		self.tab_manager.create_shortcuts()
 		self.tab_manager.reopen_tabs()
 		self.tab_manager.appending = False
-		self._calendar_requested = False
-		"""Le menu « Affichage » a appelé le calendrier : son onglet reste, même sans événement borné."""
 		self._check_empty_screens()
 		self._follow_help()
 		if not identify(self._application(), self.icon):
@@ -825,11 +833,12 @@ class MainWindow(QMainWindow):
 		self.contextual_help.release()
 		self.tab_manager.watched = False
 		self.tab_manager.retain_tabs()
-		screens: list[Card | List | SearchScreen | SimulationScreen] = [
+		screens: list[Card | List | SearchScreen | SimulationScreen | TransitionScreen] = [
 			*self.cards(),
 			*self._screens(List),
 			*self._screens(SearchScreen),
 			*self._screens(SimulationScreen),
+			*self._screens(TransitionScreen),
 		]
 		for screen in screens:
 			screen.shut_down()
@@ -863,6 +872,7 @@ class MainWindow(QMainWindow):
 		ouvrir. L'API est celle des comptes de l'intranet (https://github.com/dascritch/machincast/issues/537)."""
 		tabs = (
 			("simulation" in self.offered, "simulation", _("Open the Simulation tab"), self._open_simulation),
+			("crossfades" in self.offered, "transitions", _("Open the Transitions tab"), self._open_transitions),
 			(True, "airplay", _("Open the Airplay tab"), self._open_airplay),
 			(self.api_offered, "api", _("Open the API tab"), self._open_api),
 		)
@@ -1004,10 +1014,12 @@ class MainWindow(QMainWindow):
 			self.preview.saved.connect(self._stale_cards.add)
 			self.full_check.finished.connect(self.preview.fine.finish_audit)
 			self.preview.closed.connect(self._refresh_stale_cards)
+			self.transition_heard.connect(self.preview.halt)
 			self.destroyed.connect(self.preview.deleteLater)
 		return self.preview
 
 	def _show_preview(self, preview: PreviewWindow) -> None:
+		self.preview_shown.emit()
 		preview.show()
 		preview.raise_()
 		preview.activateWindow()
@@ -1179,6 +1191,26 @@ class MainWindow(QMainWindow):
 			self.tab_manager.add_tab(simulation, _("Simulation"))
 		self.ui.tabs.setCurrentWidget(simulation)
 
+	def _open_transitions(self) -> None:
+		"""Un seul onglet Enchaînements (https://github.com/dascritch/machincast/issues/1006). Il s'écoute sur la sortie de
+		pré-écoute : une seule écoute à la fois, la dernière demandée arrête l'autre."""
+		transitions = next(iter(self._screens(TransitionScreen)), None)
+		if transitions is None:
+			ports = TransitionPorts(
+				sounds=self.ports.windows.preview,
+				plans=self.ports.tabs.on_air(self._metadata()).on_air,
+				uses=self.ports.cards.sound.uses,
+				choose=self.ports.actions.choose,
+				playback=self.sound_ports.playback,
+				excerpts=self.sound_ports.excerpts,
+			)
+			transitions = TransitionScreen(ports, self.audio)
+			transitions.listening.connect(self.transition_heard)
+			self.preview_shown.connect(transitions.halt)
+			self.audio_changed.connect(transitions.change_audio)
+			self.tab_manager.add_tab(transitions, _("Transitions"))
+		self.ui.tabs.setCurrentWidget(transitions)
+
 	def _open_airplay(self) -> None:
 		"""Un seul onglet Airplay (https://github.com/dascritch/machincast/issues/244) : celui qui est ouvert revient au
 		premier plan. Il se relit quand l'onglet Antenne voit un nouveau sonore."""
@@ -1240,10 +1272,10 @@ class MainWindow(QMainWindow):
 		if isinstance(card, Calendar):
 			# Onglet fixe (https://github.com/dascritch/machincast/issues/307) : il ne se ferme pas.
 			return
-		if isinstance(card, (SearchScreen, SimulationScreen, AirplayScreen, ApiScreen)):
+		if isinstance(card, (SearchScreen, SimulationScreen, TransitionScreen, AirplayScreen, ApiScreen)):
 			if isinstance(card, AirplayScreen):
 				self.home.reread_airplay.disconnect(card.follow)
-			if isinstance(card, (SearchScreen, SimulationScreen)):
+			if isinstance(card, (SearchScreen, SimulationScreen, TransitionScreen)):
 				card.shut_down()
 			self.tab_manager.remove_tab(index)
 			card.deleteLater()
@@ -1464,7 +1496,7 @@ class MainWindow(QMainWindow):
 	def _opened_tab(self, index: int) -> None:
 		"""L'onglet qui passe au premier plan se relit, s'il n'est pas en cours d'édition
 		(https://github.com/dascritch/machincast/issues/241) : une liste, les incidents, le calendrier, la recherche,
-		l'airplay, l'airplay de l'onglet Antenne, et une fiche qui n'est pas modifiée, sans rien demander. Une fiche
+		les enchaînements, l'airplay, celui de l'onglet Antenne, et une fiche qui n'est pas modifiée, sans rien demander. Une fiche
 		modifiée reste telle quelle ; celle d'un élément effacé de la base se ferme. Sans la base, tout reste tel quel."""
 		if self.lost_database.known:
 			return
@@ -1474,7 +1506,7 @@ class MainWindow(QMainWindow):
 		# (https://github.com/dascritch/machincast/issues/413).
 		if index >= 0:
 			log.info(_("tab shown: {title}").format(title=self.tab_manager.full_title(index)))
-		if isinstance(opened, (List, IncidentScreen, Calendar, SearchScreen, AirplayScreen)):
+		if isinstance(opened, (List, IncidentScreen, Calendar, SearchScreen, TransitionScreen, AirplayScreen)):
 			opened.refresh()
 		if opened is self.home:
 			self.home.refresh_airplay()
@@ -1749,6 +1781,7 @@ class MainWindow(QMainWindow):
 			self.preview.close()
 			self.preview.deleteLater()
 			self.preview = None
+		self.audio_changed.emit(self.audio)
 		self._flag_on_air()
 		self._follow_preview()
 		self.home.change_on_air(self.audio)

@@ -47,7 +47,7 @@ DESCRIPTION = 200
 """Caractères d'une description courte, au plus."""
 BINARIES = frozenset({"Machin_player", "Machin_cast", "Machin_indexer", "Machin_interface", "Machin_webserver"})
 """Les binaires où un plugin peut s'accrocher."""
-FUNCTIONS = frozenset({"api", "feeds", "public_titles", "simulation", "web_space"})
+FUNCTIONS = frozenset({"api", "crossfades", "feeds", "public_titles", "simulation", "web_space"})
 """Les fonctions du cœur qu'un plugin active, et qui restent masquées sans lui : l'API et ses comptes, les feeds, le
 titrage public, la simulation, les pages de l'intranet. Le cœur les connaît ; il ne connaît pas les plugins qui les
 activent (https://github.com/dascritch/machincast/issues/1169)."""

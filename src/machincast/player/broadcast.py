@@ -134,8 +134,6 @@ from machincast.player.engine import (
 	Engine,
 	PlaybackTrack,
 	TrackOptions,
-	entry_fade,
-	overlay,
 )
 from machincast.player.history import IN_DATABASE, History
 from machincast.player.interruptions import Interruptions
@@ -165,7 +163,7 @@ from machincast.player.state import instant as iso
 from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import Randomness, create_randomness
-from machincast.shared.fades import NO_CROSSFADE
+from machincast.shared.fades import NO_CROSSFADE, entry_fade, overlay
 from machincast.shared.grid import Occurrence, wall_hour
 
 log = logging.getLogger(__name__)

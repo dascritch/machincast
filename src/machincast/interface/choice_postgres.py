@@ -22,17 +22,25 @@ def choice_of(
 	remark: str = "",
 	parent: QWidget | None = None,
 	among: Sequence[int] | None = None,
+	*,
+	one: bool = False,
 ) -> Choice:
-	"""La fenêtre du choix. among : les seuls éléments proposés ; None, tous."""
+	"""La fenêtre du choix. among : les seuls éléments proposés ; None, tous. one : un seul se choisit."""
 	list_ = create(source, connection, actions=False, view=f"choix-{view_name(source.views)}", among=among)
-	return Choice(source, list_, remark, parent)
+	return Choice(source, list_, remark, parent, one=one)
 
 
 def choose(
-	connection: Connection, parent: QWidget, category: str, remark: str = "", among: Sequence[int] | None = None
+	connection: Connection,
+	parent: QWidget,
+	category: str,
+	remark: str = "",
+	among: Sequence[int] | None = None,
+	*,
+	one: bool = False,
 ) -> list[int]:
 	"""Les éléments choisis ; aucun si le choix est abandonné."""
-	choice = choice_of(connection, SOURCES[category], remark, parent, among)
+	choice = choice_of(connection, SOURCES[category], remark, parent, among, one=one)
 	if choice.exec() != QDialog.DialogCode.Accepted:
 		return []
 	return choice.selection()
@@ -41,7 +49,9 @@ def choose(
 def choosing(connection: Connection) -> ChooseElements:
 	"""De quoi faire choisir des éléments à un écran, qui ne voit pas cette connexion."""
 
-	def ask(parent: QWidget, category: str, remark: str, among: Sequence[int] | None = None) -> list[int]:
-		return choose(connection, parent, category, remark, among)
+	def ask(
+		parent: QWidget, category: str, remark: str, among: Sequence[int] | None = None, *, one: bool = False
+	) -> list[int]:
+		return choose(connection, parent, category, remark, among, one=one)
 
 	return ask

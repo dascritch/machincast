@@ -15,8 +15,9 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.database import Role, open_connection
 from machincast.player import engine as engine_module
-from machincast.player.engine import AudioEngine, Track, TrackOptions, entry_fade, sequencing
+from machincast.player.engine import AudioEngine, Track, TrackOptions
 from machincast.player.files import check_before_playback
+from machincast.shared.fades import entry_fade, sequencing
 from tests.database_fixtures import configuration_test, sample_database_parameters
 from tests.sounds import SOUND_FILES, sample_copy
 from tests.waiting import quiet

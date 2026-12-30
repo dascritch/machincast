@@ -27,6 +27,7 @@ FILES = {
 	"simulation": "simulation.svg",
 	"preview": "preview.svg",
 	"airplay": "airplay.svg",
+	"transitions": "transitions.svg",
 	"feed": "feed.svg",
 	"start": "start.svg",
 	"stop": "stop.svg",

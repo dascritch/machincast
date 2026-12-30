@@ -13,9 +13,11 @@ from machincast.interface.plugin_questions import AskPlugins, TellPlugins
 
 
 class ChooseElements(Protocol):
-	def __call__(self, parent: QWidget, category: str, remark: str, among: Sequence[int] | None = None, /) -> list[int]:
+	def __call__(
+		self, parent: QWidget, category: str, remark: str, among: Sequence[int] | None = None, /, *, one: bool = False
+	) -> list[int]:
 		"""Fait choisir, au-dessus de parent, des éléments de ce genre déjà en base, avec cette remarque ; aucun si le
-		choix est abandonné. among : les seuls proposés ; None, tous."""
+		choix est abandonné. among : les seuls proposés ; None, tous. one : un seul se choisit."""
 		...
 
 

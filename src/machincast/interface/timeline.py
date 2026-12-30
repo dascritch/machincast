@@ -1288,9 +1288,8 @@ class Timeline(QWidget):
 		def draw_area(area: Area) -> None:
 			if area.hatching == "none":
 				return
-			rectangle = QRectF(
-				self.seconds_to_x(area.start), 0, self.seconds_to_x(area.end - area.start), self.height()
-			)
+			left, right = self.seconds_to_x(area.start), self.seconds_to_x(area.end)
+			rectangle = QRectF(left, 0, right - left, self.height())
 			line = QColor(colour)
 			pattern = Qt.BrushStyle.BDiagPattern
 			if area.hatching == "full":

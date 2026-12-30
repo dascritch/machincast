@@ -43,3 +43,4 @@ The titles of the windows and of the questions have none (`Action.title`, `witho
 - [8.13 Stream feeds](8.13-feeds.md)
 - [8.14 Duplication](8.14-duplication.md)
 - [8.15 API tab](8.15-onglet-api.md)
+- [8.16 Transitions tab](8.16-onglet-enchainements.md)

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Protocol
 
 from machincast.configuration import Audio, AudioOutput
+from machincast.interface.transition_rules import Sound
 from machincast.listening.level_reading import Reading
 from machincast.shared.feed_access import Authentication
 
@@ -100,6 +101,11 @@ class PlaybackPort(Protocol):
 		self, address: str, destination: Destination, *, buffer: float, authentication: Authentication | None
 	) -> Playback:
 		"""buffer : les secondes de sa mémoire tampon."""
+		...
+
+	def sound(self, sound: Sound, destination: Destination) -> Playback:
+		"""Un son calculé, à transition_rules.RATE échantillons par seconde : il se joue depuis la mémoire, sans fichier, et
+		sans déplacement (https://github.com/dascritch/machincast/issues/1006)."""
 		...
 
 	def on_air(self, audio: Audio, destination: Destination) -> Playback:
