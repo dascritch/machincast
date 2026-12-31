@@ -35,3 +35,4 @@ Developer guide: [Writing a plugin](../../developpement/plugins.md).
 - [14.28 The LibreOffice and Excel spreadsheets](14.28-tableurs.md)
 - [14.29 The virtual plugin « crossfades »](14.29-enchainements.md)
 - [14.30 The tags](14.30-etiquettes.md)
+- [14.31 The backup reminder](14.31-rappel-pra.md)

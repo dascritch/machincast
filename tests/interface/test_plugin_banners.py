@@ -4,12 +4,12 @@ import re
 from collections.abc import Iterator
 
 import pytest
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QPushButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
 from machincast import plugins
-from machincast.interface.plugin_banners import BANNERS, PluginBanners
+from machincast.interface.plugin_banners import BANNERS, Banner, PluginBanners
 
 scenarios("plugin_banners.feature")
 
@@ -40,6 +40,26 @@ def faulty(plugin: str) -> None:
 	_subscribe(plugin, "pas une liste")
 
 
+@given(
+	parsers.parse("un plugin « {plugin} » qui répond au bandeau « {text} », avec le bouton « {label} » qui l'efface")
+)
+def with_button(plugin: str, text: str, label: str) -> None:
+	_subscribe(plugin, [Banner(text, ((label, lambda: silent(plugin)),))])
+
+
+def _buttons(banner: PluginBanners) -> list[QPushButton]:
+	found: list[QPushButton] = []
+	for line in banner.lines:
+		found += line.findChildren(QPushButton)
+	return found
+
+
+def _button(banner: PluginBanners, label: str) -> QPushButton:
+	(button,) = _buttons(banner)
+	assert button.text() == label
+	return button
+
+
 @when(parsers.parse("le plugin « {plugin} » ne répond plus rien au bandeau"))
 def silent(plugin: str) -> None:
 	ANSWERS[plugin] = []
@@ -50,10 +70,27 @@ def refresh(banner: PluginBanners) -> None:
 	banner.refresh()
 
 
+@when(parsers.parse("je clique sur « {label} » dans le bandeau"))
+def click(banner: PluginBanners, label: str) -> None:
+	_button(banner, label).click()
+
+
 @then(parsers.re(r"le bandeau montre (?P<texts>«.+»)$"))
 def shows(banner: PluginBanners, texts: str) -> None:
-	assert banner.shown == re.findall(r"« ([^»]+) »", texts)
+	assert [shown.text for shown in banner.shown] == re.findall(r"« ([^»]+) »", texts)
 	assert not banner.isHidden()
+
+
+@then(parsers.parse("le bandeau garde le même bouton « {label} »"))
+def same_button(banner: PluginBanners, label: str) -> None:
+	button = _button(banner, label)
+	banner.refresh()
+	assert _button(banner, label) is button
+
+
+@then("le bandeau n'a plus de bouton")
+def no_button(banner: PluginBanners) -> None:
+	assert _buttons(banner) == []
 
 
 @then("le bandeau est caché")

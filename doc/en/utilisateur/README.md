@@ -61,6 +61,7 @@ Each has its guide:
 | [Tags](../../../plugins/tags/doc/etiquettes.en.md) | Describe the sounds in your own words: genre, mood, tempo. |
 | [Regular station ID](../../../plugins/timely_station_id/doc/station-id.en.md) | A station ID about every quarter of an hour. |
 | [Rotation audit](../../../plugins/rotation_audit/doc/rotations.en.md) | The time between two plays of the same title of each bank, compared to the aimed rotation. |
+| [Backup reminder](../../../plugins/backup_reminder/doc/rappel-pra.en.md) | A banner that reminds you to redo the exports of the database and of the parameters. |
 | [Bank as an emoji](../../../plugins/bank_as_an_emoji/doc/banque-emoji.en.md) | An emoji at the start of the name of a bank. |
 | [Spectrum wave](../../../plugins/spectrum_wave/doc/arc-en-ciel.en.md) | The waveform coloured by the frequencies of the sound. |
 

@@ -253,9 +253,9 @@ CORE: dict[str, str] = {
 	),
 	"interface.banners": (
 		"asked by Machin interface every second, without data, for the banner above the tabs: the plugin answers a "
-		"list of texts, one line each, that cannot wait for its window to open, such as a stream failing; the banner "
-		"disappears when no plugin has any (machincast.interface.plugin_banners, "
-		"https://github.com/dascritch/machincast/issues/822)"
+		"list of messages, one line each, that cannot wait for its window to open, such as a stream failing: a text, or "
+		"a machincast.interface.plugin_banners.Banner, with buttons; the banner disappears when no plugin has any "
+		"(https://github.com/dascritch/machincast/issues/822, https://github.com/dascritch/machincast/issues/828)"
 	),
 	"interface.cut_menu": (
 		"asked by Machin interface each time it builds the submenu “Cut” of the on-air sound, in the menu “Broadcast” "
