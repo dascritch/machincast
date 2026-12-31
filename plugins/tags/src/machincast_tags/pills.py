@@ -7,8 +7,8 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolButton, QWidget
 
 from machincast_tags.flow import Flow
-from machincast_tags.tag import Tag
-from machincast_tags.texts import t
+from machincast_tags.tag import Kind, Tag, Vocabulary
+from machincast_tags.texts import reserved, t
 
 WIDEST = 280
 """La largeur du texte d'une pilule, au plus : au-delà, il est abrégé, et l'infobulle le dit en entier."""
@@ -38,11 +38,13 @@ class Pill(QFrame):
 		arrangement.addWidget(self.caption)
 		arrangement.addWidget(self.remover)
 
-	def carry(self, tag: Tag) -> None:
+	def carry(self, tag: Tag, kind: Kind) -> None:
+		"""Une étiquette d'un type réservé à un plugin se lit, sans ×, et son infobulle dit lequel."""
 		self.tag = tag
 		text = described(tag)
 		self.caption.setText(self.caption.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, WIDEST))
-		self.setToolTip(text)
+		self.setToolTip("\n".join([text, reserved(kind)]).strip())
+		self.remover.setVisible(kind.owner == "")
 		remove = t("Remove the tag “{tag}”").format(tag=text)
 		self.remover.setToolTip(remove)
 		self.remover.setAccessibleName(remove)
@@ -59,13 +61,13 @@ class Pills(QWidget):
 		"""Celles qui servent, puis celles, cachées, qui resserviront : la fiche d'un sonore supprimé garde les boutons
 		qu'elle grise, qui ne doivent pas disparaître sous elle."""
 
-	def show_tags(self, tags: Sequence[Tag]) -> None:
+	def show_tags(self, tags: Sequence[Tag], vocabulary: Vocabulary) -> None:
 		for _missing in range(len(self.pills), len(tags)):
 			self._add()
 		for spare in self.pills[len(tags) :]:
 			spare.hide()
 		for pill, tag in zip(self.pills, tags, strict=False):
-			pill.carry(tag)
+			pill.carry(tag, vocabulary.kind(tag.kind))
 			pill.show()
 		self.setVisible(tags != [])
 

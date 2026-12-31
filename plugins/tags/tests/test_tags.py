@@ -14,15 +14,16 @@ import machincast_tags
 import psycopg
 import pytest
 from machincast_tags.flow import arranged
+from machincast_tags.management import TagManager
 from machincast_tags.section import GROUP, TagSection
 from machincast_tags.selection import TagDialog, offer
-from machincast_tags.tag import Tag
+from machincast_tags.tag import Kind, Tag
 from PySide6.QtCore import QEvent, QRect, QSize, Qt
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QApplication, QGroupBox, QMenu, QToolButton, QWidget
+from PySide6.QtWidgets import QApplication, QGroupBox, QLineEdit, QMenu, QToolButton, QTreeWidgetItem, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-from tag_doubles import InMemorySoundTags
+from tag_doubles import InMemoryVocabulary
 from tests.database_fixtures import configuration_test, sample_database_parameters
 
 from conftest import PLUGIN
@@ -41,6 +42,7 @@ scenarios(
 	str(PLUGIN / "tests" / "features" / "tags.feature"),
 	str(PLUGIN / "tests" / "features" / "tag_rules.feature"),
 	str(PLUGIN / "tests" / "features" / "selection_rules.feature"),
+	str(PLUGIN / "tests" / "features" / "vocabulary_rules.feature"),
 )
 
 Connection = psycopg.Connection[tuple[object, ...]]
@@ -51,7 +53,7 @@ CLOCK = FixedClock(datetime(2026, 12, 31, 14, tzinfo=UTC))
 
 @dataclass
 class Context:
-	stored: InMemorySoundTags = field(default_factory=InMemorySoundTags)
+	stored: InMemoryVocabulary = field(default_factory=InMemoryVocabulary)
 	opened: TagSection | None = None
 	changes: list[None] = field(default_factory=list)
 	sound: int = 0
@@ -63,6 +65,7 @@ class Context:
 	"""L'identifiant des sonores en mémoire, par nom."""
 	window: QWidget | None = None
 	menu: QMenu | None = None
+	manager: TagManager | None = None
 	said: list[str] = field(default_factory=list)
 	"""Ce que la barre d'état a dit."""
 	questions: list[str] = field(default_factory=list)
@@ -116,7 +119,7 @@ def _tags(text: str) -> list[Tag]:
 
 
 def _shown(section: TagSection) -> list[str]:
-	return [pill.toolTip() for pill in section.pills.pills if not pill.isHidden()]
+	return [pill.toolTip().split("\n")[0] for pill in section.pills.pills if not pill.isHidden()]
 
 
 def _remover(section: TagSection, text: str) -> QToolButton:
@@ -146,10 +149,19 @@ def tagged(context: Context, tags: str) -> None:
 
 @when("l'encart de ce sonore s'ouvre")
 def open_section(context: Context, qtbot: QtBot) -> None:
+	_open_section(context, qtbot, SOUND)
+
+
+@when(parsers.parse("l'encart de « {name} » s'ouvre"))
+def open_named_section(context: Context, qtbot: QtBot, name: str) -> None:
+	_open_section(context, qtbot, context.sounds[name])
+
+
+def _open_section(context: Context, qtbot: QtBot, sound: int) -> None:
 	context.opened = TagSection(context.stored)
 	qtbot.addWidget(context.opened)
 	context.opened.changed.connect(lambda: context.changes.append(None))
-	context.opened.read(SOUND)
+	context.opened.read(sound)
 	context.opened.resize(600, 300)
 	context.opened.show()
 	with qtbot.waitActive(context.opened):
@@ -227,12 +239,21 @@ def choose_kind(context: Context, kind: str) -> None:
 	combo.setCurrentIndex(combo.findText(kind))
 
 
-@when(parsers.parse("j'écris le type « {kind} » puis Entrée"))
-def write_kind(context: Context, qtbot: QtBot, kind: str) -> None:
+def _kind_line(context: Context) -> QLineEdit:
 	line = context.section.entry.kind.lineEdit()
 	assert line is not None
-	_press(line, kind)
-	qtbot.keyClick(line, Qt.Key.Key_Return)
+	return line
+
+
+@when(parsers.re(r"j'écris le type « (?P<kind>[^»]*) »$"))
+def type_kind(context: Context, kind: str) -> None:
+	_press(_kind_line(context), kind)
+
+
+@when(parsers.parse("j'écris le type « {kind} » puis Entrée"))
+def write_kind(context: Context, qtbot: QtBot, kind: str) -> None:
+	type_kind(context, kind)
+	qtbot.keyClick(_kind_line(context), Qt.Key.Key_Return)
 
 
 @when(parsers.parse("je clique sur « Créer « {name} » »"))
@@ -305,15 +326,22 @@ def asks_kind(context: Context, kinds: str) -> None:
 	assert entry.kind.currentText() == ""
 
 
-@then(parsers.parse("le bouton « Créer « {name} » » est grisé"))
-def greyed(context: Context, name: str) -> None:
+@then(parsers.re(r"le bouton « Créer « (?P<name>[^»]*) » » est grisé(, et dit « (?P<reason>.*) »)?$"))
+def greyed(context: Context, name: str, reason: str | None) -> None:
 	button = context.section.entry.create_button
 	assert (button.text(), button.isEnabled()) == (f"Créer « {name} »", False)
+	assert button.toolTip() == ((reason) or (""))
+
+
+@then(parsers.re(r"« (?P<tag>[^»]*) » n'a pas de ×, et dit « (?P<reason>.*) »$"))
+def not_removable(context: Context, tag: str, reason: str) -> None:
+	(pill,) = [pill for pill in context.section.pills.pills if pill.toolTip() == f"{tag}\n{reason}"]
+	assert pill.remover.isHidden()
 
 
 @then(parsers.parse("les types en mémoire sont {kinds}"))
 def stored_kinds(context: Context, kinds: str) -> None:
-	assert context.stored.kinds() == NAME.findall(kinds)
+	assert [kind.name for kind in context.stored.kinds()] == NAME.findall(kinds)
 
 
 @then(parsers.re(r"la fiche refuse de s'enregistrer : « (?P<text>.*) »$"))
@@ -420,11 +448,6 @@ def empty_menu(context: Context) -> None:
 	assert context.menu.actions() == []
 
 
-@then(parsers.parse("la fenêtre dit « {text} »"))
-def dialog_says(context: Context, text: str) -> None:
-	assert context.dialog.reach.text() == text
-
-
 @then("la fenêtre est fermée")
 @then("aucune fenêtre ne s'ouvre")
 def no_dialog(context: Context) -> None:
@@ -471,6 +494,132 @@ def said(context: Context, text: str) -> None:
 @then("la barre d'état ne dit rien")
 def said_nothing(context: Context) -> None:
 	assert context.said == []
+
+
+# ─── Les types et les étiquettes (https://github.com/dascritch/machincast/issues/1098) ───
+
+
+@given(parsers.parse("le type « {kind} » n'accepte qu'une étiquette"))
+def single_kind(context: Context, kind: str) -> None:
+	context.stored.add_kind(Kind(kind, single=True))
+
+
+@given(parsers.parse("le type « {kind} » est réservé au plugin « {plugin} »"))
+def owned_kind(context: Context, kind: str, plugin: str) -> None:
+	context.stored.add_kind(Kind(kind, owner=plugin))
+
+
+@when("j'ouvre la fenêtre des étiquettes")
+def open_manager(context: Context, qtbot: QtBot) -> None:
+	context.manager = TagManager(context.stored.opened)
+	qtbot.addWidget(context.manager)
+	context.manager.show()
+
+
+def _manager(context: Context) -> TagManager:
+	assert context.manager is not None
+	return context.manager
+
+
+def _row(context: Context, name: str) -> QTreeWidgetItem:
+	(found,) = [item for item in _manager(context)._items() if item.text(0) == name]
+	return found
+
+
+def _answer(context: Context, monkeypatch: pytest.MonkeyPatch, answer: str) -> None:
+	"""La réponse à la question, et le bouton qui y renonce, qui dit ce qu'il garde."""
+
+	def confirm(_parent: QWidget, _title: str, question: str, cancel: str) -> bool:
+		assert cancel in {"Garder les deux étiquettes", "Garder l'étiquette"}
+		context.questions.append(question)
+		return answer == ", et confirme"
+
+	monkeypatch.setattr(dialogs, "confirm_action", confirm)
+
+
+@when(
+	parsers.re(
+		r"je renomme « [^:»]* : (?P<old>[^»]*) » en « ?(?P<new>[^»]*) »(?P<answer>, et confirme|, sans confirmer|)$"
+	)
+)
+@when(parsers.re(r"je renomme le type « (?P<old>[^»]*) » en « (?P<new>[^»]*) »(?P<answer>)$"))
+def rename(context: Context, monkeypatch: pytest.MonkeyPatch, old: str, new: str, answer: str) -> None:
+	_answer(context, monkeypatch, answer)
+	_row(context, old).setText(0, new)
+	QApplication.processEvents()
+
+
+@when(parsers.re(r"je supprime « [^:»]* : (?P<name>[^»]*) »(?P<answer>, et confirme|)$"))
+@when(parsers.re(r"je supprime le type « (?P<name>[^»]*) »(?P<answer>)$"))
+def delete(context: Context, monkeypatch: pytest.MonkeyPatch, name: str, answer: str) -> None:
+	_answer(context, monkeypatch, answer)
+	manager = _manager(context)
+	manager.tree.setCurrentItem(_row(context, name))
+	assert manager.delete_button.isEnabled()
+	manager.delete_button.click()
+
+
+@when(parsers.parse("je coche « une seule par sonore » pour « {kind} »"))
+def tick_single(context: Context, kind: str) -> None:
+	_row(context, kind).setCheckState(2, Qt.CheckState.Checked)
+	QApplication.processEvents()
+
+
+@then("elle montre :")
+def listed(context: Context, datatable: list[list[str]]) -> None:
+	shown = []
+	for item in _manager(context)._items():
+		dash = {True: "", False: "— "}[item.parent() is None]
+		shown.append([dash + item.text(0), item.text(1)])
+	assert shown == datatable[1:]
+
+
+@then(parsers.re(r"la fenêtre dit « (?P<text>.*) »$"))
+def manager_says(context: Context, text: str) -> None:
+	if context.manager is None:
+		assert context.dialog.reach.text() == text
+		return
+	assert context.manager.message.text() == text
+
+
+@then(parsers.parse("la fenêtre montre encore « {name} »"))
+def still_listed(context: Context, name: str) -> None:
+	assert _row(context, name).text(0) == name
+
+
+@then("aucune question n'est posée")
+def no_question(context: Context) -> None:
+	assert context.questions == []
+
+
+@then(parsers.parse("« {tag} » n'existe plus"))
+def gone(context: Context, tag: str) -> None:
+	assert _tags(f"« {tag} »")[0] not in context.stored.tags()
+
+
+@then(parsers.parse("le type « {kind} » ne peut pas se supprimer"))
+def kind_kept(context: Context, kind: str) -> None:
+	manager = _manager(context)
+	manager.tree.setCurrentItem(_row(context, kind))
+	assert not manager.delete_button.isEnabled()
+	assert manager.delete_button.toolTip() == "Un type se supprime une fois ses étiquettes supprimées"
+
+
+@then(parsers.parse("le type « {kind} » n'accepte qu'une étiquette par sonore"))
+def kind_single(context: Context, kind: str) -> None:
+	assert Kind(kind, single=True) in context.stored.kinds()
+	assert _row(context, kind).checkState(2) == Qt.CheckState.Checked
+
+
+@then(parsers.parse("la case de « {kind} » n'est pas cochée"))
+def not_ticked(context: Context, kind: str) -> None:
+	assert _row(context, kind).checkState(2) == Qt.CheckState.Unchecked
+
+
+@then(parsers.re(r"la ligne « (?P<name>[^»]*) » est grisée, et dit « (?P<reason>.*) »$"))
+def row_greyed(context: Context, name: str, reason: str) -> None:
+	row = _row(context, name)
+	assert (row.flags(), row.toolTip(0)) == (Qt.ItemFlag.NoItemFlags, reason)
 
 
 # ─── La disposition des pilules ────────────────────────────

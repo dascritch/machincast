@@ -44,5 +44,20 @@ A name typed but not added refuses the saving, so as not to get lost: add it, or
 
 « Calm » and « calm » are the same tag.
 
-A tag removed from its last sound is still proposed.
+A tag removed from its last sound is still proposed, until it is deleted.
+
+## Managing the types and the tags
+
+**Plugins → Tags…** menu: the window shows each type, then its tags, with the number of sounds of each.
+Each change is saved at once.
+
+- **Rename**: double-click a name, or choose it then click **Rename**, type it, then Enter.
+	The name of another tag of the same type offers to **merge** both: one disappears, and its sounds get the other.
+- **Delete…**: the tag leaves all its sounds, after a confirmation that tells how many carry it.
+	A type is deleted once its tags are.
+- **Only one per sound**: ticked for a type, a sound carries only one tag of it, and putting another one replaces it.
+	As long as sounds carry several, the window refuses it and tells how many.
+
+A greyed type is reserved to another plugin, which its tooltip names: its tags are read in the cards, but only that plugin changes them.
+
 Once disabled, the plugin no longer shows the tags; they come back as they were if it is enabled again.

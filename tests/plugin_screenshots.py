@@ -98,7 +98,7 @@ CAPTURES = {
 	"spectrum_wave": ("screen-wave",),
 	"spreadsheets": ("screen-formats",),
 	"streaming": ("screen-destinations",),
-	"tags": ("screen-sound",),
+	"tags": ("screen-sound", "screen-vocabulary"),
 	"timely_station_id": ("screen-event", "screen-settings"),
 }
 """Les captures de chaque plugin qui change l'interface graphique, dans l'ordre de la galerie, celui de leurs noms."""
@@ -577,6 +577,12 @@ class Studio:
 			group.setMaximumWidth(WIDTH)
 			screenshots.pause(0.2)
 			self.take("tags", "screen-sound", self.window, around(self.window, group))
+		with self.settings("tags") as window:
+			tree = self.child(window, QTreeWidget, "vocabulary")
+			last = tree.visualItemRect(tree.topLevelItem(2).child(0))
+			size = QSize(tree.width(), tree.header().height() + last.bottom())
+			zone = QRect(tree.mapTo(window, QPoint(0, 0)), size)
+			self.take("tags", "screen-vocabulary", window, trimmed(window, zone, 0))
 
 	def timely_station_id(self) -> None:
 		with self.card("event", self.demonstration.events["matinale"]) as card:
