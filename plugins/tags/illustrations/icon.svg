@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Deux étiquettes à œillet</title>
+	<rect width="100" height="100" rx="18" fill="#00695c"/>
+	<path fill="#ffffff" fill-opacity="0.45" d="M30 24H54Q57 24 59 26L85 52Q88 55 85 58L64 79Q61 82 58 79Z"/>
+	<path fill="#ffffff" d="M18 22H43Q46 22 48 24L75 51Q78 54 75 57L52 80Q49 83 46 80L19 53Q17 51 17 48V23Q17 22 18 22Z"/>
+	<circle cx="30" cy="35" r="5.5" fill="#00695c"/>
+</svg>

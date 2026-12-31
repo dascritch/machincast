@@ -98,6 +98,7 @@ CAPTURES = {
 	"spectrum_wave": ("screen-wave",),
 	"spreadsheets": ("screen-formats",),
 	"streaming": ("screen-destinations",),
+	"tags": ("screen-sound",),
 	"timely_station_id": ("screen-event", "screen-settings"),
 }
 """Les captures de chaque plugin qui change l'interface graphique, dans l'ordre de la galerie, celui de leurs noms."""
@@ -126,6 +127,10 @@ ENGLISH = {
 	"http://relais.radio-exemple.test:8000/antenne.mp3": "http://relay.example-radio.test:8000/live.mp3",
 	"http://relais2.radio-exemple.test:8000/antenne.ogg": "http://relay2.example-radio.test:8000/live.ogg",
 	"Mercredi soir": "Wednesday evening",
+	"calme": "calm",
+	"Ambiance": "Mood",
+	"nappes": "ambient",
+	"lent": "slow",
 	"Pub": "Ads",
 	"Jingle": "Jingle",
 	"Secours": "Fallback",
@@ -215,6 +220,8 @@ def fill(connection: screenshots.Connection, demonstration: Demonstration) -> No
 	from machincast_metadata.metadata_postgres import PostgresMetadata
 	from machincast_streaming.destinations import OGG, Destination
 	from machincast_streaming.streams_postgres import PostgresStreams
+	from machincast_tags.sound_tags_postgres import PostgresSoundTags
+	from machincast_tags.tag import Tag
 
 	events = demonstration.events
 	with connection.transaction():
@@ -232,6 +239,10 @@ def fill(connection: screenshots.Connection, demonstration: Demonstration) -> No
 		genres = {name: identifier for identifier, name, _colour in colours.genres()}
 		for event, genre in (("matinale", "talk"), ("journal", "jazz"), ("marche", "reggae")):
 			colours.write_genre(events[event], genres[genre])
+		tags = [("calme", "Ambiance"), ("nappes", "Genre"), ("lent", "Tempo")]
+		PostgresSoundTags(connection).write(
+			demonstration.sounds["respiration"], [Tag(local(name), local(kind)) for name, kind in tags]
+		)
 		metadata = PostgresMetadata(connection)
 		metadata.save(
 			[
@@ -559,6 +570,13 @@ class Studio:
 			table = self.child(window, QTableWidget, "destinations")
 			screenshots.pause(0.2)
 			self.take("streaming", "screen-destinations", window, rows(window, table, 2))
+
+	def tags(self) -> None:
+		with self.card("sound", self.demonstration.sounds["respiration"]) as card:
+			group = self.child(card, QGroupBox, "tags_group")
+			group.setMaximumWidth(WIDTH)
+			screenshots.pause(0.2)
+			self.take("tags", "screen-sound", self.window, around(self.window, group))
 
 	def timely_station_id(self) -> None:
 		with self.card("event", self.demonstration.events["matinale"]) as card:

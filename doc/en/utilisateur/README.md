@@ -58,6 +58,7 @@ Each has its guide:
 | [Signal for Push](../../../plugins/push_signal/doc/signal.en.md) | A sending mode of Push: a Signal message, through a gateway. |
 | [Cartwall](../../../plugins/cartwall/doc/cartouchier.en.md) | Touch buttons, in the intranet, that act on the air. |
 | [Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.en.md) | The level of the sounds brought to the same loudness. |
+| [Tags](../../../plugins/tags/doc/etiquettes.en.md) | Describe the sounds in your own words: genre, mood, tempo. |
 | [Regular station ID](../../../plugins/timely_station_id/doc/station-id.en.md) | A station ID about every quarter of an hour. |
 | [Rotation audit](../../../plugins/rotation_audit/doc/rotations.en.md) | The time between two plays of the same title of each bank, compared to the aimed rotation. |
 | [Bank as an emoji](../../../plugins/bank_as_an_emoji/doc/banque-emoji.en.md) | An emoji at the start of the name of a bank. |

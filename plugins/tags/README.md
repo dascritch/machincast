@@ -1,0 +1,36 @@
+# Étiquettes (tags)
+
+Des étiquettes sur les sonores, avec ses propres mots, rangées par type : ambiance, genre, tempo ([#385](https://github.com/dascritch/machincast/issues/385)).
+
+- Guide d'utilisation : [doc/etiquettes.md](doc/etiquettes.md).
+- Écrire un plugin : [doc/fr/developpement/plugins.md](../../doc/fr/developpement/plugins.md).
+
+## Installer
+
+Le cocher dans l'onglet « Plugins » des « Paramètres du service… », puis valider.
+Il n'ajoute aucune table : celles des étiquettes sont dans le schéma général de MachinCast, pour que d'autres fonctions s'en servent ([#1095](https://github.com/dascritch/machincast/issues/1095)).
+Relancer ensuite l'interface, qui le charge au démarrage.
+
+À la main, dans `machincast.toml` :
+
+```toml
+[plugins]
+enabled = ["tags"]
+```
+
+`plugins/tags/install.sh --remove` ne retire rien : désactivé, le plugin ne montre plus les étiquettes, qui restent en base.
+
+## Ce qu'il contient
+
+| Chemin | Rôle |
+| --- | --- |
+| `manifest.json` | S'accroche à `Machin_interface`. |
+| `src/machincast_tags/section.py` | L'encart « Étiquettes » de la fiche d'un sonore, par le point « interface.sound_card » ([#1096](https://github.com/dascritch/machincast/issues/1096)). |
+| `src/machincast_tags/pills.py` | Les étiquettes du sonore, chacune en pilule avec son type, que son × retire. |
+| `src/machincast_tags/entry.py` | La saisie : elle propose les étiquettes qui existent, et demande son type à une nouvelle. |
+| `src/machincast_tags/flow.py` | La disposition des pilules, à la suite, qui passe à la ligne. |
+| `src/machincast_tags/tag.py` | Une étiquette, son type, et ce qu'une saisie en propose ; ni Qt, ni base. |
+| `src/machincast_tags/sound_tags_repository.py` | Le port par lequel l'encart lit et écrit les étiquettes d'un sonore. |
+| `src/machincast_tags/sound_tags_postgres.py` | Ses requêtes. |
+| `src/machincast_tags/texts.py` | Ses textes, et leur traduction. |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : l'encart et sa saisie en mémoire (`tag_rules.feature`), la vraie fiche sur la base de test (`tags.feature`), et la suite de contrat du port (`contrat/`). |
