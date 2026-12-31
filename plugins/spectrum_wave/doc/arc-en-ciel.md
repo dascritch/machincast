@@ -20,7 +20,7 @@ La forme d'onde se lit comme avant ; seule sa couleur en dit plus.
 
 ## Où la voir
 
-Partout où l'interface montre la forme d'onde d'un fichier : la pré-écoute, la fiche d'un sonore, et l'onglet Antenne.
+Partout où l'interface montre la forme d'onde d'un fichier : la pré-écoute, la fiche d'un sonore, l'onglet Antenne et l'onglet Enchaînements.
 Le VU-mètre et la forme d'onde en direct de la pré-écoute ne changent pas.
 
 ## L'activer

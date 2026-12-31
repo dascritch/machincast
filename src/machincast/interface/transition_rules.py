@@ -5,10 +5,12 @@ Les règles sont celles de Machin player (machincast.shared.fades) : rien ne se 
 vient que de leurs fondus. Les instants sont en secondes, sur un axe commun aux deux : 0 est celui où l'entrant démarre.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 
 import numpy
+from numpy.lib.stride_tricks import sliding_window_view
 from numpy.typing import NDArray
 
 from machincast.listening.level_reading import Reading
@@ -23,6 +25,12 @@ METERED = 0.05
 """Secondes de son que mesure un VU-mètre : le temps entre deux relèves de la lecture."""
 SILENT = 1e-6
 """Le niveau d'un silence, -120 dB : son logarithme existe."""
+
+SPECTRUM_FRAMES = 768
+"""Échantillons dont se mesure le spectre d'une colonne : ceux de l'élément « spectrum » des autres frises
+(machincast.interface.wave_gstreamer), pour que les mêmes sons y prennent les mêmes couleurs."""
+SPECTRUM_FLOOR = 1e-9
+"""La puissance sous laquelle il ne mesure rien, -90 dB."""
 
 Sound = NDArray[numpy.float32]
 """Un son stéréo : une ligne par échantillon, une colonne par canal."""
@@ -52,9 +60,26 @@ EMPTY = Excerpt(numpy.zeros((0, 2), dtype=numpy.float32), 0.0)
 def measured(excerpt: Excerpt, start: float, end: float, columns: int) -> tuple[list[float], list[float]]:
 	"""La crête et le niveau moyen de chaque colonne d'un dessin qui va de start à end, en secondes du fichier."""
 	frames = max(1, round((end - start) * RATE / columns))
-	sound = numpy.abs(excerpt.read(start, frames * columns)).max(axis=1).reshape(columns, frames)
+	left, right = numpy.abs(excerpt.read(start, frames * columns)).T
+	sound = numpy.maximum(left, right).reshape(columns, frames)
 	means = numpy.sqrt(numpy.square(sound).mean(axis=1))
 	return sound.max(axis=1).tolist(), means.tolist()
+
+
+def spectrum(
+	excerpt: Excerpt, start: float, end: float, columns: int, bands: Sequence[tuple[float, float]]
+) -> list[tuple[float, ...]]:
+	"""Le niveau de chaque bande de fréquences, en hertz, autour du milieu de chaque colonne du même dessin."""
+	frames = max(1, round((end - start) * RATE / columns))
+	begin = start + (frames - SPECTRUM_FRAMES) / 2 / RATE
+	left, right = excerpt.read(begin, frames * columns + SPECTRUM_FRAMES).T
+	windows = sliding_window_view((left + right) / 2, SPECTRUM_FRAMES)[: frames * columns : frames] * numpy.hamming(
+		SPECTRUM_FRAMES
+	)
+	powers = numpy.square(numpy.abs(numpy.fft.rfft(windows, axis=1)) / SPECTRUM_FRAMES) - SPECTRUM_FLOOR
+	limits = numpy.searchsorted(numpy.fft.rfftfreq(SPECTRUM_FRAMES, 1 / RATE), bands)
+	levels = [numpy.sqrt(powers[:, low:high].clip(0).sum(axis=1)).tolist() for low, high in limits]
+	return list(zip(*levels, strict=True))
 
 
 @dataclass(frozen=True)

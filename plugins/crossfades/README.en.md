@@ -1,6 +1,6 @@
-# Transitions (crossfades)
+# Mix adjustments (crossfades)
 
-See and hear how one sound follows another on air: the « Transitions » tab ([#1006](https://github.com/dascritch/machincast/issues/1006)).
+See, hear and adjust how one sound follows another on air: the « Transitions » tab ([#1006](https://github.com/dascritch/machincast/issues/1006)).
 
 It is a virtual plugin: it has no code, the function stays in the core and the plugin only offers or hides it ([Writing a plugin](../../doc/en/developpement/plugins.md)).
 
@@ -10,7 +10,8 @@ It is a virtual plugin: it has no code, the function stays in the core and the p
 
 Tick it in the « Plugins » tab of the « Broadcast service settings… », then restart the interface.
 It is disabled by default.
-It has no settings window, table or column: the database does not change.
+Its window, in the « Plugins » menu, has no setting: a button there opens the tab, and closes it.
+It has no table or column: the database does not change.
 
 By hand, in `machincast.toml`:
 

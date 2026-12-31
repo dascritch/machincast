@@ -4,7 +4,7 @@
 
 This tab shows and plays how one sound follows another on air, without playing anything on air.
 A setting changed there is only tried; it applies on air once it is saved.
-It is shown with the **Transitions** plugin.
+It is shown with the **Mix adjustments** plugin, whose window opens it too.
 The numbers refer to the image; **Help → Contextual help**, or <kbd>F1</kbd>, gives each of these helps as a tooltip, on the element itself.
 
 1. **Outgoing sound**<!-- outgoing -->: the one that ends. Its track shows the seconds of the transition, with its fade, its detected silences and its sliders; a click on it listens from there. A slider can be dragged: once dropped, it changes the setting, and the transition is placed again.

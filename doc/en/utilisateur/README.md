@@ -70,7 +70,7 @@ Other plugins add nothing new: they show, or hide, a function of MachinCast, to 
 | --- | --- |
 | [Feeds](../../../plugins/feed/doc/feed.en.md) | The **Feeds** tab and the cards of the feeds. They stay shown if a feed already exists. |
 | [Simulations](../../../plugins/simulation/doc/simulation.en.md) | The **Simulation** tab. |
-| [Transitions](../../../plugins/crossfades/doc/enchainements.en.md) | The **Transitions** tab, to see and hear how one sound follows another. |
+| [Mix adjustments](../../../plugins/crossfades/doc/enchainements.en.md) | The **Transitions** tab, to see, hear and adjust how one sound follows another. |
 | [Public titling](../../../plugins/public_title/doc/titrage-public.en.md) | The **Public name** and **Artist and title** fields of the cards. |
 | [API](../../../plugins/api/doc/api.en.md) | The **API** tab, and the **Intranet** page of the service settings. |
 | [Web space](../../../plugins/web_space/doc/web-space.en.md) | The pages of the [intranet](intranet.md). |

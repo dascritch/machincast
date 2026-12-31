@@ -1,6 +1,6 @@
-# Enchaînements (crossfades)
+# Ajustements du mixage (crossfades)
 
-Voir et entendre comment un sonore en suit un autre à l'antenne : l'onglet « Enchaînements » ([#1006](https://github.com/dascritch/machincast/issues/1006)).
+Voir, entendre et régler comment un sonore en suit un autre à l'antenne : l'onglet « Enchaînements » ([#1006](https://github.com/dascritch/machincast/issues/1006)).
 
 C'est un plugin virtuel : il n'a pas de code, la fonction reste dans le cœur et le plugin ne fait que l'offrir ou la masquer ([Écrire un plugin](../../doc/fr/developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur)).
 
@@ -10,7 +10,8 @@ C'est un plugin virtuel : il n'a pas de code, la fonction reste dans le cœur et
 
 Le cocher dans l'onglet « Plugins » des « Paramètres du service… », puis relancer l'interface.
 Il est désactivé par défaut.
-Il n'a ni fenêtre de réglages, ni table, ni colonne : la base ne change pas.
+Sa fenêtre, au menu « Plugins », n'a pas de réglage : un bouton y ouvre l'onglet, et la ferme.
+Il n'a ni table, ni colonne : la base ne change pas.
 
 À la main, dans `machincast.toml` :
 

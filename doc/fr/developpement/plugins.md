@@ -574,7 +574,7 @@ def ecrire(table):
 
 ([#807](https://github.com/dascritch/machincast/issues/807), `machincast.interface.wave_tint`)
 
-Le point du cœur « interface.wave_tint » est demandé par Machin interface, sans donnée, à la construction de chaque forme d'onde, dans la pré-écoute, la fiche d'un sonore et l'onglet Antenne.
+Le point du cœur « interface.wave_tint » est demandé par Machin interface, sans donnée, à la construction de chaque forme d'onde, dans la pré-écoute, la fiche d'un sonore, l'onglet Antenne et l'onglet Enchaînements.
 Le plugin répond une `machincast.interface.wave_tint.WaveTint` :
 
 ```python

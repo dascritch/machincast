@@ -1744,10 +1744,13 @@ class MainWindow(QMainWindow):
 		plugins_page.fill_menu(self.plugins_menu, configuration, self.open_plugin)
 
 	def open_plugin(self, plugin: plugins_page.Offered) -> None:
-		"""La fenêtre du plugin : son nom, sa version, sa description et ses réglages."""
-		plugins_page.PluginWindow(
+		"""La fenêtre du plugin : son nom, sa version, sa description, ses réglages et l'onglet qu'il offre."""
+		opened = plugins_page.PluginWindow(
 			plugin, self, self._plugins_configuration(), outdated=self.broadcast.is_outdated()
-		).exec()
+		)
+		if plugin.name == "crossfades":
+			opened.offer_tab(_("Open the Transitions tab"), self._open_transitions)
+		opened.exec()
 
 	def follow_plugins(self) -> None:
 		"""Les plugins de l'interface suivent la configuration enregistrée, sans attendre qu'elle redémarre
