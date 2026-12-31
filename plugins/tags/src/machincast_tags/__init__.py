@@ -12,24 +12,31 @@ servent. Le plugin les montre et les change, dans Machin interface :
   (machincast_tags.management, https://github.com/dascritch/machincast/issues/1098) ;
 - le champ de l'onglet Recherche, qui cherche les sonores d'une étiquette, ou sans aucune (machincast_tags.search_field,
   https://github.com/dascritch/machincast/issues/1099).
+
+Dans Machin indexer, le genre écrit dans un fichier devient une étiquette, si l'option est cochée dans la fenêtre du plugin
+(machincast_tags.file_genres, https://github.com/dascritch/machincast/issues/1100).
 """
 
 from machincast.plugins import Plugin
+from machincast_tags import file_genres
+from machincast_tags.file_genres_postgres import PostgresFileGenres
 from machincast_tags.sound_tags_postgres import PostgresSoundTags
 from machincast_tags.vocabulary_postgres import PostgresVocabulary
 
 
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
-	open_vocabulary = plugin.repository(PostgresVocabulary)
-	# Le dernier déclaré est celui que reçoit la fiche d'un sonore.
-	open_tags = plugin.repository(PostgresSoundTags)
+	if plugin.context.executable == "Machin_indexer":
+		plugin.on("indexer.sound_detailed", file_genres.detailed(plugin.repository(PostgresFileGenres)))
 	if plugin.context.executable == "Machin_interface":
 		from machincast_tags.management import TagManager
 		from machincast_tags.search_field import TagSearchField
 		from machincast_tags.section import TagSection
 		from machincast_tags.selection import offer
 
+		open_vocabulary = plugin.repository(PostgresVocabulary)
+		# Le dernier déclaré est celui que reçoit la fiche d'un sonore.
+		open_tags = plugin.repository(PostgresSoundTags)
 		plugin.on("interface.sound_card", lambda data: TagSection(data["repository"], data["parent"], data.get("card")))
 		plugin.on("interface.context_menu", lambda data: offer(open_tags, data))
 		plugin.on("interface.plugin_window", lambda data: TagManager(open_vocabulary, data.get("parent")))

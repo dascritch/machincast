@@ -5,13 +5,18 @@ from itertools import groupby
 from typing import Any
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from machincast.shared.result import Err, Ok, Result
 from machincast_tags.sound_tags_postgres import OWNER
 from machincast_tags.tag import Kind, Tag
-from machincast_tags.vocabulary_repository import KindRefusal, KindUse, NameTaken, SeveralTags
+from machincast_tags.vocabulary_repository import GENRE, KindRefusal, KindUse, NameTaken, SeveralTags
 
 Connection = psycopg.Connection[Any]
+KEY = "tags"
+"""La clé du plugin dans les colonnes properties."""
+FILE_GENRES = f"k.properties -> '{KEY}' ? 'file_genres'"
+"""Le type k reçoit le genre des fichiers (https://github.com/dascritch/machincast/issues/1100) ; renommé, il le reçoit encore."""
 FOUND = (
 	"(SELECT t.id FROM tags t JOIN tag_types k ON k.id = t.tag_type_id"
 	" WHERE lower(t.name) = lower(%s) AND lower(k.name) = lower(%s) AND NOT k.exclusive)"
@@ -85,6 +90,22 @@ class PostgresVocabulary:
 			" AND NOT EXISTS (SELECT 1 FROM tags t WHERE t.tag_type_id = k.id)",
 			(name,),
 		)
+
+	def file_genres_kind(self) -> str:
+		found = self._connection.execute(f"SELECT k.name FROM tag_types k WHERE {FILE_GENRES}").fetchone()
+		if found is None:
+			return ""
+		return str(found[0])
+
+	def tag_file_genres(self, *, on: bool) -> None:
+		self._connection.execute(f"UPDATE tag_types k SET properties = k.properties - '{KEY}' WHERE {FILE_GENRES}")
+		if on:
+			self._connection.execute(
+				"INSERT INTO tag_types AS k (name, properties) VALUES (%s, jsonb_build_object(%s::text, %s::jsonb))"
+				" ON CONFLICT (lower(name)) DO UPDATE SET properties = k.properties || excluded.properties"
+				" WHERE NOT k.exclusive",
+				(GENRE, KEY, Jsonb({"file_genres": True})),
+			)
 
 	def _count(self, query: str, *values: str | bool) -> int:
 		found = self._connection.execute(query, values).fetchone()

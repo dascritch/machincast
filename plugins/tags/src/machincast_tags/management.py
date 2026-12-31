@@ -4,7 +4,8 @@
 Chaque type, puis ses étiquettes, avec le nombre de sonores de chacune. Un double-clic, F2 ou « Renommer » renomme sur
 place ; le nom d'une autre étiquette du même type propose de les réunir. La case d'un type dit s'il n'accepte qu'une
 étiquette par sonore. Chaque changement s'enregistre aussitôt, et se dit sous la liste. Un type réservé à un plugin est
-grisé, et son infobulle dit lequel.
+grisé, et son infobulle dit lequel. Sous la liste, une case fait du genre des fichiers une étiquette
+(https://github.com/dascritch/machincast/issues/1100).
 """
 
 from collections.abc import Callable
@@ -13,6 +14,7 @@ from functools import partial
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
+	QCheckBox,
 	QHBoxLayout,
 	QHeaderView,
 	QLabel,
@@ -73,6 +75,11 @@ class TagManager(QWidget):
 		self.rename_button = QPushButton(t("Rename"), self)
 		self.delete_button = QPushButton(intents.label(intents.DELETE, t("Delete…")), self)
 		self.delete_button.setToolTip(t("A type is deleted once its tags are"))
+		self.genres = QCheckBox(t("Tag each file read with the genre written in it"), self)
+		self.genres.setObjectName("file_genres")
+		self.genres.setToolTip(
+			t("When it is indexed, or fully audited. The file is never changed; a tag you remove does not come back.")
+		)
 		self.message = QLabel(self)
 		self.message.setObjectName("message")
 		self.message.setWordWrap(True)
@@ -85,11 +92,13 @@ class TagManager(QWidget):
 		arrangement.addWidget(explanation)
 		arrangement.addWidget(self.tree)
 		arrangement.addLayout(row)
+		arrangement.addWidget(self.genres)
 		arrangement.addWidget(self.message)
 		self.tree.itemChanged.connect(self._changed)
 		self.tree.currentItemChanged.connect(self._enable)
 		self.rename_button.clicked.connect(lambda: self.tree.editItem(self.tree.currentItem(), NAME))
 		self.delete_button.clicked.connect(self._delete)
+		self.genres.clicked.connect(lambda on: self._tell(lambda repository: followed(repository, on=on)))
 		self._tell(unchanged)
 
 	# ─── La liste ──────────────────────────────────────────
@@ -109,6 +118,7 @@ class TagManager(QWidget):
 				self._item(item, Line(tag.name, kind.name, use, tag, count)).setText(SOUNDS, str(count))
 			item.setExpanded(kind.name not in folded)
 		self.tree.blockSignals(False)
+		self.genres.setChecked(repository.file_genres_kind() != "")
 		self._choose(kept)
 		return ""
 
@@ -251,6 +261,15 @@ def saved(repository: VocabularyRepository, name: str, kind: Kind, said: str) ->
 	if isinstance(found, Err):
 		return refused(found.error, kind.name)
 	return said
+
+
+def followed(repository: VocabularyRepository, *, on: bool) -> str:
+	"""Le type réservé à un plugin ne reçoit rien (https://github.com/dascritch/machincast/issues/1098)."""
+	repository.tag_file_genres(on=on)
+	kind = repository.file_genres_kind()
+	if kind == "":
+		return t("The genre of the files does not become a tag.")
+	return t("The genre of the files read from now on becomes a tag of the type “{kind}”.").format(kind=kind)
 
 
 def refused(reason: KindRefusal, name: str) -> str:

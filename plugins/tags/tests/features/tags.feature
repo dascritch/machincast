@@ -1,6 +1,6 @@
 # language: fr
 Fonctionnalité: Les étiquettes dans la fiche d'un sonore
-	https://github.com/dascritch/machincast/issues/1096 : le plugin dans Machin interface, sur la base de test. Les règles de
+	https://github.com/dascritch/machincast/issues/1096 : le plugin dans Machin interface et Machin indexer, sur la base de test. Les règles de
 	l'encart et de sa saisie sont dans tag_rules.feature.
 
 	Contexte:
@@ -10,13 +10,14 @@ Fonctionnalité: Les étiquettes dans la fiche d'un sonore
 		Quand j'ouvre sa fiche
 		Alors elle n'a pas d'encart « Étiquettes »
 
-	Plan du Scénario: Le plugin ne s'accroche qu'à Machin interface
+	Plan du Scénario: Le plugin s'accroche à Machin interface et à Machin indexer
 		Quand le plugin s'enregistre dans « <binaire> »
 		Alors il s'abonne à <points>
 
 		Exemples:
 			| binaire          | points                                               |
 			| Machin_interface | « interface.sound_card », « interface.context_menu », « interface.plugin_window », « interface.search_fields » |
+			| Machin_indexer   | « indexer.sound_detailed »                           |
 			| Machin_player    | rien                                                 |
 
 	Scénario: Les étiquettes s'enregistrent avec la fiche, le type et l'étiquette nouveaux compris
@@ -26,6 +27,12 @@ Fonctionnalité: Les étiquettes dans la fiche d'un sonore
 		Quand j'ajoute la nouvelle étiquette « festif », de type « Ambiance »
 		Et j'enregistre la fiche
 		Alors le sonore porte en base « Ambiance : festif »
+
+	Scénario: Machin indexer pose en étiquette le genre du fichier qu'il vient de lire
+		Étant donné le plugin des étiquettes, chargé dans Machin indexer
+		Et l'option du genre des fichiers, cochée en base
+		Quand Machin indexer dit avoir lu ce fichier, de genre « Classique »
+		Alors le sonore porte en base « Genre : Classique »
 
 	Scénario: Une fiche abandonnée ne laisse ni étiquette, ni type
 		Étant donné le plugin des étiquettes, chargé dans Machin interface
