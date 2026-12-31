@@ -70,7 +70,7 @@ def test_a_function_segment_holds_its_source_lines() -> None:
 
 def test_score_source_uses_the_scorer_on_each_segment() -> None:
 	def scorer(text: str) -> tuple[int, float]:
-		return (10, -10.0)
+		return (30, -30.0)
 
 	report = score_source("src/x.py", "def f():\n\tpass\n", scorer)
 	scored = [segment for segment in report.segments if segment.perplexity is not None]
@@ -206,3 +206,35 @@ def test_fit_comment_truncates_a_long_report_and_says_where_the_full_file_is() -
 	assert "perplexity.md" in fitted
 	assert "| 0.0 |" in fitted
 	assert "| 1999.0 |" not in fitted
+
+
+def test_a_segment_below_twenty_four_tokens_is_not_scored() -> None:
+	def scorer(text: str) -> tuple[int, float]:
+		return (10, -10.0)
+
+	from harness.perplexity import score_source
+
+	report = score_source("src/x.py", "def f():\n\treturn 1\n", scorer)
+	scored = [segment for segment in report.segments if segment.perplexity is not None and segment.name != "<module>"]
+	assert scored == []
+
+
+def test_render_markdown_leads_with_the_files_table() -> None:
+	module = Segment(name="<module>", line=1, lines=10, text="", tokens=100, perplexity=8.0)
+	function = Segment(name="f", line=2, lines=3, text="", tokens=30, perplexity=40.0)
+	report = FileReport(path="src/x.py", segments=[module, function])
+	text = render_markdown([report])
+	assert "## Fichiers" in text
+	assert "## Fonctions" in text
+	assert text.index("## Fichiers") < text.index("## Fonctions")
+
+
+def test_the_files_table_sorts_modules_by_decreasing_perplexity() -> None:
+	low = FileReport(
+		path="src/low.py", segments=[Segment(name="<module>", line=1, lines=10, text="", tokens=100, perplexity=8.0)]
+	)
+	high = FileReport(
+		path="src/high.py", segments=[Segment(name="<module>", line=1, lines=10, text="", tokens=100, perplexity=30.0)]
+	)
+	text = render_markdown([low, high])
+	assert text.index("high.py") < text.index("low.py")

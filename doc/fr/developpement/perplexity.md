@@ -60,13 +60,15 @@ Le modèle par défaut est `Qwen/Qwen2.5-Coder-0.5B`, téléchargé au premier l
 
 Le rapport découpe chaque fichier par `ast` : le module entier (`<module>`), puis chaque classe, fonction et méthode, qualifiée par ses parents (`Engine.play`).
 
+Le rapport donne deux tableaux : **Fichiers**, le score du module entier, qui est le chiffre honnête d'un fichier, puis **Fonctions**, le détail par classe, fonction et méthode pour repérer la zone à relire.
+
 | Colonne | Ce qu'elle dit |
 | --- | --- |
-| perplexité | Le score du segment, tri décroissant en Markdown |
-| tokens | Le nombre de tokens du segment, selon le tokenizer du modèle |
+| perplexité | Le score, déjà un ratio par token : l'exponentielle de la perte moyenne par token, tri décroissant |
+| tokens | La taille sur laquelle la moyenne porte, pour la pondérer de tête |
 | fichier, segment, ligne | Où relire |
 
-Les segments de moins de trois tokens ne sont pas scorés : leur perplexité est sans signification, un token initial étant presque toujours certain.
+Les segments de moins de 24 tokens ne sont pas scorés : sur une poignée de tokens, deux ou trois tokens surprenants — un `...` en fin de ligne, un identifiant rare — font toute la moyenne, et le score n'est que du bruit de style.
 
 ## Limites assumées
 

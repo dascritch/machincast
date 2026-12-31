@@ -31,8 +31,8 @@ from typing import Any
 # Un scoreur donne, pour un texte, son nombre de tokens et la somme de leurs logarithmes de probabilité.
 Scorer = Callable[[str], tuple[int, float]]
 
-# Un segment d'un token ou deux a une perplexité sans signification : un token initial est presque toujours certain.
-MIN_TOKENS = 3
+# Sous une vingtaine de tokens, la perplexité est du bruit de style : deux ou trois tokens surprenants font la moyenne.
+MIN_TOKENS = 24
 
 DEFAULT_MODEL = "Qwen/Qwen2.5-Coder-0.5B"
 
@@ -140,23 +140,45 @@ def render_csv(reports: list[FileReport]) -> str:
 
 
 def render_markdown(reports: list[FileReport]) -> str:
-	"""Un tableau trié par perplexité décroissante : les zones les plus surprenantes en tête."""
-	rows = []
-	for report in reports:
-		for segment in report.segments:
-			if segment.perplexity is not None:
-				rows.append((report.path, segment))
-	rows.sort(key=lambda row: -(row[1].perplexity or 0.0))
+	"""Deux tableaux triés par perplexité décroissante : les fichiers d'abord, puis le détail par fonction.
+
+	La perplexité est déjà un ratio par token — l'exponentielle de la perte moyenne par token — ; la colonne
+	`tokens` donne la taille sur laquelle la moyenne porte, pour la pondérer de tête.
+	"""
 	lines = [
 		"<!-- perplexity-du-code -->",
 		"# Perplexité du code",
 		"",
 		"Un score bas signifie un code très prévisible pour le modèle ; un score haut un code qui le surprend.",
 		"Ce n'est pas une note de qualité : les scores se comparent à modèle constant, jamais d'un modèle à l'autre.",
+		"La perplexité est un ratio par token : la colonne tokens dit sur quelle taille la moyenne porte.",
+		"",
+		"## Fichiers",
+		"",
+		"| perplexité | tokens | fichier |",
+		"| --- | --- | --- |",
+	]
+	modules = []
+	for report in reports:
+		for segment in report.segments:
+			if segment.name == "<module>" and segment.perplexity is not None:
+				modules.append((report.path, segment))
+	modules.sort(key=lambda row: -(row[1].perplexity or 0.0))
+	for path, segment in modules:
+		lines.append(f"| {segment.perplexity:.1f} | {segment.tokens} | `{path}` |")
+	lines += [
+		"",
+		"## Fonctions",
 		"",
 		"| perplexité | tokens | fichier | segment | ligne |",
 		"| --- | --- | --- | --- | --- |",
 	]
+	rows = []
+	for report in reports:
+		for segment in report.segments:
+			if segment.name != "<module>" and segment.perplexity is not None:
+				rows.append((report.path, segment))
+	rows.sort(key=lambda row: -(row[1].perplexity or 0.0))
 	for path, segment in rows:
 		lines.append(f"| {segment.perplexity:.1f} | {segment.tokens} | `{path}` | `{segment.name}` | {segment.line} |")
 	return "\n".join(lines) + "\n"
