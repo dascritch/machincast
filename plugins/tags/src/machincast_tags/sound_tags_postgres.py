@@ -31,12 +31,12 @@ class PostgresSoundTags:
 			"SELECT t.name, k.name, t.id FROM tags t JOIN tag_types k ON k.id = t.tag_type_id"
 			" ORDER BY lower(k.name), lower(t.name)"
 		).fetchall()
-		return [Tag(str(name), str(kind), int(identifier)) for name, kind, identifier in found]
+		return _tags(found)
 
 	def tags_of(self, sound: int) -> list[Tag]:
 		return _tags(
 			self._connection.execute(
-				"SELECT t.name, k.name FROM sound_tags s JOIN tags t ON t.id = s.tag_id"
+				"SELECT t.name, k.name, t.id FROM sound_tags s JOIN tags t ON t.id = s.tag_id"
 				" JOIN tag_types k ON k.id = t.tag_type_id WHERE s.sound_id = %s ORDER BY lower(k.name), lower(t.name)",
 				(sound,),
 			).fetchall()
@@ -117,4 +117,4 @@ class PostgresSoundTags:
 
 
 def _tags(rows: Iterable[Sequence[Any]]) -> list[Tag]:
-	return [Tag(str(name), str(kind)) for name, kind in rows]
+	return [Tag(str(name), str(kind), int(identifier)) for name, kind, identifier in rows]

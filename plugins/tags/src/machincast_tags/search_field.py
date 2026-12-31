@@ -21,6 +21,8 @@ from machincast_tags.texts import t
 log = logging.getLogger(__name__)
 VISIBLE = 20
 """Les étiquettes montrées sans défiler."""
+UNTAGGED = 0
+"""« Sans étiquette », à la place d'un identifiant, qui commence à 1 ; « Toutes les étiquettes » n'a rien."""
 
 
 class TagSearchField(SearchField):
@@ -38,10 +40,8 @@ class TagSearchField(SearchField):
 		self.choice.currentIndexChanged.connect(self.changed)
 
 	def tagging(self) -> Tagging | None:
-		found = self.choice.currentData()
-		if isinstance(found, Tagging):
-			return found
-		return None
+		found: int | None = self.choice.currentData()
+		return {None: None, UNTAGGED: Tagging(None)}.get(found, Tagging(found))
 
 	def complete(self, criteria: Criteria) -> Criteria:
 		return replace(criteria, tagging=self.tagging())
@@ -59,13 +59,12 @@ class TagSearchField(SearchField):
 		except Unreachable as error:
 			log.warning(t("Tags: {error}").format(error=error))
 			return
-		kept = self.tagging()
+		kept = self.choice.currentData()
 		self.choice.blockSignals(True)
 		self.choice.clear()
 		self.choice.addItem(t("All the sounds, tagged or not"), None)
-		self.choice.addItem(t("Without any tag"), Tagging(None))
+		self.choice.addItem(t("Without any tag"), UNTAGGED)
 		for tag in tags:
-			self.choice.addItem(described(tag), Tagging(tag.identifier))
-		found = [rank for rank in range(self.choice.count()) if self.choice.itemData(rank) == kept]
-		self.choice.setCurrentIndex(next(iter(found), 0))
+			self.choice.addItem(described(tag), tag.identifier)
+		self.choice.setCurrentIndex(max(0, self.choice.findData(kept)))
 		self.choice.blockSignals(False)

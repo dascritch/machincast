@@ -155,8 +155,7 @@ class SearchScreen(QWidget):
 	def title(self) -> str:
 		"""« Recherche » sans rien chercher, « Recherche : jingle » avec un texte, puis ce qu'en disent les champs des
 		plugins."""
-		texts = [self.field.text().strip(), *(field.said() for field in self.fields)]
-		text = ", ".join(text for text in texts if text != "")
+		text = ", ".join(filter(None, [self.field.text().strip(), *(field.said() for field in self.fields)]))
 		if text == "":
 			return TITLE
 		return TITLED.format(text=text)
