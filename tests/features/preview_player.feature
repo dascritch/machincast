@@ -42,6 +42,50 @@ Fonctionnalité: Règles du lecteur de la pré-écoute
 		Et 60 secondes passent
 		Alors 1 lecture a été ouverte
 
+	Plan du scénario: Une lecture qui n'avance pas s'arrête au bout de trois secondes, et nomme la sortie
+		https://github.com/dascritch/machincast/issues/1279 : sur un périphérique absent, le serveur de son accepte la
+		lecture, qui reste au début sans rien faire entendre.
+		Étant donné <son>
+		Quand le lecteur est en lecture
+		Et 2,9 secondes passent
+		Alors le lecteur est en lecture, sans erreur
+		Quand 0,1 seconde passe
+		Alors le lecteur est à l'arrêt, sur l'erreur « aucun son ne sort sur « casque » : vérifier que ce périphérique est branché, ou choisir une autre sortie dans la fenêtre de pré-écoute »
+
+		Exemples:
+			| son                               |
+			| un fichier de 10 secondes         |
+			| un son calculé de 10 secondes     |
+
+	Scénario: Une lecture qui avance ne s'arrête pas, même lentement
+		Étant donné un fichier de 10 secondes
+		Quand le lecteur est en lecture
+		Et 2 secondes passent
+		Et la lecture arrive à 1 seconde
+		Et 2 secondes passent
+		Et la lecture arrive à 2 secondes
+		Et 2 secondes passent
+		Alors le lecteur est en lecture, sans erreur
+
+	Plan du scénario: Une pause, un flux et l'antenne ne passent jamais pour une lecture qui n'avance pas
+		Étant donné <son>
+		Quand le lecteur est <état>
+		Et 60 secondes passent
+		Alors le lecteur est <état>, sans erreur
+
+		Exemples:
+			| son                                               | état       |
+			| un fichier de 10 secondes                         | en pause   |
+			| un flux à l'adresse « https://un.exemple/direct » | en lecture |
+			| l'antenne d'une sortie PipeWire                   | en lecture |
+
+	Scénario: Reprise après une pause, la lecture a de nouveau trois secondes pour avancer
+		Étant donné un fichier de 10 secondes
+		Quand le lecteur est en pause
+		Et 60 secondes passent
+		Et le lecteur est en lecture
+		Alors le lecteur est en lecture, sans erreur
+
 	Scénario: Un flux qui tarde à donner du son n'est pas relancé : il a son propre délai de connexion
 		Étant donné une prochaine lecture sans aucun son
 		Et un flux à l'adresse « https://un.exemple/direct »

@@ -37,6 +37,20 @@ Fonctionnalité: Le plugin virtuel « crossfades » : essayer un enchaînement
 		Quand ce sonore se joue dans la fenêtre de pré-écoute
 		Alors l'onglet Enchaînements est arrêté
 
+	Plan du scénario: L'onglet s'écoute sur la sortie choisie dans la fenêtre de pré-écoute, ouvert avant ou après ce choix
+		https://github.com/dascritch/machincast/issues/1279
+		Étant donné que le plugin « crossfades » est activé
+		Quand la fenêtre de l'interface s'ouvre
+		Et <premier>
+		Et <second>
+		Et l'onglet Enchaînements, ouvert par le menu « Affichage », joue son enchaînement
+		Alors l'enchaînement joue sur la sortie « casque-usb »
+
+		Exemples:
+			| premier                                                            | second                                                             |
+			| l'onglet Enchaînements s'ouvre                                     | la sortie « casque-usb » est choisie dans la fenêtre de pré-écoute |
+			| la sortie « casque-usb » est choisie dans la fenêtre de pré-écoute | l'onglet Enchaînements s'ouvre                                     |
+
 	Scénario: Un sonore de la base s'essaie avec les réglages de sa banque
 		Étant donné que le plugin « crossfades » est activé
 		Et le fichier « sain.flac » en base

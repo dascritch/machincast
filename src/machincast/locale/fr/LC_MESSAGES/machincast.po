@@ -6918,6 +6918,15 @@ msgstr "aucun son {delay} s après son lancement, après {relaunches} relances"
 
 #: machincast/interface/preview_player.py
 #, python-brace-format
+msgid ""
+"no sound comes out on “{device}”: check that this device is connected, or "
+"choose another output in the pre-listen window"
+msgstr ""
+"aucun son ne sort sur « {device} » : vérifier que ce périphérique est "
+"branché, ou choisir une autre sortie dans la fenêtre de pré-écoute"
+
+#: machincast/interface/preview_player.py
+#, python-brace-format
 msgid "file not found, {address}"
 msgstr "fichier introuvable, {address}"
 

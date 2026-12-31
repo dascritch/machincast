@@ -13,7 +13,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 4. **400 Hz, 1 kHz**<!-- tone --> : un son de référence, à la place du sonore, pour n'entendre que l'autre et ses fondus.
 5. **Réglages**<!-- settings --> : les fondus à essayer, ceux du sonore, ceux de chacune des banques qui le contiennent, ou ceux par défaut.
 6. **Bilan**<!-- message --> : la durée pendant laquelle les deux sonores se superposent, ou pourquoi ils se jouent bout à bout.
-7. **Écouter l'enchaînement**<!-- listen --> : le joue sur la sortie de pré-écoute, jamais sur l'antenne, et arrête la fenêtre de pré-écoute. La tête de lecture avance sur les deux pistes.
+7. **Écouter l'enchaînement**<!-- listen --> : le joue sur la sortie de pré-écoute, jamais sur l'antenne, et arrête la fenêtre de pré-écoute. La tête de lecture avance sur les deux pistes. Cette sortie se change dans la fenêtre de pré-écoute.
 8. **Avant, après**<!-- before --> : de 2 à 5 secondes à écouter avant le premier fondu, et après le dernier.
 9. **Permuter les deux sonores**<!-- swap --> : le sortant devient l'entrant, chacun avec ses réglages.
 10. **Mixette**<!-- mixer --> : ce que l'antenne fera, sans rien à y régler. Chaque fader donne le volume d'un sonore, le cross-fader lequel des deux domine, et les VU-mètres le niveau du sortant, du mélange et de l'entrant.

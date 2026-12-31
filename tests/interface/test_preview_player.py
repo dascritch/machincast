@@ -12,6 +12,7 @@ from machincast.configuration import Audio
 from machincast.interface.playback_port import PlaybackFailure
 from machincast.interface.preview_player import Player, Source
 from machincast.interface.timeline import Plan
+from machincast.interface.transition_rules import tone
 from tests.doubles.playback import InMemoryPlayback, InMemoryPlaybacks
 
 scenarios("preview_player.feature")
@@ -102,6 +103,18 @@ def stream(bench: Bench, address: str, fallback: str | None) -> None:
 	if fallback is not None:
 		fallbacks = (fallback,)
 	bench.player.load(Source("Le direct", address, stream=True, duration=None, fallback_urls=fallbacks))
+
+
+@given(parsers.parse("un son calculé de {duration:d} secondes"))
+def computed(bench: Bench, duration: int) -> None:
+	sound = tone(400, 0, duration).samples
+	bench.player.load(Source("Enchaînement", "Enchaînement", stream=True, duration=None, sound=sound))
+
+
+@given("l'antenne d'une sortie PipeWire")
+def on_air_monitored(bench: Bench) -> None:
+	on_air = Audio(output="pipewire", device="antenne", preview="casque")
+	bench.player.load(Source("Antenne", "Antenne", stream=True, duration=None, on_air=on_air))
 
 
 @given("l'antenne d'une sortie ALSA, sans boucle")
