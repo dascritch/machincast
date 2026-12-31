@@ -80,6 +80,10 @@ def show_in(columns: Columns, model: "FoundTable") -> None:
 	columns.header.sortIndicatorChanged.connect(columns.view.scrollToTop)
 
 
+def _as_is(criteria: Criteria) -> Criteria:
+	return criteria
+
+
 def _keys(rows: list[Row]) -> list[tuple[str, int]]:
 	return [(row.found.category, row.found.identifier) for row in rows]
 
@@ -107,6 +111,9 @@ class FoundTable(QAbstractTableModel):
 		"""La dernière page arrivée, pour ses comptes."""
 		self.hindrance = ""
 		"""Ce qui se dit à la place du compte : la recherche dure, ou la base n'a pas répondu ; rien sinon."""
+		self.complete: Callable[[Criteria], Criteria] = _as_is
+		"""Ce qu'ajoutent à la recherche les autres champs de l'onglet Recherche, ceux des plugins
+		(https://github.com/dascritch/machincast/issues/1099)."""
 		self._sort: Column | int | None = None
 		self._descending = False
 		self._reading = 0
@@ -158,7 +165,9 @@ class FoundTable(QAbstractTableModel):
 
 	def search(self, text: str) -> None:
 		"""Cherche ce texte, ou le relit, depuis la première page."""
-		self.criteria = Criteria(text, self.layout.category, self._sort, self._descending, self.among, self._reading)
+		self.criteria = self.complete(
+			Criteria(text, self.layout.category, self._sort, self._descending, self.among, self._reading)
+		)
 		self._launch(self.criteria, None)
 
 	def clear(self) -> None:

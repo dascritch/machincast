@@ -31,6 +31,7 @@ from machincast.interface.search_repository import (
 	FoundSound,
 	Note,
 	SearchRepository,
+	Tagging,
 )
 from machincast.shared.result import Err, Ok
 from tests.doubles.search import InMemorySearch
@@ -222,6 +223,8 @@ class Harness:
 	repository: SearchRepository
 	add: Callable[[Found], None]
 	remove: Callable[[str, int], None]
+	tag: Callable[[int, int], None]
+	"""Pose à ce sonore l'étiquette de cet identifiant."""
 	notes: dict[int, Note] = field(default_factory=dict)
 	"""Ce que la base ne sait pas des éléments, pour l'adaptateur qui la lit."""
 
@@ -390,6 +393,16 @@ def _erase(owner: psycopg.Connection[Any], category: str, identifier: int) -> No
 	owner.execute(f"UPDATE {TABLES[category]} SET deleted_at = clock_timestamp() WHERE id = %s", (identifier,))
 
 
+def _tag(owner: psycopg.Connection[Any], sound: int, tag: int) -> None:
+	owner.execute("INSERT INTO tag_types (name) VALUES ('Ambiance') ON CONFLICT DO NOTHING")
+	owner.execute(
+		"INSERT INTO tags (id, tag_type_id, name) OVERRIDING SYSTEM VALUE"
+		" SELECT %s, id, %s FROM tag_types WHERE name = 'Ambiance' ON CONFLICT DO NOTHING",
+		(tag, f"n° {tag}"),
+	)
+	owner.execute("INSERT INTO sound_tags (sound_id, tag_id) VALUES (%s, %s)", (sound, tag))
+
+
 @pytest.fixture(scope="module")
 def container() -> Iterator[Connect]:
 	"""Un PostgreSQL jetable, aux migrations passées ; ignoré sans Docker."""
@@ -439,6 +452,7 @@ def postgresql(connect: Connect) -> Iterator[Harness]:
 			PostgresSearch(as_interface, WORDS, ZONE, lambda _connection: notes),
 			partial(_insert, owner),
 			partial(_erase, owner),
+			partial(_tag, owner),
 			notes,
 		)
 
@@ -446,7 +460,7 @@ def postgresql(connect: Connect) -> Iterator[Harness]:
 @pytest.fixture
 def memoire() -> Harness:
 	repository = InMemorySearch(WORDS, DAYS, ON_AIR)
-	return Harness(repository, repository.elements.append, repository.remove)
+	return Harness(repository, repository.elements.append, repository.remove, repository.tag)
 
 
 @pytest.fixture(params=["memoire", "postgresql"])
@@ -624,6 +638,48 @@ def test_apres_un_dernier_element_retire_la_page_suit_le_nombre_d_elements_lus(h
 	page = harness.page(Criteria("cafe"), 2, After(last.category, last.identifier, 2))
 
 	assert _names(page) == ["Tubes", "Zed – Café noir"]
+
+
+# ─── Les étiquettes (https://github.com/dascritch/machincast/issues/1099) ───
+
+
+def _tagged(harness: Harness) -> None:
+	"""« Matin clair » et « Café noir » portent l'étiquette 7 ; « Café noir » et « Jingle », la 8."""
+	for tagged, tag in ((1, 7), (3, 7), (3, 8), (4, 8)):
+		harness.tag(tagged, tag)
+
+
+def test_une_etiquette_ne_trouve_que_ses_sonores(harness: Harness) -> None:
+	_tagged(harness)
+
+	page = harness.page(Criteria(tagging=Tagging(7)))
+
+	assert (_names(page), page.total, page.anomalies) == (["Aube – Matin clair", "Zed – Café noir"], 2, 1)
+
+
+def test_le_texte_et_l_etiquette_se_cherchent_ensemble(harness: Harness) -> None:
+	_tagged(harness)
+
+	assert _names(harness.page(Criteria("café", tagging=Tagging(7)))) == ["Zed – Café noir"]
+	assert _names(harness.page(Criteria("café", "sound", tagging=Tagging(8)))) == ["Zed – Café noir"]
+	assert _names(harness.page(Criteria("café", tagging=Tagging(9)))) == []
+
+
+def test_les_sonores_sans_aucune_etiquette_se_trouvent(harness: Harness) -> None:
+	_tagged(harness)
+
+	assert _identifiers(harness.page(Criteria(tagging=Tagging(None)))) == [2, STREAM.identifier]
+
+
+def test_les_pages_d_une_etiquette_se_suivent(harness: Harness) -> None:
+	_tagged(harness)
+	criteria = Criteria(tagging=Tagging(8), sort=Column.NAME, descending=True)
+
+	first = harness.page(criteria, 1)
+	last = first.results[-1]
+	second = harness.page(criteria, 1, After(last.category, last.identifier, 1))
+
+	assert (_names(first), _names(second), first.total) == (["Zed – Café noir"], ["Jingle"], 2)
 
 
 def test_un_element_supprime_ne_se_trouve_plus_ni_ne_se_compte(harness: Harness) -> None:

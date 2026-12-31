@@ -27,12 +27,11 @@ class PostgresSoundTags:
 		return [Kind(str(name), bool(single), str(owner)) for name, single, owner in found]
 
 	def tags(self) -> list[Tag]:
-		return _tags(
-			self._connection.execute(
-				"SELECT t.name, k.name FROM tags t JOIN tag_types k ON k.id = t.tag_type_id"
-				" ORDER BY lower(k.name), lower(t.name)"
-			).fetchall()
-		)
+		found = self._connection.execute(
+			"SELECT t.name, k.name, t.id FROM tags t JOIN tag_types k ON k.id = t.tag_type_id"
+			" ORDER BY lower(k.name), lower(t.name)"
+		).fetchall()
+		return [Tag(str(name), str(kind), int(identifier)) for name, kind, identifier in found]
 
 	def tags_of(self, sound: int) -> list[Tag]:
 		return _tags(

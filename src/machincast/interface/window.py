@@ -141,7 +141,8 @@ from machincast.interface.preview_player import Source as PreviewSource
 from machincast.interface.reading import read_or
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver
-from machincast.interface.search import SearchScreen
+from machincast.interface.search import SEARCH_FIELDS_POINT, SearchField, SearchScreen
+from machincast.interface.search import TITLE as EMPTY_SEARCH
 from machincast.interface.search_repository import Column
 from machincast.interface.sequence_card import SequenceCard
 from machincast.interface.simulation import SimulationScreen
@@ -1187,24 +1188,34 @@ class MainWindow(QMainWindow):
 		au lancement, reprend son texte."""
 		tabs = self.ui.tabs
 		current = tabs.currentWidget()
-		if (text is None) and (isinstance(current, SearchScreen)) and (current.field.text().strip() == ""):
+		if (text is None) and (isinstance(current, SearchScreen)) and (current.title() == EMPTY_SEARCH):
 			current.focus()
 			return
-		search = SearchScreen(self.searches)
-		search.opened.connect(self._open)
-		search.insertion.connect(self.broadcast.insert)
-		search.opened_menu.connect(self._offer_plugin_entries)
-		search.on_air = self.broadcast.on_air
-		search.field.textChanged.connect(lambda _text: self._title_search(search))
-		self.tab_manager.add_tab(search, search.title())
-		tabs.setCurrentWidget(search)
+		opened = SearchScreen(self.searches)
+		opened.opened.connect(self._open)
+		opened.insertion.connect(self.broadcast.insert)
+		opened.opened_menu.connect(self._offer_plugin_entries)
+		opened.on_air = self.broadcast.on_air
+		self._add_search_fields(opened)
+		opened.retitled.connect(lambda: self._title_search(opened))
+		self.tab_manager.add_tab(opened, opened.title())
+		tabs.setCurrentWidget(opened)
 		# L'onglet au premier plan se relit (_opened_tab) : encore vide, il ne cherche rien.
 		if text is not None:
-			search.field.setText(text)
-		search.focus()
+			opened.field.setText(text)
+		opened.focus()
+
+	def _add_search_fields(self, opened: SearchScreen) -> None:
+		"""Les champs des plugins (https://github.com/dascritch/machincast/issues/1099) ; une réponse d'un autre type est
+		consignée, et laissée."""
+		for plugin, answer in self.ports.actions.ask_plugins(SEARCH_FIELDS_POINT, {"parent": opened}):
+			if isinstance(answer, SearchField):
+				opened.add_field(answer)
+			else:
+				log.warning(_("plugin “{plugin}”: a search field is expected").format(plugin=plugin))
 
 	def _title_search(self, search: SearchScreen) -> None:
-		"""L'onglet d'une recherche est titré de son texte, au fil de la frappe."""
+		"""L'onglet d'une recherche est titré de ce qu'elle cherche, au fil de la frappe."""
 		index = self.ui.tabs.indexOf(search)
 		if index >= 0:
 			self.tab_manager.title_tab(index, search.title())

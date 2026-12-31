@@ -21,6 +21,8 @@ class InMemorySoundTags:
 	def __init__(self) -> None:
 		self._kinds: dict[str, Kind] = {}
 		self._tags: dict[tuple[str, str], Tag] = {}
+		self._last = 0
+		"""Le dernier identifiant donné à une étiquette."""
 		self._sounds: dict[int, list[Tag]] = {}
 		self.error = ""
 		"""Ce que répond une base injoignable ; vide, elle répond."""
@@ -28,7 +30,8 @@ class InMemorySoundTags:
 	def keep(self, tag: Tag) -> Tag:
 		"""L'étiquette telle qu'elle est gardée : celle qui existe, ou la nouvelle, avec son type."""
 		kind = self._kinds.setdefault(tag.kind.lower(), Kind(tag.kind))
-		return self._tags.setdefault((kind.name.lower(), tag.name.lower()), Tag(tag.name, kind.name))
+		self._last += 1
+		return self._tags.setdefault((kind.name.lower(), tag.name.lower()), Tag(tag.name, kind.name, self._last))
 
 	def add_kind(self, kind: Kind) -> None:
 		"""Un type, ou ses nouvelles règles."""
@@ -110,16 +113,16 @@ class InMemoryVocabulary(InMemorySoundTags):
 			self._kinds[kind.name.lower()] = Kind(kind.name, kind.single)
 			for tag in self.tags():
 				if tag.kind == known.name:
-					self._replace(tag, Tag(tag.name, kind.name))
+					self._replace(tag, Tag(tag.name, kind.name, tag.identifier))
 		return Ok(None)
 
 	def rename(self, tag: Tag, name: str) -> None:
 		if self._free(tag):
-			self._replace(tag, Tag(name, tag.kind))
+			self._replace(tag, Tag(name, tag.kind, self._tags[tag.kind.lower(), tag.name.lower()].identifier))
 
 	def merge(self, tag: Tag, into: Tag) -> None:
 		if self._free(tag):
-			self._replace(tag, into)
+			self._replace(tag, self._tags[into.kind.lower(), into.name.lower()])
 
 	def _replace(self, tag: Tag, new: Tag) -> None:
 		self.delete(tag, instead=[new])

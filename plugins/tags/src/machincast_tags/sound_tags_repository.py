@@ -20,7 +20,9 @@ class KnownTags(Protocol):
 		"""Les types, même sans étiquette, par nom."""
 		...
 
-	def tags(self) -> list[Tag]: ...
+	def tags(self) -> list[Tag]:
+		"""Toutes, avec leur identifiant."""
+		...
 
 
 class SoundTagsRepository(KnownTags, Protocol):

@@ -118,6 +118,46 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Alors le plugin a exporté les sonores « Jingle », « Jingle bis »
 		Et la barre d'état annonce « Exporté : 2 »
 
+	Scénario: Un plugin ajoute son champ à l'onglet Recherche
+		https://github.com/dascritch/machincast/issues/1099 : le point « interface.search_fields ». Le champ complète les
+		critères de la recherche ; réglé, il suffit à chercher, même sans texte.
+
+		Étant donné un plugin qui ajoute à la recherche le champ « sans étiquette »
+		Et les sonores :
+			| type | location    | artist | title   | state  | duration |
+			| file | virgule.mp3 | Radio  | Virgule | active | 5        |
+		Et le sonore « Virgule » porte une étiquette
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre une recherche
+		Alors la recherche demande au moins 2 caractères
+		Quand je coche le champ du plugin
+		Alors la recherche trouve « Radio – Jingle »
+		Et l'onglet s'appelle « Recherche : sans étiquette »
+		Quand je tape « virg » dans la recherche
+		Alors la recherche ne trouve rien
+		Et l'onglet s'appelle « Recherche : virg, sans étiquette »
+		Quand je décoche le champ du plugin
+		Alors la recherche trouve « Radio – Virgule »
+		Et l'onglet s'appelle « Recherche : virg »
+
+	Scénario: Une réponse qui n'est pas un champ de recherche est laissée
+		Étant donné un plugin qui répond « rien » à « interface.search_fields »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre une recherche
+		Alors la recherche n'a que son champ de texte
+
+	Scénario: Une recherche réglée par un plugin seul n'est pas vide
+		https://github.com/dascritch/machincast/issues/502 : Ctrl+F ouvre une autre recherche, sauf sur une recherche vide.
+
+		Étant donné un plugin qui ajoute à la recherche le champ « sans étiquette »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre une recherche
+		Et j'ouvre une recherche
+		Alors 1 onglet de recherche est ouvert
+		Quand je coche le champ du plugin
+		Et j'ouvre une recherche
+		Alors 2 onglets de recherche sont ouverts
+
 	Scénario: Un plugin ajoute sa colonne à une liste, à la fin, ses valeurs relues à chaque lecture
 		https://github.com/dascritch/machincast/issues/711 : le point « interface.list_columns », demandé à la construction
 		d'une liste, avec son genre ; une liste d'un autre genre n'a pas la colonne.

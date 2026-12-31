@@ -33,6 +33,18 @@ Both actions are saved at once, without going through a card.
 In a search, they apply only to the sounds among the chosen results.
 In a bank, a file just dropped there can only get a tag once the bank is saved.
 
+## Searching by tag
+
+The Search tab (Ctrl+F) has a list to the right of the text:
+
+- a tag only shows the sounds that carry it;
+- **Without any tag** shows those that have none, to finish tagging a library.
+
+The typed text narrows it further; it is not required.
+Then choose the sounds found to copy them into a bank, or to add a tag to them with a right click.
+
+A reopened search takes back its text, not its tag.
+
 ## Creating a tag
 
 A name that nothing proposes is new: the card asks for its type.

@@ -15,6 +15,7 @@ import psycopg
 import pytest
 from machincast_tags.flow import arranged
 from machincast_tags.management import TagManager
+from machincast_tags.search_field import TagSearchField
 from machincast_tags.section import GROUP, TagSection
 from machincast_tags.selection import TagDialog, offer
 from machincast_tags.tag import Kind, Tag
@@ -32,6 +33,7 @@ from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import dialogs, expandable, sections
 from machincast.interface.card import Refusal
+from machincast.interface.search_repository import Criteria, Tagging
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.sound_card_ports_postgres import sound_card_ports
 from machincast.interface.sound_ports import SoundPorts
@@ -43,6 +45,7 @@ scenarios(
 	str(PLUGIN / "tests" / "features" / "tag_rules.feature"),
 	str(PLUGIN / "tests" / "features" / "selection_rules.feature"),
 	str(PLUGIN / "tests" / "features" / "vocabulary_rules.feature"),
+	str(PLUGIN / "tests" / "features" / "search_rules.feature"),
 )
 
 Connection = psycopg.Connection[tuple[object, ...]]
@@ -66,6 +69,7 @@ class Context:
 	window: QWidget | None = None
 	menu: QMenu | None = None
 	manager: TagManager | None = None
+	searched: TagSearchField | None = None
 	said: list[str] = field(default_factory=list)
 	"""Ce que la barre d'état a dit."""
 	questions: list[str] = field(default_factory=list)
@@ -620,6 +624,75 @@ def not_ticked(context: Context, kind: str) -> None:
 def row_greyed(context: Context, name: str, reason: str) -> None:
 	row = _row(context, name)
 	assert (row.flags(), row.toolTip(0)) == (Qt.ItemFlag.NoItemFlags, reason)
+
+
+# ─── La recherche (https://github.com/dascritch/machincast/issues/1099) ───
+
+
+@when("le champ de la recherche s'ouvre")
+def open_field(context: Context, qtbot: QtBot) -> None:
+	context.searched = TagSearchField(context.stored.opened)
+	qtbot.addWidget(context.searched)
+	context.searched.changed.connect(lambda: context.changes.append(None))
+
+
+def _searched(context: Context) -> TagSearchField:
+	assert context.searched is not None
+	return context.searched
+
+
+@when(parsers.parse("j'y cherche « {text} »"))
+def search_tag(context: Context, text: str) -> None:
+	choice = _searched(context).choice
+	choice.setCurrentIndex(choice.findText(text))
+
+
+@when(parsers.parse("« {tag} » est renommée « {name} » ailleurs, et l'onglet revient au premier plan"))
+def renamed_elsewhere(context: Context, tag: str, name: str) -> None:
+	context.stored.rename(_tags(f"« {tag} »")[0], name)
+	_searched(context).reread()
+
+
+@when(parsers.parse("« {tag} » est supprimée ailleurs, et l'onglet revient au premier plan"))
+def deleted_elsewhere(context: Context, tag: str) -> None:
+	context.stored.delete(_tags(f"« {tag} »")[0])
+	_searched(context).reread()
+
+
+@when("la base devient injoignable, et l'onglet revient au premier plan")
+def field_unreachable(context: Context) -> None:
+	context.stored.error = "connexion refusée"
+	_searched(context).reread()
+
+
+@then(parsers.re(r"il propose (?P<texts>« .*)"))
+def field_offers(context: Context, texts: str) -> None:
+	choice = _searched(context).choice
+	assert [choice.itemText(rank) for rank in range(choice.count())] == NAME.findall(texts)
+
+
+@then("il ne restreint pas la recherche, et le titre n'en dit rien")
+def field_unset(context: Context) -> None:
+	assert _searched(context).complete(Criteria("valse")) == Criteria("valse")
+	assert _searched(context).said() == ""
+
+
+@then(parsers.parse("la recherche se refait, pour les sonores qui portent « {tag} »"))
+def field_set(context: Context, tag: str) -> None:
+	(wanted,) = [known for known in context.stored.tags() if known == _tags(f"« {tag} »")[0]]
+	assert _searched(context).complete(Criteria("valse")) == Criteria("valse", tagging=Tagging(wanted.identifier))
+	assert context.changes == [None]
+
+
+@then("la recherche se refait, pour les sonores qui n'en portent aucune")
+def field_untagged(context: Context) -> None:
+	assert _searched(context).complete(Criteria()) == Criteria(tagging=Tagging(None))
+	assert context.changes == [None]
+
+
+@then(parsers.parse("le titre dit « {text} »"))
+def field_said(context: Context, text: str) -> None:
+	assert _searched(context).said() == text
 
 
 # ─── La disposition des pilules ────────────────────────────

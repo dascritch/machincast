@@ -49,6 +49,14 @@ class Column(Enum):
 
 
 @dataclass(frozen=True)
+class Tagging:
+	"""Les seuls sonores qui portent une étiquette (https://github.com/dascritch/machincast/issues/1099)."""
+
+	tag: int | None
+	"""Son identifiant ; None : ceux qui n'en ont aucune."""
+
+
+@dataclass(frozen=True)
 class Criteria:
 	"""Ce qui est cherché, et l'ordre où le rendre."""
 
@@ -65,6 +73,8 @@ class Criteria:
 	reading: int = 0
 	"""Le numéro de la lecture de la liste, qui change quand elle se relit : tant qu'il reste le même, les notes (Note)
 	déjà lues servent encore."""
+	tagging: Tagging | None = None
+	"""None : tous les éléments, sonores ou non, étiquetés ou non."""
 
 
 @dataclass(frozen=True)
