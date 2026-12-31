@@ -2,7 +2,7 @@
 
 L'écran ouvre une lecture sur la sortie de pré-écoute, la commande, prend une à une ses nouvelles et la ferme. Il décide
 seul de ce qu'elles valent : lecteur bloqué, adresse de secours, écoute comme à l'antenne
-(machincast.interface.preview.Player). Une lecture ne joue qu'un son.
+(machincast.interface.preview_player.Player). Une lecture ne joue qu'un son.
 """
 
 from dataclasses import dataclass

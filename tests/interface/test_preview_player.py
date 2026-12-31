@@ -10,7 +10,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.configuration import Audio
 from machincast.interface.playback_port import PlaybackFailure
-from machincast.interface.preview import Player, Source
+from machincast.interface.preview_player import Player, Source
 from machincast.interface.timeline import Plan
 from tests.doubles.playback import InMemoryPlayback, InMemoryPlaybacks
 

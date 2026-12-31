@@ -2,7 +2,7 @@
 
 Il se lance avec l'environnement du PipeWire à part d'une session, et MACHINCAST_SERVICE_RUNTIME vers le répertoire
 d'exécution d'un autre PipeWire à part, celui du service : le lecteur de la pré-écoute de l'interface
-(machincast.interface.preview.Player) y écoute l'antenne, et la joue sur la pré-écoute de la session. Le processus
+(machincast.interface.preview_player.Player) y écoute l'antenne, et la joue sur la pré-écoute de la session. Le processus
 écrit « prêt » une fois la lecture lancée, ou « erreur : … », et s'arrête à la fermeture de son entrée.
 
 	python -m tests.pipewire_on_air_preview antenne casque
@@ -13,7 +13,7 @@ import sys
 
 from machincast.configuration import Audio
 from machincast.interface.playback_gstreamer import GStreamerPlaybacks
-from machincast.interface.preview import Player, Source
+from machincast.interface.preview_player import Player, Source
 
 
 def main(on_air: str, preview: str) -> int:

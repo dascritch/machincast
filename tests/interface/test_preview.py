@@ -23,7 +23,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.exceptions import TimeoutError as ExceededDelay
 from pytestqt.qtbot import QtBot
 
-from machincast.interface import preview, scrolling
+from machincast.interface import preview, preview_player, scrolling
 from machincast.interface.playback_gstreamer import Gst, GStreamerPlayback, GStreamerPlaybacks
 from machincast.interface.playback_port import Destination, Playback
 from machincast.interface.preview import PreviewWindow
@@ -498,7 +498,7 @@ playbin3 quand decodebin3 ne crée pas de décodeur."""
 
 @given("un délai de garde de la pré-écoute d'une demi-seconde")
 def short_guard(monkeypatch: pytest.MonkeyPatch) -> None:
-	monkeypatch.setattr(preview, "GUARD_DELAY", 0.5)
+	monkeypatch.setattr(preview_player, "GUARD_DELAY", 0.5)
 
 
 @given(
@@ -530,7 +530,7 @@ def reports_nothing(interface: Context) -> None:
 def logged(caplog: pytest.LogCaptureFixture, text: str) -> None:
 	messages = []
 	for record in caplog.records:
-		if (record.name == preview.__name__) and (record.levelno == logging.WARNING):
+		if (record.name == preview_player.__name__) and (record.levelno == logging.WARNING):
 			messages.append(record.getMessage())
 	assert text in messages, messages
 

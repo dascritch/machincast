@@ -78,6 +78,7 @@ Le binaire tourne comme service systemd.
 ## Moteur audio
 
 - `machincast.player.engine.AudioEngine` ([#15](https://github.com/dascritch/machincast/issues/15)) : une voie (pipeline `playbin3`, `machincast.audio.PLAYER`, [#284](https://github.com/dascritch/machincast/issues/284)) par sonore, sur l'élément de la sortie configurée (`machincast.audio.create_output`).
+	`playbin3` se bloque parfois au démarrage : un module qui l'emploie relance un fichier qui ne démarre pas, et s'ajoute à [`blocked_start.feature`](../../../tests/features/blocked_start.feature) et à la liste de [`code_rules.feature`](../../../tests/features/code_rules.feature), ou y dit pourquoi il s'en passe ([#1212](https://github.com/dascritch/machincast/issues/1212)).
 	Le volume suit une enveloppe posée d'avance (GstController) d'après la durée en base.
 	Le sonore suivant démarre à `sequencing(duration, end_crossfade, following_start_crossfade)`, avec la montée `entry_fade(…)` ; sans superposition (l'un des deux crossfades à 0), la voie sortante perd son fondu (`delete_output_fade`) et joue jusqu'au bout.
 - Le moteur ne décide de rien : l'ordonnanceur lui dit quoi jouer et quand couper.

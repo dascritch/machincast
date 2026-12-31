@@ -535,3 +535,43 @@ def steps_size() -> None:
 		if lines > 1500:
 			faults.append(f"{path.name} : {lines} lignes")
 	assert not faults, faults
+
+
+# Le lecteur de GStreamer qui se bloque parfois au démarrage (https://github.com/dascritch/machincast/issues/1212) :
+# playbin3, seul ou en tête d'un pipeline écrit en toutes lettres.
+PLAYBIN = re.compile(r"playbin3?(\s+\w[\w-]*=.*)?")
+PLAYER_DEFINITION = SOURCES / "audio.py"
+
+
+def _uses_playbin(code: str) -> bool:
+	for node in ast.walk(ast.parse(code)):
+		match node:
+			case ast.ImportFrom(module="machincast.audio", names=names):
+				if "PLAYER" in {alias.name for alias in names}:
+					return True
+			case ast.Attribute(value=ast.Name(id="audio"), attr="PLAYER"):
+				return True
+			case ast.Constant(value=str(text)):
+				if PLAYBIN.fullmatch(text):
+					return True
+	return False
+
+
+@when(parsers.re(r"je cherche playbin3 dans le code « (?P<code>.+) »"), target_fixture="searched_code")
+def searched_code(code: str) -> str:
+	return code
+
+
+@then(parsers.re(r"ce code (?P<verdict>emploie|n'emploie pas) playbin3"))
+def uses_playbin(searched_code: str, verdict: str) -> None:
+	assert _uses_playbin(searched_code) is (verdict == "emploie")
+
+
+@then("les seuls modules de src/ et de plugins/ qui emploient playbin3 sont :")
+def players_watched(datatable: list[list[str]]) -> None:
+	_header, *lines = datatable
+	found = set()
+	for path in (*SOURCES.rglob("*.py"), *(ROOT / "plugins").glob("*/src/**/*.py")):
+		if (path != PLAYER_DEFINITION) and (_uses_playbin(path.read_text(encoding="utf-8"))):
+			found.add(str(path.relative_to(ROOT)))
+	assert found == {line[0] for line in lines}, "à ajouter à cette liste, et à blocked_start.feature"

@@ -19,7 +19,8 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QSpin
 from machincast.configuration import Audio
 from machincast.i18n import _
 from machincast.interface import display, preferences, scrolling
-from machincast.interface.preview import READING, Player, Source, play_icon, stop_icon
+from machincast.interface.preview import READING, play_icon, stop_icon
+from machincast.interface.preview_player import Player, Source
 from machincast.interface.timeline import Plan, seconds
 from machincast.interface.transition_fields import Fields, SoundTarget
 from machincast.interface.transition_lane import Lane, View

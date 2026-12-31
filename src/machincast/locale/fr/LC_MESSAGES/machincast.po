@@ -6851,25 +6851,6 @@ msgid "Unreadable image: {chosen}"
 msgstr "Image illisible : {chosen}"
 
 #: machincast/interface/preview.py
-#, python-brace-format
-msgid "connection to {address} failed: {error}"
-msgstr "connexion à {address} impossible : {error}"
-
-#: machincast/interface/preview.py
-#, python-brace-format
-msgid "Fallback address played: {address} ({failed}: {reason})"
-msgstr "Adresse de secours jouée : {address} ({failed} : {reason})"
-
-#: machincast/interface/preview.py
-msgid "looking for the cause…"
-msgstr "recherche de la cause…"
-
-#: machincast/interface/preview.py
-#, python-brace-format
-msgid "no sound {delay} s after its start, after {relaunches} relaunches"
-msgstr "aucun son {delay} s après son lancement, après {relaunches} relances"
-
-#: machincast/interface/preview.py
 msgid "(broadcast)"
 msgstr "(diffusion)"
 
@@ -6892,20 +6873,6 @@ msgstr "Le périphérique de la diffusion ne peut pas servir à la pré-écoute.
 
 #: machincast/interface/preview.py
 #, python-brace-format
-msgid "file not found, {address}"
-msgstr "fichier introuvable, {address}"
-
-#: machincast/interface/preview.py
-#, python-brace-format
-msgid ""
-"pre-listen: no sound {delay} s after its start, playback relaunched "
-"({count}/{relaunches})"
-msgstr ""
-"pré-écoute : aucun son {delay} s après son lancement, lecture relancée "
-"({count}/{relaunches})"
-
-#: machincast/interface/preview.py
-#, python-brace-format
 msgid "Pre-listen: {title}"
 msgstr "Pré-écoute : {title}"
 
@@ -6913,16 +6880,6 @@ msgstr "Pré-écoute : {title}"
 #, python-brace-format
 msgid "On air: {name}"
 msgstr "Antenne : {name}"
-
-#: machincast/interface/preview.py
-#, python-brace-format
-msgid "pre-listen: {title} ({address})"
-msgstr "pré-écoute : {title} ({address})"
-
-#: machincast/interface/preview.py
-#, python-brace-format
-msgid "pre-listen: {error}"
-msgstr "pré-écoute : {error}"
 
 #: machincast/interface/preview.py
 #, python-brace-format
@@ -6939,6 +6896,49 @@ msgstr "Lecture impossible : {error}"
 #, python-brace-format
 msgid "Pre-listen output not saved in {configuration}: {error}"
 msgstr "Sortie de pré-écoute non enregistrée dans {configuration} : {error}"
+
+#: machincast/interface/preview_player.py
+#, python-brace-format
+msgid "connection to {address} failed: {error}"
+msgstr "connexion à {address} impossible : {error}"
+
+#: machincast/interface/preview_player.py
+#, python-brace-format
+msgid "Fallback address played: {address} ({failed}: {reason})"
+msgstr "Adresse de secours jouée : {address} ({failed} : {reason})"
+
+#: machincast/interface/preview_player.py
+msgid "looking for the cause…"
+msgstr "recherche de la cause…"
+
+#: machincast/interface/preview_player.py
+#, python-brace-format
+msgid "no sound {delay} s after its start, after {relaunches} relaunches"
+msgstr "aucun son {delay} s après son lancement, après {relaunches} relances"
+
+#: machincast/interface/preview_player.py
+#, python-brace-format
+msgid "file not found, {address}"
+msgstr "fichier introuvable, {address}"
+
+#: machincast/interface/preview_player.py
+#, python-brace-format
+msgid ""
+"pre-listen: no sound {delay} s after its start, playback relaunched "
+"({count}/{relaunches})"
+msgstr ""
+"pré-écoute : aucun son {delay} s après son lancement, lecture relancée "
+"({count}/{relaunches})"
+
+#: machincast/interface/preview_player.py
+#, python-brace-format
+msgid "pre-listen: {title} ({address})"
+msgstr "pré-écoute : {title} ({address})"
+
+#: machincast/interface/preview_player.py
+#, python-brace-format
+msgid "pre-listen: {error}"
+msgstr "pré-écoute : {error}"
 
 #: machincast/interface/reading.py
 #, python-brace-format
@@ -11009,13 +11009,13 @@ msgid "intranet certificate generated: {path}"
 msgstr "certificat de l'intranet généré : {path}"
 
 #: machincast/webserver/extensions.py
-msgid "The answer of the plugin."
-msgstr "La réponse du plugin."
-
-#: machincast/webserver/extensions.py
 #: machincast/webserver/openapi.py
 msgid "No valid session."
 msgstr "Aucune session valide."
+
+#: machincast/webserver/extensions.py
+msgid "The answer of the plugin."
+msgstr "La réponse du plugin."
 
 #: machincast/webserver/extensions.py
 msgid "This account cannot act on the antenna."

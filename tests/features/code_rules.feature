@@ -164,3 +164,25 @@ Fonctionnalité: Règles d'écriture du code
 
 	Scénario: Un fichier d'étapes partagées reste lisible
 		Alors aucun fichier d'étapes partagées de tests/ ne dépasse 1500 lignes
+
+	Scénario: Chaque module qui lit un son par playbin3 est surveillé contre les démarrages bloqués, ou dit pourquoi il s'en passe
+		https://github.com/dascritch/machincast/issues/1212 : playbin3 se bloque parfois au démarrage, et la relance ajoutée
+		à la pré-écoute avait manqué à l'antenne. Un nouveau module s'ajoute ici, et à blocked_start.feature.
+		Alors les seuls modules de src/ et de plugins/ qui emploient playbin3 sont :
+			| module                                                      | démarrage bloqué                               |
+			| src/machincast/interface/playback_gstreamer.py              | blocked_start.feature : la pré-écoute          |
+			| src/machincast/player/engine.py                             | blocked_start.feature : l'antenne              |
+			| plugins/breaking_feed/src/machincast_breaking_feed/probe.py | dispensé : ne lit que des streams et des entrées audio |
+
+	Plan du scénario: L'emploi de playbin3 se reconnaît
+		Quand je cherche playbin3 dans le code « <code> »
+		Alors ce code <verdict>
+
+		Exemples:
+			| code                                      | verdict             |
+			| from machincast.audio import PLAYER       | emploie playbin3    |
+			| audio.PLAYER                              | emploie playbin3    |
+			| Gst.ElementFactory.make("playbin3", None) | emploie playbin3    |
+			| Gst.parse_launch("playbin uri=file:///a") | emploie playbin3    |
+			| from machincast.audio import create_output | n'emploie pas playbin3 |
+			| erreur = "sans playbin3"                  | n'emploie pas playbin3 |
