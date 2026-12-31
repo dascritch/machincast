@@ -182,6 +182,4 @@ class Lane(Timeline):
 
 	def awaited(self) -> int | None:
 		"""Le quadrillage couvre la piste tant que son extrait se décode."""
-		if self.excerpt is EMPTY:
-			return 0
-		return None
+		return {True: 0, False: None}[self.excerpt is EMPTY]

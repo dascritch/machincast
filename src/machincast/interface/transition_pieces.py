@@ -1,7 +1,7 @@
 """Ce que l'onglet « Enchaînements » fait se suivre (https://github.com/dascritch/machincast/issues/1006, spec § 8.16) :
 un fichier de la base, avec ses réglages selon ce qui le joue, ou un son de référence."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from functools import partial
@@ -79,10 +79,9 @@ class Piece:
 
 	def rank(self, bank: int | None) -> int:
 		"""Le rang des réglages de cette banque ; ceux du sonore sans banque, ou s'il n'y est plus."""
-		for rank, setting in enumerate(self.settings):
-			if setting.bank == bank:
-				return rank
-		return 0
+		# À l'envers : les siens, sans banque comme ceux par défaut, viennent avant eux.
+		ranks = {setting.bank: rank for rank, setting in reversed(tuple(enumerate(self.settings)))}
+		return ranks.get(bank, 0)
 
 
 BARE = StoredPlan(TONE, None, None, False, None, None, True, {}, ())
@@ -129,14 +128,25 @@ def _stored_piece(ports: TransitionPorts, sound: int, defects: Crossfades) -> Re
 	stored, own = ports.sounds.stored(sound), ports.plans.stored_plan(sound, None)
 	if (stored is None) or (own is None):
 		return Err(_("Only a file whose duration is known can be tried: not a stream."))
-	settings = [Setting(_("Settings of the sound"), plan_of(own, defects), SoundTarget(sound), _("This sound"))]
-	for bank in [relation for relation in ports.uses.relations(sound) if relation.category == "bank"]:
-		name = _("Settings of the bank “{name}”").format(name=bank.name)
-		banked = (ports.plans.stored_plan(sound, bank.identifier)) or (own)
-		target, saving = BankTarget(bank.identifier, bank.name), _("The bank “{name}”").format(name=bank.name)
-		settings.append(Setting(name, plan_of(banked, defects), target, saving, bank.identifier))
-	settings.append(_by_default(own, defects))
+	settings = (
+		Setting(_("Settings of the sound"), plan_of(own, defects), SoundTarget(sound), _("This sound")),
+		*_through_banks(ports, sound, own, defects),
+		_by_default(own, defects),
+	)
 	title = display.sound_name(stored.artist, stored.title, stored.location, stored.url)
 	# Un fichier de durée connue a toujours son emplacement.
 	decode = partial(ports.excerpts.decode, Path(str(stored.location)))
-	return Ok(Piece(sound, title, _own(own), tuple(settings), decode))
+	return Ok(Piece(sound, title, _own(own), settings, decode))
+
+
+def _through_banks(ports: TransitionPorts, sound: int, own: StoredPlan, defects: Crossfades) -> Iterator[Setting]:
+	"""Les réglages du sonore joué par chacune des banques qui le contiennent."""
+	for bank in [relation for relation in ports.uses.relations(sound) if relation.category == "bank"]:
+		plan = plan_of((ports.plans.stored_plan(sound, bank.identifier)) or (own), defects)
+		yield Setting(
+			_("Settings of the bank “{name}”").format(name=bank.name),
+			plan,
+			BankTarget(bank.identifier, bank.name),
+			_("The bank “{name}”").format(name=bank.name),
+			bank.identifier,
+		)

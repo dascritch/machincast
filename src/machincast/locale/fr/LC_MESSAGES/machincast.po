@@ -2965,7 +2965,7 @@ msgid "{day} {month} {year}"
 msgstr "{day} {month} {year}"
 
 #: machincast/interface/calendar.py
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 #: machincast/interface/window.py
 #: machincast/webserver/hour_grid.py
 msgid " and "
@@ -8104,6 +8104,11 @@ msgstr "Ce sonore"
 
 #: machincast/interface/transition_pieces.py
 #, python-brace-format
+msgid "Unreadable sound: {error}"
+msgstr "Sonore illisible : {error}"
+
+#: machincast/interface/transition_pieces.py
+#, python-brace-format
 msgid "Settings of the bank “{name}”"
 msgstr "Réglages de la banque « {name} »"
 
@@ -8112,17 +8117,7 @@ msgstr "Réglages de la banque « {name} »"
 msgid "The bank “{name}”"
 msgstr "La banque « {name} »"
 
-#: machincast/interface/transition_pieces.py
-#, python-brace-format
-msgid "Unreadable sound: {error}"
-msgstr "Sonore illisible : {error}"
-
-#: machincast/interface/transitions.py
-#: machincast/interface/window.py
-msgid "Transitions"
-msgstr "Enchaînements"
-
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 #, python-brace-format
 msgid ""
 "The two sounds do not overlap, they are played end to end, at full volume: "
@@ -8131,36 +8126,28 @@ msgstr ""
 "Les deux sonores ne se superposent pas, ils se jouent bout à bout, à plein "
 "volume : {reasons}."
 
-#: machincast/interface/transitions.py
-msgid "Outgoing sound"
-msgstr "Sonore sortant"
-
-#: machincast/interface/transitions.py
-msgid "Incoming sound"
-msgstr "Sonore entrant"
-
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 msgid "the outgoing sound has no end crossfade"
 msgstr "le sonore sortant n'a pas de crossfade de fin"
 
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 msgid ""
 "the end crossfade of the outgoing sound falls after the end of its playback"
 msgstr ""
 "le crossfade de fin du sonore sortant tombe après la fin de sa lecture"
 
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 msgid "the incoming sound has no start crossfade"
 msgstr "le sonore entrant n'a pas de crossfade de début"
 
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 msgid ""
 "the start crossfade of the incoming sound falls before the start of its "
 "playback"
 msgstr ""
 "le crossfade de début du sonore entrant tombe avant le début de sa lecture"
 
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 #, python-brace-format
 msgid ""
 "The fade-in of the incoming sound has only {heard} to play in: its position "
@@ -8169,7 +8156,7 @@ msgstr ""
 "Le fade-in du sonore entrant n'a que {heard} où se jouer : sa position « "
 "commence », ou le recul des fades, lui en donnerait {possible}."
 
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 #, python-brace-format
 msgid ""
 "A peak above the peak limit reduces the fade-in of the incoming sound to "
@@ -8178,7 +8165,7 @@ msgstr ""
 "Un pic au-dessus du seuil de crête réduit le fade-in du sonore entrant à "
 "{heard}, au lieu de {possible}."
 
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 #, python-brace-format
 msgid ""
 "The fade-out of the outgoing sound has only {heard} to play in: its "
@@ -8187,7 +8174,7 @@ msgstr ""
 "Le fade-out du sonore sortant n'a que {heard} où se jouer : sa position « "
 "se termine », ou le recul des fades, lui en donnerait {possible}."
 
-#: machincast/interface/transitions.py
+#: machincast/interface/transition_texts.py
 #, python-brace-format
 msgid ""
 "A peak above the peak limit reduces the fade-out of the outgoing sound to "
@@ -8195,6 +8182,24 @@ msgid ""
 msgstr ""
 "Un pic au-dessus du seuil de crête réduit le fade-out du sonore sortant à "
 "{heard}, au lieu de {possible}."
+
+#: machincast/interface/transition_texts.py
+#, python-brace-format
+msgid "The two sounds overlap for {seconds}."
+msgstr "Les deux sonores se superposent pendant {seconds}."
+
+#: machincast/interface/transitions.py
+#: machincast/interface/window.py
+msgid "Transitions"
+msgstr "Enchaînements"
+
+#: machincast/interface/transitions.py
+msgid "Outgoing sound"
+msgstr "Sonore sortant"
+
+#: machincast/interface/transitions.py
+msgid "Incoming sound"
+msgstr "Sonore entrant"
 
 #: machincast/interface/transitions.py
 #: machincast/interface/ui/default_screen.ui
@@ -8229,11 +8234,6 @@ msgstr "Écouter l'enchaînement"
 #: machincast/interface/transitions.py
 msgid "Stop listening"
 msgstr "Arrêter l'écoute"
-
-#: machincast/interface/transitions.py
-#, python-brace-format
-msgid "The two sounds overlap for {seconds}."
-msgstr "Les deux sonores se superposent pendant {seconds}."
 
 #: machincast/interface/transitions.py
 msgid "from"

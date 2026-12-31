@@ -22,25 +22,23 @@ class Cue:
 	sound: int
 	bank: int | None
 	"""La banque dont il sort ; None : il est placé directement dans l'événement ou la séquence."""
-	stream: bool
+	refusal: str = ""
+	"""Pourquoi il ne s'essaie pas ; vide s'il s'essaie."""
 
 
-def cue(sound: DisplayedSound | None) -> Cue | None:
+NO_CUE = Cue(0, None, MISSING)
+"""Aucun sonore, ou un sonore supprimé depuis."""
+
+
+def cue(sound: DisplayedSound | None) -> Cue:
 	"""Un sonore de l'antenne, s'il y en a un."""
 	if sound is None:
-		return None
-	return Cue(sound.sound, sound.id_bank, sound.stream)
+		return NO_CUE
+	return Cue(sound.sound, sound.id_bank, STREAM * sound.stream)
 
 
-def refusal(outgoing: Cue | None, incoming: Cue | None) -> str:
-	"""Pourquoi ces deux sonores ne s'essaient pas ; vide s'ils s'essaient."""
-	if (outgoing is None) or (incoming is None):
-		return MISSING
-	return STREAM * ((outgoing.stream) or (incoming.stream))
-
-
-def offer(control: QAction | QPushButton, outgoing: Cue | None, incoming: Cue | None) -> None:
-	"""Une commande qui les essaie, grisée avec sa raison s'ils ne s'essaient pas."""
-	reason = refusal(outgoing, incoming)
+def offer(control: QAction | QPushButton, outgoing: Cue, incoming: Cue) -> None:
+	"""Une commande qui les essaie, grisée avec sa raison si l'un d'eux ne s'essaie pas."""
+	reason = (outgoing.refusal) or (incoming.refusal)
 	control.setEnabled(reason == "")
 	control.setToolTip((reason) or (TOOLTIP))

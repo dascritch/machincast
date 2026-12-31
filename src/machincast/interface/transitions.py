@@ -12,7 +12,6 @@ l'interface. Leur mélange, calculé à l'écoute, se joue depuis la mémoire : 
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import replace
 from functools import partial
-from typing import Any
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
@@ -30,16 +29,15 @@ from machincast.configuration import Audio
 from machincast.i18n import _
 from machincast.interface import display, icons, preferences, scrolling
 from machincast.interface.device_choice import DeviceChoice
-from machincast.interface.fine_settings_repository import Edge
 from machincast.interface.preview import READING, play_icon, stop_icon
 from machincast.interface.preview_player import Player, Source
-from machincast.interface.timeline import Plan, seconds
 from machincast.interface.transition_cues import Cue
-from machincast.interface.transition_fields import INSIDE, Fields
+from machincast.interface.transition_fields import Fields
 from machincast.interface.transition_lane import Lane, Level, View, global_levels
 from machincast.interface.transition_mixer import Mixer, Side, ending, starting
 from machincast.interface.transition_pieces import Piece, Tone, TransitionPorts, read_piece, tone_piece
-from machincast.interface.transition_rules import EMPTY, NO_MIX, RATE, Excerpt, Transition, Voice, mixed, transition
+from machincast.interface.transition_rules import EMPTY, NO_MIX, RATE, Excerpt, Voice, mixed, transition
+from machincast.interface.transition_texts import shortened, summary
 from machincast.interface.wave_port import DecodingFailure
 from machincast.plugins.repository import Unreachable
 from machincast.shared.result import Err, Ok
@@ -55,81 +53,10 @@ MARGIN = 5.0
 SETTINGS_WIDTH = 320
 """Points du choix des réglages, au plus : un long nom de banque s'y abrège."""
 HEADINGS = (_("Outgoing sound"), _("Incoming sound"))
-SEPARATE = _("The two sounds do not overlap, they are played end to end, at full volume: {reasons}.")
-OUTGOING_UNHEARD = {
-	(False, False): _("the outgoing sound has no end crossfade"),
-	(True, False): _("the end crossfade of the outgoing sound falls after the end of its playback"),
-}
-INCOMING_UNHEARD = {
-	(False, False): _("the incoming sound has no start crossfade"),
-	(True, False): _("the start crossfade of the incoming sound falls before the start of its playback"),
-}
-"""Pourquoi un fondu ne s'entend pas, selon qu'il est réglé, et qu'il s'entend : placé après la fin détectée, ou avant le
-début détecté, il n'a rien où s'entendre sans silence de ce côté."""
-REMEDIES: dict[Edge, tuple[tuple[dict[str, Any], str], ...]] = {
-	"start": (
-		(
-			{"entry_position": INSIDE["start"]},
-			_(
-				"The fade-in of the incoming sound has only {heard} to play in: its position “starts”, or the fades moved "
-				"back, would give it {possible}."
-			),
-		),
-		(
-			{"first_peak": None},
-			_(
-				"A peak above the peak limit reduces the fade-in of the incoming sound to {heard}, instead of {possible}."
-			),
-		),
-	),
-	"end": (
-		(
-			{"output_position": INSIDE["end"]},
-			_(
-				"The fade-out of the outgoing sound has only {heard} to play in: its position “ends”, or the fades moved "
-				"back, would give it {possible}."
-			),
-		),
-		(
-			{"last_peak": None},
-			_(
-				"A peak above the peak limit reduces the fade-out of the outgoing sound to {heard}, instead of {possible}."
-			),
-		),
-	),
-}
-"""Ce qui rallongerait un fondu raccourci, faute de silence où se jouer ou à cause d'un pic, et ce que l'onglet en dit."""
 FADES = {"start": "fade_in", "end": "fade_out"}
 """Le curseur du fondu d'une piste, selon le côté qui s'enchaîne."""
 NOWHERE = (0.0, -1.0)
 """La partie décodée d'un sonore dont rien n'est encore demandé."""
-
-
-def summary(played: Transition, outgoing: Plan, incoming: Plan) -> str:
-	"""La durée de la superposition, ou pourquoi les deux sonores se jouent bout à bout."""
-	if played.overlaps:
-		return _("The two sounds overlap for {seconds}.").format(seconds=seconds(played.outgoing.end))
-	reasons = (
-		OUTGOING_UNHEARD.get((outgoing.end_crossfade > 0, bool(outgoing.placement().output_fade))),
-		INCOMING_UNHEARD.get((incoming.start_crossfade > 0, bool(incoming.placement().entry_fade))),
-	)
-	return SEPARATE.format(reasons=_(" and ").join(filter(None, reasons)))
-
-
-def heard(plan: Plan, edge: Edge) -> float:
-	"""Les secondes que dure à l'antenne le fondu de ce côté."""
-	placement = plan.placement()
-	return {"start": placement.entry_fade, "end": placement.output_fade}[edge].total_seconds()
-
-
-def shortened(plan: Plan, edge: Edge) -> str:
-	"""Pourquoi l'antenne raccourcit ce fondu, s'il l'est."""
-	lasts = heard(plan, edge)
-	for changes, text in REMEDIES[edge]:
-		possible = heard(replace(plan, **changes), edge)
-		if possible > lasts:
-			return text.format(heard=seconds(lasts), possible=seconds(possible))
-	return ""
 
 
 class Track(QWidget):
@@ -174,6 +101,8 @@ class Track(QWidget):
 		self.lane.dropped_slider.connect(self.fields.slide)
 		self.lane.dropped_slider.connect(self.changed)
 		self.lane.setAccessibleName(heading)
+		self.refusal = ""
+		"""Pourquoi le dernier sonore choisi n'a pas été pris, ou ses réglages pas enregistrés."""
 		arrangement = QVBoxLayout(self)
 		arrangement.setContentsMargins(0, 0, 0, 0)
 		arrangement.addWidget(self.lane)
@@ -182,6 +111,7 @@ class Track(QWidget):
 	def take(self, piece: Piece, setting: int = 0) -> None:
 		"""Ce sonore, à la place du précédent, avec ces réglages."""
 		self.piece = piece
+		self.refusal = ""
 		self.excerpt = EMPTY
 		self.error = ""
 		"""Pourquoi il ne se décode pas."""
@@ -261,8 +191,6 @@ class TransitionScreen(QWidget):
 		self._since = 0.0
 		"""L'instant de l'enchaînement où l'écoute a commencé."""
 		self.decoder = ThreadPoolExecutor(max_workers=1, thread_name_prefix="transition")
-		self.refusal = ""
-		"""Pourquoi le dernier sonore choisi n'a pas été pris."""
 		defects = preferences.crossfades()
 		self.outgoing = Track(HEADINGS[0], tone_piece(LOW, defects), self, entry=False)
 		self.incoming = Track(HEADINGS[1], tone_piece(HIGH, defects), self, entry=True)
@@ -368,10 +296,9 @@ class TransitionScreen(QWidget):
 
 	def _levels(self, track: Track) -> tuple[Level, ...]:
 		"""Les seuils des paramètres du service, montrés avec les réglages par défaut seulement."""
-		if not track.fields.by_default:
-			return ()
 		peak_limit = preferences.crossfades().peak_limit
-		return global_levels(self.ports.silence_threshold(), peak_limit, track.piece.stored.properties)
+		levels = global_levels(self.ports.silence_threshold(), peak_limit, track.piece.stored.properties)
+		return {True: levels, False: ()}[track.fields.by_default]
 
 	def _show(self) -> None:
 		"""Montre où en sont les décodages et l'écoute, et la tête de lecture, commune aux deux pistes."""
@@ -382,15 +309,11 @@ class TransitionScreen(QWidget):
 		self.listen.setHidden(self.player.active())
 		self.stop.setVisible(self.player.active())
 		first, second = self.outgoing.plan, self.incoming.plan
-		said = [
-			summary(self.played, first, second),
-			shortened(first, "end"),
-			shortened(second, "start"),
-			self.refusal,
-		]
+		said = [summary(self.played, first, second), shortened(first, "end"), shortened(second, "start")]
 		if self.player.error is not None:
 			said.append(_("Playback impossible: {error}").format(error=self.player.error))
-		self.message.setText("\n".join(filter(None, (*said, self.outgoing.error, self.incoming.error))))
+		said += (self.outgoing.refusal, self.incoming.refusal, self.outgoing.error, self.incoming.error)
+		self.message.setText("\n".join(filter(None, said)))
 		self._show_head()
 
 	def _show_head(self) -> None:
@@ -412,10 +335,7 @@ class TransitionScreen(QWidget):
 		"""Deux sonores de l'antenne, chacun avec les réglages de ce qui le fait jouer
 		(https://github.com/dascritch/machincast/issues/1288)."""
 		self._take(self.outgoing, outgoing.sound, bank=outgoing.bank)
-		refused = self.refusal
 		self._take(self.incoming, incoming.sound, bank=incoming.bank)
-		self.refusal = (self.refusal) or (refused)
-		self._show()
 
 	def _choose(self, track: Track) -> None:
 		"""Le sonore choisi dans la liste des sonores."""
@@ -427,10 +347,9 @@ class TransitionScreen(QWidget):
 		précédent restant."""
 		match read_piece(self.ports, source, preferences.crossfades()):
 			case Ok(value=piece):
-				self.refusal = ""
 				track.take(piece, max(setting, piece.rank(bank)))
 			case Err(error=refusal):
-				self.refusal = refusal
+				track.refusal = refusal
 		self._show()
 
 	def _swap(self) -> None:
@@ -442,11 +361,13 @@ class TransitionScreen(QWidget):
 	def refresh(self) -> None:
 		"""Relit en base les sonores choisis : leur fiche, une banque ou les réglages par défaut ont pu changer. L'écoute en
 		cours continue, et la relecture attend la suivante ; un sonore dont un réglage est changé le garde."""
-		if self.player.active():
-			return
-		for track in (self.outgoing, self.incoming):
-			if not track.fields.changed():
-				self._take(track, track.piece.source, track.settings.currentIndex())
+		if not self.player.active():
+			self._reread(self.outgoing)
+			self._reread(self.incoming)
+
+	def _reread(self, track: Track) -> None:
+		if not track.fields.changed():
+			self._take(track, track.piece.source, track.settings.currentIndex())
 
 	def _save(self, track: Track, rank: int) -> None:
 		"""Enregistre les réglages d'une piste, puis montre ce que l'antenne en fera, pour les deux : l'autre sonore peut
@@ -456,7 +377,7 @@ class TransitionScreen(QWidget):
 				self._take(track, track.piece.source, rank)
 				self.refresh()
 		except (Unreachable, OSError) as error:
-			self.refusal = _("Settings not saved: {error}").format(error=error)
+			track.refusal = _("Settings not saved: {error}").format(error=error)
 			self._show()
 
 	# ─── Écoute ────────────────────────────────────────────
