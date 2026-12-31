@@ -64,8 +64,6 @@ class Track(QWidget):
 
 	changed = Signal()
 	"""Un autre sonore, ou d'autres réglages."""
-	saving = Signal(int)
-	"""Ses réglages sont à enregistrer là où le sont ceux de ce rang (Piece.settings)."""
 	opened_card = Signal(int)
 	"""La fiche de ce sonore est demandée."""
 
@@ -95,7 +93,6 @@ class Track(QWidget):
 		self.fields = Fields(self, entry=entry)
 		self.fields.edited.connect(self._edit)
 		self.fields.revert.clicked.connect(self._settle)
-		self.fields.menu.triggered.connect(lambda action: self.saving.emit(action.data()))
 		self.lane = Lane(self, entry=entry)
 		# Pendant le glissement, la piste garde son cadre : le suivre déplacerait le temps sous la souris.
 		self.lane.dropped_slider.connect(self.fields.slide)
@@ -122,11 +119,7 @@ class Track(QWidget):
 		self.card.setEnabled(not isinstance(piece.source, Tone))
 		self.settings.blockSignals(True)
 		self.settings.clear()
-		self.fields.menu.clear()
-		for rank, choice in enumerate(piece.settings):
-			self.settings.addItem(choice.name)
-			action = self.fields.menu.addAction(choice.saving)
-			action.setData(rank)
+		self.settings.addItems([choice.name for choice in piece.settings])
 		self.settings.setCurrentIndex(min(setting, len(piece.settings) - 1))
 		self.settings.blockSignals(False)
 		self._settle()
@@ -145,7 +138,7 @@ class Track(QWidget):
 		self._change()
 
 	def _change(self) -> None:
-		self.fields.revert.setEnabled(self.fields.changed())
+		self.fields.offer_saving()
 		self.changed.emit()
 
 	def show_part(self, voice: Voice, begin: float, end: float, *, fading: bool, decoder: ThreadPoolExecutor) -> None:
@@ -205,7 +198,7 @@ class TransitionScreen(QWidget):
 		for track in (self.outgoing, self.incoming):
 			track.changed.connect(self._prepare)
 			track.choose.clicked.connect(partial(self._choose, track))
-			track.saving.connect(partial(self._save, track))
+			track.fields.save.clicked.connect(partial(self._save, track))
 			track.opened_card.connect(self.opened_card)
 		# Le recul est commun à tous les sonores : essayé d'un côté, il vaut de l'autre.
 		first, second = self.outgoing.fields.recede, self.incoming.fields.recede
@@ -369,12 +362,12 @@ class TransitionScreen(QWidget):
 		if not track.fields.changed():
 			self._take(track, track.piece.source, track.settings.currentIndex())
 
-	def _save(self, track: Track, rank: int) -> None:
-		"""Enregistre les réglages d'une piste, puis montre ce que l'antenne en fera, pour les deux : l'autre sonore peut
+	def _save(self, track: Track) -> None:
+		"""Enregistre les réglages d'une piste pour ce qui est choisi, puis montre ce que l'antenne en fera, pour les deux : l'autre sonore peut
 		suivre la même banque, ou les mêmes réglages par défaut."""
 		try:
-			if track.piece.settings[rank].target.save(self.ports.saving, track.fields):
-				self._take(track, track.piece.source, rank)
+			if track.fields.target.save(self.ports.saving, track.fields):
+				self._take(track, track.piece.source, track.settings.currentIndex())
 				self.refresh()
 		except (Unreachable, OSError) as error:
 			track.refusal = _("Settings not saved: {error}").format(error=error)

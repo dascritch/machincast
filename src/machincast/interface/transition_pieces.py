@@ -51,8 +51,6 @@ class Setting:
 	name: str
 	plan: Plan
 	target: Target
-	saving: str
-	"""Pour quoi ils s'enregistrent."""
 	bank: int | None = None
 	"""La banque dont ce sont les réglages."""
 
@@ -111,7 +109,7 @@ def _own(plan: StoredPlan) -> StoredSettings:
 
 def _by_default(own: StoredPlan, defects: Crossfades) -> Setting:
 	bare = replace(own, crossfade_start=None, crossfade_end=None, properties={**own.properties, **WITHOUT_FADES})
-	return Setting(_("Default settings"), plan_of(bare, defects), DefaultTarget(), _("By default"))
+	return Setting(_("Default settings"), plan_of(bare, defects), DefaultTarget())
 
 
 def read_piece(ports: TransitionPorts, source: int | Tone, defects: Crossfades) -> Result[Piece, str]:
@@ -129,7 +127,7 @@ def _stored_piece(ports: TransitionPorts, sound: int, defects: Crossfades) -> Re
 	if (stored is None) or (own is None):
 		return Err(_("Only a file whose duration is known can be tried: not a stream."))
 	settings = (
-		Setting(_("Settings of the sound"), plan_of(own, defects), SoundTarget(sound), _("This sound")),
+		Setting(_("Settings of the sound"), plan_of(own, defects), SoundTarget(sound)),
 		*_through_banks(ports, sound, own, defects),
 		_by_default(own, defects),
 	)
@@ -147,6 +145,5 @@ def _through_banks(ports: TransitionPorts, sound: int, own: StoredPlan, defects:
 			_("Settings of the bank “{name}”").format(name=bank.name),
 			plan,
 			BankTarget(bank.identifier, bank.name),
-			_("The bank “{name}”").format(name=bank.name),
 			bank.identifier,
 		)

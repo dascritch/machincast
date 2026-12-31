@@ -18,12 +18,12 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 9. **Permuter les deux sonores**<!-- swap --> : le sortant devient l'entrant, chacun avec ses réglages.
 10. **Mixette**<!-- mixer --> : ce que l'antenne fera, sans rien à y régler. Chaque fader donne le volume d'un sonore, le cross-fader lequel des deux domine, et les VU-mètres le niveau du sortant, du mélange et de l'entrant.
 11. **Réglages de chaque sonore**<!-- fields --> : ceux du tableau **Paramètres fins de lecture** de la pré-écoute, pour la fin du sortant et le début de l'entrant. **Auto** coché, la durée du fondu est celle de la banque ou des paramètres du service ; la changer le décoche. Changer **Lecture** coche **Toujours jouer sans les silences**. Seuls se montrent les réglages qui valent pour ce qui est choisi : la lecture, le point et la position, propres à chaque sonore, avec **Réglages du sonore**, comme les curseurs des pistes, qui ne se glissent qu'alors ; le fade et sa durée pour une banque ; et **Recul du fade**, commun à tous les sonores, avec **Réglages par défaut**.
-12. **Enregistrer pour…**<!-- save --> : garde les réglages montrés, pour ce sonore, pour une de ses banques, ou par défaut.
+12. **Enregistrer pour le sonore, pour la banque, ou par défaut**<!-- save --> : garde les réglages montrés, pour ce qui est choisi au-dessus. Il est grisé quand rien n'a changé.
 13. **Revenir aux réglages enregistrés**<!-- revert --> : oublie les changements.
 
 Une banque ne garde que la durée du crossfade, et pour tous ses sonores : une question le confirme d'abord.
 Si elle imposait son crossfade, elle l'impose encore ; sinon, il vaut pour les sonores qui n'en ont pas, et les autres gardent le leur.
-**Par défaut** garde la durée du crossfade et le recul des fondus. La durée vaut pour tous les sonores qui n'en règlent pas eux-mêmes, sauf si leur banque leur en donne un. La question dit combien ils sont.
+**Enregistrer par défaut** garde la durée du crossfade et le recul des fondus. La durée vaut pour tous les sonores qui n'en règlent pas eux-mêmes, sauf si leur banque leur en donne un. La question dit combien ils sont.
 La diffusion les prend dès le sonore suivant, sans redémarrer, et aucun mot de passe n'est demandé.
 Un changement qui n'est pas enregistré est oublié dès qu'on choisit un autre sonore ou d'autres réglages, qu'on permute les deux sonores ou qu'on ferme l'onglet.
 

@@ -322,13 +322,13 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
 		Et la durée du fondu du sortant est réglée à 1 seconde
 		Alors la borne du sortant est exactement à 58,653 secondes
-		Quand les réglages du sortant sont enregistrés pour « Ce sonore »
+		Quand les réglages du sortant sont enregistrés par « Enregistrer pour le sonore »
 		Alors « Fin de bobine » a été enregistré avec « crossfade_end = 1,0 s »
 
 	Scénario: Enregistrée, la borne reste où elle a été mise
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
 		Et la borne du sortant est glissée à 57,25 secondes
-		Et les réglages du sortant sont enregistrés pour « Ce sonore »
+		Et les réglages du sortant sont enregistrés par « Enregistrer pour le sonore »
 		Alors la borne du sortant est à 57,25 secondes
 		Et le fondu du sortant va de 53,25 à 57,25 secondes
 
@@ -419,14 +419,14 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 	Scénario: Enregistré par défaut, le recul vaut pour les deux sonores, et la question le dit
 		Étant donné que 812 fichiers ne règlent pas leur crossfade de début
 		Quand le recul de l'entrant passe à « toujours »
-		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Et les réglages de l'entrant sont enregistrés par « Enregistrer par défaut », et confirmés
 		Alors la question dit « Le recul des fades passe à « toujours », pour tous les sonores joués sans leurs silences. »
 		Et les fondus reculent « toujours » par défaut
 		Et le recul du sortant est « toujours »
 
 	Scénario: Sans changer le recul, la question n'en parle pas
 		Quand la durée du fondu de l'entrant est réglée à 1 seconde
-		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Et les réglages de l'entrant sont enregistrés par « Enregistrer par défaut », et confirmés
 		Alors la question ne parle pas du recul, et n'a pas de blanc en trop
 
 	Scénario: Avec les réglages par défaut, un essai ne garde ni le point ni la position propres au sonore
@@ -515,23 +515,16 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 	Scénario: Les réglages s'enregistrent pour le sonore, le côté de l'enchaînement seulement
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
 		Et la durée du fondu du sortant est réglée à 2,5 secondes
-		Et les réglages du sortant sont enregistrés pour « Ce sonore »
+		Et les réglages du sortant sont enregistrés par « Enregistrer pour le sonore »
 		Alors « Fin de bobine » a été enregistré avec « crossfade_end = 2,5 s »
 		Et le sortant a les réglages « Réglages du sonore »
-
-	Scénario: Les réglages d'une banque s'enregistrent pour le sonore
-		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
-		Quand le sonore « Départ lancé » est choisi pour l'entrant
-		Et les réglages « Réglages de la banque « Jingles » » de l'entrant sont choisis
-		Et les réglages de l'entrant sont enregistrés pour « Ce sonore »
-		Alors « Départ lancé » a été enregistré avec « crossfade_start = 3,0 s »
-		Et l'entrant a les réglages « Réglages du sonore »
 
 	Plan du scénario: Les réglages s'enregistrent pour une banque, qui garde sa règle si elle en a une
 		Étant donné que « Départ lancé » est dans la banque « Jingles », dont la règle est « <règle> » avec 1 seconde
 		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « Réglages de la banque « Jingles » » de l'entrant sont choisis
 		Et la durée du fondu de l'entrant est réglée à 4 secondes
-		Et les réglages de l'entrant sont enregistrés pour « La banque « Jingles » », et confirmés
+		Et les réglages de l'entrant sont enregistrés par « Enregistrer pour la banque », et confirmés
 		Alors la question dit « <question> »
 		Et la règle de la banque « Jingles » est « <ensuite> » avec 4 secondes
 		Et l'entrant a les réglages « Réglages de la banque « Jingles » »
@@ -545,16 +538,18 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 	Scénario: Un enregistrement pour une banque se refuse
 		Étant donné que « Départ lancé » est dans la banque « Jingles », dont la règle est « forced » avec 1 seconde
 		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « Réglages de la banque « Jingles » » de l'entrant sont choisis
 		Et la durée du fondu de l'entrant est réglée à 4 secondes
-		Et les réglages de l'entrant sont enregistrés pour « La banque « Jingles » », et abandonnés
+		Et les réglages de l'entrant sont enregistrés par « Enregistrer pour la banque », et abandonnés
 		Alors la règle de la banque « Jingles » est « forced » avec 1 seconde
 		Et l'onglet dit « Les deux sonores se superposent pendant 3,00 s. »
 
 	Scénario: Les réglages par défaut s'enregistrent en disant combien de sonores ils changent
 		Étant donné que 812 fichiers ne règlent pas leur crossfade de début
 		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « Réglages par défaut » de l'entrant sont choisis
 		Et la durée du fondu de l'entrant est réglée à 4 secondes
-		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Et les réglages de l'entrant sont enregistrés par « Enregistrer par défaut », et confirmés
 		Alors la question dit « Régler le crossfade de début par défaut à 4,00 s ? »
 		Et la question dit « Il vaut pour 812 sonores qui n'en règlent pas »
 		Et le crossfade de début par défaut est de 4 secondes, et celui de fin de 3 secondes
@@ -563,37 +558,57 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 
 	Scénario: Un fondu décoché s'enregistre par défaut comme aucun crossfade
 		Quand le fondu de l'entrant est décoché
-		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Et les réglages de l'entrant sont enregistrés par « Enregistrer par défaut », et confirmés
 		Alors aucun crossfade de début n'est réglé par défaut
 
 	Scénario: L'autre sonore prend aussitôt le nouveau réglage par défaut
 		Quand la durée du fondu de l'entrant est réglée à 1 seconde
-		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Et les réglages de l'entrant sont enregistrés par « Enregistrer par défaut », et confirmés
 		Et les deux sonores sont permutés
 		Et les deux sonores sont permutés
 		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
 
 	Scénario: Un enregistrement par défaut se refuse
 		Quand la durée du fondu de l'entrant est réglée à 1 seconde
-		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et abandonnés
+		Et les réglages de l'entrant sont enregistrés par « Enregistrer par défaut », et abandonnés
 		Alors le crossfade de début par défaut est de 2 secondes, et celui de fin de 3 secondes
 
 	Scénario: Un fichier de configuration qui ne s'écrit pas le dit, et garde les réglages
 		Étant donné que le fichier de configuration ne s'écrit pas
 		Quand la durée du fondu de l'entrant est réglée à 1 seconde
-		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Et les réglages de l'entrant sont enregistrés par « Enregistrer par défaut », et confirmés
 		Alors l'onglet dit « Réglages non enregistrés : disque plein »
 		Et l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
 
-	Scénario: Un son de référence ne s'enregistre que par défaut
-		Alors l'entrant s'enregistre pour « Par défaut »
+	Plan du scénario: « Enregistrer » vaut pour ce qui est choisi, le dit, et attend qu'il y ait quelque chose à enregistrer
+		https://github.com/dascritch/machincast/issues/1293
+
+		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
 		Quand le sonore « Départ lancé » est choisi pour l'entrant
-		Alors l'entrant s'enregistre pour « Ce sonore, Par défaut »
+		Et les réglages « <réglages> » de l'entrant sont choisis
+		Alors l'entrant n'a rien à enregistrer par « <bouton> »
+		Quand la durée du fondu de l'entrant est réglée à 4 secondes
+		Alors l'entrant s'enregistre par « <bouton> »
+
+		Exemples:
+			| réglages                          | bouton                     |
+			| Réglages du sonore                | Enregistrer pour le sonore |
+			| Réglages de la banque « Jingles » | Enregistrer pour la banque |
+			| Réglages par défaut               | Enregistrer par défaut     |
+
+	Scénario: Un son de référence s'enregistre par défaut
+		Alors l'entrant n'a rien à enregistrer par « Enregistrer par défaut »
+
+	Scénario: Le recul essayé de l'autre côté ne s'enregistre pas pour un sonore
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et le recul du sortant passe à « toujours »
+		Alors le sortant s'enregistre par « Enregistrer par défaut »
+		Et l'entrant n'a rien à enregistrer par « Enregistrer pour le sonore »
 
 	Scénario: Un enregistrement que la base refuse le dit, et garde les réglages
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
 		Et la durée du fondu du sortant est réglée à 1 seconde
 		Et la base ne répond plus
-		Et les réglages du sortant sont enregistrés pour « Ce sonore »
+		Et les réglages du sortant sont enregistrés par « Enregistrer pour le sonore »
 		Alors l'onglet dit « Réglages non enregistrés : connexion perdue »
 		Et l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
