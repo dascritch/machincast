@@ -137,7 +137,7 @@ from machincast.interface.next_broadcast import Broadcast, next_broadcasts, refu
 from machincast.interface.plugin_banners import PluginBanners
 from machincast.interface.presence_repository import EventPresence
 from machincast.interface.preview import PreviewWindow
-from machincast.interface.preview import Source as PreviewSource
+from machincast.interface.preview_player import Source as PreviewSource
 from machincast.interface.reading import read_or
 from machincast.interface.remote_connections import RemoteConnections
 from machincast.interface.screen_saver import ScreenSaver

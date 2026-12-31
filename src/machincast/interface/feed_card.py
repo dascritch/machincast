@@ -50,7 +50,7 @@ from machincast.interface.card import Card, Refusal
 from machincast.interface.feed_ports import FeedPorts
 from machincast.interface.feeds_repository import EditedFeed, StoredFeed
 from machincast.interface.insertions_repository import Named
-from machincast.interface.preview import Source
+from machincast.interface.preview_player import Source
 from machincast.interface.ui.feed_card import Ui_FeedCard
 from machincast.plugins.repository import Unreachable
 from machincast.service import REVEAL_SECRET_ACTION
@@ -93,7 +93,7 @@ class FeedCard(Card):
 	category = "feed"
 	CLOSES_AFTER_SAVE = True
 	requested_source = Signal(object)
-	"""« Pré-écoute… » : la source à pré-écouter, une machincast.interface.preview.Source
+	"""« Pré-écoute… » : la source à pré-écouter, une machincast.interface.preview_player.Source
 	(https://github.com/dascritch/machincast/issues/803)."""
 
 	def __init__(self, ports: FeedPorts, identifier: int | None, clock: Clock, parent: QWidget | None = None) -> None:

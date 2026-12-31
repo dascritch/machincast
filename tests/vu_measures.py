@@ -3,7 +3,7 @@
 
 Sur le poste, avec sa configuration, ce script ouvre le moniteur de l'antenne de l'onglet Antenne
 (machincast.interface.monitor.Monitor), puis écoute l'antenne sur la pré-écoute, comme la fenêtre de pré-écoute
-(machincast.interface.preview.Player), l'arrête, et recommence :
+(machincast.interface.preview_player.Player), l'arrête, et recommence :
 
 	python -m tests.vu_measures                         # la configuration de machincast.toml
 	python -m tests.vu_measures --config <fichier> --ecoutes 3 --duree 5
@@ -61,7 +61,7 @@ from machincast.interface import binding  # noqa: E402
 from machincast.interface import monitor as monitor_module  # noqa: E402
 from machincast.interface.monitor import Monitor  # noqa: E402
 from machincast.interface.playback_gstreamer import GStreamerPlaybacks  # noqa: E402
-from machincast.interface.preview import Player, Source  # noqa: E402
+from machincast.interface.preview_player import Player, Source  # noqa: E402
 from machincast.listening import states  # noqa: E402
 from machincast.listening.level_gstreamer import GStreamerLevels  # noqa: E402
 

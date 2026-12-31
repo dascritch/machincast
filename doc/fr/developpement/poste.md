@@ -140,11 +140,14 @@ Certains défauts de GStreamer, sur l'AIFF surtout, ont demandé des contourneme
 
 ```bash
 .venv/bin/python -m tests.gstreamer_measures                  # 1 000 essais par pipeline et par format
-.venv/bin/python -m tests.gstreamer_measures -n 200 -j 4      # quatre mesures à la fois, sous charge
+.venv/bin/python -m tests.gstreamer_measures -n 200 -j 4      # quatre mesures à la fois
+.venv/bin/python -m tests.gstreamer_measures --load --pipelines playbin3 -n 200   # processeur saturé
 .venv/bin/python -m tests.gstreamer_measures --synchronous --pipelines playbin playbin3 --formats aiff   # en temps réel
 ```
 
-Chaque essai décode un fichier de `tests/fichiers-sonores`, par le pipeline de la vérification (`decodebin`), ses variantes (`queue ! decodebin`, `decodebin3`) ou un lecteur (`playbin`, `playbin3`). Le bilan donne le poste et la version de GStreamer, puis un tableau Markdown des essais sains, bloqués au démarrage, bloqués en cours, en erreur, ou qui ne rendent plus la main ; puis, pour chaque pipeline, s'il rend la main sur un fichier dont la lecture se bloque (tube nommé). Le tableau se recopie tel quel dans un ticket.
+Chaque essai décode un fichier de `tests/fichiers-sonores`, par le pipeline de la vérification (`decodebin`), ses variantes (`queue ! decodebin`, `decodebin3`) ou un lecteur (`playbin`, `playbin3`). Le bilan donne le poste, la version de GStreamer et la charge ajoutée, puis un tableau Markdown des essais sains, bloqués au démarrage, bloqués en cours, en erreur, ou qui ne rendent plus la main ; puis, pour chaque pipeline, s'il rend la main sur un fichier dont la lecture se bloque (tube nommé). Le tableau se recopie tel quel dans un ticket.
+
+`--load` sature le processeur : pendant la mesure, un calcul sans fin de plus par cœur, ou le nombre donné, `--load 8`. C'est la mesure à refaire avant chaque version et après une mise à jour de GStreamer ([#1212](https://github.com/dascritch/machincast/issues/1212)), `playbin3` ne se bloquant que sous charge. Les essais et les calculs ont la même priorité, alors que le service de diffusion passe avant les autres programmes du poste (`Nice=-10`) : la mesure est plus sévère que l'antenne.
 
 Mesures d'Ubuntu 26.04 LTS, GStreamer 1.28.2 ([#284](https://github.com/dascritch/machincast/issues/284)), en AIFF, les autres formats ne se bloquant pas au démarrage :
 

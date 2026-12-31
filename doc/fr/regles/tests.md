@@ -19,6 +19,7 @@ Les scénarios Gherkin sont écrits en français (`# language: fr`).
 - Un compte rendu de test ou de mesure (ticket, PR, commentaire) donne la version d'Ubuntu et celle de GStreamer du poste.
 - Les scénarios marqués `@release` (marqueur pytest `release`) ne tournent pas avec `pytest` ni `bin/Machin dev-test` : lents ou avec un serveur à part, ils se lancent avant chaque version, par `pytest -m release`, et après une mise à jour de GStreamer ou de libsoup ([#278](https://github.com/dascritch/machincast/issues/278), [#208](https://github.com/dascritch/machincast/issues/208), [TROUBLESHOOTING.md](../../../TROUBLESHOOTING.fr.md#scénarios-à-lancer-avant-une-version)).
 - Un défaut de GStreamer se mesure hors du code de MachinCast, avec `python -m tests.gstreamer_measures` ([poste de développement](../developpement/poste.md#mesurer-les-blocages-de-gstreamer)), avant d'écrire ou de retirer un contournement.
+	Avant chaque version, et après une mise à jour de GStreamer, cette mesure se refait processeur saturé, par `python -m tests.gstreamer_measures --load --pipelines playbin3 -n 200` ([#1212](https://github.com/dascritch/machincast/issues/1212)) : `playbin3` ne se bloque au démarrage que sous charge, et son bilan se recopie dans le ticket.
 
 ## Catégories de tests
 

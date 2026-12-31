@@ -43,8 +43,9 @@ class Plugin:
 
 PLAYER = "playbin3"
 """Lecteur des voies de l'antenne et de la pré-écoute. Avec GStreamer 1.28, playbin se bloque encore au démarrage
-d'un AIFF (36 fois sur 300 en temps réel), playbin3 jamais (python -m tests.gstreamer_measures,
-https://github.com/dascritch/machincast/issues/284)."""
+d'un AIFF (36 fois sur 300 en temps réel, https://github.com/dascritch/machincast/issues/284). Sur un poste très chargé,
+playbin3 se bloque parfois aussi, quel que soit le format : le code qui l'emploie relance un fichier qui ne démarre pas
+(https://github.com/dascritch/machincast/issues/1212). python -m tests.gstreamer_measures mesure les deux."""
 
 PLUGINS: dict[AudioOutput, Plugin] = {
 	"alsa": Plugin("alsasink", "device", "gstreamer1.0-alsa"),

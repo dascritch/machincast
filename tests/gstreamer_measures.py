@@ -6,7 +6,8 @@ GStreamer 1.24 sur l'AIFF. Ce script les mesure à nouveau, sans le code de Mach
 contournement à chaque mise à jour de GStreamer :
 
 	python -m tests.gstreamer_measures                  # 1 000 essais par pipeline et par format
-	python -m tests.gstreamer_measures -n 200 -j 4      # 200 essais, quatre à la fois, pour mesurer sous charge
+	python -m tests.gstreamer_measures -n 200 -j 4      # 200 essais, quatre mesures à la fois
+	python -m tests.gstreamer_measures --load           # processeur saturé : un calcul sans fin par cœur en plus
 	python -m tests.gstreamer_measures --pipelines decodebin3 --formats aiff
 	python -m tests.gstreamer_measures --synchronous --pipelines playbin playbin3 --formats aiff
 
@@ -22,10 +23,13 @@ Bloqué en cours : du son décodé, puis plus de fin en 10 secondes, pour un fic
 est aussi lancé sur un tube nommé dont la lecture se bloque après son début, comme un partage réseau qui ne répond
 plus : il doit rendre la main (état NULL) en moins de 5 secondes, une fois le tube fermé. Les essais tournent dans des
 processus à part : un essai qui ne rend jamais la main est compté, et son processus remplacé. Le bilan donne le poste,
-la version de GStreamer, et un tableau Markdown.
+la version de GStreamer, la charge ajoutée par --load (https://github.com/dascritch/machincast/issues/1212) et un tableau
+Markdown. Les essais et la charge ont la même priorité, celle de la commande : le service de diffusion, lui, passe avant
+les autres programmes du poste (Nice=-10), et se bloque donc moins souvent que cette mesure.
 """
 
 import argparse
+import contextlib
 import json
 import os
 import platform
@@ -35,6 +39,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -51,6 +56,7 @@ WORKER_DELAY = PLAYBACK_STARTUP + END + YIELD_CONTROL + 5
 """Au-delà, l'essai ne rend plus la main : son processus est remplacé."""
 SYNCHRONOUS = "MACHINCAST_MESURE_SYNCHRONE"
 """Avec --synchronous, transmis aux processus des essais : playbin suit l'horloge, comme à l'antenne."""
+CORES = len(os.sched_getaffinity(0))
 VERDICTS = ("sain", "bloqué au démarrage", "bloqué en cours", "erreur", "ne rend pas la main")
 
 
@@ -226,10 +232,42 @@ def _versions() -> str:
 	return f"{system}, {gst.version_string()}, Python {platform.python_version()}"
 
 
+def launch_calculation() -> subprocess.Popen[bytes]:
+	"""Un calcul sans fin, qui occupe un cœur."""
+	return subprocess.Popen([sys.executable, "-c", "while True: pass"])
+
+
+@contextlib.contextmanager
+def _load(calculations: int) -> Iterator[None]:
+	running = [launch_calculation() for _ in range(calculations)]
+	try:
+		yield
+	finally:
+		for process in running:
+			process.kill()
+			process.wait()
+
+
+def _load_text(calculations: int) -> str:
+	added = "aucune ajoutée"
+	if calculations > 0:
+		added = f"{calculations} calculs sans fin"
+	return f"Charge : {added}, pour {CORES} cœurs ; priorité (nice) {os.nice(0)}"
+
+
 def main(arguments: list[str] | None = None) -> int:
 	analysis = argparse.ArgumentParser(description="Mesure des blocages de GStreamer, format par format.")
 	analysis.add_argument("-n", "--trials", type=int, default=1000, help="essais par pipeline et par format")
-	analysis.add_argument("-j", "--parallel", type=int, default=1, help="mesures menées à la fois, pour la charge")
+	analysis.add_argument("-j", "--parallel", type=int, default=1, help="mesures menées à la fois")
+	analysis.add_argument(
+		"--load",
+		type=int,
+		nargs="?",
+		const=CORES,
+		default=0,
+		metavar="N",
+		help="calculs sans fin lancés pendant la mesure ; sans nombre, un par cœur : processeur saturé",
+	)
 	analysis.add_argument("--pipelines", nargs="+", choices=PIPELINES, default=list(PIPELINES))
 	analysis.add_argument("--formats", nargs="+", choices=FORMATS, default=list(FORMATS))
 	analysis.add_argument(
@@ -246,6 +284,7 @@ def main(arguments: list[str] | None = None) -> int:
 		worker(pipeline, format_, int(trials))
 		return 0
 	print(f"Poste : {_versions()}")
+	print(_load_text(options.load))
 	if options.synchronous:
 		os.environ[SYNCHRONOUS] = "1"
 	rhythm = "au plus vite"
@@ -257,7 +296,7 @@ def main(arguments: list[str] | None = None) -> int:
 		for measured_format in options.formats:
 			measures.append((measured_pipeline, measured_format))
 	departure = time.monotonic()
-	with ThreadPoolExecutor(options.parallel) as runner:
+	with _load(options.load), ThreadPoolExecutor(options.parallel) as runner:
 		results = list(runner.map(lambda measure: _measure(*measure, options.trials), measures))
 	print(f"| pipeline | format | {' | '.join(VERDICTS)} |")
 	print(f"| --- | --- |{' --- |' * len(VERDICTS)}")
