@@ -1,13 +1,15 @@
 """Export et réimportation de la base : Machin backup-db et Machin restore-db
 (https://github.com/dascritch/machincast/issues/347), pour un plan de reprise d'activité.
 
-	Machin backup-db [--backups REPERTOIRE]
+	Machin backup-db [--backups REPERTOIRE | --external SUPPORT]
 	Machin restore-db FICHIER
 
 backup-db sauvegarde la base de production de la configuration, comme la première étape de Machin maintenance-db :
 pg_dump de la version du serveur, en SQL texte (https://github.com/dascritch/machincast/issues/922), dans un fichier
 daté du répertoire des sauvegardes (backup.directory, le répertoire personnel du compte par défaut ; --backups pour
-un autre) : psql le rejoue, et un humain peut l'éditer avant de le réimporter.
+un autre) : psql le rejoue, et un humain peut l'éditer avant de le réimporter. Avec --external, la sauvegarde, le
+fichier de paramètres et le document de l'équipe vont dans un nouveau dossier d'un support externe
+(machincast.external_backup, https://github.com/dascritch/machincast/issues/828).
 
 restore-db réimporte une telle sauvegarde, sur ce poste ou sur un autre, dans une base de production vide, comme
 install.sh vient de la créer ; une base qui n'est pas vide n'est jamais écrasée. Il vérifie d'abord le fichier : une
@@ -30,7 +32,7 @@ from pathlib import Path
 import psycopg
 from yoyo import read_migrations
 
-from machincast import admin_queries
+from machincast import admin_queries, external_backup
 from machincast.cli import launch
 from machincast.configuration import Configuration
 from machincast.database import MIGRATION_DIRECTORY
@@ -59,11 +61,22 @@ class Refusal(Exception):
 
 
 def backup_options(analyser: argparse.ArgumentParser) -> None:
-	analyser.add_argument(
+	"""Où sauvegarder : un répertoire, ou un support externe."""
+	places = analyser.add_mutually_exclusive_group()
+	places.add_argument(
 		"--backups",
 		type=Path,
 		metavar="REPERTOIRE",
 		help=_("directory of the backup; by default backup.directory of the configuration"),
+	)
+	places.add_argument(
+		"--external",
+		type=Path,
+		metavar="SUPPORT",
+		help=_(
+			"backs up the database, the parameters file and the “Your installation” document into a new directory of this"
+			" USB key or external disk; never the sound files"
+		),
 	)
 
 
@@ -71,7 +84,10 @@ def run_backup(configuration: Configuration, options: argparse.Namespace) -> int
 	"""Sauvegarde la base de production ; le code de sortie, nul si elle est faite."""
 	directory = Path((options.backups) or (configuration.backup.directory)).expanduser()
 	try:
-		back_up(configuration, directory)
+		if options.external is not None:
+			external_backup.save(configuration, options.external)
+		else:
+			back_up(configuration, directory)
 	except BackupFailure as error:
 		log.error(_("backup impossible: {error}").format(error=error))
 		return FAILURE_CODE

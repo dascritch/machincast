@@ -222,6 +222,16 @@ msgstr ""
 "configuration"
 
 #: machincast/backup.py
+msgid ""
+"backs up the database, the parameters file and the “Your installation” "
+"document into a new directory of this USB key or external disk; never the "
+"sound files"
+msgstr ""
+"sauvegarde la base, le fichier de paramètres et le document « Votre "
+"installation » dans un nouveau dossier de cette clé USB ou de ce disque "
+"externe ; jamais les fichiers sonores"
+
+#: machincast/backup.py
 msgid "backup made by Machin backup-db"
 msgstr "sauvegarde faite par Machin backup-db"
 
@@ -983,6 +993,38 @@ msgid ""
 msgstr ""
 "{path} : pas créé par MachinCast, il n'est pas dans {listing} : MachinCast "
 "n'y touche pas"
+
+#: machincast/external_backup.py
+#, python-brace-format
+msgid "machincast backup {instant}"
+msgstr "sauvegarde machincast {instant}"
+
+#: machincast/external_backup.py
+#, python-brace-format
+msgid "{name} (in progress)"
+msgstr "{name} (en cours)"
+
+#: machincast/external_backup.py
+#, python-brace-format
+msgid "external backup done: {directory}"
+msgstr "sauvegarde externe finie : {directory}"
+
+#: machincast/external_backup.py
+#, python-brace-format
+msgid "{medium}: no such medium"
+msgstr "{medium} : support introuvable"
+
+#: machincast/external_backup.py
+#, python-brace-format
+msgid ""
+"“Your installation” document missing from the backup: {path} not found"
+msgstr ""
+"document « Votre installation » absent de la sauvegarde : {path} introuvable"
+
+#: machincast/external_backup.py
+#, python-brace-format
+msgid "{error} ({backup} incomplete, to be deleted)"
+msgstr "{error} ({backup} incomplète, à effacer)"
 
 #: machincast/i18n.py
 #: machincast/interface/check.py
@@ -4508,6 +4550,7 @@ msgid "not writing any more: directory not writable"
 msgstr "n'écrit plus : répertoire non inscriptible"
 
 #: machincast/interface/disk_space.py
+#: machincast/interface/external_backup.py
 msgid "bank directories"
 msgstr "répertoires des banques"
 
@@ -4751,6 +4794,7 @@ msgid "MachinCast: database unreachable"
 msgstr "MachinCast : base de données injoignable"
 
 #: machincast/interface/error.py
+#: machincast/interface/external_backup.py
 #: machincast/interface/ui/indexing_log.ui
 #: machincast/interface/ui/indexing_status.ui
 msgid "Close"
@@ -4980,6 +5024,88 @@ msgstr "Liste de lecture M3U (*.m3u)"
 #, python-brace-format
 msgid "# public text: {public_text}"
 msgstr "# texte public : {public_text}"
+
+#: machincast/interface/external_backup.py
+msgid "Back up to an external medium"
+msgstr "Sauvegarder sur un support externe"
+
+#: machincast/interface/external_backup.py
+msgid ""
+"A new directory of the medium receives the database, the parameters file "
+"and the “Your installation” document: everything needed to reinstall "
+"MachinCast on another computer, apart from your sounds."
+msgstr ""
+"Un nouveau dossier du support reçoit le document « Votre installation », la "
+"base et le fichier de paramètres : tout ce qu'il faut pour réinstaller "
+"MachinCast sur un autre ordinateur, sauf vos sonores."
+
+#: machincast/interface/external_backup.py
+msgid ""
+"MachinCast never writes a sound file. Copy these directories yourself; a "
+"double click opens them."
+msgstr ""
+"MachinCast n'écrit jamais un fichier sonore. Copiez vous-même ces "
+"répertoires ; un double-clic les ouvre."
+
+#: machincast/interface/external_backup.py
+msgid ""
+"⚠️ The medium will hold the passwords of your services. Whoever finds it "
+"can read them."
+msgstr ""
+"⚠️ Le support contiendra les mots de passe de vos services. Qui le trouve "
+"peut les lire."
+
+#: machincast/interface/external_backup.py
+msgid ""
+"No external medium: plug in a USB key or a disk, and open it in the file "
+"manager."
+msgstr ""
+"Aucun support externe : branchez une clé USB ou un disque, et ouvrez-le "
+"dans le gestionnaire de fichiers."
+
+#: machincast/interface/external_backup.py
+#, python-brace-format
+msgid "{name} — {free} free"
+msgstr "{name} — {free} libres"
+
+#: machincast/interface/external_backup.py
+#, python-brace-format
+msgid "Space needed: about {size}"
+msgstr "Place nécessaire : environ {size}"
+
+#: machincast/interface/external_backup.py
+msgid "Space needed: unknown, the database does not answer"
+msgstr "Place nécessaire : inconnue, la base ne répond pas"
+
+#: machincast/interface/external_backup.py
+msgid "Not enough space on this medium."
+msgstr "Pas assez de place sur ce support."
+
+#: machincast/interface/external_backup.py
+msgid "Cancel the backup"
+msgstr "Annuler la sauvegarde"
+
+#: machincast/interface/external_backup.py
+msgid "Back up"
+msgstr "Sauvegarder"
+
+#: machincast/interface/external_backup.py
+#, python-brace-format
+msgid "Backup in progress on {directory}: do not unplug the medium."
+msgstr "Sauvegarde en cours sur {directory} : ne débranchez pas le support."
+
+#: machincast/interface/external_backup.py
+msgid ""
+"Backup done. Eject the medium, then keep it in a safe place, away from the "
+"studio."
+msgstr ""
+"Sauvegarde finie. Éjectez le support, puis rangez-le en lieu sûr, hors du "
+"studio."
+
+#: machincast/interface/external_backup.py
+#, python-brace-format
+msgid "External backup impossible: {error}"
+msgstr "Sauvegarde externe impossible : {error}"
 
 #: machincast/interface/feed_card.py
 msgid "Audio input:"

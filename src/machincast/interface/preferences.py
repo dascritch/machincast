@@ -67,7 +67,6 @@ from machincast import created_files
 from machincast import notes as notes_module
 from machincast import service as service_module
 from machincast.blank_cards import BlankCards
-from machincast.clock import Clock, SystemClock
 from machincast.configuration import (
 	ALWAYS,
 	CAPTURE_BUFFERS,
@@ -107,7 +106,7 @@ from machincast.interface.timeline import Plan, Timeline, demonstration_shape
 from machincast.interface.ui.preferences import Ui_PreferencesWindow
 from machincast.interface.waveform_cache import NO_CACHE, WaveformCache, default_directory
 from machincast.interface.week_group import WeekGroup
-from machincast.protection import check_writing
+from machincast.maintenance import copy_configuration
 from machincast.service import ABSENT, ServiceState
 from machincast.shared import week
 from machincast.shared.fades import LABELS, POSITIONS, RECEDE_LABELS, Position, receding
@@ -251,9 +250,6 @@ def service_changed(before: Settings, after: Settings) -> bool:
 		or (after.language != before.language)
 	)
 
-
-CLOCK: Clock = SystemClock()
-"""L'heure qui date la copie de machincast.toml (https://github.com/dascritch/machincast/issues/347)."""
 
 _current_list = Crossfades()
 _retention = RETENTION
@@ -509,22 +505,6 @@ def _write_backup(document: tomlkit.TOMLDocument, directory: Path) -> None:
 		return
 	section = _section(document, "backup")
 	section["directory"] = str(directory)
-
-
-def copy_configuration(configuration: Path, directory: Path) -> Path:
-	"""Copie le fichier de configuration dans directory, sous un nom daté comme les sauvegardes de la base,
-	machincast-AAAA-MM-JJTHH-MM-SS.toml : jamais par-dessus un autre fichier ; lève OSError
-	(https://github.com/dascritch/machincast/issues/347)."""
-	timestamp = f"{CLOCK.now().astimezone():%Y-%m-%dT%H-%M-%S}"
-	copy = directory / f"{configuration.stem}-{timestamp}{configuration.suffix}"
-	check_writing(copy)
-	with copy.open("xb") as written:
-		written.write(configuration.read_bytes())
-	# Les paramètres peuvent porter des mots de passe de plugins : la copie n'est lisible que de son propriétaire, et
-	# elle s'inscrit dans la liste des fichiers de MachinCast (https://github.com/dascritch/machincast/issues/853).
-	copy.chmod(0o600)
-	created_files.record([copy])
-	return copy
 
 
 def _write_interface(document: tomlkit.TOMLDocument, settings: Settings) -> None:

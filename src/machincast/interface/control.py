@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import signal
+from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QTimer, Signal
@@ -307,14 +308,28 @@ def launch_maintenance(configuration: Path | None, backups: Path) -> str:
 	return WITHOUT_TERMINAL_FOR_MAINTENANCE
 
 
+@dataclass(frozen=True)
+class ExportKind:
+	"""Où Machin backup-db écrit : l'option qui le lui dit, et ce que l'interface dit de l'export."""
+
+	option: str
+	exporting: str
+	exported: str
+	failed: str
+
+
+BACKUPS = ExportKind("--backups", EXPORTING, EXPORTED, EXPORT_FAILED)
+
+
 class Export(QObject):
 	"""Machin backup-db dans son propre processus, sans terminal : rapide, il ne demande rien
 	(https://github.com/dascritch/machincast/issues/347). Sa fin émet finished, avec ce qu'en dit la barre d'état."""
 
 	finished = Signal(str)
 
-	def __init__(self, parent: QObject | None = None) -> None:
+	def __init__(self, parent: QObject | None = None, kind: ExportKind = BACKUPS) -> None:
 		super().__init__(parent)
+		self.kind = kind
 		self.process: QProcess | None = None
 		self.directory = Path()
 
@@ -326,14 +341,14 @@ class Export(QObject):
 		arguments = []
 		if configuration is not None:
 			arguments += ["--config", str(configuration)]
-		arguments += ["backup-db", "--backups", str(directory)]
+		arguments += ["backup-db", self.kind.option, str(directory)]
 		self.directory = directory
 		process = QProcess(self)
 		process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
 		process.finished.connect(self._finished)
 		self.process = process
 		process.start(str(MACHIN), arguments)
-		return EXPORTING.format(directory=directory)
+		return self.kind.exporting.format(directory=directory)
 
 	def _finished(self, code: int, status: QProcess.ExitStatus) -> None:
 		process = self.process
@@ -342,13 +357,13 @@ class Export(QObject):
 		output = bytes(process.readAll().data()).decode(errors="replace")
 		process.deleteLater()
 		if (code == 0) and (status == QProcess.ExitStatus.NormalExit):
-			self.finished.emit(EXPORTED.format(directory=self.directory))
+			self.finished.emit(self.kind.exported.format(directory=self.directory))
 			return
 		error = _("exit code {code}").format(code=code)
 		for line in output.splitlines():
 			if line.strip():
 				error = TIMESTAMP.sub("", line.strip())
-		self.finished.emit(EXPORT_FAILED.format(error=error))
+		self.finished.emit(self.kind.failed.format(error=error))
 
 
 def launch_grant_read(configuration: Path | None) -> str:

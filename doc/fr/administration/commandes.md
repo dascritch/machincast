@@ -115,11 +115,13 @@ psql --dbname=machincast_restauree --single-transaction --set=ON_ERROR_STOP=1 --
 Pour repartir vite après une panne, sur ce poste ou sur un autre ([#347](https://github.com/dascritch/machincast/issues/347)) :
 
 1. **Exporter** : `Machin backup-db` sauvegarde la base de production, comme la première étape de la maintenance, sans rien modifier d'autre : `pg_dump` de la version du serveur, en SQL texte, dans un nouveau fichier daté, `<base>-<AAAA-MM-JJTHH-MM-SS>.sql`, du répertoire des sauvegardes (`backup.directory`, le répertoire personnel du compte par défaut ; `--backups REPERTOIRE` pour un autre). L'interface le lance aussi, sans terminal, menu **Maintenance → Exporter la base…** ; la barre d'état dit où la sauvegarde est enregistrée, ou pourquoi elle n'a pas pu l'être. Le répertoire se règle dans **Fichier → Paramètres du service…**, page **Sauvegarde**, qui copie aussi `machincast.toml`, sous un nom daté, là où on le choisit, comme une clé USB.
-2. **Réimporter** : sur le poste neuf, `./install.sh` crée la base de production, puis propose de réimporter une sauvegarde ([Réimporter une sauvegarde](../../../INSTALL.fr.md#réimporter-une-sauvegarde)). À la main, sur une base vide :
+2. **Sauvegarder sur un support externe** : `Machin backup-db --external SUPPORT` écrit dans un nouveau dossier d'une clé USB ou d'un disque, `sauvegarde machincast <AAAA-MM-JJTHH-MM-SS>`, cette même sauvegarde de la base, le fichier de paramètres et le document « Votre installation » ([#828](https://github.com/dascritch/machincast/issues/828)). Le dossier s'appelle `… (en cours)` jusqu'à ce que tout soit écrit sur le support : un dossier qui garde ce nom est incomplet, à effacer. L'interface le lance aussi, menu **Maintenance → Sauvegarder sur un support externe…**
+3. **Réimporter** : sur le poste neuf, `./install.sh` crée la base de production, puis propose de réimporter une sauvegarde ([Réimporter une sauvegarde](../../../INSTALL.fr.md#réimporter-une-sauvegarde)). À la main, sur une base vide :
 
 ```bash
 Machin backup-db
 Machin backup-db --backups /media/cle/radio
+Machin backup-db --external /media/radio/CLE
 Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.sql
 ```
 
@@ -129,7 +131,9 @@ Machin restore-db /media/cle/radio/machincast-2026-11-17T10-00-00.sql
 - une sauvegarde d'une version plus récente de MachinCast, dont des migrations sont inconnues de celle installée : `… vient d'une version plus récente de MachinCast (migrations inconnues : …) : mettre d'abord MachinCast à jour` ;
 - une base de production qui n'est pas vide : **une base n'est jamais écrasée**. Pour repartir d'une sauvegarde sur un poste déjà installé, la base se supprime d'abord, après une dernière sauvegarde (`sudo -u postgres dropdb machincast`, du nom de `database.production`) ; `./install.sh` la recrée, puis propose la réimportation.
 
-Puis `psql` la rejoue en une seule transaction : un échec laisse la base vide. Ses tables reviennent au compte qui la réimporte, avec les droits des rôles de MachinCast, que `./install.sh` a créés sur le serveur. Une sauvegarde d'une version plus ancienne reçoit enfin les migrations qui lui manquent. Code 0 si tout est fait, 1 sinon ; `Machin backup-db` de même. Ses fichiers sonores ne sont pas dans la sauvegarde : ils se recopient à part, aux mêmes chemins.
+Puis `psql` la rejoue en une seule transaction : un échec laisse la base vide. Ses tables reviennent au compte qui la réimporte, avec les droits des rôles de MachinCast, que `./install.sh` a créés sur le serveur. Une sauvegarde d'une version plus ancienne reçoit enfin les migrations qui lui manquent. Code 0 si tout est fait, 1 sinon ; `Machin backup-db` de même. Ses fichiers sonores ne sont pas dans la sauvegarde, même externe : MachinCast n'en écrit jamais, ils se recopient à part, aux mêmes chemins.
+
+**Un support externe se garde en lieu sûr.** Le fichier de paramètres contient la clé qui déchiffre les mots de passe enregistrés dans la base ([Secrets des plugins](securite.md#secrets-des-plugins)) : qui trouve les deux peut les lire.
 
 ## Purge de la base : Machin purge
 

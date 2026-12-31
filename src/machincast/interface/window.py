@@ -85,6 +85,7 @@ from machincast.interface import (
 	dialogs,
 	disk_space,
 	display,
+	external_backup,
 	grid_check,
 	groups,
 	icons,
@@ -284,6 +285,7 @@ class MainWindow(QMainWindow):
 		self.preview: PreviewWindow | None = None
 		self._stale_cards: set[int] = set()
 		self.disk_space: disk_space.DiskSpaceWindow | None = None
+		self.external_backup: external_backup.ExternalBackupWindow | None = None
 		"""La fenêtre de pré-écoute, une seule pour toute l'interface, créée à sa première demande."""
 		# Pour un rapport de crash (https://github.com/dascritch/machincast/issues/342).
 		crash.provide(SOUND_CARDS, self._sound_cards)
@@ -597,6 +599,10 @@ class MainWindow(QMainWindow):
 		self.exporting.finished.connect(self._exported_database)
 		# Le fichier de paramètres, copié à côté des sauvegardes de la base (https://github.com/dascritch/machincast/issues/853).
 		maintenance.addAction(parameters_export.TITLE).triggered.connect(self._export_parameters)
+		# Les deux à la fois, sur une clé USB ou un disque (https://github.com/dascritch/machincast/issues/828).
+		self.backing_up = control.Export(self, external_backup.KIND)
+		self.backing_up.finished.connect(self.statusBar().showMessage)
+		maintenance.addAction(external_backup.TITLE + "…").triggered.connect(self.show_external_backup)
 		# L'installation des plugins activés à la validation des paramètres du service
 		# (https://github.com/dascritch/machincast/issues/587).
 		self.plugin_installer = plugins_page.Installer(self)
@@ -719,6 +725,16 @@ class MainWindow(QMainWindow):
 		self.disk_space = disk_space.DiskSpaceWindow(self.ports.windows.directories, self, access.service_account())
 		secondary_windows.fit(self.disk_space, self)
 		self.disk_space.show()
+
+	def show_external_backup(self) -> None:
+		"""La fenêtre « Sauvegarder sur un support externe », relue à chaque ouverture, sauf pendant une sauvegarde, dont
+		elle dit la fin."""
+		if (self.external_backup is None) or (not self.backing_up.running()):
+			self.external_backup = external_backup.ExternalBackupWindow(
+				self.ports.windows.external_backup, self.backing_up, self.configuration, self
+			)
+		self.external_backup.show()
+		self.external_backup.activateWindow()
 
 	def show_deleted_elements(self) -> None:
 		"""La fenêtre « Éléments supprimés », une à la fois, relue à chaque ouverture ; un double-clic ouvre une fiche."""
