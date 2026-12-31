@@ -15,7 +15,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 8. **Relations**<!-- relation_group --> : les séquences, banques et événements qui le citent ; double-clic pour leur fiche, clic droit pour en retirer le sonore.
 9. **Derniers passages**<!-- play_group --> : ses 50 derniers passages à l'antenne, avec leurs alertes et incidents ; un clic sur le titre les replie.
 10. **Revenir aux valeurs du fichier…**<!-- back_to_file --> : rend aux valeurs saisies à la main celles du fichier, après confirmation.
-11. **Pré-écoute…**<!-- preview --> : l'écoute au casque, avec sa frise, sans toucher à l'antenne.
+11. **Pré-écoute…**<!-- preview --> : l'écoute au casque, avec sa frise, sans toucher à l'antenne. À côté, avec le plugin **Ajustements du mixage**, **⌤ crossfade** ouvre l'onglet [Enchaînements](enchainements.md) avec ce sonore, qui sort et qui entre ; grisé pour un stream, ou tant que la fiche a des modifications à enregistrer.
 12. **Vérification complète**<!-- check --> : vérifie le fichier en entier et mesure ses silences, sans attendre la prochaine indexation.
 13. **❌ Supprimer…**<!-- delete --> : supprime l'élément, après confirmation ; il reste restaurable jusqu'à son effacement de la base.
 14. **Annuler les modifications**<!-- cancel --> : revient à ce qui est en base ; <kbd>Ctrl</kbd>+<kbd>Échap</kbd> annule et ferme l'onglet.

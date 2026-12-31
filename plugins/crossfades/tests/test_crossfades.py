@@ -29,6 +29,7 @@ from machincast.database import Role, open_connection
 from machincast.interface import columns, dialogs, preferences
 from machincast.interface.plays_repository import DisplayedPlay
 from machincast.interface.plugins_page import Offered, PluginWindow
+from machincast.interface.sound_card import SoundCard
 from machincast.interface.state import DisplayedSound, PlaybackState
 from machincast.interface.tab_manager import ACTIVE_TAB_KEY, TAB_KEY
 from machincast.interface.timeline import Plan
@@ -365,6 +366,72 @@ def not_offered(interface: Context, title: str) -> None:
 def tried_with(screen: TransitionScreen, side: str, title: str, settings: str) -> None:
 	track = {"le sortant": screen.outgoing, "l'entrant": screen.incoming}[side]
 	assert (track.name.text(), track.settings.currentText()) == (title, settings)
+
+
+# ─── Depuis la fiche d'un sonore ───────────────────────────
+
+
+@given("un stream en base", target_fixture="sounds")
+def stream(empty_database: Connection) -> dict[str, int]:
+	query = (
+		"INSERT INTO sounds (type, stream_url, state) VALUES ('stream', 'https://flux.exemple.test/a.mp3', 'active')"
+	)
+	return {"stream": _identifier(empty_database, query + " RETURNING id")}
+
+
+def _open_card(interface: Context, sound: int | None) -> SoundCard:
+	opened = window(interface)
+	opened._open_card("sound", sound)
+	card = opened.ui.tabs.currentWidget()
+	assert isinstance(card, SoundCard)
+	return card
+
+
+@when(parsers.parse("la fiche du sonore « {title} » s'ouvre"), target_fixture="card")
+def sound_card(interface: Context, sounds: dict[str, int], title: str) -> SoundCard:
+	return _open_card(interface, sounds[title])
+
+
+@when("la fiche du stream s'ouvre", target_fixture="card")
+def stream_card(interface: Context, sounds: dict[str, int]) -> SoundCard:
+	return _open_card(interface, sounds["stream"])
+
+
+@when("la fiche d'un nouveau stream s'ouvre", target_fixture="card")
+def new_stream_card(interface: Context) -> SoundCard:
+	return _open_card(interface, None)
+
+
+@when(parsers.parse("le titre de la fiche devient « {title} »"))
+def edited_card(card: SoundCard, title: str) -> None:
+	card.ui.title.setText(title)
+
+
+@when("les modifications de la fiche sont annulées")
+def cancelled_card(card: SoundCard) -> None:
+	card.ui.cancel.click()
+
+
+@when("le bouton « ⌤ crossfade » de la fiche est cliqué")
+def card_clicked(card: SoundCard) -> None:
+	assert (card.ui.crossfade.text(), card.ui.crossfade.isVisibleTo(card)) == (TRY, True)
+	card.ui.crossfade.click()
+
+
+@then(parsers.parse("le bouton « ⌤ crossfade » de la fiche est grisé : « {reason} »"))
+def card_refused(card: SoundCard, reason: str) -> None:
+	assert not card.ui.crossfade.isEnabled()
+	assert reason in card.ui.crossfade.toolTip()
+
+
+@then("le bouton « ⌤ crossfade » de la fiche est actif")
+def card_offers(card: SoundCard) -> None:
+	assert card.ui.crossfade.isEnabled()
+
+
+@then("la fiche n'offre pas « ⌤ crossfade »")
+def card_does_not_offer(card: SoundCard) -> None:
+	assert not card.ui.crossfade.isVisibleTo(card)
 
 
 def _plugin_window(interface: Context, name: str, act: Callable[[PluginWindow], None]) -> PluginWindow:
