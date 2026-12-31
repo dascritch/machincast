@@ -147,8 +147,7 @@ class Fields(QWidget):
 
 	def fill(self, stored: StoredSettings, plan: Plan, target: "Target") -> None:
 		"""Montre ce plan de ce sonore, sans le dire changé. target : à qui sont ces réglages, et pour qui ils s'enregistrent.
-		Au sonore, un crossfade qu'il ne
-		règle pas est en auto ; par défaut, ses fondus n'ont ni point ni position propres."""
+		Au sonore, un crossfade qu'il ne règle pas est en auto ; par défaut, ses fondus n'ont ni point ni position propres."""
 		self.stored, self.target = stored, target
 		self.save.setText(target.button)
 		self.own, self.by_default = isinstance(target, SoundTarget), isinstance(target, DefaultTarget)
@@ -189,7 +188,7 @@ class Fields(QWidget):
 	def offer_saving(self) -> None:
 		"""Les boutons s'offrent quand il y a de quoi faire ; le recul essayé ne s'enregistre que par défaut."""
 		self.revert.setEnabled(self.changed())
-		self.save.setEnabled((self.changed()) and ((self.by_default) or (self.chosen() != self.known)))
+		self.save.setEnabled({True: self.changed(), False: self.chosen() != self.known}[self.by_default])
 
 	def plan(self, defects: Crossfades) -> Plan:
 		"""Ce que l'antenne en ferait, selon les règles de sa banque tant que seul le recul change ; un fondu en auto montre la

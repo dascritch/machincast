@@ -363,8 +363,8 @@ class TransitionScreen(QWidget):
 			self._take(track, track.piece.source, track.settings.currentIndex())
 
 	def _save(self, track: Track) -> None:
-		"""Enregistre les réglages d'une piste pour ce qui est choisi, puis montre ce que l'antenne en fera, pour les deux : l'autre sonore peut
-		suivre la même banque, ou les mêmes réglages par défaut."""
+		"""Enregistre les réglages d'une piste pour ce qui est choisi, puis montre ce que l'antenne en fera, pour les deux :
+		l'autre sonore peut suivre la même banque, ou les mêmes réglages par défaut."""
 		try:
 			if track.fields.target.save(self.ports.saving, track.fields):
 				self._take(track, track.piece.source, track.settings.currentIndex())
