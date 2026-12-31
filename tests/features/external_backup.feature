@@ -55,6 +55,15 @@ Fonctionnalité: Sauvegarder sur un support externe
 		Quand je lance « Machin backup-db --external » sur ce support
 		Alors la sauvegarde externe échoue
 		Et la sauvegarde externe a signalé « machincast_test-2026-10-22T08-30-00.sql » et « incomplète, à effacer »
+		Et la liste des fichiers de MachinCast n'a rien de cette sauvegarde
+
+	Scénario: Une sauvegarde arrêtée en chemin ne s'inscrit pas comme un export
+		Étant donné une configuration dont la base de production est la base de test
+		Et un support externe
+		Et le document « Votre installation » illisible
+		Quand je lance « Machin backup-db --external » sur ce support
+		Alors la sauvegarde externe échoue
+		Et la liste des fichiers de MachinCast n'a rien de cette sauvegarde
 
 	Scénario: Un support débranché entre-temps n'est pas recréé
 		Étant donné une configuration dont la base de production est la base de test

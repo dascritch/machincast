@@ -10,6 +10,7 @@ import errno
 import logging
 import os
 import re
+import shutil
 from pathlib import Path
 from typing import NamedTuple
 
@@ -50,6 +51,15 @@ def with_document(configuration: Configuration, tmp_path: Path) -> Configuration
 	document = tmp_path / "Votre installation.md"
 	document.write_text("Qui appeler : 06 39 98 00 11\n", encoding="utf-8")
 	return dataclasses.replace(configuration, interface=dataclasses.replace(configuration.interface, notes=document))
+
+
+@given("le document « Votre installation » illisible", target_fixture="configuration")
+def unreadable_document(configuration: Configuration, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Configuration:
+	def refused(source: Path, _copy: Path) -> None:
+		raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(source))
+
+	monkeypatch.setattr(shutil, "copyfile", refused)
+	return with_document(configuration, tmp_path)
 
 
 @given("un support externe")
@@ -150,6 +160,12 @@ def warned(caplog: pytest.LogCaptureFixture, text: str) -> None:
 def reported(caplog: pytest.LogCaptureFixture, first: str, second: str) -> None:
 	error = caplog.messages[-1]
 	assert (first in error) and (second in error), error
+
+
+@then("la liste des fichiers de MachinCast n'a rien de cette sauvegarde")
+def not_recorded() -> None:
+	assert created_files.LIST is not None
+	assert created_files.LIST.read_text(encoding="utf-8") == ""
 
 
 @then("le support n'existe toujours pas")

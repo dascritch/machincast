@@ -12,6 +12,7 @@ Aucun fichier sonore n'est copié : MachinCast n'en écrit jamais (https://githu
 import logging
 import shutil
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 
 from machincast import created_files, maintenance, notes
@@ -33,12 +34,16 @@ def save(configuration: Configuration, medium: Path) -> None:
 		raise BackupFailure(_("{medium}: no such medium").format(medium=medium))
 	try:
 		ongoing.mkdir()
-		files = _fill(configuration, ongoing)
+		names = []
+		for file in _fill(configuration, ongoing):
+			# Un dossier incomplet n'est pas un export : chaque fichier s'inscrit à sa place définitive, à la fin.
+			created_files.forget([file])
+			names.append(file.name)
 		_flush(ongoing)
 		# fichier de MachinCast : le dossier que cette sauvegarde vient de créer.
 		ongoing.rename(done)
 		_flush(done)
-		written = [done / file.name for file in files]
+		written = [done / name for name in names]
 		for file in written:
 			# Lève OSError pour un fichier que le support a perdu : la sauvegarde ne s'annonce pas finie.
 			file.stat()
@@ -46,26 +51,22 @@ def save(configuration: Configuration, medium: Path) -> None:
 		raise BackupFailure(
 			_("{error} ({backup} incomplete, to be deleted)").format(error=error, backup=done.name)
 		) from error
-	created_files.forget(files)
 	created_files.record(written)
 	log.info(_("external backup done: {directory}").format(directory=done))
 
 
-def _fill(configuration: Configuration, directory: Path) -> list[Path]:
-	"""Les fichiers de la sauvegarde, écrits et inscrits dans la liste des fichiers de MachinCast."""
-	files = [
-		maintenance.back_up(configuration, directory),
-		maintenance.copy_configuration(configuration.path, directory),
-	]
+def _fill(configuration: Configuration, directory: Path) -> Iterator[Path]:
+	"""Écrit un à un les fichiers de la sauvegarde."""
+	yield maintenance.back_up(configuration, directory)
+	yield maintenance.copy_configuration(configuration.path, directory)
 	document = notes.document(configuration.interface.notes)
 	if not document.is_file():
 		log.warning(_("“Your installation” document missing from the backup: {path} not found").format(path=document))
-		return files
+		return
 	copy = directory / document.name
 	check_writing(copy)
 	shutil.copyfile(document, copy)
-	created_files.record([copy])
-	return [*files, copy]
+	yield copy
 
 
 def _flush(directory: Path) -> None:
