@@ -168,7 +168,9 @@ class Track(QWidget):
 		"""Prend les réglages choisis, tels qu'enregistrés."""
 		setting = self.piece.settings[self.settings.currentIndex()]
 		self.plan = setting.plan
-		self.fields.fill(self.piece.stored, self.plan, own=isinstance(setting.target, SoundTarget))
+		own = isinstance(setting.target, SoundTarget)
+		self.fields.fill(self.piece.stored, self.plan, own=own)
+		self.lane.locked = not own
 		self._change(edited=False)
 
 	def _edit(self) -> None:

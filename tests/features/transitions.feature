@@ -253,6 +253,27 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Et l'entrant se joue sans ses silences
 		Et l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
 
+	Plan du scénario: La borne se montre toujours, et ne se règle qu'avec les réglages du sonore
+		Le début et la fin de la lecture n'appartiennent qu'au sonore : une banque ou les réglages par défaut n'en ont pas.
+
+		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « <réglages> » de l'entrant sont choisis
+		Et la borne de l'entrant est glissée à 1,5 seconde
+		Alors la borne de l'entrant est à <borne> seconde
+		Et la lecture de l'entrant <se règle>
+
+		Exemples:
+			| réglages                            | borne | se règle                                    |
+			| Réglages du sonore                  | 1,5   | se règle                                    |
+			| Réglages de la banque « Jingles »   | 0     | est grisée, et dit que seul le sonore l'a   |
+			| Réglages par défaut                 | 0     | est grisée, et dit que seul le sonore l'a   |
+
+	Scénario: Un son de référence montre ses bornes, sans les laisser régler
+		Quand la borne du sortant est glissée à 29 secondes
+		Alors la borne du sortant est à 30 secondes
+		Et la lecture du sortant est grisée, et dit que seul le sonore l'a
+
 	Scénario: La borne glissée sur le silence que l'indexeur a détecté y coupe aussi
 		Étant donné que « Fin de bobine » a 1 seconde de silence au début et 5 secondes à la fin
 		Quand le sonore « Fin de bobine » est choisi pour le sortant

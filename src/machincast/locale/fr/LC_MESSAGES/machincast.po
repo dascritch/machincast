@@ -7934,6 +7934,10 @@ msgstr ""
 "qui n'en ont pas ? Les autres gardent le leur{including}."
 
 #: machincast/interface/transition_fields.py
+msgid "Each sound has its own: it is changed with “Settings of the sound”"
+msgstr "Propre à chaque sonore : se change avec « Réglages du sonore »"
+
+#: machincast/interface/transition_fields.py
 msgid ", including this one"
 msgstr ", dont celui-ci"
 

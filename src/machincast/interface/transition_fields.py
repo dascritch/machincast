@@ -50,6 +50,8 @@ QUESTIONS = {
 	),
 }
 BY_DEFAULT = _("Set the default {crossfade} to {seconds}? {sounds} The broadcast takes it from the next sound on.")
+OF_SOUND = {True: "", False: _("Each sound has its own: it is changed with “Settings of the sound”")}
+"""L'infobulle de ce que ni une banque, ni les réglages par défaut n'ont, selon que les réglages montrés sont ceux du sonore."""
 INCLUDING = {True: _(", including this one"), False: ""}
 
 
@@ -111,9 +113,15 @@ class Fields(QWidget):
 			self._cut()
 
 	def _enable(self) -> None:
-		"""Le fade décoché grise ses réglages. En auto, ils restent réglables : seule sa durée n'est pas celle du sonore."""
-		for control in (self.side.auto, *self.side.controls()):
-			control.setEnabled(self.side.fade.isChecked())
+		"""Le fade décoché grise ses réglages ; en auto, ils restent réglables. La lecture, le point et la position ne se règlent
+		qu'avec les réglages du sonore, seul à les avoir."""
+		side, fading = self.side, self.side.fade.isChecked()
+		side.auto.setEnabled(fading)
+		side.duration.setEnabled(fading)
+		side.point.setEnabled((fading) and (self.own))
+		side.position.setEnabled((fading) and (self.own))
+		for control in (side.silence, self.silences):
+			control.setEnabled(self.own)
 
 	def _edit(self) -> None:
 		self._enable()
@@ -122,7 +130,9 @@ class Fields(QWidget):
 	def fill(self, stored: StoredSettings, plan: Plan, *, own: bool) -> None:
 		"""Montre ce plan de ce sonore, sans le dire changé. own : il ne vient que des réglages du sonore ; un crossfade qu'il
 		ne règle pas est alors en auto."""
-		self.stored = stored
+		self.stored, self.own = stored, own
+		for control in (self.side.silence, self.side.point, self.side.position, self.silences):
+			control.setToolTip(OF_SOUND[own])
 		self.blockSignals(True)
 		self.side.fill(
 			getattr(stored, f"detected_{self.edge}"),

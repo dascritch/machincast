@@ -17,7 +17,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 8. **Avant, après**<!-- before --> : de 2 à 5 secondes à écouter avant le premier fondu, et après le dernier.
 9. **Permuter les deux sonores**<!-- swap --> : le sortant devient l'entrant, chacun avec ses réglages.
 10. **Mixette**<!-- mixer --> : ce que l'antenne fera, sans rien à y régler. Chaque fader donne le volume d'un sonore, le cross-fader lequel des deux domine, et les VU-mètres le niveau du sortant, du mélange et de l'entrant.
-11. **Réglages de chaque sonore**<!-- fields --> : ceux du tableau **Paramètres fins de lecture** de la pré-écoute, pour la fin du sortant et le début de l'entrant. **Auto** coché, la durée du fondu est celle de la banque ou des paramètres du service ; la changer le décoche. Changer **Lecture** coche **Toujours jouer sans les silences**.
+11. **Réglages de chaque sonore**<!-- fields --> : ceux du tableau **Paramètres fins de lecture** de la pré-écoute, pour la fin du sortant et le début de l'entrant. **Auto** coché, la durée du fondu est celle de la banque ou des paramètres du service ; la changer le décoche. Changer **Lecture** coche **Toujours jouer sans les silences**. La lecture, le point et la position du fondu sont propres à chaque sonore : ils ne se changent, comme les curseurs des pistes, qu'avec **Réglages du sonore**.
 12. **Enregistrer pour…**<!-- save --> : garde les réglages montrés, pour ce sonore, pour une de ses banques, ou par défaut.
 13. **Revenir aux réglages enregistrés**<!-- revert --> : oublie les changements.
 

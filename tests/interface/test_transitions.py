@@ -516,6 +516,16 @@ def bound_at(bench: Bench, side: str, exactly: str | None, position: str) -> Non
 	assert found == pytest.approx(expected, abs={True: 1e-6, False: PRECISION}[exactly is not None])
 
 
+@then(parsers.re(rf"la lecture {SIDE} (?P<state>se règle|est grisée, et dit que seul le sonore l'a)\s*$"))
+def playback_set(bench: Bench, side: str, state: str) -> None:
+	"""Avec elle, tout ce que seul le sonore peut garder ; la durée du fondu se règle toujours."""
+	fields = bench.track(side).fields
+	for control in (fields.side.silence, fields.silences, fields.side.point, fields.side.position):
+		assert control.isEnabled() is (state == "se règle")
+		assert ("Réglages du sonore" in control.toolTip()) is (state != "se règle")
+	assert fields.side.duration.isEnabled()
+
+
 @then(parsers.re(r"(?P<side>le sortant|l'entrant) se joue sans ses silences"))
 def plays_without_silences(bench: Bench, side: str) -> None:
 	assert bench.track(side).fields.silences.isChecked()

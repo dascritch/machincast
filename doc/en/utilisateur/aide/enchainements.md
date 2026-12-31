@@ -17,7 +17,7 @@ The numbers refer to the image; **Help → Contextual help**, or <kbd>F1</kbd>, 
 8. **Before, after**<!-- before -->: from 2 to 5 seconds to listen to before the first fade, and after the last one.
 9. **Swap the two sounds**<!-- swap -->: the outgoing sound becomes the incoming one, each with its settings.
 10. **Mixer**<!-- mixer -->: what will happen on air, with nothing to set. Each fader gives the volume of a sound, the cross-fader which of the two dominates, and the VU meters the level of the outgoing sound, of the mix and of the incoming sound.
-11. **Settings of each sound**<!-- fields -->: those of the **Fine playback settings** table of the pre-listen, for the end of the outgoing sound and the start of the incoming one. With **Auto** ticked, the duration of the fade is that of the bank or of the service settings; changing it unticks it. Changing **Playback** ticks **Play without the detected silences**.
+11. **Settings of each sound**<!-- fields -->: those of the **Fine playback settings** table of the pre-listen, for the end of the outgoing sound and the start of the incoming one. With **Auto** ticked, the duration of the fade is that of the bank or of the service settings; changing it unticks it. Changing **Playback** ticks **Play without the detected silences**. The playback, the point and the position of the fade are each sound's own: like the sliders of the tracks, they are only changed with **Settings of the sound**.
 12. **Save for…**<!-- save -->: keeps the settings shown, for this sound, for one of its banks, or by default.
 13. **Back to the saved settings**<!-- revert -->: forgets the changes.
 
