@@ -438,15 +438,15 @@ def is_error(asked: Asked, status: int, message: str) -> None:
 
 
 @then(parsers.parse("la réponse répond au schéma déclaré de la route « {path} »"))
-def declared_schema(asked: Asked, path: str) -> None:
+def declared_schema(api: Api, path: str) -> None:
 	extension = intranet.extension(lambda: nullcontext(None))
 	declared = None
 	for endpoint in extension.endpoints:
 		if endpoint.path == path:
 			declared = endpoint.responses
 	assert declared is not None
-	schema = declared[str(asked.status)]
-	faults = faults_of(asked.value, schema, {"components": {"schemas": {}}})
+	schema = declared[str(_answer(api).status)]
+	faults = faults_of(_json(api), schema, {"components": {"schemas": {}}})
 	assert faults == [], faults
 
 
