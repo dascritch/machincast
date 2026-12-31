@@ -1,5 +1,5 @@
-"""Les deux sonores que l'onglet Antenne donne à essayer à l'onglet « Enchaînements »
-(https://github.com/dascritch/machincast/issues/1288, spec § 8.16)."""
+"""Les deux sonores que l'onglet Antenne (https://github.com/dascritch/machincast/issues/1288), ou la fiche d'un sonore
+(https://github.com/dascritch/machincast/issues/1304), donne à essayer à l'onglet « Enchaînements » (spec § 8.16)."""
 
 from dataclasses import dataclass
 

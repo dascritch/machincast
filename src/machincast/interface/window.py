@@ -938,6 +938,7 @@ class MainWindow(QMainWindow):
 				card.requested_check.connect(
 					lambda sound, force, card=card: self._check_fully(card, sound, force=force)
 				)
+				card.requested_transition.connect(self._try_transition)
 			case EventCard():
 				card.deleted.connect(self._guarantee_background_programming)
 				card.saved.connect(self._guarantee_background_programming)
@@ -1271,7 +1272,8 @@ class MainWindow(QMainWindow):
 		self.ui.tabs.setCurrentWidget(transitions)
 
 	def _try_transition(self, outgoing: Cue, incoming: Cue) -> None:
-		"""Deux sonores de l'onglet Antenne, dans l'onglet Enchaînements (https://github.com/dascritch/machincast/issues/1288)."""
+		"""Deux sonores de l'onglet Antenne (https://github.com/dascritch/machincast/issues/1288), ou celui d'une fiche
+		(https://github.com/dascritch/machincast/issues/1304), dans l'onglet Enchaînements."""
 		self._open_transitions()
 		next(iter(self._screens(TransitionScreen))).put(outgoing, incoming)
 

@@ -661,6 +661,12 @@ class Ui_SoundCard(object):
 
         self.foot.addWidget(self.preview)
 
+        self.crossfade = QPushButton(SoundCard)
+        self.crossfade.setObjectName(u"crossfade")
+        self.crossfade.setText(u"")
+
+        self.foot.addWidget(self.crossfade)
+
         self.check = QPushButton(SoundCard)
         self.check.setObjectName(u"check")
 
@@ -682,7 +688,7 @@ class Ui_SoundCard(object):
 
         self.foot.addWidget(self.save)
 
-        self.foot.setStretch(3, 1)
+        self.foot.setStretch(4, 1)
 
         self.arrangement.addLayout(self.foot)
 

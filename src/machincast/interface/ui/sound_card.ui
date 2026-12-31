@@ -946,7 +946,7 @@
     </layout>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="foot" stretch="0,0,0,1,0,0">
+    <layout class="QHBoxLayout" name="foot" stretch="0,0,0,0,1,0,0">
      <item>
       <widget class="QPushButton" name="delete">
        <property name="text">
@@ -964,6 +964,13 @@
        </property>
        <property name="text">
         <string>Pre-listen…</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="crossfade">
+       <property name="text">
+        <string notr="true"/>
        </property>
       </widget>
      </item>

@@ -74,7 +74,16 @@ from machincast import blank_cards
 from machincast.clock import Clock
 from machincast.conformation import conform
 from machincast.i18n import _, logged, ngettext, pgettext
-from machincast.interface import dialogs, display, expandable, icons, preferences, public_title, scrolling
+from machincast.interface import (
+	dialogs,
+	display,
+	expandable,
+	icons,
+	preferences,
+	public_title,
+	scrolling,
+	transition_cues,
+)
 from machincast.interface.bank_card import removal_warning
 from machincast.interface.card import Card, Refusal, rank_of
 from machincast.interface.columns import Columns
@@ -245,6 +254,9 @@ class SoundCard(Card):
 	"""« Vérification complète » : le sonore dont faire l'audit complet
 	(https://github.com/dascritch/machincast/issues/190), et s'il est forcé, même sur un fichier déjà audité :
 	après « Revenir aux valeurs du fichier… » (https://github.com/dascritch/machincast/issues/388)."""
+	requested_transition = Signal(object, object)
+	"""« ⌤ crossfade » : le sortant et l'entrant (transition_cues.Cue) à essayer dans l'onglet Enchaînements, ici le même
+	sonore (https://github.com/dascritch/machincast/issues/1304)."""
 	category = "sound"
 	CLOSES_AFTER_SAVE = True
 
@@ -295,6 +307,9 @@ class SoundCard(Card):
 		self.trial = StreamTrial(self, stream_port=ports.audio.streams)
 		self.ui.preview.setIcon(icons.icon("preview"))
 		self.ui.preview.clicked.connect(self._preview)
+		self.ui.crossfade.setText(transition_cues.TRY)
+		self.ui.crossfade.setVisible("crossfades" in offered)
+		self.ui.crossfade.clicked.connect(lambda: self.requested_transition.emit(self._cue(), self._cue()))
 		self.ui.check.clicked.connect(self._check)
 		self.ui.back_to_file.clicked.connect(self._back_to_file)
 		self._back_to_file_tooltip = self.ui.back_to_file.toolTip()
@@ -547,6 +562,11 @@ class SoundCard(Card):
 		(https://github.com/dascritch/machincast/issues/339)."""
 		display.set_preview(self.ui.preview, active=self.identifier is not None, tooltip=PREVIEW)
 
+	def _cue(self) -> transition_cues.Cue:
+		"""Le sonore tel que la base le garde, avec ses propres réglages."""
+		refusal = (transition_cues.STREAM * (not self._file)) or (MODIFIED_CARD * self.modified)
+		return transition_cues.Cue((self.identifier) or (0), None, refusal)
+
 	def _check(self) -> None:
 		if self.identifier is not None:
 			# Un sonore défectueux est relu même inchangé : l'indexeur a pu l'écarter à tort, et lui seul le rend jouable
@@ -605,6 +625,7 @@ class SoundCard(Card):
 		du fichier saisies à la main, seulement sur une fiche sans modification
 		(https://github.com/dascritch/machincast/issues/388)."""
 		ui = self.ui
+		transition_cues.offer(ui.crossfade, self._cue(), self._cue())
 		checkable = (self.identifier is not None) and (self._file)
 		ui.check.setEnabled((checkable) and (not self._in_check))
 		edited = []

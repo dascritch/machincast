@@ -188,3 +188,45 @@ Fonctionnalité: Le plugin virtuel « crossfades » : essayer un enchaînement
 		Quand la fenêtre de l'interface s'ouvre
 		Et l'antenne, après « Ouverture » déjà passé, prévoit « Refrain » puis « Final »
 		Alors ni le bloc « Antenne », ni le clic droit sur la ligne de « Final » n'offrent « ⌤ crossfade »
+
+	# ─── Depuis la fiche d'un sonore (https://github.com/dascritch/machincast/issues/1304) ───
+
+	Scénario: « ⌤ crossfade » de la fiche essaie son sonore, qui sort et qui entre
+		Étant donné que le plugin « crossfades » est activé
+		Et les fichiers « Ouverture », « Refrain » et « Final » en base, de 60 secondes
+		Et la banque « Jingles », qui impose à « Refrain » un crossfade de début de 2 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Et la fiche du sonore « Refrain » s'ouvre
+		Et le bouton « ⌤ crossfade » de la fiche est cliqué
+		Alors l'onglet « Enchaînements », unique, est au premier plan
+		Et le sortant est « Refrain » avec « Réglages du sonore »
+		Et l'entrant est « Refrain » avec « Réglages du sonore »
+
+	Scénario: Une fiche modifiée s'enregistre ou s'annule d'abord : l'onglet lit la base
+		Étant donné que le plugin « crossfades » est activé
+		Et les fichiers « Ouverture », « Refrain » et « Final » en base, de 60 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Et la fiche du sonore « Refrain » s'ouvre
+		Et le titre de la fiche devient « Refrain, bis »
+		Alors le bouton « ⌤ crossfade » de la fiche est grisé : « Enregistrer ou annuler d'abord les modifications de la fiche. »
+		Quand les modifications de la fiche sont annulées
+		Alors le bouton « ⌤ crossfade » de la fiche est actif
+
+	Scénario: Un stream ne s'essaie pas depuis sa fiche
+		Étant donné que le plugin « crossfades » est activé
+		Et un stream en base
+		Quand la fenêtre de l'interface s'ouvre
+		Et la fiche du stream s'ouvre
+		Alors le bouton « ⌤ crossfade » de la fiche est grisé : « Un stream ne s'essaie pas »
+
+	Scénario: Un nouveau stream ne s'essaie pas non plus
+		Étant donné que le plugin « crossfades » est activé
+		Quand la fenêtre de l'interface s'ouvre
+		Et la fiche d'un nouveau stream s'ouvre
+		Alors le bouton « ⌤ crossfade » de la fiche est grisé : « Un stream ne s'essaie pas »
+
+	Scénario: Sans le plugin, la fiche n'offre pas « ⌤ crossfade »
+		Étant donné les fichiers « Ouverture », « Refrain » et « Final » en base, de 60 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Et la fiche du sonore « Refrain » s'ouvre
+		Alors la fiche n'offre pas « ⌤ crossfade »
