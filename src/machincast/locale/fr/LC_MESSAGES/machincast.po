@@ -494,12 +494,6 @@ msgstr ""
 
 #: machincast/configuration.py
 #, python-brace-format
-msgid "key crossfades.{key}: unknown “{fetched}”, possible values: {list}"
-msgstr ""
-"clé crossfades.{key} : « {fetched} » inconnue, valeurs possibles : {list}"
-
-#: machincast/configuration.py
-#, python-brace-format
 msgid ""
 "key intranet.first_login: unknown “{fetched}”, possible values: {list}"
 msgstr ""
@@ -602,6 +596,12 @@ msgid ""
 msgstr ""
 "clé crossfades.granularity : « {fetched} » inconnue, valeurs possibles : "
 "{list}"
+
+#: machincast/configuration.py
+#, python-brace-format
+msgid "key crossfades.{key}: unknown “{fetched}”, possible values: {list}"
+msgstr ""
+"clé crossfades.{key} : « {fetched} » inconnue, valeurs possibles : {list}"
 
 #: machincast/configuration.py
 #, python-brace-format
