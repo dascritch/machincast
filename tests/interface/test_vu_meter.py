@@ -285,7 +285,7 @@ def peaks(interface: Context) -> None:
 def available(interface: Context) -> None:
 	screen = home(interface)
 	assert screen.monitor.unavailable is None
-	assert screen.ui.on_air_column.isEnabled()
+	assert screen.ui.on_air_meter.isEnabled()
 	assert screen.vu_meter.toolTip().startswith("Port de monitoring : ")
 
 
@@ -325,7 +325,7 @@ def not_reopened(interface: Context) -> None:
 @then("la colonne de l'antenne montre, de haut en bas : « Saturation », le VU-mètre, « Blanc »")
 def column_order(interface: Context) -> None:
 	ui = home(interface).ui
-	arrangement = ui.on_air_layout
+	arrangement = ui.on_air_meter_layout
 	order = []
 	for index in range(arrangement.count()):
 		order.append(arrangement.itemAt(index).widget())
@@ -400,8 +400,8 @@ def is_off(interface: Context, name: str) -> None:
 @then(parsers.parse("la zone du VU-mètre de l'antenne est grisée, avec l'infobulle « {text} »"))
 def unavailable(interface: Context, text: str) -> None:
 	screen = home(interface)
-	assert not screen.ui.on_air_column.isEnabled()
-	assert (screen.vu_meter.toolTip(), screen.ui.on_air_column.toolTip()) == (text, text)
+	assert not screen.ui.on_air_meter.isEnabled()
+	assert (screen.vu_meter.toolTip(), screen.ui.on_air_meter.toolTip()) == (text, text)
 	assert screen.vu_meter.levels == []
 
 

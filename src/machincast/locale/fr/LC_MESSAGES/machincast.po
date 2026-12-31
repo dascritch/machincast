@@ -7907,6 +7907,24 @@ msgstr "au début détecté"
 msgid "file not found, {path}"
 msgstr "fichier introuvable, {path}"
 
+#: machincast/interface/transition_cues.py
+msgid "⌤ crossfade"
+msgstr "⌤ crossfade"
+
+#: machincast/interface/transition_cues.py
+msgid "Try how one sound follows the other, in the Transitions tab"
+msgstr ""
+"Essayer l'enchaînement de ces deux sonores, dans l'onglet Enchaînements"
+
+#: machincast/interface/transition_cues.py
+msgid ""
+"Two sounds of the database are needed: one is missing, or was deleted"
+msgstr "Il faut deux sonores de la base : l'un manque, ou a été supprimé"
+
+#: machincast/interface/transition_cues.py
+msgid "A stream cannot be tried: it has neither start nor end"
+msgstr "Un stream ne s'essaie pas : il n'a ni début ni fin"
+
 #: machincast/interface/transition_fields.py
 #, python-brace-format
 msgid ""

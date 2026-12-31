@@ -123,3 +123,68 @@ Fonctionnalité: Le plugin virtuel « crossfades » : essayer un enchaînement
 		Alors le fichier de configuration donne ce crossfade de 4 secondes, qui recule « always », et garde le reste
 		Et Machin player a reçu la demande de ce crossfade de 4 secondes, qui recule « always »
 		Et aucun administrateur n'est demandé, et systemctl n'est pas appelé
+
+	# ─── Depuis l'onglet Antenne (https://github.com/dascritch/machincast/issues/1288) ───
+
+	Scénario: « ⌤ crossfade » essaie le sonore en cours et le prochain, avec ce qui les fait jouer
+		Étant donné que le plugin « crossfades » est activé
+		Et les fichiers « Ouverture », « Refrain » et « Final » en base, de 60 secondes
+		Et la banque « Jingles », qui impose à « Refrain » un crossfade de début de 2 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'antenne joue « Ouverture », puis « Refrain » par la banque « Jingles »
+		Et le bouton « ⌤ crossfade » du bloc « Antenne » est cliqué
+		Alors l'onglet « Enchaînements », unique, est au premier plan
+		Et le sortant est « Ouverture » avec « Réglages du sonore »
+		Et l'entrant est « Refrain » avec « Réglages de la banque « Jingles » »
+
+	Scénario: L'onglet déjà ouvert prend ces deux sonores
+		Étant donné que le plugin « crossfades » est activé
+		Et les fichiers « Ouverture », « Refrain » et « Final » en base, de 60 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'onglet Enchaînements s'ouvre
+		Et l'antenne joue « Final », puis « Ouverture »
+		Et le bouton « ⌤ crossfade » du bloc « Antenne » est cliqué
+		Alors l'onglet « Enchaînements », unique, est au premier plan
+		Et le sortant est « Final » avec « Réglages du sonore »
+		Et l'entrant est « Ouverture » avec « Réglages du sonore »
+
+	Plan du scénario: Chaque ligne du tableau des sonores essaie son sonore après celui de la ligne d'en dessous
+		Le tableau va du plus lointain à venir, en haut, au plus ancien, en bas.
+
+		Étant donné que le plugin « crossfades » est activé
+		Et les fichiers « Ouverture », « Refrain » et « Final » en base, de 60 secondes
+		Et la banque « Jingles », qui impose à « Refrain » un crossfade de début de 2 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'antenne, après « Ouverture » déjà passé, prévoit « Refrain » par la banque « Jingles », puis « Final »
+		Et « ⌤ crossfade » est choisi au clic droit sur la ligne de « <ligne> »
+		Alors le sortant est « <sortant> » avec « <réglages du sortant> »
+		Et l'entrant est « <ligne> » avec « <réglages de l'entrant> »
+
+		Exemples:
+			| ligne   | sortant   | réglages du sortant               | réglages de l'entrant             |
+			| Final   | Refrain   | Réglages de la banque « Jingles » | Réglages du sonore                |
+			| Refrain | Ouverture | Réglages du sonore                | Réglages de la banque « Jingles » |
+
+	Scénario: Ce qui ne s'essaie pas est grisé, et dit pourquoi
+		Étant donné que le plugin « crossfades » est activé
+		Et les fichiers « Ouverture », « Refrain » et « Final » en base, de 60 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Alors le bouton « ⌤ crossfade » du bloc « Antenne » est grisé : « Il faut deux sonores de la base »
+		Quand l'antenne joue « Ouverture », puis un stream
+		Alors le bouton « ⌤ crossfade » du bloc « Antenne » est grisé : « Un stream ne s'essaie pas »
+		Quand l'antenne, après « Ouverture » déjà passé, prévoit « Refrain » puis « Final »
+		Alors « ⌤ crossfade » est grisé au clic droit sur la ligne de « Ouverture » : « Il faut deux sonores de la base »
+
+	Scénario: Un VU-mètre indisponible laisse « ⌤ crossfade » actif
+		Étant donné que le plugin « crossfades » est activé
+		Et les fichiers « Ouverture », « Refrain » et « Final » en base, de 60 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'antenne joue « Ouverture », puis « Refrain »
+		Et le VU-mètre de l'antenne est indisponible
+		Alors le VU-mètre est grisé, et le bouton « ⌤ crossfade » du bloc « Antenne » reste actif
+
+	Scénario: Sans le plugin, l'onglet Antenne n'offre pas « ⌤ crossfade »
+		Étant donné les fichiers « Ouverture », « Refrain » et « Final » en base, de 60 secondes
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'antenne, après « Ouverture » déjà passé, prévoit « Refrain » puis « Final »
+		Alors ni le bloc « Antenne », ni le clic droit sur la ligne de « Final » n'offrent « ⌤ crossfade »

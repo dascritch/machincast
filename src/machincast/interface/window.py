@@ -150,6 +150,7 @@ from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
 from machincast.interface.table_formats import TableFormats
+from machincast.interface.transition_cues import Cue
 from machincast.interface.transition_fields import SavingPorts
 from machincast.interface.transition_pieces import TransitionPorts
 from machincast.interface.transitions import TransitionScreen
@@ -350,6 +351,8 @@ class MainWindow(QMainWindow):
 			ports.tabs.on_air(self._metadata()), state_socket, clock, audio=audio, sound_ports=sound_ports
 		)
 		self.home.show_clipping(poster=self.clipping)
+		self.home.offer_transitions(offered="crossfades" in self.offered)
+		self.home.requested_transition.connect(self._try_transition)
 		self.home.next_countdown = interface.next_countdown
 		# Le moniteur de l'antenne n'a ni lecture ni pause : il écoute aussitôt (https://github.com/dascritch/machincast/issues/531).
 		self.home.requested_listening.connect(lambda: self._listen_on_air(launch=True))
@@ -1223,6 +1226,11 @@ class MainWindow(QMainWindow):
 			self.audio_changed.connect(transitions.change_audio)
 			self.tab_manager.add_tab(transitions, _("Transitions"))
 		self.ui.tabs.setCurrentWidget(transitions)
+
+	def _try_transition(self, outgoing: Cue, incoming: Cue) -> None:
+		"""Deux sonores de l'onglet Antenne, dans l'onglet Enchaînements (https://github.com/dascritch/machincast/issues/1288)."""
+		self._open_transitions()
+		next(iter(self._screens(TransitionScreen))).put(outgoing, incoming)
 
 	def _open_airplay(self) -> None:
 		"""Un seul onglet Airplay (https://github.com/dascritch/machincast/issues/244) : celui qui est ouvert revient au
