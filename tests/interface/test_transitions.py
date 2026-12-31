@@ -94,6 +94,8 @@ class Bench:
 	saved: SavedSettings = field(default_factory=SavedSettings)
 	banks: InMemoryBanks = field(default_factory=InMemoryBanks)
 	disk_error: str = ""
+	silence_threshold: float = -40.0
+	"""Celui des paramètres du service, en dB."""
 	questions: list[str] = field(default_factory=list)
 	"""Ce que les fenêtres de confirmation ont demandé."""
 	identifiers: dict[str, int] = field(default_factory=dict)
@@ -255,6 +257,18 @@ def unset(bench: Bench, count: int) -> None:
 	bench.saved.without["start"] = count
 
 
+@given(parsers.parse("un seuil de crête de {peaks:g} dB et un seuil de silence de {silence:g} dB"))
+def global_levels(bench: Bench, peaks: float, silence: float) -> None:
+	preferences.define(replace(preferences.crossfades(), peak_limit=peaks))
+	bench.silence_threshold = silence
+
+
+@given(parsers.parse("« {title} » est joué à {gain:g} dB par la normalisation du niveau"))
+def normalized(bench: Bench, title: str, gain: float) -> None:
+	key = (bench.identifiers[title], None)
+	bench.plans.plans[key] = replace(bench.plans.plans[key], properties={"applied_gain": gain})
+
+
 @given("le fichier de configuration ne s'écrit pas")
 def full_disk(bench: Bench) -> None:
 	bench.disk_error = "disque plein"
@@ -273,6 +287,7 @@ def opened(bench: Bench) -> None:
 		choose=bench.choose,
 		playback=bench.playbacks,
 		excerpts=bench.excerpts,
+		silence_threshold=lambda: bench.silence_threshold,
 	)
 	bench.opened = TransitionScreen(ports, Audio(output="pipewire", device=None, preview="enceintes"))
 	bench.opened.listening.connect(lambda: bench.halted.append(True))
@@ -318,6 +333,16 @@ def reread(bench: Bench) -> None:
 def service_settings(bench: Bench, fade: str, device: str) -> None:
 	preferences.define(Crossfades(start=seconds(fade), end=seconds(fade)))
 	bench.screen.change_audio(Audio(output="pipewire", device=None, preview=device))
+
+
+@when(
+	parsers.parse(
+		"le seuil de crête passe à {peaks:g} dB, et le seuil de silence à {silence:g} dB, dans les paramètres du service"
+	)
+)
+def changed_levels(bench: Bench, peaks: float, silence: float) -> None:
+	global_levels(bench, peaks, silence)
+	bench.screen.change_audio(Audio(output="pipewire", device=None, preview="enceintes"))
 
 
 @when("l'onglet est fermé")
@@ -560,6 +585,32 @@ def parts_of_block(bench: Bench) -> None:
 def bare_tracks(bench: Bench) -> None:
 	for track in (bench.screen.outgoing, bench.screen.incoming):
 		assert track.lane.geometry() == track.rect()
+
+
+@then(parsers.re(rf"la piste {SIDE} montre le « (?P<name>[^»]+) » à (?P<amplitude>[\d,]+) de la pleine échelle"))
+def level_shown(bench: Bench, side: str, name: str, amplitude: str) -> None:
+	(found,) = [level.amplitude for level in bench.track(side).lane.levels if level.name == name]
+	assert found == pytest.approx(float(amplitude.replace(",", ".")), abs=0.0005)
+
+
+@then(parsers.re(rf"la piste {SIDE} ne montre aucun seuil"))
+def no_level(bench: Bench, side: str) -> None:
+	assert bench.track(side).lane.levels == ()
+
+
+@then(parsers.re(rf"les barres {SIDE} ne se dessinent que (?P<where>après sa fin|avant son début)"))
+def drawn_outside(bench: Bench, side: str, where: str) -> None:
+	bench.settle()
+	lane = bench.track(side).lane
+	drawn = lane.grab().toImage()
+	lane.show_levels(())
+	bare = lane.grab().toImage()
+	columns = [
+		x for x in range(drawn.width()) if any(drawn.pixel(x, y) != bare.pixel(x, y) for y in range(drawn.height()))
+	]
+	bound = lane.seconds_to_x(lane.sliders[bench.track(side).fields.edge])
+	spans = {"après sa fin": (bound, drawn.width() - 1), "avant son début": (0, bound)}
+	assert (columns[0], columns[-1]) == pytest.approx(spans[where], abs=3)
 
 
 @then("l'onglet ne parle plus de la place du fondu")

@@ -11,7 +11,7 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 2. **Sonore entrant**<!-- incoming --> : celui qui commence, sur le même temps, à l'instant exact où l'antenne le ferait démarrer. Le crochet rouge est le début de la lecture, le curseur bleu la fin du fondu.
 3. **Choisir un sonore…**<!-- choose --> : prend un fichier dans la liste des sonores, avec sa recherche. Un stream ne s'essaie pas : il n'a ni début ni fin.
 4. **Fiche du sonore**<!-- card --> : l'ouvre dans un autre onglet.
-5. **Réglages**<!-- settings --> : les fondus à essayer, ceux du sonore, ceux de chacune des banques qui le contiennent, ou ceux par défaut.
+5. **Réglages**<!-- settings --> : les fondus à essayer, ceux du sonore, ceux de chacune des banques qui le contiennent, ou ceux par défaut. Avec ceux par défaut, la piste montre aussi, à côté du son joué, deux seuils des paramètres du service à la hauteur de la forme d'onde : le **seuil de silence**, en rouge, sous lequel le début et la fin d'un fichier sont un silence, et le **seuil de crête**, en bleu, au-dessus duquel un fondu ne recouvre pas le son.
 6. **Bilan**<!-- message --> : la durée pendant laquelle les deux sonores se superposent, ou pourquoi ils se jouent bout à bout ; et si un fondu est raccourci, ce qui lui rendrait sa durée.
 7. **Écouter l'enchaînement**<!-- listen --> : le joue sur la sortie de pré-écoute, jamais sur l'antenne, et arrête la fenêtre de pré-écoute. La tête de lecture avance sur les deux pistes. Cette sortie se change dans la fenêtre de pré-écoute.
 8. **Avant, après**<!-- before --> : de 2 à 5 secondes à écouter avant le premier fondu, et après le dernier.

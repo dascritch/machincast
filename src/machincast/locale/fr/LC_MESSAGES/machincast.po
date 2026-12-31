@@ -7980,6 +7980,16 @@ msgstr "Enregistrer par défaut"
 msgid "Cancel the saving of the default settings"
 msgstr "Annuler l'enregistrement des réglages par défaut"
 
+#: machincast/interface/transition_lane.py
+#, python-brace-format
+msgid "Peak limit: {level} dB"
+msgstr "Seuil de crête : {level} dB"
+
+#: machincast/interface/transition_lane.py
+#, python-brace-format
+msgid "Silence threshold: {level} dB"
+msgstr "Seuil de silence : {level} dB"
+
 #: machincast/interface/transition_mixer.py
 msgid "ended"
 msgstr "fini"
