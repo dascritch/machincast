@@ -77,6 +77,8 @@ Machin -h | --help | --binaries
 	Aucune sauvegarde n'est effacée.
 	La maintenance n'efface rien de la base : c'est le rôle de `Machin purge`.
 - `Machin backup-db` ([#347](https://github.com/dascritch/machincast/issues/347), `machincast.backup`) fait la seule sauvegarde de la maintenance, `maintenance.back_up`, dans le répertoire des sauvegardes ou celui de `--backups` ; code 0 si elle est faite, 1 sinon.
+	Avec `--external SUPPORT` ([#828](https://github.com/dascritch/machincast/issues/828), `machincast.external_backup`), elle va dans un nouveau dossier daté du support, avec le fichier de paramètres et le document « Votre installation ».
+	Ce dossier s'appelle « … (en cours) » jusqu'à ce que tout soit écrit sur le support (`sync --file-system`), puis prend son nom ; un échec le laisse là, et dit de l'effacer.
 - `Machin restore-db FICHIER` ([#347](https://github.com/dascritch/machincast/issues/347), `machincast.backup`) réimporte une sauvegarde dans la base de production, avec le compte propriétaire de la base, après trois vérifications, qui la refusent avec le code 1, sans rien modifier :
 	un fichier présent, en SQL texte, dont le script crée les tables `_yoyo_migration`, `sounds` et `events` (`backup.recorded_migrations`), qu'il ait été édité ou non ;
 	aucune migration inconnue de cette version parmi celles du registre de la sauvegarde, lues dans le `COPY` de cette table : sinon, une version plus récente de MachinCast ;

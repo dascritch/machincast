@@ -219,6 +219,7 @@ Une fonction pas encore écrite a déjà son entrée, grisée.
 | Maintenance | Maintenance de la base de données… | Après confirmation, sauvegarde, vérifie et optimise la base, dans une fenêtre de terminal, qui reste ouverte à la fin : la fermer une fois le compte rendu lu. La question donne le répertoire où la sauvegarde sera enregistrée, et « Choisir l'emplacement… » en propose un autre ; Entrée ou Échap l'annulent. Inactive pendant une indexation. Voir le [guide d'administration](../administration/commandes.md#maintenance-de-la-base--machin-maintenance-db). |
 | Maintenance | Exporter la base… | Enregistre une sauvegarde de la base, sans rien demander ni rien changer, dans le répertoire des sauvegardes (page **Tâches** des [paramètres du service](#page-tâches)) ; la barre d'état dit où, ou pourquoi elle n'a pas pu. Inactive le temps de l'export. Sur un poste neuf, l'installation propose de reprendre cette sauvegarde ([guide d'administration](../administration/commandes.md#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db)). |
 | Maintenance | Exporter le fichier de paramètres… | Copie le fichier de réglages de MachinCast dans le répertoire des sauvegardes, sous un nom daté comme celui des sauvegardes de la base, sans rien demander : la barre d'état dit où, ou pourquoi elle n'a pas pu. La copie n'est lisible que par son compte, et ne remplace jamais un autre fichier. C'est la même copie que **Copier machincast.toml…** des paramètres du service, sans choix du répertoire. |
+| Maintenance | Sauvegarder sur un support externe… | Copie sur une clé USB ou un disque externe tout ce qu'il faut pour réinstaller MachinCast ailleurs, sauf vos sonores ([Sauvegarder sur un support externe](#sauvegarder-sur-un-support-externe)). |
 | Maintenance | Donner les droits de lecture des fichiers sonores au service de diffusion… | Donne au service la lecture des sonores de toutes les banques, sans rien changer d'autre sur les fichiers ([Ajouter un sonore](sonores.md#ajouter-un-sonore)). Inactive tant que le service de diffusion n'est pas installé. |
 | Maintenance | Espace disque… | Ouvre une fenêtre qui dit où il reste de la place pour déposer des sonores : les disques où la diffusion peut lire un sonore, avec leur espace libre et leur taille, une ligne « Cache des formes d'onde » pour le disque où MachinCast garde les formes d'onde déjà décodées, qui dit s'il n'écrit plus faute de place, puis chaque répertoire indexé par une banque, avec sa banque, ce qu'il occupe, compté pendant que la fenêtre est ouverte, et l'espace libre de son disque. Un double-clic sur un répertoire l'ouvre dans le gestionnaire de fichiers. |
 | Maintenance | Éléments supprimés… | Liste les événements, séquences, banques et sonores supprimés, que la base garde jusqu'à leur péremption, avec le jour de leur suppression et celui de leur effacement. Un double-clic ouvre la fiche de l'élément, où « Restaurer » le remet en service, sauf si un autre a repris son nom ou, pour un événement, son créneau. |
@@ -233,6 +234,29 @@ Une fonction pas encore écrite a déjà son entrée, grisée.
 | Aide | Version | Donne la version de MachinCast, sa date de publication ou de sa dernière modification, et les nouveautés de la version, avec quatre liens : **Code**, le dépôt de MachinCast, **Auteur : DaScritch**, **Co-auteur : Guillaume St Étienne** et **Pour : &lt;FMR&gt;**, la radio. |
 
 **Nouveautés.** Au premier lancement d'une nouvelle version de MachinCast, une fenêtre en donne les nouveautés, dans la langue de la session : en français, ou en anglais pour une autre langue. Elle ne revient pas aux lancements suivants ; **Aide → Version** les redonne quand on veut.
+
+### Sauvegarder sur un support externe
+
+Après une panne, un vol ou un incendie, une sauvegarde gardée hors du studio permet de réinstaller MachinCast sur un autre ordinateur.
+
+1. Brancher une clé USB ou un disque externe, et l'ouvrir une fois dans le gestionnaire de fichiers.
+2. Menu **Maintenance → Sauvegarder sur un support externe…**, et choisir le support.
+3. Cliquer sur **Sauvegarder**, et attendre « Sauvegarde finie. »
+4. Copier soi-même les sonores : la fenêtre donne la liste de leurs répertoires.
+5. Éjecter le support, et le ranger en lieu sûr, hors du studio.
+
+Chaque sauvegarde fait un nouveau dossier du support, `sauvegarde machincast` suivi de la date et de l'heure, avec :
+
+- la base de données : les sonores, les banques, les événements ;
+- le fichier de paramètres ;
+- le document « Votre installation » de votre équipe.
+
+**Les fichiers sonores n'y sont pas** : MachinCast n'en écrit jamais aucun.
+
+**Le support contient les mots de passe de vos services** : qui le trouve peut les lire.
+
+Fermer la fenêtre n'arrête pas une sauvegarde lancée : la barre d'état en dit la fin.
+Un dossier dont le nom finit par « (en cours) » vient d'une sauvegarde interrompue : il est incomplet, et peut être effacé.
 
 ## Rafraîchir les onglets
 

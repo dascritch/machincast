@@ -28,6 +28,7 @@ from machincast.interface.lists import List, Source
 from machincast.interface.maintenance_repository import (
 	DeletedElementsRepository,
 	DirectoriesRepository,
+	ExternalBackupRepository,
 	IndexingStatusRepository,
 )
 from machincast.interface.on_air_ports import OnAirPorts
@@ -94,6 +95,7 @@ class WindowsPorts:
 	preview: PreviewRepository
 	fine_settings: FineSettingsRepository
 	directories: DirectoriesRepository
+	external_backup: ExternalBackupRepository
 	deleted: DeletedElementsRepository
 	indexing_status: IndexingStatusRepository
 	grid_check: GridCheckRepository

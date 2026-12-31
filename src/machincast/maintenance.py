@@ -152,6 +152,22 @@ def back_up(configuration: Configuration, directory: Path) -> Path:
 	return file
 
 
+def copy_configuration(configuration: Path, directory: Path) -> Path:
+	"""Copie le fichier de configuration dans directory, sous un nom daté comme les sauvegardes de la base,
+	machincast-AAAA-MM-JJTHH-MM-SS.toml : jamais par-dessus un autre fichier ; lève OSError
+	(https://github.com/dascritch/machincast/issues/347)."""
+	timestamp = f"{CLOCK.now().astimezone():%Y-%m-%dT%H-%M-%S}"
+	copy = directory / f"{configuration.stem}-{timestamp}{configuration.suffix}"
+	check_writing(copy)
+	# Les paramètres peuvent porter des mots de passe de plugins : la copie naît lisible de son seul propriétaire, sans
+	# changer ses droits ensuite, ce qu'une clé USB peut refuser (https://github.com/dascritch/machincast/issues/828). Elle
+	# s'inscrit dans la liste des fichiers de MachinCast (https://github.com/dascritch/machincast/issues/853).
+	with open(copy, "xb", opener=lambda path, flags: os.open(path, flags, 0o600)) as written:
+		written.write(configuration.read_bytes())
+	created_files.record([copy])
+	return copy
+
+
 def update_schema(configuration: Configuration) -> None:
 	"""Les migrations manquantes du cœur ; aucune si le schéma est à jour. Celles des plugins, leur install.sh les
 	applique (https://github.com/dascritch/machincast/issues/587)."""

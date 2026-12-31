@@ -80,6 +80,7 @@ def _windows(connection: Connection, secrets_key: str | None) -> WindowsPorts:
 		preview=PostgresPreview(connection, secrets_key),
 		fine_settings=PostgresFineSettings(connection),
 		directories=maintenance,
+		external_backup=maintenance,
 		deleted=maintenance,
 		indexing_status=maintenance,
 		grid_check=PostgresGridCheck(connection),

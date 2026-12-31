@@ -15,7 +15,7 @@ from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.maintenance_repository import (
 	DeletedElement,
 	DeletedElementsRepository,
-	DirectoriesRepository,
+	ExternalBackupRepository,
 	IndexedDirectory,
 	IndexingStatusRepository,
 	Status,
@@ -28,7 +28,7 @@ START = datetime(2026, 12, 28, 10, 0, tzinfo=UTC)
 BEFORE, AFTER = START - timedelta(days=1), START + timedelta(minutes=10)
 
 
-class MaintenanceRepository(IndexingStatusRepository, DirectoriesRepository, DeletedElementsRepository, Protocol):
+class MaintenanceRepository(IndexingStatusRepository, ExternalBackupRepository, DeletedElementsRepository, Protocol):
 	"""Les trois ports, que tient un même adaptateur."""
 
 
@@ -216,6 +216,13 @@ def test_directories_come_with_their_bank_in_order(filled: Filled) -> None:
 	]
 
 
+# ─── Support externe ───────────────────────────────────────
+
+
+def test_even_an_empty_database_has_a_size(filled: Filled) -> None:
+	assert 1_000_000 < filled.repository.database_size() < 1_000_000_000
+
+
 # ─── Éléments supprimés ────────────────────────────────────
 
 
@@ -246,7 +253,7 @@ def test_a_deleted_stream_without_a_title_is_named_by_the_address_of_its_feed(po
 # ─── Base injoignable ──────────────────────────────────────
 
 
-@pytest.mark.parametrize("reading", ["status", "directories", "deleted_elements"])
+@pytest.mark.parametrize("reading", ["status", "directories", "database_size", "deleted_elements"])
 def test_a_lost_database_is_unreachable(filled: Filled, reading: str) -> None:
 	filled.lose()
 	with pytest.raises(Unreachable):

@@ -30,6 +30,8 @@ class InMemoryMaintenance:
 		self.scans: dict[str, datetime] = {}
 		"""Quand chaque répertoire a été parcouru."""
 		self.sounds: list[Sound] = []
+		self.size = 8_000_000
+		"""Les octets de la base : ceux d'une base presque vide."""
 		self.deleted: list[DeletedElement] = []
 		self.error = ""
 		"""Ce que répond une base injoignable ; vide, elle répond."""
@@ -54,6 +56,10 @@ class InMemoryMaintenance:
 		for bank, listed in self.banks.items():
 			found.extend(IndexedDirectory(Path(directory), bank) for directory in listed)
 		return sorted(found, key=lambda one: (one.directory, one.bank.lower()))
+
+	def database_size(self) -> int:
+		self._reach()
+		return self.size
 
 	def deleted_elements(self) -> list[DeletedElement]:
 		self._reach()

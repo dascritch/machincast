@@ -23,11 +23,11 @@ from PySide6.QtWidgets import QLabel, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
-from machincast import created_files, plugins
+from machincast import created_files, maintenance, plugins
 from machincast.clock import FixedClock
 from machincast.configuration import PROJECT_DIRECTORY, Intranet, load
 from machincast.installation import systemd_unit
-from machincast.interface import broadcast_status, control, dialogs, intranet_switch, plugins_page, preferences
+from machincast.interface import broadcast_status, control, dialogs, intranet_switch, plugins_page
 from machincast.interface.control import service_configuration
 from machincast.interface.plugins_page import Offered, PluginWindow
 from machincast.service import INTRANET_UNIT
@@ -571,7 +571,7 @@ def export_launched(interface: Context, station: Station) -> None:
 
 @given(parsers.re(r"l'heure du poste à « (?P<instant>[^»]+) »"))
 def station_time(monkeypatch: pytest.MonkeyPatch, instant: str) -> None:
-	monkeypatch.setattr(preferences, "CLOCK", FixedClock(datetime.fromisoformat(instant).astimezone()))
+	monkeypatch.setattr(maintenance, "CLOCK", FixedClock(datetime.fromisoformat(instant).astimezone()))
 
 
 @given("la liste des fichiers de MachinCast qui suit la configuration de l'interface")

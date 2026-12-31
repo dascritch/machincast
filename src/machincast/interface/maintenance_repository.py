@@ -1,8 +1,9 @@
 """Les ports des fenêtres du menu « Maintenance » (https://github.com/dascritch/machincast/issues/1159) : ce que « Statut des
-indexations », « Espace disque » et « Éléments supprimés » lisent dans la base, un port par fenêtre. Rien n'y est écrit.
+indexations », « Espace disque », « Sauvegarder sur un support externe » et « Éléments supprimés » lisent dans la base, un
+port par fenêtre. Rien n'y est écrit.
 
 Chaque lecture lève Unreachable (machincast.plugins.repository) quand la base ne répond pas. Un même
-adaptateur les tient tous les trois, machincast.interface.maintenance_postgres, et une même doublure,
+adaptateur les tient tous, machincast.interface.maintenance_postgres, et une même doublure,
 tests.doubles.maintenance.
 """
 
@@ -62,6 +63,14 @@ class IndexingStatusRepository(Protocol):
 class DirectoriesRepository(Protocol):
 	def directories(self) -> list[IndexedDirectory]:
 		"""Les répertoires des banques non supprimées, par répertoire, puis par banque."""
+		...
+
+
+class ExternalBackupRepository(DirectoriesRepository, Protocol):
+	"""Ce que « Sauvegarder sur un support externe » dit avant de lancer la sauvegarde (https://github.com/dascritch/machincast/issues/828)."""
+
+	def database_size(self) -> int:
+		"""Les octets qu'occupe la base."""
 		...
 
 

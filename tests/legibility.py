@@ -60,6 +60,7 @@ from machincast.interface.default_screen import UPCOMING_LINES_AT_LEAST
 from machincast.interface.deleted_elements import DeletedElementsWindow
 from machincast.interface.disk_space import DiskSpaceWindow
 from machincast.interface.display import NUMBERS
+from machincast.interface.external_backup import ExternalBackupWindow
 from machincast.interface.fine_settings_postgres import PostgresFineSettings
 from machincast.interface.grid_check import GridCheckWindow
 from machincast.interface.grid_check_postgres import PostgresGridCheck
@@ -389,6 +390,10 @@ class Tour:
 		"""Les fenêtres du menu « Maintenance », celles que les fiches ouvrent, et celle de chaque plugin."""
 		connection, window = self.opened.connection, self.window
 		self.visit("Espace disque", DiskSpaceWindow(PostgresMaintenance(connection), window))
+		self.visit(
+			"Sauvegarder sur un support externe",
+			ExternalBackupWindow(PostgresMaintenance(connection), window.backing_up, None, window),
+		)
 		self.visit(
 			"Vérifier la grille",
 			GridCheckWindow(

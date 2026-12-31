@@ -138,6 +138,7 @@ class Bench:
 			preview=InMemoryPreview(),
 			fine_settings=InMemoryFineSettings(),
 			directories=maintenance,
+			external_backup=maintenance,
 			deleted=maintenance,
 			indexing_status=maintenance,
 			grid_check=InMemoryGridCheck(),
