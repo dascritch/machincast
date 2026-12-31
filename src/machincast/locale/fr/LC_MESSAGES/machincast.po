@@ -8092,9 +8092,9 @@ msgstr "le sonore sortant n'a pas de crossfade de fin"
 
 #: machincast/interface/transitions.py
 msgid ""
-"the end crossfade of the outgoing sound falls after the end of its file"
+"the end crossfade of the outgoing sound falls after the end of its playback"
 msgstr ""
-"le crossfade de fin du sonore sortant tombe après la fin de son fichier"
+"le crossfade de fin du sonore sortant tombe après la fin de sa lecture"
 
 #: machincast/interface/transitions.py
 msgid "the incoming sound has no start crossfade"
@@ -8102,9 +8102,38 @@ msgstr "le sonore entrant n'a pas de crossfade de début"
 
 #: machincast/interface/transitions.py
 msgid ""
-"the start crossfade of the incoming sound falls before the start of its file"
+"the start crossfade of the incoming sound falls before the start of its "
+"playback"
 msgstr ""
-"le crossfade de début du sonore entrant tombe avant le début de son fichier"
+"le crossfade de début du sonore entrant tombe avant le début de sa lecture"
+
+#: machincast/interface/transitions.py
+#, python-brace-format
+msgid ""
+"The fade-in of the incoming sound has only {heard} to play in: its position "
+"“starts” would give it {possible}."
+msgstr ""
+"Le fade-in du sonore entrant n'a que {heard} où se jouer : sa position « "
+"commence » lui en donnerait {possible}."
+
+#: machincast/interface/transitions.py
+#, python-brace-format
+msgid ""
+"The fade-out of the outgoing sound has only {heard} to play in: its "
+"position “ends” would give it {possible}."
+msgstr ""
+"Le fade-out du sonore sortant n'a que {heard} où se jouer : sa position « "
+"se termine » lui en donnerait {possible}."
+
+#: machincast/interface/transitions.py
+#: machincast/interface/ui/default_screen.ui
+msgid "Card…"
+msgstr "Fiche…"
+
+#: machincast/interface/transitions.py
+#: machincast/interface/ui/default_screen.ui
+msgid "Open the card of the sound"
+msgstr "Ouvrir la fiche du sonore"
 
 #: machincast/interface/transitions.py
 msgid "Choose a sound…"
@@ -8117,10 +8146,6 @@ msgid ""
 msgstr ""
 "Les fondus à essayer : ceux du sonore seul, joué par une de ses banques, ou "
 "par défaut"
-
-#: machincast/interface/transitions.py
-msgid "A reference tone, instead of a sound"
-msgstr "Un son de référence, à la place d'un sonore"
 
 #: machincast/interface/transitions.py
 msgid "Swap the two sounds"
@@ -8138,14 +8163,6 @@ msgstr "Arrêter l'écoute"
 #, python-brace-format
 msgid "The two sounds overlap for {seconds}."
 msgstr "Les deux sonores se superposent pendant {seconds}."
-
-#: machincast/interface/transitions.py
-msgid "400 Hz"
-msgstr "400 Hz"
-
-#: machincast/interface/transitions.py
-msgid "1 kHz"
-msgstr "1 kHz"
 
 #: machincast/interface/transitions.py
 msgid "from"
@@ -11768,14 +11785,6 @@ msgstr ""
 #: machincast/interface/ui/default_screen.ui
 msgid "Time left to the current stream"
 msgstr "Temps qui reste au stream en cours"
-
-#: machincast/interface/ui/default_screen.ui
-msgid "Open the card of the sound"
-msgstr "Ouvrir la fiche du sonore"
-
-#: machincast/interface/ui/default_screen.ui
-msgid "Card…"
-msgstr "Fiche…"
 
 #: machincast/interface/ui/default_screen.ui
 msgid "Open the card of the event"
