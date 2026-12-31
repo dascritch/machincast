@@ -15,7 +15,7 @@ from functools import partial
 from typing import Any, Protocol
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QMenu, QPushButton, QSizePolicy, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QPushButton, QSizePolicy, QWidget
 
 from machincast.configuration import Crossfades
 from machincast.i18n import _, counted
@@ -78,20 +78,17 @@ class Fields(QWidget):
 		self.recede = QComboBox(self)
 		for rule, text in RECEDE_LABELS.items():
 			self.recede.addItem(text, rule)
-		self.save = QPushButton(_("Save for…"), self)
-		self.menu = QMenu(self.save)
-		self.save.setMenu(self.menu)
+		self.save = QPushButton(self)
 		self.revert = QPushButton(_("Back to the saved settings"), self)
-		buttons = QHBoxLayout()
-		buttons.addWidget(self.save)
-		buttons.addWidget(self.revert)
 		self.rows = QFormLayout(self)
 		self.rows.setContentsMargins(0, 0, 0, 0)
 		for text, controls in zip(ROWS, self.side.parts(), strict=True):
 			self.rows.addRow(text, controls)
 		self.rows.addRow(_("Fade moved back"), self.recede)
 		self.rows.addRow(self.silences)
-		self.rows.addRow(buttons)
+		# L'un sous l'autre : le texte du premier change avec ce qui est choisi, sans élargir le bloc.
+		self.rows.addRow(self.save)
+		self.rows.addRow(self.revert)
 		# Une liste ou un nombre n'a que la largeur de ses textes.
 		for control in (self.side.silence, self.side.point, self.side.position, self.recede):
 			control.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -149,9 +146,10 @@ class Fields(QWidget):
 		self.edited.emit()
 
 	def fill(self, stored: StoredSettings, plan: Plan, target: "Target") -> None:
-		"""Montre ce plan de ce sonore, sans le dire changé. target : à qui sont ces réglages. Au sonore, un crossfade qu'il ne
-		règle pas est en auto ; par défaut, ses fondus n'ont ni point ni position propres."""
-		self.stored = stored
+		"""Montre ce plan de ce sonore, sans le dire changé. target : à qui sont ces réglages, et pour qui ils s'enregistrent.
+		Au sonore, un crossfade qu'il ne règle pas est en auto ; par défaut, ses fondus n'ont ni point ni position propres."""
+		self.stored, self.target = stored, target
+		self.save.setText(target.button)
 		self.own, self.by_default = isinstance(target, SoundTarget), isinstance(target, DefaultTarget)
 		self._show_rows()
 		self.blockSignals(True)
@@ -187,6 +185,11 @@ class Fields(QWidget):
 		"""Des réglages montrés ne sont pas enregistrés."""
 		return (self.chosen() != self.known) or (self.recede.currentData() != preferences.crossfades().recede)
 
+	def offer_saving(self) -> None:
+		"""Les boutons s'offrent quand il y a de quoi faire ; le recul essayé ne s'enregistre que par défaut."""
+		self.revert.setEnabled(self.changed())
+		self.save.setEnabled({True: self.changed(), False: self.chosen() != self.known}[self.by_default])
+
 	def plan(self, defects: Crossfades) -> Plan:
 		"""Ce que l'antenne en ferait, selon les règles de sa banque tant que seul le recul change ; un fondu en auto montre la
 		durée qu'elle retient."""
@@ -212,6 +215,11 @@ class SavingPorts:
 class Target(Protocol):
 	"""Ce pour quoi des réglages s'enregistrent."""
 
+	@property
+	def button(self) -> str:
+		"""Ce que dit le bouton qui les enregistre."""
+		...
+
 	def save(self, ports: SavingPorts, fields: Fields) -> bool:
 		"""Faux si l'utilisateur y renonce ; lève Unreachable quand la base ne répond pas, OSError quand la configuration ne
 		s'écrit pas."""
@@ -221,6 +229,7 @@ class Target(Protocol):
 @dataclass(frozen=True)
 class SoundTarget:
 	sound: int
+	button: str = _("Save for the sound")
 
 	def save(self, ports: SavingPorts, fields: Fields) -> bool:
 		save_differences(ports.fine_settings, self.sound, fields.stored, fields.chosen())
@@ -231,6 +240,7 @@ class SoundTarget:
 class BankTarget:
 	bank: int
 	name: str
+	button: str = _("Save for the bank")
 
 	def save(self, ports: SavingPorts, fields: Fields) -> bool:
 		"""Une banque ne règle que la durée du crossfade, pour tous ses sonores : elle se confirme."""
@@ -260,6 +270,8 @@ class BankTarget:
 class DefaultTarget:
 	"""Les durées par défaut des paramètres du service, seules à changer sans administrateur ni redémarrage de la
 	diffusion."""
+
+	button: str = _("Save by default")
 
 	def save(self, ports: SavingPorts, fields: Fields) -> bool:
 		"""Elles valent pour tous les sonores qui n'ont pas leur crossfade : la question dit combien."""

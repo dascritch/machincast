@@ -186,7 +186,7 @@ def tried(screen: TransitionScreen, playback: str, silences: str, position: str,
 def saved(screen: TransitionScreen) -> Plan:
 	"""Ce que la piste montrait avant l'enregistrement."""
 	shown = screen.outgoing.plan
-	screen.outgoing.fields.menu.actions()[0].trigger()
+	screen.outgoing.fields.save.click()
 	return shown
 
 
@@ -229,7 +229,7 @@ def saved_by_default(
 	screen.incoming.fields.side.duration.setValue(seconds * 10)
 	recede = screen.incoming.fields.recede
 	recede.setCurrentIndex(recede.findText(rule))
-	screen.incoming.fields.menu.actions()[-1].trigger()
+	screen.incoming.fields.save.click()
 	return asked
 
 

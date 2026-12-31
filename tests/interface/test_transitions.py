@@ -471,20 +471,21 @@ def _slide(bench: Bench, side: str, name: str, position: float) -> None:
 
 @when(
 	parsers.re(
-		rf"les réglages {SIDE} sont enregistrés pour « (?P<target>.+?) »(?P<answer>|, et confirmés|, et abandonnés)$"
+		rf"les réglages {SIDE} sont enregistrés par « (?P<text>[^»]+) »(?P<answer>|, et confirmés|, et abandonnés)$"
 	)
 )
-def saved(bench: Bench, side: str, target: str, answer: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def saved(bench: Bench, side: str, text: str, answer: str, monkeypatch: pytest.MonkeyPatch) -> None:
 	def confirm(
-		_parent: QWidget, _title: str, text: str, _button: str | None = None, cancel: str | None = None
+		_parent: QWidget, _title: str, question: str, _button: str | None = None, cancel: str | None = None
 	) -> bool:
 		assert str(cancel).startswith("Annuler l'enregistrement ")
-		bench.questions.append(text)
+		bench.questions.append(question)
 		return answer == ", et confirmés"
 
 	monkeypatch.setattr(dialogs, "confirm_action", confirm)
-	(action,) = [one for one in bench.track(side).fields.menu.actions() if one.text() == target]
-	action.trigger()
+	button = bench.track(side).fields.save
+	assert (button.text(), button.isEnabled()) == (text, True)
+	button.click()
 
 
 # ─── L'écoute ──────────────────────────────────────────────
@@ -764,9 +765,12 @@ def rule_of(bench: Bench, bank: str, rule: str, fade: str) -> None:
 	assert (found.name, found.crossfade_start_rule, found.crossfade_start) == (bank, rule, seconds(fade))
 
 
-@then(parsers.parse("l'entrant s'enregistre pour « {targets} »"))
-def offered_targets(bench: Bench, targets: str) -> None:
-	assert ", ".join(action.text() for action in bench.screen.incoming.fields.menu.actions()) == targets
+@then(
+	parsers.re(r"(?P<side>le sortant|l'entrant) (?P<state>s'enregistre|n'a rien à enregistrer) par « (?P<text>[^»]+) »")
+)
+def save_button(bench: Bench, side: str, state: str, text: str) -> None:
+	button = bench.track(side).fields.save
+	assert (button.text(), button.isEnabled()) == (text, state == "s'enregistre")
 
 
 @then(parsers.parse("le crossfade de début par défaut est de {start:d} secondes, et celui de fin de {end:d} secondes"))

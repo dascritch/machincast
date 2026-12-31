@@ -7977,6 +7977,18 @@ msgid ", including this one"
 msgstr ", dont celui-ci"
 
 #: machincast/interface/transition_fields.py
+msgid "Save for the sound"
+msgstr "Enregistrer pour le sonore"
+
+#: machincast/interface/transition_fields.py
+msgid "Save for the bank"
+msgstr "Enregistrer pour la banque"
+
+#: machincast/interface/transition_fields.py
+msgid "Save by default"
+msgstr "Enregistrer par défaut"
+
+#: machincast/interface/transition_fields.py
 #, python-brace-format
 msgid ""
 "It applies to the {count} sound that sets none itself, unless its bank "
@@ -7992,10 +8004,6 @@ msgstr[1] ""
 "banque leur en donne un."
 
 #: machincast/interface/transition_fields.py
-msgid "Save for…"
-msgstr "Enregistrer pour…"
-
-#: machincast/interface/transition_fields.py
 msgid "Back to the saved settings"
 msgstr "Revenir aux réglages enregistrés"
 
@@ -8004,16 +8012,8 @@ msgid "Fade moved back"
 msgstr "Recul du fade"
 
 #: machincast/interface/transition_fields.py
-msgid "Save for the bank"
-msgstr "Enregistrer pour la banque"
-
-#: machincast/interface/transition_fields.py
 msgid "Cancel the saving for the bank"
 msgstr "Annuler l'enregistrement pour la banque"
-
-#: machincast/interface/transition_fields.py
-msgid "Save by default"
-msgstr "Enregistrer par défaut"
 
 #: machincast/interface/transition_fields.py
 msgid "Cancel the saving of the default settings"
@@ -8082,10 +8082,6 @@ msgid "Level of the incoming sound"
 msgstr "Niveau du sonore entrant"
 
 #: machincast/interface/transition_pieces.py
-msgid "By default"
-msgstr "Par défaut"
-
-#: machincast/interface/transition_pieces.py
 #, python-brace-format
 msgid "{frequency} Hz tone"
 msgstr "Son à {frequency} Hz"
@@ -8099,10 +8095,6 @@ msgid "Settings of the sound"
 msgstr "Réglages du sonore"
 
 #: machincast/interface/transition_pieces.py
-msgid "This sound"
-msgstr "Ce sonore"
-
-#: machincast/interface/transition_pieces.py
 #, python-brace-format
 msgid "Unreadable sound: {error}"
 msgstr "Sonore illisible : {error}"
@@ -8111,11 +8103,6 @@ msgstr "Sonore illisible : {error}"
 #, python-brace-format
 msgid "Settings of the bank “{name}”"
 msgstr "Réglages de la banque « {name} »"
-
-#: machincast/interface/transition_pieces.py
-#, python-brace-format
-msgid "The bank “{name}”"
-msgstr "La banque « {name} »"
 
 #: machincast/interface/transition_texts.py
 #, python-brace-format
