@@ -3,8 +3,8 @@
 Le binaire lecture passe d'abord à l'état actif les sonores programmés dont la date de début de diffusion est venue
 (https://github.com/dascritch/machincast/issues/962), puis un sonore de l'état actif à l'état expire :
 
-- quand il atteint son maximum de lectures, compté sur tout l'airplay (lignes de début), quels que soient
-  l'événement et la banque ;
+- quand il atteint son maximum de lectures, toutes ses diffusions comptées, quels que soient l'événement et la banque :
+  la base les compte dans la colonne plays, que la purge ne change pas (https://github.com/dascritch/machincast/issues/1301) ;
 - quand sa période de diffusion est terminée : broadcast_end atteinte, fin comprise (la période s'entend fin exclue).
 
 Seule la colonne etat change, et seulement de programmé à actif, ou d'actif à expire : les droits PostgreSQL du

@@ -93,17 +93,11 @@ def expire_sounds(connection: Connection, instant: datetime, sound: int | None) 
 	"""Passe à l'état expired les sonores actifs arrivés au bout, tous, ou ce seul sonore ; rend chacun, son nom, son
 	maximum de lectures, ses lectures et sa fin de diffusion."""
 	return connection.execute(
-		"WITH candidats AS ("
-		" SELECT s.id, s.max_plays, s.broadcast_end,"
-		" (SELECT count(*) FROM airplay a WHERE a.sound_id = s.id) AS lectures"
-		" FROM sounds s WHERE s.state = 'active' AND s.deleted_at IS NULL"
-		" AND (%s::bigint IS NULL OR s.id = %s::bigint)"
-		" AND (s.broadcast_end <= %s OR s.max_plays IS NOT NULL))"
-		" UPDATE sounds s SET state = 'expired' FROM candidats c"
-		" WHERE s.id = c.id AND (c.broadcast_end <= %s OR c.lectures >= c.max_plays)"
-		" RETURNING s.id, COALESCE(s.title, s.location, s.stream_url), c.max_plays, c.lectures,"
-		" c.broadcast_end",
-		(sound, sound, instant, instant),
+		"UPDATE sounds SET state = 'expired'"
+		" WHERE state = 'active' AND deleted_at IS NULL AND (broadcast_end <= %s OR plays >= max_plays)"
+		" AND (%s::bigint IS NULL OR id = %s::bigint)"
+		" RETURNING id, COALESCE(title, location, stream_url), max_plays, plays, broadcast_end",
+		(instant, sound, sound),
 	).fetchall()
 
 
@@ -291,11 +285,9 @@ def grid_version(connection: Connection) -> str:
 
 
 def play_counts(connection: Connection, sounds: Collection[int]) -> list[TupleRow]:
-	"""Le nombre de passages de chacun de ces sonores qui en a."""
-	return connection.execute(
-		"SELECT sound_id, count(*) FROM airplay WHERE sound_id = ANY(%s) GROUP BY sound_id",
-		(list(sounds),),
-	).fetchall()
+	"""Le nombre de diffusions de chacun de ces sonores, passages effacés de l'airplay compris
+	(https://github.com/dascritch/machincast/issues/1301)."""
+	return connection.execute("SELECT id, plays FROM sounds WHERE id = ANY(%s::bigint[])", (list(sounds),)).fetchall()
 
 
 def played_via_bank(connection: Connection, bank: int) -> list[TupleRow]:

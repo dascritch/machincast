@@ -239,6 +239,16 @@ def kept_airplay(empty_database: Connection, titles: str) -> None:
 	assert title_list == _list(titles)
 
 
+@then(parsers.parse("l'airplay garde {count:d} passage"))
+def kept_plays(empty_database: Connection, count: int) -> None:
+	assert empty_database.execute("SELECT count(*) FROM airplay").fetchone() == (count,)
+
+
+@then(parsers.parse("le sonore « {title} » a toujours {count:d} diffusions"))
+def kept_count(empty_database: Connection, title: str, count: int) -> None:
+	assert empty_database.execute("SELECT plays FROM sounds WHERE title = %s", (title,)).fetchone() == (count,)
+
+
 @then(parsers.parse("l'airplay garde le début et la fin du passage « {title} »"))
 def integer_airplay(empty_database: Connection, title: str) -> None:
 	lines = empty_database.execute(

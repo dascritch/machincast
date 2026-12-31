@@ -4,18 +4,24 @@ Les étapes de la diffusion viennent de tests/broadcast_steps.py.
 """
 
 import uuid
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from machincast import admin_queries
 from machincast.database import Role, open_connection
+from machincast.player.airplay_repository import Play, PlayStart
 from machincast.player.expiry import expire
+from machincast.player.saving import begin_play, finish_play
 from tests.broadcast_steps import Connection, hour, sound
 from tests.database_fixtures import sample_database_parameters
 from tests.log_texts import shown, stored
 
 scenarios("expiry.feature")
+
+EVENING = "2026-10-14 20:00:00"
 
 
 @dataclass
@@ -32,6 +38,11 @@ def sound_line(database: Connection, name: str) -> dict[str, object]:
 	line = database.execute("SELECT to_jsonb(s) FROM sounds s WHERE title = %s", (name,)).fetchone()
 	assert (line is not None) and (isinstance(line[0], dict))
 	return dict(line[0])
+
+
+def changed(database: Connection, before: Before, name: str) -> set[str]:
+	"""Les colonnes de ce sonore qui ne sont plus celles d'avant."""
+	return {key for key, value in sound_line(database, name).items() if value != before.lines[name][key]}
 
 
 def play(database: Connection, name: str, count: int, event: object = None, bank: object = None) -> None:
@@ -127,7 +138,40 @@ def plays_without_nothing(empty_database: Connection, name: str, count: int) -> 
 	play(empty_database, name, count)
 
 
+@given("la purge a effacé tout l'airplay")
+def purged(empty_database: Connection) -> None:
+	assert admin_queries.erase_plays(empty_database, hour("2999-01-01 00:00:00")) > 0
+
+
+@given(parsers.parse("la base n'attend un sonore que {wait:d} millisecondes"))
+def short_wait(empty_database: Connection, wait: int) -> Iterator[None]:
+	empty_database.execute(f"ALTER FUNCTION machincast_count_play() SET lock_timeout = '{wait}ms'")
+	yield
+	empty_database.execute("ALTER FUNCTION machincast_count_play() SET lock_timeout = '2s'")
+
+
+@given(parsers.parse("l'interface garde le sonore « {name} » sans finir"))
+def held(empty_database: Connection, name: str) -> Iterator[None]:
+	with open_connection(*sample_database_parameters(), Role.INTERFACE) as connection:
+		connection.execute("UPDATE sounds SET audit_requested = true WHERE id = %s", (sound(empty_database, name),))
+		yield
+		connection.rollback()
+
+
 # ─── Quand ─────────────────────────────────────────────────
+
+
+@when(parsers.parse("le binaire lecture commence un passage de « {name} »"), target_fixture="begun")
+def begins(empty_database: Connection, before: Before, name: str) -> Play:
+	before.lines[name] = sound_line(empty_database, name)
+	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as connection:
+		return begin_play(connection, PlayStart(sound(empty_database, name), None, None, None, hour(EVENING)))
+
+
+@when("le binaire lecture finit ce passage")
+def ends(begun: Play) -> None:
+	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as connection:
+		finish_play(connection, begun, hour(EVENING))
 
 
 @when(parsers.parse("le binaire lecture vérifie les expirations au « {instant} »"))
@@ -174,9 +218,19 @@ def empty_log(empty_database: Connection) -> None:
 
 @then(parsers.parse("seules les colonnes state et modified_at du sonore « {name} » ont changé"))
 def only_state(empty_database: Connection, before: Before, name: str) -> None:
-	after = sound_line(empty_database, name)
-	changed_list = set()
-	for key in after:
-		if after[key] != before.lines[name][key]:
-			changed_list.add(key)
-	assert changed_list == {"state", "modified_at"}, changed_list
+	assert changed(empty_database, before, name) == {"state", "modified_at"}
+
+
+@then(parsers.parse("seule la colonne plays du sonore « {name} » a changé"))
+def only_plays(empty_database: Connection, before: Before, name: str) -> None:
+	assert changed(empty_database, before, name) == {"plays"}
+
+
+@then(parsers.re(r"le sonore « (?P<name>[^»]+) » a (?P<count>\d+) diffusions?$"))
+def counted_plays(empty_database: Connection, name: str, count: str) -> None:
+	assert sound_line(empty_database, name)["plays"] == int(count)
+
+
+@then(parsers.parse("l'airplay a {count:d} passage"))
+def airplay_lines(empty_database: Connection, count: int) -> None:
+	assert empty_database.execute("SELECT count(*) FROM airplay").fetchone() == (count,)

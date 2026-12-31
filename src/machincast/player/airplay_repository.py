@@ -164,7 +164,7 @@ class AirplayRepository(Protocol):
 		...
 
 	def plays(self, sounds: Collection[int]) -> dict[int, int]:
-		"""Nombre de passages de chaque sonore sur tout l'historique."""
+		"""Nombre de diffusions de chaque sonore depuis toujours, passages purgés compris."""
 		...
 
 	def played_via_bank(self, bank: int) -> list[int]:

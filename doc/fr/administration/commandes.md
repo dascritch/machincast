@@ -135,7 +135,7 @@ Puis `psql` la rejoue en une seule transaction : un échec laisse la base vide. 
 
 `Machin purge` ([#268](https://github.com/dascritch/machincast/issues/268)) efface de la base de production (`database.production`) ce qui dépasse la **durée de péremption**, `database.retention`, 60 jours par défaut, comptée depuis l'heure du lancement :
 
-- les passages de l'airplay finis avant cette limite ; un passage commencé avant et fini après reste entier ;
+- les passages de l'airplay finis avant cette limite ; un passage commencé avant et fini après reste entier. Le nombre de diffusions de chaque sonore, lui, ne change pas : son [maximum de lectures](../utilisateur/antenne.md#expiration-des-sonores) les compte toutes ([#1301](https://github.com/dascritch/machincast/issues/1301)) ;
 - les lignes du log d'avant cette limite ;
 - les sonores, banques, séquences et événements [supprimés depuis l'interface](../utilisateur/listes.md#supprimer-un-élément) depuis plus longtemps : ils ne peuvent plus se restaurer ;
 - les sonores dont l'indexation a constaté la disparition du fichier (état `introuvable`) depuis plus longtemps ;

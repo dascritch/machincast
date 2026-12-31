@@ -253,6 +253,11 @@ def sound_maximum(empty_database: Connection, name: str, maximum: str) -> None:
 	)
 
 
+@given(parsers.parse("le sonore « {name} » a déjà {count:d} diffusions, sorties de l'airplay"))
+def earlier_plays(empty_database: Connection, name: str, count: int) -> None:
+	empty_database.execute("UPDATE sounds SET plays = %s WHERE id = %s", (count, sound(empty_database, name)))
+
+
 # ─── Quand ─────────────────────────────────────────────────
 
 

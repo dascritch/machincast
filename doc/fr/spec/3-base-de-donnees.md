@@ -20,7 +20,8 @@ Le schéma est géré par migrations **yoyo-migrations**, appliquées aux deux b
 | `artist`, `title` | Métadonnées publiques, pré-remplies depuis les tags à l'indexation. Ce sont des colonnes, car elles servent au masquage, à la recherche et à l'airplay. |
 | `music_metadata` | Objet JSON des métadonnées non critiques, pré-remplies depuis les tags ([#8](https://github.com/dascritch/machincast/issues/8)) : `year`, `album`, `album_artist`, `genre`, `composer`, `label`, `track`. Extensible sans migration : les autres clés ne sont jamais touchées par l'indexeur. |
 | `crossfade_start`, `crossfade_end` | Temps de crossfade en début et en fin de sonore. Facultatifs ([#145](https://github.com/dascritch/machincast/issues/145)) : `NULL` n'est pas paramétré, et 0 seconde est un crossfade paramétré. |
-| `max_plays` | Nombre maximum de lectures sur la totalité de l'historique. Vide = illimité. |
+| `max_plays` | Nombre maximum de lectures, comparé à `plays`. Vide = illimité. |
+| `plays` | Nombre de diffusions depuis toujours, passages effacés de l'airplay par la purge compris ([#1301](https://github.com/dascritch/machincast/issues/1301), migration `0026.sound-plays`) ; voir [Choix de modélisation](#choix-de-modélisation). 0 par défaut. |
 | `detected_start`, `detected_end` | Silences au début et à la fin du fichier, mesurés par l'audit complet au seuil `silences.threshold` ([#146](https://github.com/dascritch/machincast/issues/146), [§ 6.1](6-binaire-indexation.md#61-vérification-des-sonores-existants-hors-streams)) ; la fin détectée se compte depuis la fin du fichier. Positifs ou nuls ; `NULL` = aucun silence détecté de ce côté. Le fichier n'est jamais modifié. |
 | `silence_detection` | Le sonore est joué sans ses silences détectés, même placé directement dans un événement ou une séquence, ou fourni par une banque qui ne les retire pas ([§ 5.1](5-binaire-lecture.md#51-lecture-audio)). Faux par défaut. |
 | `state` | État du sonore ([#66](https://github.com/dascritch/machincast/issues/66), [#69](https://github.com/dascritch/machincast/issues/69)) : `preview`, `scheduled` ([#962](https://github.com/dascritch/machincast/issues/962)), `active`, `disabled`, `expired`, `corrupt`, `unsupported` ([#121](https://github.com/dascritch/machincast/issues/121)) ou `missing` (voir ci-dessous). Seul un sonore `active`, ou `scheduled` dont la date de début est venue, peut être joué. |
@@ -346,7 +347,10 @@ Les migrations suivantes, de `0002.bank-directories-scanned-at` à la dernière 
 	Un feed utilisé par un sonore ne peut pas être supprimé.
 	La validation préalable des suppressions est faite par l'interface ([§ 8.9](8-interface-graphique/8.9-suppression.md)).
 - Pour un stream, la colonne `location` de `airplay` recopie l'URL diffusée.
-- `modified_at` est mis à jour par un déclencheur à chaque modification de `sounds`, `banks`, `events` et `sequences`.
+- `modified_at` est mis à jour par un déclencheur à chaque modification de `sounds`, `banks`, `events` et `sequences` ; une diffusion, qui ne change que `sounds.plays`, ne le change pas.
+- `sounds.plays` augmente de 1 à chaque ligne ajoutée à `airplay`, par le déclencheur `airplay_count_play` ([#1301](https://github.com/dascritch/machincast/issues/1301)).
+	Sa fonction, `machincast_count_play`, est `SECURITY DEFINER` : aucun binaire n'écrit cette colonne, et `Machin_player` n'a pas de droit de plus.
+	Elle n'attend pas plus de 2 secondes une ligne de `sounds` qu'une action de l'interface garde : au-delà, le passage est dans l'airplay, mais n'est pas compté, et PostgreSQL l'écrit à son journal.
 
 ## 3.2 Rôles et droits
 
