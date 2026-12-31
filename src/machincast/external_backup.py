@@ -34,24 +34,21 @@ def save(configuration: Configuration, medium: Path) -> None:
 		raise BackupFailure(_("{medium}: no such medium").format(medium=medium))
 	try:
 		ongoing.mkdir()
-		names = []
+		written = []
 		for file in _fill(configuration, ongoing):
 			# Un dossier incomplet n'est pas un export : chaque fichier s'inscrit à sa place définitive, à la fin.
 			created_files.forget([file])
-			names.append(file.name)
+			written.append(done / file.name)
 		_flush(ongoing)
 		# fichier de MachinCast : le dossier que cette sauvegarde vient de créer.
 		ongoing.rename(done)
 		_flush(done)
-		written = [done / name for name in names]
-		for file in written:
-			# Lève OSError pour un fichier que le support a perdu : la sauvegarde ne s'annonce pas finie.
-			file.stat()
+		# Lève OSError pour un fichier que le support a perdu : la sauvegarde ne s'annonce pas finie.
+		created_files.record([file.resolve(strict=True) for file in written])
 	except (BackupFailure, OSError, subprocess.SubprocessError) as error:
 		raise BackupFailure(
 			_("{error} ({backup} incomplete, to be deleted)").format(error=error, backup=done.name)
 		) from error
-	created_files.record(written)
 	log.info(_("external backup done: {directory}").format(directory=done))
 
 

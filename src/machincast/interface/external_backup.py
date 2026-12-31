@@ -13,7 +13,6 @@ import shutil
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
-from PySide6.QtGui import QHideEvent, QShowEvent
 from PySide6.QtWidgets import QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QPushButton, QVBoxLayout, QWidget
 
 from machincast.i18n import _
@@ -104,6 +103,8 @@ class ExternalBackupWindow(QDialog):
 		self.timer = QTimer(self)
 		self.timer.setInterval(POLL)
 		self.timer.timeout.connect(self.reread)
+		self.timer.start()
+		self.finished.connect(self.timer.stop)
 		self._show_state()
 		self.reread()
 
@@ -132,14 +133,6 @@ class ExternalBackupWindow(QDialog):
 		if self.needed == 0:
 			return UNKNOWN_SIZE
 		return NEEDED.format(size=display.size(self.needed))
-
-	def showEvent(self, event: QShowEvent) -> None:
-		self.timer.start()
-		super().showEvent(event)
-
-	def hideEvent(self, event: QHideEvent) -> None:
-		self.timer.stop()
-		super().hideEvent(event)
 
 	def reread(self) -> None:
 		"""Les supports montés, leur place libre ; celui qui est choisi le reste."""
@@ -173,4 +166,5 @@ class ExternalBackupWindow(QDialog):
 
 	def _finished(self, text: str) -> None:
 		self.progress.setText(text)
+		self.reread()
 		self._show_state()
