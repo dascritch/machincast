@@ -252,6 +252,20 @@ Fonctionnalité: Fichier de configuration
 		Quand je charge la configuration
 		Alors le fade-in est en cours au début détecté, et le fade-out se termine à la fin détectée
 
+	Scénario: Sans clé, un fondu ne recule pas dans le son
+		https://github.com/dascritch/machincast/issues/1287
+
+		Étant donné une configuration valide sans section "crossfades"
+		Quand je charge la configuration
+		Alors les fondus reculent dans le son « jamais »
+
+	Scénario: La section [crossfades] dit quand un fondu recule dans le son
+		https://github.com/dascritch/machincast/issues/1287
+
+		Étant donné une configuration valide où la clé "crossfades.recede" vaut "unless_edited"
+		Quand je charge la configuration
+		Alors les fondus reculent dans le son « sauf édition manuelle »
+
 	Scénario: Sans clé, un crossfade est permis tant que la crête du sonore reste sous −10 dB
 		https://github.com/dascritch/machincast/issues/823
 

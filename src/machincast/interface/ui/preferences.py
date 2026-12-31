@@ -131,17 +131,27 @@ class Ui_PreferencesWindow(object):
 
         self.position_form.setWidget(1, QFormLayout.ItemRole.FieldRole, self.output_position)
 
+        self.recede_caption = QLabel(self.position_group)
+        self.recede_caption.setObjectName(u"recede_caption")
+
+        self.position_form.setWidget(2, QFormLayout.ItemRole.LabelRole, self.recede_caption)
+
+        self.recede = QComboBox(self.position_group)
+        self.recede.setObjectName(u"recede")
+
+        self.position_form.setWidget(2, QFormLayout.ItemRole.FieldRole, self.recede)
+
         self.place_demonstration = QWidget(self.position_group)
         self.place_demonstration.setObjectName(u"place_demonstration")
         self.place_demonstration.setMinimumSize(QSize(360, 72))
 
-        self.position_form.setWidget(2, QFormLayout.ItemRole.SpanningRole, self.place_demonstration)
+        self.position_form.setWidget(3, QFormLayout.ItemRole.SpanningRole, self.place_demonstration)
 
         self.demonstration_legend = QLabel(self.position_group)
         self.demonstration_legend.setObjectName(u"demonstration_legend")
         self.demonstration_legend.setWordWrap(True)
 
-        self.position_form.setWidget(3, QFormLayout.ItemRole.SpanningRole, self.demonstration_legend)
+        self.position_form.setWidget(4, QFormLayout.ItemRole.SpanningRole, self.demonstration_legend)
 
 
         self.crossfades_layout.addWidget(self.position_group)
@@ -692,6 +702,7 @@ class Ui_PreferencesWindow(object):
         self.maximum_caption.setBuddy(self.maximum)
         self.entry_position_caption.setBuddy(self.entry_position)
         self.output_position_caption.setBuddy(self.output_position)
+        self.recede_caption.setBuddy(self.recede)
         self.peak_limit_caption.setBuddy(self.peak_limit)
         self.dead_air_duration_caption.setBuddy(self.dead_air_duration)
         self.dead_air_threshold_caption.setBuddy(self.dead_air_threshold)
@@ -741,6 +752,10 @@ class Ui_PreferencesWindow(object):
 #endif // QT_CONFIG(tooltip)
         self.entry_position_caption.setText(QCoreApplication.translate("PreferencesWindow", u"The fade-in, at the detected start", None))
         self.output_position_caption.setText(QCoreApplication.translate("PreferencesWindow", u"The fade-out, at the detected end", None))
+        self.recede_caption.setText(QCoreApplication.translate("PreferencesWindow", u"Fades moved back into the sound, for lack of silence", None))
+#if QT_CONFIG(tooltip)
+        self.recede.setToolTip(QCoreApplication.translate("PreferencesWindow", u"A fade that falls in a silence shorter than itself moves back into the sound to keep its duration. Manual editing: the playback, the fade point or the fade position is set by hand for this sound.", None))
+#endif // QT_CONFIG(tooltip)
 #if QT_CONFIG(tooltip)
         self.place_demonstration.setToolTip(QCoreApplication.translate("PreferencesWindow", u"Demonstration: a sound of 30 s, with silences of 3 s at the start and 4 s at the end, removed on air, with the default crossfades entered", None))
 #endif // QT_CONFIG(tooltip)

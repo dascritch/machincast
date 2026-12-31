@@ -158,7 +158,7 @@ from machincast.player.state import instant as iso
 from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import Randomness, create_randomness
-from machincast.shared.fades import NO_CROSSFADE, entry_fade, overlay
+from machincast.shared.fades import NO_CROSSFADE, RECEDE_LABELS, Recede, entry_fade, overlay
 from machincast.shared.grid import Occurrence, wall_hour
 
 log = logging.getLogger(__name__)
@@ -646,12 +646,16 @@ class Broadcast:
 		self._reserve(instant)
 		self._publish(instant)
 
-	def change_default_crossfades(self, start: timedelta | None, end: timedelta | None) -> None:
+	def change_default_crossfades(self, start: timedelta | None, end: timedelta | None, recede: Recede) -> None:
 		"""D'autres crossfades par défaut, sans redémarrer (https://github.com/dascritch/machincast/issues/1006) : le sonore
 		à l'antenne garde les siens, le prochain et les suivants prennent les nouveaux. L'interface les a déjà écrits dans la
 		configuration, que lira le prochain démarrage."""
-		self.crossfades = dataclasses.replace(self.crossfades, start=start, end=end)
-		log.info(_("default crossfades changed: start {start}, end {end}").format(start=start, end=end))
+		self.crossfades = dataclasses.replace(self.crossfades, start=start, end=end, recede=recede)
+		log.info(
+			_("default crossfades changed: start {start}, end {end}, moved back into the sound: {recede}").format(
+				start=start, end=end, recede=RECEDE_LABELS[recede]
+			)
+		)
 		self._refresh_announced()
 		self._publish(self.clock.now())
 
@@ -1349,7 +1353,7 @@ class Broadcast:
 				# la publient la relisent (https://github.com/dascritch/machincast/issues/303).
 				self._tell(plugin_points.GRID_REREAD, {"instant": iso(self._grid_reread)})
 			case requests.CHANGE_DEFAULT_CROSSFADES:
-				self.change_default_crossfades(asks.start_crossfade, asks.end_crossfade)
+				self.change_default_crossfades(asks.start_crossfade, asks.end_crossfade, asks.recede)
 			case requests.ADVANCE:
 				self.interruptions.advance(asks.event)
 			case requests.CUT_BY_FALLBACK:

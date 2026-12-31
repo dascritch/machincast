@@ -17,19 +17,20 @@ Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</
 8. **Avant, après**<!-- before --> : de 2 à 5 secondes à écouter avant le premier fondu, et après le dernier.
 9. **Permuter les deux sonores**<!-- swap --> : le sortant devient l'entrant, chacun avec ses réglages.
 10. **Mixette**<!-- mixer --> : ce que l'antenne fera, sans rien à y régler. Chaque fader donne le volume d'un sonore, le cross-fader lequel des deux domine, et les VU-mètres le niveau du sortant, du mélange et de l'entrant.
-11. **Réglages de chaque sonore**<!-- fields --> : ceux du tableau **Paramètres fins de lecture** de la pré-écoute, pour la fin du sortant et le début de l'entrant. **Auto** coché, la durée du fondu est celle de la banque ou des paramètres du service ; la changer le décoche. Changer **Lecture** coche **Toujours jouer sans les silences**. La lecture, le point et la position du fondu sont propres à chaque sonore : ils ne se changent, comme les curseurs des pistes, qu'avec **Réglages du sonore**.
+11. **Réglages de chaque sonore**<!-- fields --> : ceux du tableau **Paramètres fins de lecture** de la pré-écoute, pour la fin du sortant et le début de l'entrant. **Auto** coché, la durée du fondu est celle de la banque ou des paramètres du service ; la changer le décoche. Changer **Lecture** coche **Toujours jouer sans les silences**. La lecture, le point et la position du fondu sont propres à chaque sonore : ils ne se changent, comme les curseurs des pistes, qu'avec **Réglages du sonore**. **Recul du fade**, commun à tous les sonores, ne se change qu'avec **Réglages par défaut**.
 12. **Enregistrer pour…**<!-- save --> : garde les réglages montrés, pour ce sonore, pour une de ses banques, ou par défaut.
 13. **Revenir aux réglages enregistrés**<!-- revert --> : oublie les changements.
 
 Une banque ne garde que la durée du crossfade, et pour tous ses sonores : une question le confirme d'abord.
 Si elle imposait son crossfade, elle l'impose encore ; sinon, il vaut pour les sonores qui n'en ont pas, et les autres gardent le leur.
-**Par défaut** ne garde aussi que la durée du crossfade : elle vaut pour tous les sonores qui n'en règlent pas eux-mêmes, sauf si leur banque leur en donne un. La question dit combien ils sont.
-La diffusion la prend dès le sonore suivant, sans redémarrer, et aucun mot de passe n'est demandé.
+**Par défaut** garde la durée du crossfade et le recul des fondus. La durée vaut pour tous les sonores qui n'en règlent pas eux-mêmes, sauf si leur banque leur en donne un. La question dit combien ils sont.
+La diffusion les prend dès le sonore suivant, sans redémarrer, et aucun mot de passe n'est demandé.
 Un changement qui n'est pas enregistré est oublié dès qu'on choisit un autre sonore ou d'autres réglages, qu'on permute les deux sonores ou qu'on ferme l'onglet.
 
 La place des deux sonores ne se règle pas ici : elle vient de leurs fondus, comme à l'antenne.
 Un sonore joué sans ses silences fait par défaut ses fondus dans ces silences : le fade-in se termine au début détecté, le fade-out commence à la fin détectée.
 Un fondu n'y dure donc pas plus que le silence, et un sonore qui n'en a pas perd le sien.
-Pour le garder entier, choisissez la position « commence » pour un fade-in, « se termine » pour un fade-out, ou glissez le crochet rouge : le fondu se place alors dans la lecture.
+**Recul du fade** le garde entier pour tous les sonores : il recule alors dans le son, `toujours`, ou `sauf édition manuelle` de la lecture, du point ou de la position du fondu.
+Pour un seul sonore, choisissez la position « commence » pour un fade-in, « se termine » pour un fade-out, ou glissez le crochet rouge : le fondu se place alors dans la lecture.
 
 Pour aller plus loin : [Enchaînements](../antenne.md#enchaînements).

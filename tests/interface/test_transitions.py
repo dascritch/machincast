@@ -30,6 +30,8 @@ from machincast.interface.transition_rules import EMPTY
 from machincast.interface.transitions import Track, TransitionScreen
 from machincast.interface.wave_tint import POINT, WaveTint
 from machincast.plugins.repository import Unreachable
+from machincast.shared.fades import RECEDE_LABELS
+from tests.categories import inverted
 from tests.doubles.banks import InMemoryBanks
 from tests.doubles.excerpts import InMemoryExcerpts
 from tests.doubles.on_air import InMemoryOnAir
@@ -266,8 +268,27 @@ def global_levels(bench: Bench, peaks: float, silence: float) -> None:
 
 @given(parsers.parse("« {title} » est joué à {gain:g} dB par la normalisation du niveau"))
 def normalized(bench: Bench, title: str, gain: float) -> None:
+	_properties(bench, title, {"applied_gain": gain})
+
+
+@given(parsers.parse("les fondus reculent « {rule} » par défaut"))
+def receding(rule: str) -> None:
+	preferences.define(replace(preferences.crossfades(), recede=inverted(RECEDE_LABELS)[rule]))
+
+
+@given(parsers.parse("la fiche de « {title} » place son fade-out « {position} », à {point:g} secondes de la fin"))
+def own_fade_out(bench: Bench, title: str, position: str, point: float) -> None:
+	_properties(bench, title, {"fade_out_position": position, "fade_out_point": point})
+
+
+@given(parsers.parse("un pic s'entend à {instant} secondes de la fin de « {title} »"))
+def peak(bench: Bench, title: str, instant: str) -> None:
+	_properties(bench, title, {"loudness": {"end_peaks": [-3.0], "end_from": seconds(instant).total_seconds()}})
+
+
+def _properties(bench: Bench, title: str, properties: dict[str, Any]) -> None:
 	key = (bench.identifiers[title], None)
-	bench.plans.plans[key] = replace(bench.plans.plans[key], properties={"applied_gain": gain})
+	bench.plans.plans[key] = replace(bench.plans.plans[key], properties=properties)
 
 
 @given("le fichier de configuration ne s'écrit pas")
@@ -362,6 +383,12 @@ def tuned(bench: Bench, side: str, fade: str) -> None:
 @when(parsers.re(rf"la lecture sans les silences {SIDE} est (?P<state>cochée|décochée)"))
 def silences_ticked(bench: Bench, side: str, state: str) -> None:
 	bench.track(side).fields.silences.setChecked(state == "cochée")
+
+
+@when(parsers.re(rf"le recul {SIDE} passe à « (?P<rule>[^»]+) »"))
+def recede_set(bench: Bench, side: str, rule: str) -> None:
+	box = bench.track(side).fields.recede
+	box.setCurrentIndex(box.findText(rule))
 
 
 @when(parsers.re(rf"le fondu {SIDE} est remis en auto"))
@@ -612,6 +639,38 @@ def drawn_outside(bench: Bench, side: str, where: str) -> None:
 	bound = lane.seconds_to_x(lane.sliders[bench.track(side).fields.edge])
 	spans = {"après sa fin": (bound, drawn.width() - 1), "avant son début": (0, bound)}
 	assert (columns[0], columns[-1]) == pytest.approx(spans[where], abs=3)
+
+
+@then(
+	parsers.re(
+		rf"le recul {SIDE} est « (?P<rule>[^»]+) », et (?P<state>se règle|dit qu'il est commun à tous les sonores)$"
+	)
+)
+def recede_shown(bench: Bench, side: str, rule: str, state: str) -> None:
+	box = bench.track(side).fields.recede
+	assert (box.currentText(), box.isEnabled()) == (rule, state == "se règle")
+	assert ("Réglages par défaut" in box.toolTip()) is (state != "se règle")
+
+
+@then(
+	parsers.re(
+		"(?P<which>les réglages enregistrés du sortant et de l'entrant peuvent se|aucun réglage n'est à) reprendre"
+	)
+)
+def revertible(bench: Bench, which: str) -> None:
+	tracks = (bench.screen.outgoing, bench.screen.incoming)
+	assert [track.fields.revert.isEnabled() for track in tracks] == [which.startswith("les")] * 2
+
+
+@then("la question ne parle pas du recul, et n'a pas de blanc en trop")
+def recede_not_asked(bench: Bench) -> None:
+	(question,) = bench.questions
+	assert ("recul" not in question) and ("  " not in question)
+
+
+@then(parsers.parse("les fondus reculent « {rule} » par défaut"))
+def saved_recede(rule: str) -> None:
+	assert RECEDE_LABELS[preferences.crossfades().recede] == rule
 
 
 @then("l'onglet ne parle plus de la place du fondu")

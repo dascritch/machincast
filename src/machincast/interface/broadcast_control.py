@@ -128,7 +128,9 @@ class BroadcastControl(QObject):
 		(https://github.com/dascritch/machincast/issues/1006) ; arrêté, il les lira dans la configuration."""
 		current = preferences.crossfades()
 		changed = contract.ChangeDefaultCrossfades(
-			start_seconds=_seconds(current.start), end_seconds=_seconds(current.end)
+			start_seconds=_seconds(current.start),
+			end_seconds=_seconds(current.end),
+			recede=f"RECEDE_{current.recede.upper()}",
 		)
 		self.window.home.client.send(contract.Request(change_default_crossfades=changed))
 

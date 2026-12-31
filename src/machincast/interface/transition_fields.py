@@ -15,7 +15,7 @@ from functools import partial
 from typing import Any, Protocol
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QCheckBox, QFormLayout, QHBoxLayout, QMenu, QPushButton, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QMenu, QPushButton, QWidget
 
 from machincast.configuration import Crossfades
 from machincast.i18n import _, counted
@@ -33,6 +33,7 @@ from machincast.interface.fine_settings import (
 )
 from machincast.interface.fine_settings_repository import Edge, FineSettingsRepository, StoredSettings
 from machincast.interface.timeline import Plan, seconds
+from machincast.shared.fades import RECEDE_LABELS
 
 EDGES: dict[bool, Edge] = {True: "start", False: "end"}
 """Le côté du sonore, dans les noms des réglages, selon que son début ou sa fin s'enchaîne."""
@@ -49,7 +50,22 @@ QUESTIONS = {
 		"theirs{including}."
 	),
 }
-BY_DEFAULT = _("Set the default {crossfade} to {seconds}? {sounds} The broadcast takes it from the next sound on.")
+BY_DEFAULT = _(
+	"Set the default {crossfade} to {seconds}? {sounds}{recede} The broadcast takes it from the next sound on."
+)
+OF_ALL = {
+	True: _(
+		"A fade that falls in a silence shorter than itself moves back into the sound to keep its duration. Manual "
+		"editing: the playback, the fade point or the fade position is set by hand for this sound."
+	),
+	False: _("Common to all the sounds: it is changed with “Default settings”"),
+}
+"""L'infobulle du recul des fondus, selon que les réglages montrés sont ceux par défaut."""
+RECEDED = {
+	True: _(" The fades of all the sounds played without their silences move back into the sound: {rule}."),
+	False: "",
+}
+"""Ce que la question dit du recul, selon qu'il change."""
 OF_SOUND = {True: "", False: _("Each sound has its own: it is changed with “Settings of the sound”")}
 """L'infobulle de ce que ni une banque, ni les réglages par défaut n'ont, selon que les réglages montrés sont ceux du sonore."""
 INCLUDING = {True: _(", including this one"), False: ""}
@@ -65,6 +81,9 @@ class Fields(QWidget):
 		self.side = Side(entry=entry, decimals=2)
 		self.edge = EDGES[entry]
 		self.silences = QCheckBox(_("Play without the detected silences"), self)
+		self.recede = QComboBox(self)
+		for rule, text in RECEDE_LABELS.items():
+			self.recede.addItem(text, rule)
 		self.save = QPushButton(_("Save for…"), self)
 		self.menu = QMenu(self.save)
 		self.save.setMenu(self.menu)
@@ -76,6 +95,7 @@ class Fields(QWidget):
 		arrangement.setContentsMargins(0, 0, 0, 0)
 		for text, controls in zip(ROWS, self.side.parts(), strict=True):
 			arrangement.addRow(text, controls)
+		arrangement.addRow(_("Fade moved back"), self.recede)
 		arrangement.addRow(self.silences)
 		arrangement.addRow(buttons)
 		self.side.silence.valueChanged.connect(partial(self._react, self._cut))
@@ -84,6 +104,7 @@ class Fields(QWidget):
 		self.side.duration.valueChanged.connect(partial(self._react, lambda: self.side.auto.setChecked(False)))
 		self.side.follow(self._edit)
 		self.silences.toggled.connect(self._edit)
+		self.recede.currentIndexChanged.connect(self._edit)
 
 	def _react(self, act: Callable[[], None], _value: object) -> None:
 		"""Ce qu'entraîne une commande changée par l'utilisateur, pas par ce que l'onglet montre."""
@@ -122,26 +143,32 @@ class Fields(QWidget):
 		side.position.setEnabled((fading) and (self.own))
 		for control in (side.silence, self.silences):
 			control.setEnabled(self.own)
+		self.recede.setEnabled(self.by_default)
 
 	def _edit(self) -> None:
 		self._enable()
 		self.edited.emit()
 
-	def fill(self, stored: StoredSettings, plan: Plan, *, own: bool) -> None:
-		"""Montre ce plan de ce sonore, sans le dire changé. own : il ne vient que des réglages du sonore ; un crossfade qu'il
-		ne règle pas est alors en auto."""
-		self.stored, self.own = stored, own
+	def fill(self, stored: StoredSettings, plan: Plan, target: "Target") -> None:
+		"""Montre ce plan de ce sonore, sans le dire changé. target : à qui sont ces réglages. Au sonore, un crossfade qu'il ne
+		règle pas est en auto ; par défaut, ses fondus n'ont ni point ni position propres."""
+		self.stored = stored
+		self.own, self.by_default = isinstance(target, SoundTarget), isinstance(target, DefaultTarget)
 		for control in (self.side.silence, self.side.point, self.side.position, self.silences):
-			control.setToolTip(OF_SOUND[own])
+			control.setToolTip(OF_SOUND[self.own])
+		self.recede.setToolTip(OF_ALL[self.by_default])
 		self.blockSignals(True)
 		self.side.fill(
 			getattr(stored, f"detected_{self.edge}"),
-			stored.properties,
+			{True: {}, False: stored.properties}[self.by_default],
 			getattr(plan, f"{self.edge}_crossfade"),
-			auto=(own) and (self.crossfade() is None),
+			auto=(self.own) and (self.crossfade() is None),
 		)
+		self.recede.setCurrentIndex(self.recede.findData(preferences.crossfades().recede))
 		self.silences.setChecked(plan.removed_silences)
 		self._enable()
+		self.known, self.known_plan = self.chosen(), plan
+		"""Ce que montrent les commandes quand rien n'est changé, et ce que l'antenne en fait."""
 		self.blockSignals(False)
 
 	def crossfade(self) -> timedelta | None:
@@ -159,9 +186,16 @@ class Fields(QWidget):
 		silences = self.silences.isChecked()
 		return replace(as_stored(self.stored), **shown, points=self.side.own(), silence_detection=silences)
 
+	def changed(self) -> bool:
+		"""Des réglages montrés ne sont pas enregistrés."""
+		return (self.chosen() != self.known) or (self.recede.currentData() != preferences.crossfades().recede)
+
 	def plan(self, defects: Crossfades) -> Plan:
-		"""Ce que l'antenne en ferait ; un fondu en auto montre la durée qu'elle retient."""
-		plan = chosen_plan(self.stored, self.chosen(), defects)
+		"""Ce que l'antenne en ferait, selon les règles de sa banque tant que seul le recul change ; un fondu en auto montre la
+		durée qu'elle retient."""
+		plan = chosen_plan(self.stored, self.chosen(), replace(defects, recede=self.recede.currentData()))
+		if self.chosen() == self.known:
+			plan = replace(self.known_plan, recede=plan.recede)
 		if self.side.auto.isChecked():
 			self.blockSignals(True)
 			self.side.exact_duration.put(getattr(plan, f"{self.edge}_crossfade"))
@@ -237,14 +271,16 @@ class DefaultTarget:
 			"It applies to the {count} sounds that set none themselves, unless their bank gives them one.",
 			ports.fine_settings.without_crossfade(fields.edge),
 		)
+		recede = fields.recede.currentData()
 		question = BY_DEFAULT.format(
 			crossfade=CROSSFADES[fields.side.entry],
 			seconds=seconds(fields.duration().total_seconds()),
 			sounds=sounds,
+			recede=RECEDED[recede != preferences.crossfades().recede].format(rule=RECEDE_LABELS[recede]),
 		)
 		title, cancel = _("Save by default"), _("Cancel the saving of the default settings")
 		confirmed = dialogs.confirm_action(fields, title, question, cancel=cancel)
 		if confirmed:
-			changes: dict[str, Any] = {fields.edge: (fields.duration()) or (None)}
+			changes: dict[str, Any] = {fields.edge: (fields.duration()) or (None), "recede": recede}
 			ports.change_defaults(replace(preferences.crossfades(), **changes))
 		return confirmed

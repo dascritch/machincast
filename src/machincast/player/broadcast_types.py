@@ -19,7 +19,7 @@ from machincast.player import queries
 from machincast.player.rundown import Choice, Cutoff, Ongoing
 from machincast.player.saving import Play
 from machincast.shared import crossfade_peak
-from machincast.shared.fades import Placement, chosen, crossfade, points, put
+from machincast.shared.fades import Placement, chosen, crossfade, points, put, receding
 from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
 from machincast.shared.grid import Priority
 from machincast.shared.result import Err, Ok
@@ -204,6 +204,7 @@ def read_parameters(
 	start_crossfade, end_crossfade = peaks.start, peaks.end
 	entry, output = chosen(sound_properties, defects.entry, defects.output)
 	# Sans durée connue (un stream), les crossfades restent tels quels.
+	manual = ("detected_start" in ((edited_fields) or ([])), "detected_end" in ((edited_fields) or ([])))
 	placement = Placement(timedelta(0), None, start_crossfade, 0.0, end_crossfade, 0.0)
 	played_duration = None
 	if isinstance(duration, timedelta):
@@ -218,9 +219,10 @@ def read_parameters(
 			output=output,
 			first_peak=peaks.first,
 			last_peak=peaks.last,
-			manual_start="detected_start" in ((edited_fields) or ([])),
-			manual_end="detected_end" in ((edited_fields) or ([])),
+			manual_start=manual[0],
+			manual_end=manual[1],
 			own_points=points(sound_properties),
+			recede=receding(defects.recede, sound_properties, manual),
 		)
 		played_duration = placement.duration
 	return Parameters(

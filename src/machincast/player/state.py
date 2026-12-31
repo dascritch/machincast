@@ -40,7 +40,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from google.protobuf.message import DecodeError
 
@@ -50,9 +50,10 @@ from machincast.configuration import CROSSFADES_MAXIMUM
 from machincast.i18n import _
 from machincast.player.replies import Replies
 from machincast.protection import check_writing
+from machincast.shared.fades import DEFAULT_RECEDE, Recede
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.framing import Frames, TooLong, framed
-from machincast.shared.protocol.reading import given
+from machincast.shared.protocol.reading import given, word
 
 if TYPE_CHECKING:
 	from machincast.player.sound_repository import SoundHealth
@@ -127,6 +128,7 @@ class Request:
 	"""Pour une insertion : où elle demande un blanc, parmi INSERTION_BLANKS ; None, sans blanc."""
 	start_crossfade: timedelta | None = None
 	end_crossfade: timedelta | None = None
+	recede: Recede = DEFAULT_RECEDE
 	"""Pour un changement des crossfades par défaut : les nouveaux ; None, aucun de ce côté."""
 	origin: str = INTERFACE
 	"""La socket qui l'a reçue : INTERFACE ou INTRANET (https://github.com/dascritch/machincast/issues/549)."""
@@ -201,6 +203,7 @@ def _command(message: contract.Request) -> Request:
 				command=CHANGE_DEFAULT_CROSSFADES,
 				start_crossfade=_crossfade(given(changed, "start_seconds")),
 				end_crossfade=_crossfade(given(changed, "end_seconds")),
+				recede=cast(Recede, word(contract.Recede, changed.recede)),
 			)
 		case _:
 			raise ValueError(_("the request does not say what to do"))

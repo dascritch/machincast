@@ -40,8 +40,8 @@ from machincast.webserver.live import Answer, Outcome
 WAITING = 5.0
 
 
-def _crossfades(start: float | None = None, end: float | None = None) -> contract.Request:
-	changed = contract.ChangeDefaultCrossfades(start_seconds=start, end_seconds=end)
+def _crossfades(start: float | None = None, end: float | None = None, recede: str = "RECEDE_NEVER") -> contract.Request:
+	changed = contract.ChangeDefaultCrossfades(start_seconds=start, end_seconds=end, recede=recede)
 	return contract.Request(change_default_crossfades=changed)
 
 
@@ -82,6 +82,10 @@ ASKED = {
 		Request(command=CHANGE_DEFAULT_CROSSFADES, start_crossfade=timedelta(0), end_crossfade=timedelta(seconds=2.5)),
 	),
 	"n'avoir aucun crossfade par défaut": (_crossfades(), Request(command=CHANGE_DEFAULT_CROSSFADES)),
+	"reculer les fondus dans le son": (
+		_crossfades(recede="RECEDE_UNLESS_EDITED"),
+		Request(command=CHANGE_DEFAULT_CROSSFADES, recede="unless_edited"),
+	),
 }
 REFUSED = {
 	"sans commande": contract.Request(),
@@ -91,6 +95,7 @@ REFUSED = {
 	"un crossfade par défaut négatif": _crossfades(start=-1),
 	"un crossfade par défaut trop long": _crossfades(end=10.5),
 	"un crossfade par défaut sans valeur": _crossfades(end=float("nan")),
+	"des crossfades sans dire quand ils reculent": _crossfades(recede="RECEDE_UNSPECIFIED"),
 	"insérer avec un blanc inconnu": contract.Request(insert=contract.Insert(bank_id=5, blank=9)),  # type: ignore[arg-type]
 }
 SKIP = ASKED["sauter le sonore"][0]

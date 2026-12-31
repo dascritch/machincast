@@ -19,7 +19,15 @@ from machincast.database import SHORT_TEXT_LENGTH
 from machincast.i18n import _
 from machincast.protection import is_sound_file
 from machincast.shared import week
-from machincast.shared.fades import DEFAULT_ENTRY, DEFAULT_OUTPUT, POSITIONS, Position
+from machincast.shared.fades import (
+	DEFAULT_ENTRY,
+	DEFAULT_OUTPUT,
+	DEFAULT_RECEDE,
+	POSITIONS,
+	RECEDE_LABELS,
+	Position,
+	Recede,
+)
 
 log = logging.getLogger(__name__)
 
@@ -221,6 +229,9 @@ class Crossfades:
 	peak_limit: float = PEAK_LIMIT
 	"""Crête, en dBFS, au-delà de laquelle un sonore n'a pas de crossfade dans la zone où il fond, que ni sa fiche ni sa
 	banque ne règlent (https://github.com/dascritch/machincast/issues/823)."""
+	recede: Recede = DEFAULT_RECEDE
+	"""Quand un fondu recule dans le son, faute de silence où se jouer
+	(https://github.com/dascritch/machincast/issues/1287)."""
 
 
 SILENCE_THRESHOLD = -40.0
@@ -484,7 +495,7 @@ KEYS: dict[str, frozenset[str]] = {
 	"metadata": frozenset({"hide", "public_text"}),
 	"player": frozenset({"state_socket", "intranet_socket"}),
 	"crossfades": frozenset(
-		{"granularity", "maximum", "start", "end", "fade_in_position", "fade_out_position", "peak_limit"}
+		{"granularity", "maximum", "start", "end", "fade_in_position", "fade_out_position", "peak_limit", "recede"}
 	),
 	"silences": frozenset({"threshold"}),
 	"dead_air": frozenset({"duration", "threshold", "fallback"}),
@@ -815,26 +826,27 @@ class _Player:
 
 		for key in ("start", "end"):
 			read_crossfade(key)
-		positions: list[Position] = []
-		for key, default in (("fade_in_position", DEFAULT_ENTRY), ("fade_out_position", DEFAULT_OUTPUT)):
-			fetched = (self.optional_text("crossfades", key)) or (default)
-			position = fetched
-			if position not in POSITIONS:
-				raise self.error(
-					_("key crossfades.{key}: unknown “{fetched}”, possible values: {list}").format(
-						key=key, fetched=fetched, list=", ".join(POSITIONS)
-					)
-				)
-			positions.append(position)
 		return Crossfades(
 			start=durations[0],
 			end=durations[1],
 			maximum=timedelta(seconds=self._fade("crossfades.maximum", maximum)),
 			granularity=granularity,
-			entry=positions[0],
-			output=positions[1],
+			entry=self._crossfade_choice("fade_in_position", POSITIONS, DEFAULT_ENTRY),
+			output=self._crossfade_choice("fade_out_position", POSITIONS, DEFAULT_OUTPUT),
 			peak_limit=self._peak_limit(),
+			recede=self._crossfade_choice("recede", tuple(RECEDE_LABELS), DEFAULT_RECEDE),
 		)
+
+	def _crossfade_choice[Choice: str](self, key: str, choices: tuple[Choice, ...], default: Choice) -> Choice:
+		"""Une clé facultative de [crossfades], parmi ces valeurs."""
+		fetched = (self.optional_text("crossfades", key)) or (default)
+		if fetched not in choices:
+			raise self.error(
+				_("key crossfades.{key}: unknown “{fetched}”, possible values: {list}").format(
+					key=key, fetched=fetched, list=", ".join(choices)
+				)
+			)
+		return fetched
 
 	def _peak_limit(self) -> float:
 		"""crossfades.peak_limit, facultative : de −100 dB à 0 dB, compris (https://github.com/dascritch/machincast/issues/823)."""

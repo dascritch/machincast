@@ -119,7 +119,7 @@ Fonctionnalité: Le plugin virtuel « crossfades » : essayer un enchaînement
 	Scénario: Un crossfade par défaut se change sans administrateur ni redémarrage, et la diffusion le prend en marche
 		Étant donné que le plugin « crossfades » est activé
 		Quand la fenêtre de l'interface s'ouvre
-		Et un crossfade de début de 4 secondes est enregistré par défaut depuis l'onglet Enchaînements
-		Alors le fichier de configuration donne un crossfade de début par défaut de 4 secondes, et garde le reste
-		Et Machin player a reçu la demande d'un crossfade de début par défaut de 4 secondes
+		Et un crossfade de début de 4 secondes, qui recule « toujours », est enregistré par défaut depuis l'onglet Enchaînements
+		Alors le fichier de configuration donne ce crossfade de 4 secondes, qui recule « always », et garde le reste
+		Et Machin player a reçu la demande de ce crossfade de 4 secondes, qui recule « always »
 		Et aucun administrateur n'est demandé, et systemctl n'est pas appelé

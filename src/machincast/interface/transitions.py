@@ -33,10 +33,10 @@ from machincast.interface.fine_settings_repository import Edge
 from machincast.interface.preview import READING, play_icon, stop_icon
 from machincast.interface.preview_player import Player, Source
 from machincast.interface.timeline import Plan, seconds
-from machincast.interface.transition_fields import INSIDE, DefaultTarget, Fields, SoundTarget
+from machincast.interface.transition_fields import INSIDE, Fields
 from machincast.interface.transition_lane import Lane, Level, View, global_levels
 from machincast.interface.transition_mixer import Mixer, Side, ending, starting
-from machincast.interface.transition_pieces import Piece, Setting, Tone, TransitionPorts, read_piece, tone_piece
+from machincast.interface.transition_pieces import Piece, Tone, TransitionPorts, read_piece, tone_piece
 from machincast.interface.transition_rules import EMPTY, NO_MIX, RATE, Excerpt, Transition, Voice, mixed, transition
 from machincast.interface.wave_port import DecodingFailure
 from machincast.plugins.repository import Unreachable
@@ -62,17 +62,39 @@ INCOMING_UNHEARD = {
 }
 """Pourquoi un fondu ne s'entend pas, selon qu'il est réglé, et qu'il s'entend : placé après la fin détectée, ou avant le
 début détecté, il n'a rien où s'entendre sans silence de ce côté."""
-SHORTENED = {
-	"start": _(
-		"The fade-in of the incoming sound has only {heard} to play in: its position “starts” would give it {possible}."
+REMEDIES: dict[Edge, tuple[tuple[dict[str, Any], str], ...]] = {
+	"start": (
+		(
+			{"entry_position": INSIDE["start"]},
+			_(
+				"The fade-in of the incoming sound has only {heard} to play in: its position “starts”, or the fades moved "
+				"back, would give it {possible}."
+			),
+		),
+		(
+			{"first_peak": None},
+			_(
+				"A peak above the peak limit reduces the fade-in of the incoming sound to {heard}, instead of {possible}."
+			),
+		),
 	),
-	"end": _(
-		"The fade-out of the outgoing sound has only {heard} to play in: its position “ends” would give it {possible}."
+	"end": (
+		(
+			{"output_position": INSIDE["end"]},
+			_(
+				"The fade-out of the outgoing sound has only {heard} to play in: its position “ends”, or the fades moved "
+				"back, would give it {possible}."
+			),
+		),
+		(
+			{"last_peak": None},
+			_(
+				"A peak above the peak limit reduces the fade-out of the outgoing sound to {heard}, instead of {possible}."
+			),
+		),
 	),
 }
-"""Un fondu se joue par défaut dans le silence détecté, et n'y dure pas plus que lui."""
-PLACES = {"start": ("entry_position", "entry_fade"), "end": ("output_position", "output_fade")}
-"""De chaque côté, le nom de la position du fondu dans un plan, et celui de sa durée dans ce que l'antenne en joue."""
+"""Ce qui rallongerait un fondu raccourci, faute de silence où se jouer ou à cause d'un pic, et ce que l'onglet en dit."""
 FADES = {"start": "fade_in", "end": "fade_out"}
 """Le curseur du fondu d'une piste, selon le côté qui s'enchaîne."""
 NOWHERE = (0.0, -1.0)
@@ -90,13 +112,20 @@ def summary(played: Transition, outgoing: Plan, incoming: Plan) -> str:
 	return SEPARATE.format(reasons=_(" and ").join(filter(None, reasons)))
 
 
+def heard(plan: Plan, edge: Edge) -> float:
+	"""Les secondes que dure à l'antenne le fondu de ce côté."""
+	placement = plan.placement()
+	return {"start": placement.entry_fade, "end": placement.output_fade}[edge].total_seconds()
+
+
 def shortened(plan: Plan, edge: Edge) -> str:
-	"""Ce qui rendrait sa durée à un fondu que l'antenne raccourcit, faute de silence où le jouer ; rien s'il est entier."""
-	position, fade = PLACES[edge]
-	changed: dict[str, Any] = {position: INSIDE[edge]}
-	heard: float = getattr(plan.placement(), fade).total_seconds()
-	possible: float = getattr(replace(plan, **changed).placement(), fade).total_seconds()
-	return SHORTENED[edge].format(heard=seconds(heard), possible=seconds(possible)) * (possible > heard)
+	"""Pourquoi l'antenne raccourcit ce fondu, s'il l'est."""
+	lasts = heard(plan, edge)
+	for changes, text in REMEDIES[edge]:
+		possible = heard(replace(plan, **changes), edge)
+		if possible > lasts:
+			return text.format(heard=seconds(lasts), possible=seconds(possible))
+	return ""
 
 
 class Track(QWidget):
@@ -164,28 +193,21 @@ class Track(QWidget):
 		self.settings.blockSignals(False)
 		self._settle()
 
-	def setting(self) -> Setting:
-		"""Les réglages choisis."""
-		return self.piece.settings[self.settings.currentIndex()]
-
 	def _settle(self) -> None:
 		"""Prend les réglages choisis, tels qu'enregistrés."""
-		setting = self.setting()
+		setting = self.piece.settings[self.settings.currentIndex()]
 		self.plan = setting.plan
-		own = isinstance(setting.target, SoundTarget)
-		self.fields.fill(self.piece.stored, self.plan, own=own)
-		self.lane.locked = not own
-		self._change(edited=False)
+		self.fields.fill(self.piece.stored, self.plan, setting.target)
+		self.lane.locked = not self.fields.own
+		self._change()
 
 	def _edit(self) -> None:
 		"""Essaie les réglages que montrent les commandes."""
 		self.plan = self.fields.plan(preferences.crossfades())
-		self._change(edited=True)
+		self._change()
 
-	def _change(self, *, edited: bool) -> None:
-		self.edited = edited
-		"""Des réglages changés ne sont pas enregistrés."""
-		self.fields.revert.setEnabled(edited)
+	def _change(self) -> None:
+		self.fields.revert.setEnabled(self.fields.changed())
 		self.changed.emit()
 
 	def show_part(self, voice: Voice, begin: float, end: float, *, fading: bool, decoder: ThreadPoolExecutor) -> None:
@@ -249,6 +271,10 @@ class TransitionScreen(QWidget):
 			track.choose.clicked.connect(partial(self._choose, track))
 			track.saving.connect(partial(self._save, track))
 			track.opened_card.connect(self.opened_card)
+		# Le recul est commun à tous les sonores : essayé d'un côté, il vaut de l'autre.
+		first, second = self.outgoing.fields.recede, self.incoming.fields.recede
+		first.currentIndexChanged.connect(second.setCurrentIndex)
+		second.currentIndexChanged.connect(first.setCurrentIndex)
 		# Les noms que l'aide contextuelle de l'onglet cherche.
 		self.outgoing.lane.setObjectName("outgoing")
 		self.incoming.lane.setObjectName("incoming")
@@ -334,7 +360,7 @@ class TransitionScreen(QWidget):
 
 	def _levels(self, track: Track) -> tuple[Level, ...]:
 		"""Les seuils des paramètres du service, montrés avec les réglages par défaut seulement."""
-		if not isinstance(track.setting().target, DefaultTarget):
+		if not track.fields.by_default:
 			return ()
 		peak_limit = preferences.crossfades().peak_limit
 		return global_levels(self.ports.silence_threshold(), peak_limit, track.piece.stored.properties)
@@ -401,7 +427,7 @@ class TransitionScreen(QWidget):
 		if self.player.active():
 			return
 		for track in (self.outgoing, self.incoming):
-			if not track.edited:
+			if not track.fields.changed():
 				self._take(track, track.piece.source, track.settings.currentIndex())
 
 	def _save(self, track: Track, rank: int) -> None:

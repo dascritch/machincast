@@ -14,7 +14,8 @@ forcément à son début détecté, ni ne s'arrête à sa fin détectée : ses f
 La lecture va du début du fade-in à la fin du fade-out : elle s'étend dans les silences d'autant que les fondus y
 débordent. Un fondu qui sortirait du fichier n'est pas joué hors du fichier : la lecture commence, ou s'arrête, au
 bord du fichier, au volume qu'aurait le fondu à cet instant, comme s'il avait déjà commencé. Le fondu qui reste dans
-le fichier garde sa pente. Un sonore joué avec ses silences l'est en entier, ses fondus aux bouts du fichier ; des
+le fichier garde sa pente. Un réglage (Recede, https://github.com/dascritch/machincast/issues/1287) fait plutôt reculer
+ce fondu dans le son, de ce qui le ferait sortir du fichier : il garde alors sa durée. Un sonore joué avec ses silences l'est en entier, ses fondus aux bouts du fichier ; des
 silences qui ne laissent rien du sonore sont ignorés, comme pour le rognage.
 """
 
@@ -36,6 +37,17 @@ DEFAULT_OUTPUT: Position = "starts"
 ADVANCE: dict[Position, float] = {"starts": 0.0, "ongoing": 0.5, "ends": 1.0}
 """La part du fondu qui précède le silence détecté : rien s'il y commence, la moitié s'il y est en cours, tout s'il s'y
 termine."""
+
+
+Recede = Literal["always", "unless_edited", "never"]
+"""Quand un fondu recule dans le son, si le silence où il se joue est trop court pour lui
+(https://github.com/dascritch/machincast/issues/1287)."""
+RECEDE_LABELS: dict[Recede, str] = {
+	"always": _("always"),
+	"unless_edited": _("except for manual editing"),
+	"never": _("never"),
+}
+DEFAULT_RECEDE: Recede = "never"
 
 
 ENTRY_KEY = "fade_in_position"
@@ -74,6 +86,19 @@ def points(properties: Mapping[str, Any] | None) -> tuple[timedelta | None, time
 	return _point(own.get(POINT_ENTRY_KEY)), _point(own.get(POINT_OUTPUT_KEY))
 
 
+def receding(
+	rule: Recede, properties: Mapping[str, Any] | None, manual: tuple[bool, bool] = (False, False)
+) -> tuple[bool, bool]:
+	"""Si le fade-in, et le fade-out, reculent dans le son faute de silence. manual : le début, et la fin, de la lecture sont
+	réglés à la main ; le point et la position propres d'un fondu le sont aussi."""
+	own = (properties) or ({})
+	entry = (own.get(ENTRY_KEY), own.get(POINT_ENTRY_KEY))
+	output = (own.get(OUTPUT_KEY), own.get(POINT_OUTPUT_KEY))
+	edited = (manual[0]) or (entry != (None, None)), (manual[1]) or (output != (None, None))
+	recedes = {"always": (True, True), "unless_edited": (not edited[0], not edited[1]), "never": (False, False)}
+	return recedes[rule]
+
+
 def _point(value: object) -> timedelta | None:
 	if value is None:
 		return None
@@ -108,12 +133,12 @@ class Placement:
 
 
 def _entry_fade(
-	reference: timedelta, fade: timedelta, position: Position, first_peak: timedelta | None
+	reference: timedelta, fade: timedelta, position: Position, first_peak: timedelta | None, earliest: timedelta
 ) -> tuple[timedelta, timedelta]:
 	"""Où le fade-in commence et finit, en secondes du fichier : placé selon sa position par rapport au point de
-	référence, puis décalé pour finir avant le premier pic de dynamique
+	référence, pas avant earliest, puis décalé pour finir avant le premier pic de dynamique
 	(https://github.com/dascritch/machincast/issues/823), sans changer sa durée."""
-	begins = reference - fade * ADVANCE[position]
+	begins = max(earliest, reference - fade * ADVANCE[position])
 	ends = begins + fade
 	if (first_peak is None) or (fade <= timedelta(0)):
 		return begins, ends
@@ -122,12 +147,17 @@ def _entry_fade(
 
 
 def _output_fade(
-	reference: timedelta, fade: timedelta, position: Position, duration: timedelta, last_peak: timedelta | None
+	reference: timedelta,
+	fade: timedelta,
+	position: Position,
+	duration: timedelta,
+	last_peak: timedelta | None,
+	latest: timedelta,
 ) -> tuple[timedelta, timedelta]:
 	"""Où le fade-out commence et finit, en secondes du fichier : placé selon sa position par rapport au point de
-	référence, puis décalé pour commencer après le dernier pic de dynamique, compté depuis la fin du fichier
-	(https://github.com/dascritch/machincast/issues/823), sans changer sa durée."""
-	ends = reference - fade * ADVANCE[position] + fade
+	référence, pas après latest, puis décalé pour commencer après le dernier pic de dynamique, compté depuis la fin du
+	fichier (https://github.com/dascritch/machincast/issues/823), sans changer sa durée."""
+	ends = min(latest, reference - fade * ADVANCE[position] + fade)
 	begins = ends - fade
 	if (last_peak is None) or (fade <= timedelta(0)):
 		return begins, ends
@@ -150,6 +180,7 @@ def put(
 	manual_start: bool = False,
 	manual_end: bool = False,
 	own_points: tuple[timedelta | None, timedelta | None] = (None, None),
+	recede: tuple[bool, bool] = (False, False),
 ) -> Placement:
 	"""La lecture d'un fichier de cette durée, et ses fondus. without_silences : le sonore est joué sans ses silences
 	détectés ; un côté sans silence détecté (None) a son silence nul. La fin détectée se compte depuis la fin du
@@ -158,7 +189,9 @@ def put(
 	(https://github.com/dascritch/machincast/issues/823). manual_start et manual_end : le silence de ce côté est réglé à
 	la main ; la lecture ne s'étend alors pas dans ce silence, et le fondu qui y débordait commence, ou finit, au volume
 	qu'il aurait à cet instant ; sinon la lecture s'étend pour jouer le fondu en entier. own_points : les points propres du
-	sonore (points) ; un fondu se place alors autour de son point, selon sa position, même sans silence retiré."""
+	sonore (points) ; un fondu se place alors autour de son point, selon sa position, même sans silence retiré. recede : le
+	fade-in, et le fade-out, reculent dans le son (receding) de ce qui les ferait sortir du fichier, ou de la lecture réglée à
+	la main."""
 	start = (detected_start) or (timedelta(0))
 	end = duration - ((detected_end) or (timedelta(0)))
 	trimmed = (without_silences) and (end > start)
@@ -171,8 +204,11 @@ def put(
 		start, entry, manual_start = entry_point, chosen_positions[0], False
 	if output_point is not None:
 		end, output, manual_end = duration - output_point, chosen_positions[1], False
-	entry_begins, entry_ends = _entry_fade(start, start_crossfade, entry, first_peak)
-	output_begins, output_ends = _output_fade(end, end_crossfade, output, duration, last_peak)
+	# Sans recul, la limite est hors d'atteinte : un fondu ne déborde jamais du fichier de plus que sa durée.
+	earliest = {True: start * manual_start, False: -start_crossfade}[recede[0]]
+	latest = {True: duration - (duration - end) * manual_end, False: duration + end_crossfade}[recede[1]]
+	entry_begins, entry_ends = _entry_fade(start, start_crossfade, entry, first_peak, earliest)
+	output_begins, output_ends = _output_fade(end, end_crossfade, output, duration, last_peak, latest)
 	playback = max(timedelta(0), entry_begins)
 	stop = min(duration, output_ends)
 	if manual_start:

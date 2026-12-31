@@ -174,7 +174,24 @@
           <item row="1" column="1">
            <widget class="QComboBox" name="output_position"/>
           </item>
-          <item row="2" column="0" colspan="2">
+          <item row="2" column="0">
+           <widget class="QLabel" name="recede_caption">
+            <property name="text">
+             <string>Fades moved back into the sound, for lack of silence</string>
+            </property>
+            <property name="buddy">
+             <cstring>recede</cstring>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="1">
+           <widget class="QComboBox" name="recede">
+            <property name="toolTip">
+             <string>A fade that falls in a silence shorter than itself moves back into the sound to keep its duration. Manual editing: the playback, the fade point or the fade position is set by hand for this sound.</string>
+            </property>
+           </widget>
+          </item>
+          <item row="3" column="0" colspan="2">
            <widget class="QWidget" name="place_demonstration" native="true">
             <property name="toolTip">
              <string>Demonstration: a sound of 30 s, with silences of 3 s at the start and 4 s at the end, removed on air, with the default crossfades entered</string>
@@ -187,7 +204,7 @@
             </property>
            </widget>
           </item>
-          <item row="3" column="0" colspan="2">
+          <item row="4" column="0" colspan="2">
            <widget class="QLabel" name="demonstration_legend">
             <property name="text">
              <string/>

@@ -111,6 +111,19 @@ message ChangeDefaultCrossfades {
 	optional double start_seconds = 1;
 	// Celui de fin, de même.
 	optional double end_seconds = 2;
+	// Quand un fondu recule dans le son, faute de silence où se jouer.
+	Recede recede = 3;
+}
+
+enum Recede {
+	// Non précisé : la demande est refusée.
+	RECEDE_UNSPECIFIED = 0;
+	// Toujours.
+	RECEDE_ALWAYS = 1;
+	// Sauf pour un sonore dont la lecture, le point ou la position du fondu est réglé à la main.
+	RECEDE_UNLESS_EDITED = 2;
+	// Jamais.
+	RECEDE_NEVER = 3;
 }
 
 // ─── Ce que Machin player envoie à ses clients ─────────────
