@@ -66,7 +66,7 @@ from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 
-from PySide6.QtCore import QItemSelectionModel, Qt, QTime
+from PySide6.QtCore import QItemSelectionModel, Qt, QTime, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
 	QAbstractItemView,
@@ -273,6 +273,10 @@ def removal_warning(sound: str, directory: str) -> str:
 class BankCard(Card):
 	category = "bank"
 	CLOSES_AFTER_SAVE = True
+	opened_menu = Signal(QMenu, str, list, int)
+	"""Le menu du clic droit sur un sonore s'ouvre : le menu, le genre « sound », les sonores qu'il vise (list[int]) et celui
+	de la ligne cliquée. La fenêtre y laisse les plugins ajouter leurs entrées
+	(https://github.com/dascritch/machincast/issues/1097)."""
 
 	def __init__(
 		self,
@@ -586,6 +590,8 @@ class BankCard(Card):
 		sound = line.data(0, SOUND)
 		if sound is not None:
 			display.offer_preview(menu, int(sound), self.requested_preview.emit)
+			known = [chosen.data(0, SOUND) for chosen in lines if chosen.data(0, SOUND) is not None]
+			self.opened_menu.emit(menu, "sound", known, int(sound))
 
 	def copy_sounds(self) -> None:
 		"""Les sonores choisis vont au presse-papiers, dans l'ordre de la liste, comme les éléments d'un événement."""

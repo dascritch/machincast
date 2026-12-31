@@ -18,6 +18,21 @@ Rien ne change avant l'enregistrement de la fiche, et **Annuler les modification
 
 Replié, l'encart montre encore les étiquettes, après son titre.
 
+## Étiqueter plusieurs sonores à la fois
+
+Dans la liste des sonores, la fiche d'une banque ou une recherche, choisir les sonores (Ctrl ou Maj pour plusieurs), puis un clic droit sur l'un d'eux :
+
+- **Ajouter une étiquette…** ouvre la même saisie, pour tous ces sonores.
+	Choisir l'étiquette l'ajoute aussitôt à ceux qui ne l'ont pas.
+- **Retirer une étiquette** montre celles que ces sonores portent, chacune avec leur nombre : « Ambiance : festif (12) ».
+	En choisir une la retire de ces sonores, après confirmation s'il y en a plusieurs.
+
+La barre d'état dit combien de sonores ont changé.
+Ces deux actions s'enregistrent aussitôt, sans passer par une fiche.
+
+Dans une recherche, elles valent pour les seuls sonores parmi les résultats choisis.
+Dans une banque, un fichier qui vient d'y être déposé ne peut recevoir d'étiquette qu'une fois la banque enregistrée.
+
 ## Créer une étiquette
 
 Un nom que rien ne propose est nouveau : la fiche demande son type.

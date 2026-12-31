@@ -130,7 +130,7 @@ from machincast.interface.feed_card import FeedCard
 from machincast.interface.incidents import IncidentScreen
 from machincast.interface.indexer import FINISHED, LAUNCHED, TITLES
 from machincast.interface.intranet_switch import IntranetSwitch, reachable_at
-from machincast.interface.lists import BANKS, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
+from machincast.interface.lists import BANKS, CONTEXT_MENU_POINT, EVENTS, FEEDS, SEQUENCES, SOUNDS, List, Source
 from machincast.interface.lost_database import LostDatabase
 from machincast.interface.main_ports import MainPorts
 from machincast.interface.next_broadcast import Broadcast, next_broadcasts, refusal
@@ -909,6 +909,8 @@ class MainWindow(QMainWindow):
 		card.requested_duplication.connect(self._duplicate)
 		card.requested_preview.connect(self._preview)
 		match card:
+			case BankCard():
+				card.opened_menu.connect(self._offer_plugin_entries)
 			case FeedCard():
 				# Le flux tel que la fiche le règle (https://github.com/dascritch/machincast/issues/803).
 				card.requested_source.connect(self._preview_source)
@@ -940,6 +942,19 @@ class MainWindow(QMainWindow):
 		self._fetched_just = card
 		self.ui.tabs.setCurrentWidget(card)
 		self._fetched_just = None
+
+	def _offer_plugin_entries(self, menu: QMenu, category: str, identifiers: list[int], clicked: int) -> None:
+		"""Les entrées des plugins au clic droit sur des éléments (https://github.com/dascritch/machincast/issues/591) ; ce
+		qu'elles ont fait se dit dans la barre d'état (https://github.com/dascritch/machincast/issues/1097)."""
+		data = {
+			"menu": menu,
+			"category": category,
+			"identifiers": identifiers,
+			"clicked": clicked,
+			"parent": menu.parentWidget(),
+			"announce": self.ui.state_bar.showMessage,
+		}
+		self.ports.actions.ask_plugins(CONTEXT_MENU_POINT, data)
 
 	def _duplicate(self, category: str, identifier: int) -> None:
 		"""Une nouvelle fiche, copie de l'élément (https://github.com/dascritch/machincast/issues/130) : rien n'est
@@ -1178,6 +1193,7 @@ class MainWindow(QMainWindow):
 		search = SearchScreen(self.searches)
 		search.opened.connect(self._open)
 		search.insertion.connect(self.broadcast.insert)
+		search.opened_menu.connect(self._offer_plugin_entries)
 		search.on_air = self.broadcast.on_air
 		search.field.textChanged.connect(lambda _text: self._title_search(search))
 		self.tab_manager.add_tab(search, search.title())
@@ -1699,6 +1715,7 @@ class MainWindow(QMainWindow):
 		list_.requested_first.connect(self._create_first)
 		list_.requested_duplication.connect(self._duplicate)
 		list_.requested_preview.connect(self._preview)
+		list_.opened_menu.connect(self._offer_plugin_entries)
 		item_menus: dict[str, Callable[[QMenu, int, str], None]] = {
 			# https://github.com/dascritch/machincast/issues/323
 			"feed": self.broadcast.feed_menu,

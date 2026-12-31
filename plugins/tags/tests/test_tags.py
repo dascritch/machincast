@@ -1,6 +1,7 @@
-"""Scénarios des étiquettes (https://github.com/dascritch/machincast/issues/1096), et des règles de leur encart.
+"""Scénarios des étiquettes (https://github.com/dascritch/machincast/issues/1096), des règles de leur encart, et de
+l'étiquette posée à plusieurs sonores à la fois (https://github.com/dascritch/machincast/issues/1097).
 
-Ceux des règles (tag_rules.feature) se jouent sur des étiquettes en mémoire, sans PostgreSQL. Pour les autres, le sonore
+Ceux des règles (tag_rules.feature, selection_rules.feature) se jouent sur des étiquettes en mémoire, sans PostgreSQL. Pour les autres, le sonore
 est en base de test, et sa fiche s'y connecte au rôle machincast_interface, jamais à la base de production.
 """
 
@@ -14,10 +15,11 @@ import psycopg
 import pytest
 from machincast_tags.flow import arranged
 from machincast_tags.section import GROUP, TagSection
+from machincast_tags.selection import TagDialog, offer
 from machincast_tags.tag import Tag
 from PySide6.QtCore import QEvent, QRect, QSize, Qt
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QApplication, QGroupBox, QToolButton, QWidget
+from PySide6.QtWidgets import QApplication, QGroupBox, QMenu, QToolButton, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tag_doubles import InMemorySoundTags
@@ -27,7 +29,7 @@ from conftest import PLUGIN
 from machincast import plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
-from machincast.interface import expandable, sections
+from machincast.interface import dialogs, expandable, sections
 from machincast.interface.card import Refusal
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.sound_card_ports_postgres import sound_card_ports
@@ -38,6 +40,7 @@ from machincast.plugins.points import CORE, Points
 scenarios(
 	str(PLUGIN / "tests" / "features" / "tags.feature"),
 	str(PLUGIN / "tests" / "features" / "tag_rules.feature"),
+	str(PLUGIN / "tests" / "features" / "selection_rules.feature"),
 )
 
 Connection = psycopg.Connection[tuple[object, ...]]
@@ -56,11 +59,36 @@ class Context:
 	card: SoundCard | None = None
 	connection: Connection | None = None
 	points: Points = field(default_factory=Points)
+	sounds: dict[str, int] = field(default_factory=dict)
+	"""L'identifiant des sonores en mémoire, par nom."""
+	window: QWidget | None = None
+	menu: QMenu | None = None
+	said: list[str] = field(default_factory=list)
+	"""Ce que la barre d'état a dit."""
+	questions: list[str] = field(default_factory=list)
 
 	@property
 	def section(self) -> TagSection:
 		assert self.opened is not None
 		return self.opened
+
+	@property
+	def removal(self) -> QMenu:
+		"""Le sous-menu « Retirer une étiquette », tel qu'il s'ouvre."""
+		assert self.menu is not None
+		(found,) = [action.menu() for action in self.menu.actions() if action.text() == "Retirer une étiquette"]
+		assert isinstance(found, QMenu)
+		found.aboutToShow.emit()
+		return found
+
+	@property
+	def dialog(self) -> TagDialog:
+		(found,) = self.dialogs()
+		return found
+
+	def dialogs(self) -> list[TagDialog]:
+		assert self.window is not None
+		return [found for found in self.window.findChildren(TagDialog) if found.isVisible()]
 
 	@property
 	def sound_card(self) -> SoundCard:
@@ -102,13 +130,13 @@ def _remover(section: TagSection, text: str) -> QToolButton:
 @given("les étiquettes en mémoire :")
 def stored(context: Context, datatable: list[list[str]]) -> None:
 	for kind, name in datatable[1:]:
-		context.stored.add(Tag(name, kind))
+		context.stored.keep(Tag(name, kind))
 
 
 @given(parsers.parse("l'étiquette « {tag} » en mémoire"))
 def stored_too(context: Context, tag: str) -> None:
 	for found in _tags(f"« {tag} »"):
-		context.stored.add(found)
+		context.stored.keep(found)
 
 
 @given(parsers.parse("un sonore qui porte {tags}"))
@@ -296,6 +324,155 @@ def refused(context: Context, text: str) -> None:
 	assert context.stored.tags_of(SOUND) == before
 
 
+@when(parsers.parse("le sonore reçoit « {tag} » ailleurs"))
+def tagged_elsewhere(context: Context, tag: str) -> None:
+	(found,) = _tags(f"« {tag} »")
+	context.stored.add([SOUND], found)
+
+
+# ─── Plusieurs sonores à la fois ───────────────────────────
+
+
+@given("les sonores en mémoire :")
+def stored_sounds(context: Context, datatable: list[list[str]]) -> None:
+	for rank, (name, tags) in enumerate(datatable[1:], start=1):
+		context.sounds[name] = rank
+		context.stored.write(rank, _tags(tags))
+
+
+@given("une base injoignable")
+def unreachable(context: Context) -> None:
+	context.stored.error = "connexion refusée"
+
+
+def _right_click(context: Context, qtbot: QtBot, category: str, identifiers: tuple[int, ...]) -> None:
+	context.window = QWidget()
+	qtbot.addWidget(context.window)
+	context.window.show()
+	context.menu = QMenu(context.window)
+	data = {
+		"menu": context.menu,
+		"category": category,
+		"identifiers": identifiers,
+		"clicked": identifiers[0],
+		"parent": context.window,
+		"announce": context.said.append,
+	}
+	offer(context.stored.opened, data)
+
+
+@when(parsers.re(r"je clique droit sur (?P<names>« .*)"))
+def right_click(context: Context, qtbot: QtBot, names: str) -> None:
+	_right_click(context, qtbot, "sound", tuple(context.sounds[name] for name in NAME.findall(names)))
+
+
+@when("je clique droit sur une banque")
+def right_click_bank(context: Context, qtbot: QtBot) -> None:
+	_right_click(context, qtbot, "bank", (1,))
+
+
+@when("je choisis « Ajouter une étiquette… »")
+def ask_tag(context: Context) -> None:
+	assert context.menu is not None
+	(action,) = [action for action in context.menu.actions() if action.text() == "Ajouter une étiquette…"]
+	action.trigger()
+
+
+@when(parsers.parse("je tape « {text} » puis Entrée dans la fenêtre"))
+def enter_in_dialog(context: Context, qtbot: QtBot, text: str) -> None:
+	name = context.dialog.entry.name
+	_press(name, text)
+	qtbot.keyClick(name, Qt.Key.Key_Return)
+
+
+@when(parsers.parse("je tape « {text} » puis le type « {kind} » dans la fenêtre"))
+def enter_new_in_dialog(context: Context, qtbot: QtBot, text: str, kind: str) -> None:
+	entry = context.dialog.entry
+	_press(entry.name, text)
+	line = entry.kind.lineEdit()
+	assert line is not None
+	_press(line, kind)
+	qtbot.keyClick(line, Qt.Key.Key_Return)
+
+
+@when("je clique sur « Ne pas ajouter d'étiquette »")
+def give_up(context: Context) -> None:
+	assert context.dialog.cancel.text() == "Ne pas ajouter d'étiquette"
+	context.dialog.cancel.click()
+
+
+@when(parsers.re(r"j'y choisis « (?P<text>[^»]*) »(?P<answer>, et confirme|, sans confirmer|)$"))
+def choose_removal(context: Context, monkeypatch: pytest.MonkeyPatch, text: str, answer: str) -> None:
+	def confirm(_parent: QWidget, _title: str, question: str, cancel: str) -> bool:
+		assert cancel == "Garder l'étiquette"
+		context.questions.append(question)
+		return answer == ", et confirme"
+
+	monkeypatch.setattr(dialogs, "confirm_action", confirm)
+	(action,) = [action for action in context.removal.actions() if action.text() == text]
+	action.trigger()
+	assert (answer == "") is (context.questions == [])
+
+
+@then("le menu est vide")
+def empty_menu(context: Context) -> None:
+	assert context.menu is not None
+	assert context.menu.actions() == []
+
+
+@then(parsers.parse("la fenêtre dit « {text} »"))
+def dialog_says(context: Context, text: str) -> None:
+	assert context.dialog.reach.text() == text
+
+
+@then("la fenêtre est fermée")
+@then("aucune fenêtre ne s'ouvre")
+def no_dialog(context: Context) -> None:
+	assert context.dialogs() == []
+
+
+@then(parsers.re(r"« (?P<tag>[^»]*) » est sur (?P<names>« .*)"))
+def carried_by(context: Context, tag: str, names: str) -> None:
+	assert _carriers(context, tag) == NAME.findall(names)
+
+
+@then(parsers.parse("« {tag} » n'est sur aucun sonore"))
+def carried_by_none(context: Context, tag: str) -> None:
+	assert _carriers(context, tag) == []
+
+
+def _carriers(context: Context, tag: str) -> list[str]:
+	(wanted,) = _tags(f"« {tag} »")
+	return [name for name, sound in context.sounds.items() if wanted in context.stored.tags_of(sound)]
+
+
+@then(parsers.re(r"« Retirer une étiquette » propose (?P<texts>« .*)"))
+def removal_offers(context: Context, texts: str) -> None:
+	assert [action.text() for action in context.removal.actions()] == NAME.findall(texts)
+
+
+@then("« Retirer une étiquette » dit « aucune étiquette », grisé")
+def removal_empty(context: Context) -> None:
+	assert [(action.text(), action.isEnabled()) for action in context.removal.actions()] == [
+		("aucune étiquette", False)
+	]
+
+
+@then(parsers.re(r"la question est « (?P<text>.*) »$"))
+def asked(context: Context, text: str) -> None:
+	assert context.questions == [text]
+
+
+@then(parsers.re(r"la barre d'état dit « (?P<text>.*) »$"))
+def said(context: Context, text: str) -> None:
+	assert context.said[-1] == text
+
+
+@then("la barre d'état ne dit rien")
+def said_nothing(context: Context) -> None:
+	assert context.said == []
+
+
 # ─── La disposition des pilules ────────────────────────────
 
 
@@ -396,7 +573,7 @@ def no_group(context: Context) -> None:
 
 @then(parsers.parse("il s'abonne à {points}"))
 def subscribed(context: Context, points: str) -> None:
-	assert [point for point in CORE if context.points.subscribers(point) != []] == NAME.findall(points)
+	assert {point for point in CORE if context.points.subscribers(point) != []} == set(NAME.findall(points))
 
 
 @then("l'encart « Étiquettes » est déplié, sous l'encart « Métadonnées »")

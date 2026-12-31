@@ -28,9 +28,10 @@ enabled = ["tags"]
 | `src/machincast_tags/section.py` | The « Tags » block of the card of a sound, through the « interface.sound_card » point ([#1096](https://github.com/dascritch/machincast/issues/1096)). |
 | `src/machincast_tags/pills.py` | The tags of the sound, each in a pill with its type, which its × removes. |
 | `src/machincast_tags/entry.py` | The entry: it proposes the existing tags, and asks a new one for its type. |
+| `src/machincast_tags/selection.py` | The entries of the right click on several sounds, and the window that adds a tag to them, through the « interface.context_menu » point ([#1097](https://github.com/dascritch/machincast/issues/1097)). |
 | `src/machincast_tags/flow.py` | The layout of the pills, one after the other, which wraps. |
 | `src/machincast_tags/tag.py` | A tag, its type, and what an entry proposes; neither Qt nor database. |
-| `src/machincast_tags/sound_tags_repository.py` | The port through which the block reads and writes the tags of a sound. |
-| `src/machincast_tags/sound_tags_postgres.py` | Its queries. |
+| `src/machincast_tags/sound_tags_repository.py` | The ports through which the block reads and writes the tags of a sound, and the right click, those of several. |
+| `src/machincast_tags/sound_tags_postgres.py` | The queries of both ports. |
 | `src/machincast_tags/texts.py` | Its texts, and their translation. |
-| `tests/` | Its scenarios, run by `bin/Machin dev-test`, after those of the core: the block and its entry in memory (`tag_rules.feature`), the real card on the test database (`tags.feature`), and the contract suite of the port (`contrat/`). |
+| `tests/` | Its scenarios, run by `bin/Machin dev-test`, after those of the core: the block and its entry (`tag_rules.feature`) and the right click (`selection_rules.feature`) in memory, the real card on the test database (`tags.feature`), and the contract suite of the ports (`contrat/`). |

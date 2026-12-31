@@ -42,6 +42,15 @@ Fonctionnalité: L'encart « Étiquettes » de la fiche d'un sonore, sans base
 		Alors aucune pilule ne dépasse 340 pixels
 		Et l'infobulle de cette étiquette la dit en entier
 
+	Scénario: Une fiche qui ne change pas les étiquettes ne les réécrit pas
+		https://github.com/dascritch/machincast/issues/1097 : elles ont pu changer dans une banque ou une recherche, la fiche
+		restant ouverte.
+
+		Quand l'encart de ce sonore s'ouvre
+		Et le sonore reçoit « Tempo : 120bpm » ailleurs
+		Et la fiche s'enregistre
+		Alors le sonore porte « Ambiance : festif », « Genre : polka », « Tempo : 120bpm »
+
 	Scénario: La copie d'un sonore reprend ses étiquettes
 		Quand l'encart de ce sonore s'ouvre
 		Et la fiche s'enregistre pour un autre sonore

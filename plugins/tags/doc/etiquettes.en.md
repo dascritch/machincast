@@ -18,6 +18,21 @@ Nothing changes before the card is saved, and **Cancel the changes** brings the 
 
 Collapsed, the block still shows the tags, after its title.
 
+## Tagging several sounds at once
+
+In the list of sounds, the card of a bank or a search, choose the sounds (Ctrl or Shift for several), then right-click one of them:
+
+- **Add a tag…** opens the same entry, for all these sounds.
+	Choosing the tag adds it at once to those that do not have it.
+- **Remove a tag** shows the ones these sounds carry, each with their number: « Mood: festive (12) ».
+	Choosing one removes it from these sounds, after a confirmation if there are several.
+
+The status bar tells how many sounds have changed.
+Both actions are saved at once, without going through a card.
+
+In a search, they apply only to the sounds among the chosen results.
+In a bank, a file just dropped there can only get a tag once the bank is saved.
+
 ## Creating a tag
 
 A name that nothing proposes is new: the card asks for its type.

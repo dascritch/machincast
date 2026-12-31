@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QComboBox, QCompleter, QHBoxLayout, QLabel, QLineE
 
 from machincast.database import SHORT_TEXT_LENGTH
 from machincast.interface.folding import without_accents
+from machincast_tags.sound_tags_repository import KnownTags
 from machincast_tags.tag import Tag, Vocabulary, cleaned
 from machincast_tags.texts import t
 
@@ -37,6 +38,8 @@ class TagEntry(QWidget):
 		self.kind.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
 		self.kind.setAccessibleName(t("Type of the new tag"))
 		self.create_button = QPushButton(self.new)
+		# Dans une fenêtre, Entrée vaut pour le champ, jamais pour ce bouton.
+		self.create_button.setAutoDefault(False)
 		self._arrange()
 		self.name.textEdited.connect(self._typed)
 		self.name.returnPressed.connect(self._enter)
@@ -61,6 +64,9 @@ class TagEntry(QWidget):
 		arrangement.setContentsMargins(0, 0, 0, 0)
 		arrangement.addWidget(self.name)
 		arrangement.addWidget(self.new)
+
+	def read(self, repository: KnownTags) -> None:
+		self.propose(Vocabulary(frozenset(repository.kinds()), frozenset(repository.tags())))
 
 	def propose(self, vocabulary: Vocabulary) -> None:
 		self.vocabulary = vocabulary

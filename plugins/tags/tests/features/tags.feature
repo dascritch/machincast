@@ -10,14 +10,14 @@ Fonctionnalité: Les étiquettes dans la fiche d'un sonore
 		Quand j'ouvre sa fiche
 		Alors elle n'a pas d'encart « Étiquettes »
 
-	Plan du Scénario: Le plugin ne s'accroche qu'à la fiche d'un sonore, dans Machin interface
+	Plan du Scénario: Le plugin ne s'accroche qu'à Machin interface
 		Quand le plugin s'enregistre dans « <binaire> »
 		Alors il s'abonne à <points>
 
 		Exemples:
-			| binaire          | points                   |
-			| Machin_interface | « interface.sound_card » |
-			| Machin_player    | rien                     |
+			| binaire          | points                                               |
+			| Machin_interface | « interface.sound_card », « interface.context_menu » |
+			| Machin_player    | rien                                                 |
 
 	Scénario: Les étiquettes s'enregistrent avec la fiche, le type et l'étiquette nouveaux compris
 		Étant donné le plugin des étiquettes, chargé dans Machin interface
