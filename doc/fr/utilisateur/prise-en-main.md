@@ -196,7 +196,7 @@ Une fonction pas encore écrite a déjà son entrée, grisée.
 | Affichage | Ouvrir l'onglet Sonores, Ouvrir l'onglet Feeds | Ouvrent ces listes, ou les ramènent au premier plan ([Listes](listes.md#listes)). Celle des feeds est montrée avec le plugin **Feeds**, ou si un feed existe déjà. |
 | Affichage | Ouvrir l'onglet Grille horaire | Ouvre le calendrier, ou le ramène au premier plan, après l'onglet Antenne ([Calendrier](grille.md#calendrier)) : sans événement borné, une fenêtre explique la grille. |
 | Affichage | Ouvrir l'onglet Simulation | Ouvre la simulation ([Simulation](grille.md#simulation)). Montrée avec le plugin **Simulations**. |
-| Affichage | Ouvrir l'onglet Enchaînements | Ouvre l'essai de l'enchaînement de deux sonores ([aide](aide/enchainements.md)). Montrée avec le plugin **Enchaînements**. |
+| Affichage | Ouvrir l'onglet Enchaînements | Ouvre l'essai de l'enchaînement de deux sonores ([aide](aide/enchainements.md)). Montrée avec le plugin **Ajustements du mixage**, dont la fenêtre, au menu **Plugins**, l'ouvre aussi. |
 | Affichage | Ouvrir l'onglet Airplay | Ouvre l'historique de diffusion, réglable et exportable ([Onglet Airplay](#onglet-airplay)). |
 | Affichage | Ouvrir l'onglet API | Ouvre les comptes de l'intranet et de l'API : les créer, changer leur rôle et leur mot de passe, les désactiver, les supprimer, voir et couper leurs sessions ([Comptes de l'intranet](../administration/configuration.md#comptes-de-lintranet)). |
 | Affichage | Pré-écoute… | Ouvre la fenêtre de pré-écoute ([Pré-écoute](sonores.md#pré-écoute)). Comme chaque bouton et chaque entrée de pré-écoute, elle porte un casque. |

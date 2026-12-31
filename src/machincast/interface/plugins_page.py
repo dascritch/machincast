@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 	QHBoxLayout,
 	QLabel,
 	QMenu,
+	QPushButton,
 	QScrollArea,
 	QStyle,
 	QToolButton,
@@ -352,7 +353,7 @@ class PluginWindow(QDialog):
 		super().__init__(parent)
 		self.setWindowTitle(plugin.label)
 		self.setMinimumWidth(self.fontMetrics().averageCharWidth() * WINDOW_WIDTH)
-		layout = QVBoxLayout(self)
+		self.arrangement = layout = QVBoxLayout(self)
 		for name, text in (("name", plugin.label), ("version", plugin.version), ("description", plugin.description)):
 			label = QLabel(text, self)
 			label.setObjectName(name)
@@ -382,6 +383,15 @@ class PluginWindow(QDialog):
 			layout.addWidget(none)
 		# Des réglages plus grands que l'écran défilent, entiers (https://github.com/dascritch/machincast/issues/978).
 		scrolling.Fitted(self)
+
+	def offer_tab(self, text: str, open_tab: Callable[[], None]) -> None:
+		"""Un bouton qui ferme la fenêtre, puis ouvre l'onglet que ce plugin offre
+		(https://github.com/dascritch/machincast/issues/1280)."""
+		button = QPushButton(text, self)
+		button.setObjectName("open_tab")
+		button.clicked.connect(self.accept)
+		self.accepted.connect(open_tab)
+		self.arrangement.addWidget(button)
 
 	def _not_loaded(self, layout: QVBoxLayout) -> None:
 		"""Pourquoi le plugin n'est pas chargé dans l'interface, une raison par ligne."""

@@ -4,7 +4,7 @@
 
 Cet onglet montre et fait entendre comment un sonore en suit un autre à l'antenne, sans rien jouer à l'antenne.
 Un réglage changé s'y essaie ; il ne vaut à l'antenne qu'une fois enregistré.
-Il se montre avec le plugin **Enchaînements**.
+Il se montre avec le plugin **Ajustements du mixage**, dont la fenêtre l'ouvre aussi.
 Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</kbd>, donne chacune de ces aides en infobulle, sur l'élément lui-même.
 
 1. **Sonore sortant**<!-- outgoing --> : celui qui finit. Sa piste montre les secondes de l'enchaînement, avec son fondu, ses silences détectés et ses curseurs ; un clic dessus écoute à partir de là. Un curseur se glisse : posé, il change le réglage, et l'enchaînement se replace.

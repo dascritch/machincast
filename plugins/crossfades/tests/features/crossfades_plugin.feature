@@ -16,6 +16,34 @@ Fonctionnalité: Le plugin virtuel « crossfades » : essayer un enchaînement
 		Alors le menu « Affichage » n'offre pas l'entrée « Ouvrir l'onglet Enchaînements »
 		Et le manifest du plugin « crossfades » est virtuel
 
+	Plan du scénario: Le plugin porte un nom qui dit ce qu'il règle, son onglet garde le sien
+		https://github.com/dascritch/machincast/issues/1280
+		Alors en « <langue> », le plugin s'appelle « <nom> », et sa description cite l'onglet « <onglet> »
+
+		Exemples:
+			| langue | nom                   | onglet        |
+			| fr     | Ajustements du mixage | Enchaînements |
+			| en     | Mix adjustments       | Transitions   |
+
+	Plan du scénario: La fenêtre du plugin ouvre l'onglet, et se ferme
+		https://github.com/dascritch/machincast/issues/1280
+		Étant donné que le plugin « crossfades » est activé
+		Quand la fenêtre de l'interface s'ouvre
+		Et l'onglet Enchaînements est <avant>
+		Et je clique sur « Ouvrir l'onglet Enchaînements » dans la fenêtre du plugin « crossfades »
+		Alors la fenêtre du plugin est fermée
+		Et l'onglet « Enchaînements », unique, est au premier plan
+
+		Exemples:
+			| avant                      |
+			| fermé                      |
+			| ouvert, derrière l'antenne |
+
+	Scénario: La fenêtre d'un autre plugin n'ouvre pas cet onglet
+		Étant donné que le plugin « crossfades » est activé
+		Quand la fenêtre de l'interface s'ouvre
+		Alors la fenêtre du plugin « simulation » n'a aucun bouton d'onglet
+
 	Scénario: Sans le plugin, un onglet Enchaînements retenu n'est pas rouvert
 		Étant donné les onglets retenus « transitions »
 		Quand la fenêtre de l'interface s'ouvre

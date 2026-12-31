@@ -3,12 +3,16 @@
 Les étapes de la fenêtre et de ses menus sont dans tests/interface_steps.py. Le son est en mémoire (tests/doubles).
 """
 
+import json
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import psycopg
 import pytest
 import tomlkit
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.database_fixtures import configuration_test
@@ -18,6 +22,7 @@ from tests.stream import SOUND_FILES
 from machincast import plugins
 from machincast.configuration import Plugins
 from machincast.interface import columns, dialogs
+from machincast.interface.plugins_page import Offered, PluginWindow
 from machincast.interface.tab_manager import ACTIVE_TAB_KEY, TAB_KEY
 from machincast.interface.transitions import TransitionScreen
 from machincast.plugins.manifest import read
@@ -159,6 +164,79 @@ def saved_by_default(
 	screen.incoming.fields.side.duration.setValue(seconds * 10)
 	screen.incoming.fields.menu.actions()[-1].trigger()
 	return asked
+
+
+def _plugin_window(interface: Context, name: str, act: Callable[[PluginWindow], None]) -> PluginWindow:
+	"""La fenêtre de ce plugin, ouverte comme par le menu « Plugins », et ce qu'on y fait ; fermée ensuite."""
+	shown: list[PluginWindow] = []
+
+	def met() -> None:
+		opened = QApplication.activeModalWidget()
+		assert isinstance(opened, PluginWindow)
+		shown.append(opened)
+		try:
+			act(opened)
+		finally:
+			opened.close()
+
+	QTimer.singleShot(0, met)
+	window(interface).open_plugin(Offered(name, name, "1.0", "", ()))
+	return shown[0]
+
+
+def _open_tab_button(opened: PluginWindow) -> QPushButton | None:
+	return opened.findChild(QPushButton, "open_tab")
+
+
+@when(parsers.re(r"l'onglet Enchaînements est (?P<state>fermé|ouvert, derrière l'antenne)$"))
+def tab_before(interface: Context, state: str) -> None:
+	if state != "fermé":
+		choose_in_menu(interface, OPENING, "Affichage")
+		window(interface).ui.tabs.setCurrentIndex(0)
+
+
+@when(
+	parsers.parse("je clique sur « {text} » dans la fenêtre du plugin « {name} »"), target_fixture="visible_after_click"
+)
+def clicked(interface: Context, text: str, name: str) -> list[bool]:
+	"""La fenêtre du plugin est-elle encore visible après le clic ?"""
+	visible: list[bool] = []
+
+	def click(opened: PluginWindow) -> None:
+		button = _open_tab_button(opened)
+		assert (button is not None) and (button.text() == text)
+		button.click()
+		visible.append(opened.isVisible())
+
+	_plugin_window(interface, name, click)
+	return visible
+
+
+@then("la fenêtre du plugin est fermée")
+def plugin_window_closed(visible_after_click: list[bool]) -> None:
+	assert visible_after_click == [False]
+
+
+@then(parsers.parse("l'onglet « {title} », unique, est au premier plan"))
+def in_front(interface: Context, title: str) -> None:
+	tabs = window(interface).ui.tabs
+	assert [tab_title(tabs, index) for index in range(tabs.count())].count(title) == 1
+	assert tab_title(tabs, tabs.currentIndex()) == title
+
+
+@then(parsers.parse("la fenêtre du plugin « {name} » n'a aucun bouton d'onglet"))
+def without_button(interface: Context, name: str) -> None:
+	found: list[QPushButton | None] = []
+	_plugin_window(interface, name, lambda opened: found.append(_open_tab_button(opened)))
+	assert found == [None]
+
+
+@then(parsers.parse("en « {language} », le plugin s'appelle « {name} », et sa description cite l'onglet « {tab} »"))
+def named(language: str, name: str, tab: str) -> None:
+	manifest = json.loads((PLUGIN / "manifest.json").read_text(encoding="utf-8"))
+	texts = manifest["l10n"][language]
+	assert texts["name"] == name
+	assert tab in texts.get("description", manifest["description"])
 
 
 def _entries(interface: Context) -> list[str]:

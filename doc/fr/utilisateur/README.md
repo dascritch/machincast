@@ -70,7 +70,7 @@ D'autres plugins n'ajoutent rien de nouveau : ils montrent, ou cachent, une fonc
 | --- | --- |
 | [Feeds](../../../plugins/feed/doc/feed.md) | L'onglet **Feeds** et les fiches des feeds. Ils restent montrés si un feed existe déjà. |
 | [Simulations](../../../plugins/simulation/doc/simulation.md) | L'onglet **Simulation**. |
-| [Enchaînements](../../../plugins/crossfades/doc/enchainements.md) | L'onglet **Enchaînements**, pour voir et entendre comment un sonore en suit un autre. |
+| [Ajustements du mixage](../../../plugins/crossfades/doc/enchainements.md) | L'onglet **Enchaînements**, pour voir, entendre et régler comment un sonore en suit un autre. |
 | [Titrage public](../../../plugins/public_title/doc/titrage-public.md) | Les champs **Nom public** et **Artiste et titre** des fiches. |
 | [API](../../../plugins/api/doc/api.md) | L'onglet **API**, et la page **Intranet** des paramètres du service. |
 | [Espace web](../../../plugins/web_space/doc/web-space.md) | Les pages de l'[intranet](intranet.md). |
