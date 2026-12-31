@@ -2,31 +2,27 @@
 paramètre de la table parameters du cœur (machincast.shared.parameters), que l'interface écrit sans droit
 d'administrateur."""
 
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
 import psycopg
 
 from machincast.shared import parameters
-from machincast_backup_reminder.reminder import LONGEST, SHORTEST, Reminder
+from machincast_backup_reminder.reminder import LONG_AGO, Reminder
 
 Connection = psycopg.Connection[Any]
 SCOPE = "backup_reminder"
 NAME = "reminder"
 
 
-def _days(value: object) -> int:
-	"""Un délai qu'un déploiement a mal écrit reprend celui d'origine."""
-	if (isinstance(value, int)) and (SHORTEST <= value <= LONGEST):
-		return value
-	return SHORTEST
-
-
-def _instant(value: object) -> datetime | None:
+def _reminder(public: Mapping[str, Any]) -> Reminder:
+	"""Un paramètre qu'un déploiement a mal écrit rend les réglages d'origine."""
 	try:
-		return datetime.fromisoformat(str(value)).astimezone()
-	except ValueError:
-		return None
+		silent_until = datetime.fromisoformat(public.get("silent_until", LONG_AGO.isoformat())).astimezone()
+		return Reminder(int(public["first"]), int(public["later"]), silent_until)
+	except (KeyError, TypeError, ValueError):
+		return Reminder()
 
 
 class PostgresReminder:
@@ -39,11 +35,12 @@ class PostgresReminder:
 		found = parameters.read(self._connection, SCOPE, NAME, None)
 		if found is None:
 			return Reminder()
-		public = found.public
-		return Reminder(_days(public.get("first")), _days(public.get("later")), _instant(public.get("silent_until")))
+		return _reminder(found.public)
 
 	def keep(self, reminder: Reminder) -> None:
-		public: dict[str, Any] = {"first": reminder.first, "later": reminder.later}
-		if reminder.silent_until is not None:
-			public["silent_until"] = reminder.silent_until.isoformat()
+		public = {
+			"first": reminder.first,
+			"later": reminder.later,
+			"silent_until": reminder.silent_until.isoformat(),
+		}
 		parameters.write(self._connection, (SCOPE, NAME), public, {}, None)

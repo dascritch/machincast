@@ -6,14 +6,9 @@ Fonctionnalité: Le rappel des sauvegardes, dans Machin interface
 
 	https://github.com/dascritch/machincast/issues/828 : le plugin dans Machin interface, sur la base de test.
 
-	Plan du Scénario: Le plugin ne s'accroche qu'à Machin interface
-		Étant donné le plugin du rappel, sur des points d'essai, dans « <binaire> »
-		Alors il est abonné à <points>
-
-		Exemples:
-			| binaire          | points                                            |
-			| Machin_interface | « interface.banners », « interface.plugin_window » |
-			| Machin_player    | rien                                              |
+	Scénario: Le plugin s'abonne au bandeau et à sa fenêtre
+		Étant donné le plugin du rappel, sur des points d'essai
+		Alors il est abonné à « interface.banners », « interface.plugin_window »
 
 	Scénario: Remettre le rappel à plus tard tient d'une session à l'autre
 		Étant donné le plugin du rappel, chargé dans Machin interface

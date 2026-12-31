@@ -12,11 +12,11 @@ from machincast_backup_reminder.reminder_postgres import PostgresReminder
 
 
 def register(plugin: Plugin) -> None:
-	"""S'abonne aux points de Machin interface, le seul binaire où il agit, et qui importe Qt."""
-	if plugin.context.executable == "Machin_interface":
-		from machincast_backup_reminder.settings import ReminderSettings
-		from machincast_backup_reminder.watch import Watch
+	"""S'abonne aux points de Machin interface, seul binaire qui le charge ; ses écrans, qui importent Qt, ne s'importent
+	qu'ici."""
+	from machincast_backup_reminder.settings import ReminderSettings
+	from machincast_backup_reminder.watch import Watch
 
-		watch = Watch(plugin.repository(PostgresReminder))
-		plugin.on("interface.banners", watch.banners)
-		plugin.on("interface.plugin_window", lambda data: ReminderSettings(watch, data.get("parent")))
+	watch = Watch(plugin.repository(PostgresReminder))
+	plugin.on("interface.banners", watch.banners)
+	plugin.on("interface.plugin_window", lambda data: ReminderSettings(watch, data.get("parent")))

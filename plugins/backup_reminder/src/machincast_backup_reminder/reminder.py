@@ -4,7 +4,7 @@ Ni Qt, ni base."""
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 DATABASE = "sql"
 PARAMETERS = "toml"
@@ -14,6 +14,8 @@ DATED = re.compile(r"-(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d)\.(sql|toml)$")
 SHORTEST = 30
 LONGEST = 90
 """Les jours d'un délai, au moins et au plus."""
+LONG_AGO = datetime.fromtimestamp(0, UTC)
+"""La fin d'un silence jamais demandé."""
 
 
 @dataclass(frozen=True)
@@ -24,11 +26,8 @@ class Reminder:
 	"""Les jours après un export au bout desquels il est à refaire."""
 	later: int = SHORTEST
 	"""Les jours de silence d'un rappel remis à plus tard."""
-	silent_until: datetime | None = None
-	"""Rien ne se rappelle avant cet instant ; None, aucun silence demandé."""
-
-	def silent(self, now: datetime) -> bool:
-		return (self.silent_until is not None) and (now < self.silent_until)
+	silent_until: datetime = LONG_AGO
+	"""Rien ne se rappelle avant cet instant."""
 
 
 def last_exports(paths: Iterable[str]) -> dict[str, datetime]:

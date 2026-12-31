@@ -118,12 +118,12 @@ def later(context: Context) -> None:
 	act()
 
 
-@then(parsers.re(r"le bandeau du rappel dit (?P<said>rien|« .+ »)"))
+@then(parsers.re(r"le bandeau du rappel dit (?P<said>.+)"))
 def banner_says(context: Context, said: str) -> None:
 	if said == NOTHING:
 		assert context.banners() == []
 		return
-	assert f"({_names(said)[0]})" in context.text()
+	assert f"menu « Maintenance » : {said}. " in context.text()
 
 
 @then(parsers.re(r"le bandeau du rappel nomme (?P<named>« .+ »)"))
@@ -198,8 +198,8 @@ def kept(context: Context, first: int, later: int) -> None:
 class _Plugin:
 	"""Un plugin chargé, abonné aux points du binaire, ou qui note seulement ses abonnements."""
 
-	def __init__(self, executable: str, noted: list[str] | None = None) -> None:
-		self.context = SimpleNamespace(executable=executable, configuration=configuration_test())
+	def __init__(self, noted: list[str] | None = None) -> None:
+		self.context = SimpleNamespace(executable="Machin_interface", configuration=configuration_test())
 		self.noted = noted
 
 	def on(self, point: str, function: Any) -> None:
@@ -225,9 +225,9 @@ def banner(qtbot: QtBot) -> Iterator[PluginBanners]:
 	parent.close()
 
 
-@given(parsers.parse("le plugin du rappel, sur des points d'essai, dans « {executable} »"))
-def noted(context: Context, executable: str) -> None:
-	machincast_backup_reminder.register(_Plugin(executable, context.points))  # type: ignore[arg-type]
+@given("le plugin du rappel, sur des points d'essai")
+def noted(context: Context) -> None:
+	machincast_backup_reminder.register(_Plugin(context.points))  # type: ignore[arg-type]
 
 
 @then(parsers.re(r"il est abonné à (?P<points>.+)"))
@@ -239,7 +239,7 @@ def subscribed(context: Context, points: str) -> None:
 def loaded(empty_database: Any, monkeypatch: pytest.MonkeyPatch) -> None:
 	"""Ses connexions vont à la base de test : jamais à la base de production."""
 	monkeypatch.setattr(database, "open_connection", lambda _socket, _database, _role: _connect())
-	machincast_backup_reminder.register(_Plugin("Machin_interface"))  # type: ignore[arg-type]
+	machincast_backup_reminder.register(_Plugin())  # type: ignore[arg-type]
 
 
 @given("aucun export dans la liste des fichiers créés")
@@ -259,7 +259,7 @@ def really_exported(tmp_path: Path) -> None:
 @when("Machin interface redémarre avec le plugin du rappel")
 def restarted() -> None:
 	plugins.active().points.forget("backup_reminder")
-	machincast_backup_reminder.register(_Plugin("Machin_interface"))  # type: ignore[arg-type]
+	machincast_backup_reminder.register(_Plugin())  # type: ignore[arg-type]
 
 
 @when("le bandeau de l'interface se relit")

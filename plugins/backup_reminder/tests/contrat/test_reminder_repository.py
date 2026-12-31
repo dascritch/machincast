@@ -69,7 +69,7 @@ def repository(request: pytest.FixtureRequest) -> ReminderRepository:
 
 
 def test_a_l_installation_les_delais_d_origine_sans_silence(repository: ReminderRepository) -> None:
-	assert repository.reminder() == Reminder(30, 30, None)
+	assert repository.reminder() == Reminder(30, 30)
 
 
 def test_les_delais_et_le_silence_se_relisent(repository: ReminderRepository) -> None:
@@ -85,9 +85,18 @@ def test_un_silence_retire_ne_revient_pas(repository: ReminderRepository) -> Non
 	assert repository.reminder() == Reminder(60, 45)
 
 
-@pytest.mark.parametrize("days", [29, 91, "60", None])
-def test_un_parametre_mal_deploye_reprend_sa_valeur_d_origine(connection: psycopg.Connection, days: object) -> None:
-	public = {"first": days, "later": 45, "silent_until": "demain"}
-	parameters.write(connection, (SCOPE, NAME), public, {}, None)
+def test_les_deux_delais_suffisent_a_un_deploiement(connection: psycopg.Connection) -> None:
+	parameters.write(connection, (SCOPE, NAME), {"first": 60, "later": 45}, {}, None)
 
-	assert PostgresReminder(connection).reminder() == Reminder(30, 45)
+	assert PostgresReminder(connection).reminder() == Reminder(60, 45)
+
+
+@pytest.mark.parametrize(
+	"wrong", [{"first": "bientôt"}, {"first": None}, {"silent_until": "demain"}, {"silent_until": 3}]
+)
+def test_un_parametre_mal_deploye_rend_les_reglages_d_origine(
+	connection: psycopg.Connection, wrong: dict[str, object]
+) -> None:
+	parameters.write(connection, (SCOPE, NAME), {"first": 60, "later": 45, **wrong}, {}, None)
+
+	assert PostgresReminder(connection).reminder() == Reminder()

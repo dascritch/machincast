@@ -2,25 +2,18 @@
 (https://github.com/dascritch/machincast/issues/828). Le catalogue de MachinCast ne relève que son propre code : le plugin
 garde le sien."""
 
-from collections.abc import Mapping
 from datetime import datetime
 
 from machincast import i18n
-from machincast_backup_reminder.reminder import DATABASE, PARAMETERS
 
 TRANSLATIONS: dict[str, dict[str, str]] = {
 	"fr": {
-		"Backup to redo ({ages}). “Maintenance” menu: {entries}. Also copy your sounds off this computer.": (
-			"Sauvegarde à refaire ({ages}). Menu « Maintenance » : {entries}. Copiez aussi vos sonores hors de cet"
-			" ordinateur."
+		"Backup to redo, “Maintenance” menu: {to_redo}. Also copy your sounds off this computer.": (
+			"Sauvegarde à refaire, menu « Maintenance » : {to_redo}. Copiez aussi vos sonores hors de cet ordinateur."
 		),
-		"{kind}: {age}": "{kind} : {age}",
-		"; ": " ; ",
-		"“{entry}”": "«\u00a0{entry}\u00a0»",
-		"database": "base de données",
-		"parameters": "paramètres",
+		"“{name}” (never done)": "«\u00a0{name}\u00a0» (jamais fait)",
+		"“{name}” ({days} days ago)": "«\u00a0{name}\u00a0» (il y a {days} jours)",
 		"never": "jamais",
-		"{days} days ago": "il y a {days} jours",
 		"Remind me later": "Me le rappeler plus tard",
 		"Backup reminder: {error}": "Rappel P.R.A. : {error}",
 		"MachinCast can be reinstalled after a breakdown from an export of its database and of its parameters, and from"
@@ -33,14 +26,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Remind after": "Rappeler après",
 		"“Remind me later” waits": "« Me le rappeler plus tard » attend",
 		" days": " jours",
+		"delays of the reminder": "délais du rappel",
 		"Save": "Enregistrer",
 		"Saved.": "Enregistré.",
 		"Without database: {error}": "Sans base : {error}",
 	}
 }
-
-NAMES = {DATABASE: "database", PARAMETERS: "parameters"}
-"""Ce qui est à refaire, à traduire."""
 
 
 def t(text: str) -> str:
@@ -48,9 +39,8 @@ def t(text: str) -> str:
 	return TRANSLATIONS.get(i18n.current(), {}).get(text, text)
 
 
-def age(exports: Mapping[str, datetime], kind: str, now: datetime) -> str:
-	"""« base de données : il y a 34 jours », ou « jamais ». Un export à refaire a toujours plusieurs jours."""
-	found = t("never")
-	if kind in exports:
-		found = t("{days} days ago").format(days=(now - exports[kind]).days)
-	return t("{kind}: {age}").format(kind=t(NAMES[kind]), age=found)
+def entry(name: str, exported: datetime | None, now: datetime) -> str:
+	"""« Exporter la base… » (il y a 34 jours), ou (jamais fait). Un export à refaire a toujours plusieurs jours."""
+	if exported is None:
+		return t("“{name}” (never done)").format(name=name)
+	return t("“{name}” ({days} days ago)").format(name=name, days=(now - exported).days)

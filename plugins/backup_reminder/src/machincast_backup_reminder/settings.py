@@ -7,8 +7,9 @@ from datetime import datetime
 from PySide6.QtWidgets import QFormLayout, QHBoxLayout, QLabel, QPushButton, QSpinBox, QVBoxLayout, QWidget
 
 from machincast.interface import display
+from machincast.interface.reading import read_or
 from machincast.plugins.repository import Unreachable
-from machincast_backup_reminder.reminder import DATABASE, LONGEST, PARAMETERS, SHORTEST
+from machincast_backup_reminder.reminder import DATABASE, LONGEST, PARAMETERS, SHORTEST, Reminder
 from machincast_backup_reminder.texts import t
 from machincast_backup_reminder.watch import Watch
 
@@ -42,11 +43,13 @@ class ReminderSettings(QWidget):
 		self.save_button = QPushButton(t("Save"), self)
 		self.save_button.setObjectName("save")
 		self._layout()
-		self._read()
+		reminder = read_or(Reminder(), watch.reminder, t("delays of the reminder"))
+		self.first.setValue(reminder.first)
+		self.later.setValue(reminder.later)
 		# « Enregistrer » n'est disponible qu'une fois un réglage changé (https://github.com/dascritch/machincast/issues/959).
 		self.save_button.setEnabled(False)
-		self.first.valueChanged.connect(self._modified)
-		self.later.valueChanged.connect(self._modified)
+		self.first.valueChanged.connect(lambda _days: self.save_button.setEnabled(True))
+		self.later.valueChanged.connect(lambda _days: self.save_button.setEnabled(True))
 		self.save_button.clicked.connect(self.save)
 
 	def _days(self, name: str) -> QSpinBox:
@@ -70,18 +73,6 @@ class ReminderSettings(QWidget):
 		layout.addLayout(form)
 		layout.addStretch()
 		layout.addLayout(end)
-
-	def _read(self) -> None:
-		try:
-			reminder = self.watch.reminder()
-		except Unreachable as error:
-			self.message.setText(t("Without database: {error}").format(error=error))
-			return
-		self.first.setValue(reminder.first)
-		self.later.setValue(reminder.later)
-
-	def _modified(self) -> None:
-		self.save_button.setEnabled(True)
 
 	def save(self) -> None:
 		"""Un rappel déjà remis à plus tard le reste."""

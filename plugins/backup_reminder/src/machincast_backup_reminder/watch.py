@@ -15,9 +15,10 @@ from machincast.interface.plugin_banners import Banner
 from machincast.plugins.repository import Opener, Unreachable
 from machincast_backup_reminder.reminder import DATABASE, PARAMETERS, Reminder, last_exports, overdue
 from machincast_backup_reminder.reminder_repository import ReminderRepository
-from machincast_backup_reminder.texts import age, t
+from machincast_backup_reminder.texts import entry, t
 
 log = logging.getLogger(__name__)
+CLOCK: Clock = SystemClock()
 ENTRIES = {DATABASE: control.EXPORT, PARAMETERS: parameters_export.TITLE}
 """L'entrée du menu « Maintenance » qui le refait."""
 
@@ -26,11 +27,11 @@ class Watch:
 	def __init__(
 		self,
 		open_reminder: Opener[ReminderRepository],
-		clock: Clock | None = None,
+		clock: Clock = CLOCK,
 		paths: Callable[[], Iterable[str]] = created_files.paths,
 	) -> None:
 		self.open_reminder = open_reminder
-		self.clock = (clock) or (SystemClock())
+		self.clock = clock
 		self.paths = paths
 		self._reminder: Reminder | None = None
 
@@ -58,12 +59,11 @@ class Watch:
 			return []
 		exports = self.exports()
 		kinds = overdue(exports, reminder.first, now)
-		if (kinds == []) or (reminder.silent(now)):
+		if (kinds == []) or (now < reminder.silent_until):
 			return []
-		ages = t("; ").join(age(exports, kind, now) for kind in kinds)
-		entries = ", ".join(t("“{entry}”").format(entry=ENTRIES[kind]) for kind in kinds)
-		text = t("Backup to redo ({ages}). “Maintenance” menu: {entries}. Also copy your sounds off this computer.")
-		return [Banner(text.format(ages=ages, entries=entries), ((t("Remind me later"), self.later),))]
+		to_redo = ", ".join(entry(ENTRIES[kind], exports.get(kind), now) for kind in kinds)
+		text = t("Backup to redo, “Maintenance” menu: {to_redo}. Also copy your sounds off this computer.")
+		return [Banner(text.format(to_redo=to_redo), ((t("Remind me later"), self.later),))]
 
 	def later(self) -> None:
 		try:

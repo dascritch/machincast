@@ -23,15 +23,15 @@ Fonctionnalité: Rappeler les sauvegardes d'un plan de reprise d'activité, sans
 			| base                | paramètres          | bandeau                                                            |
 			| 2026-12-30T08-00-00 | 2026-12-30T08-00-00 | rien                                                               |
 			| 2026-12-01T12-00-01 | 2026-12-01T12-00-01 | rien                                                               |
-			| 2026-12-01T12-00-00 | 2026-12-30T08-00-00 | « base de données : il y a 30 jours »                              |
-			| 2026-12-30T08-00-00 | 2026-11-01T12-00-00 | « paramètres : il y a 60 jours »                                   |
-			| 2026-11-20T12-00-00 | 2026-11-01T12-00-00 | « base de données : il y a 41 jours ; paramètres : il y a 60 jours » |
+			| 2026-12-01T12-00-00 | 2026-12-30T08-00-00 | « Exporter la base… » (il y a 30 jours) |
+			| 2026-12-30T08-00-00 | 2026-11-01T12-00-00 | « Exporter le fichier de paramètres… » (il y a 60 jours) |
+			| 2026-11-20T12-00-00 | 2026-11-01T12-00-00 | « Exporter la base… » (il y a 41 jours), « Exporter le fichier de paramètres… » (il y a 60 jours) |
 
 	Scénario: Sans aucun export connu, le bandeau se montre tout de suite
 		Étant donné les fichiers créés par MachinCast :
 			| fichier                                |
 			| /home/radio/.config/machincast/vues.ini |
-		Alors le bandeau du rappel dit « base de données : jamais ; paramètres : jamais »
+		Alors le bandeau du rappel dit « Exporter la base… » (jamais fait), « Exporter le fichier de paramètres… » (jamais fait)
 
 	Scénario: Seul le dernier export de chaque sorte compte, même parti du poste
 		Étant donné les fichiers créés par MachinCast :
@@ -68,7 +68,7 @@ Fonctionnalité: Rappeler les sauvegardes d'un plan de reprise d'activité, sans
 		Quand 44 jours passent
 		Alors le bandeau du rappel dit rien
 		Quand 1 jour passe
-		Alors le bandeau du rappel dit « base de données : jamais ; paramètres : jamais »
+		Alors le bandeau du rappel dit « Exporter la base… » (jamais fait), « Exporter le fichier de paramètres… » (jamais fait)
 
 	Scénario: Le premier délai se règle
 		Étant donné les fichiers créés par MachinCast :
@@ -83,15 +83,15 @@ Fonctionnalité: Rappeler les sauvegardes d'un plan de reprise d'activité, sans
 		Et la base du rappel est injoignable
 		Alors le bandeau du rappel dit rien
 		Quand la base du rappel répond de nouveau
-		Alors le bandeau du rappel dit « base de données : jamais ; paramètres : jamais »
+		Alors le bandeau du rappel dit « Exporter la base… » (jamais fait), « Exporter le fichier de paramètres… » (jamais fait)
 
 	Scénario: Un rappel remis à plus tard sans base se dit au journal, et le bandeau reste
 		Étant donné aucun fichier créé par MachinCast
-		Alors le bandeau du rappel dit « base de données : jamais ; paramètres : jamais »
+		Alors le bandeau du rappel dit « Exporter la base… » (jamais fait), « Exporter le fichier de paramètres… » (jamais fait)
 		Étant donné la base du rappel est injoignable
 		Quand je clique sur « Me le rappeler plus tard » dans le bandeau du rappel
 		Alors le journal dit « Rappel P.R.A. : connexion refusée »
-		Et le bandeau du rappel dit « base de données : jamais ; paramètres : jamais »
+		Et le bandeau du rappel dit « Exporter la base… » (jamais fait), « Exporter le fichier de paramètres… » (jamais fait)
 
 	# ─── La fenêtre du plugin ──────────────────────────────────
 
@@ -107,7 +107,7 @@ Fonctionnalité: Rappeler les sauvegardes d'un plan de reprise d'activité, sans
 		Et j'enregistre la fenêtre du rappel
 		Alors les délais enregistrés sont 60 et 40 jours
 		Et la fenêtre du rappel dit « Enregistré. »
-		Et le bandeau du rappel dit « paramètres : jamais »
+		Et le bandeau du rappel dit « Exporter le fichier de paramètres… » (jamais fait)
 
 	Scénario: Régler les délais garde le rappel remis à plus tard
 		Étant donné aucun fichier créé par MachinCast
