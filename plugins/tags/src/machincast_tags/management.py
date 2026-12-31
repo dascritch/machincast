@@ -8,7 +8,7 @@ grisé, et son infobulle dit lequel.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import partial
 
 from PySide6.QtCore import Qt, QTimer
@@ -34,26 +34,24 @@ from machincast_tags.vocabulary_repository import KindRefusal, KindUse, NameTake
 NAME, SOUNDS, SINGLE = 0, 1, 2
 """Les colonnes."""
 LINE = Qt.ItemDataRole.UserRole
+type Make = Callable[[VocabularyRepository], str]
+"""Une action sur les étiquettes, qui rend ce qu'elle en dit."""
 CHECKED = {True: Qt.CheckState.Checked, False: Qt.CheckState.Unchecked}
 
 
 @dataclass(frozen=True)
 class Line:
-	"""Ce que montre une ligne : un type, ou l'une de ses étiquettes."""
+	"""Ce que montre une ligne : un type, ou l'une de ses étiquettes. Relue, elle reste égale à elle-même."""
 
-	use: KindUse
+	name: str
+	kind: str
+	use: KindUse = field(compare=False)
 	tag: Tag | None = None
-	count: int = 0
-
-	@property
-	def name(self) -> str:
-		if self.tag is None:
-			return self.use.kind.name
-		return self.tag.name
+	count: int = field(default=0, compare=False)
 
 	@property
 	def deletable(self) -> bool:
-		return (self.use.kind.owner == "") and ((self.tag is not None) or (self.use.tags == ()))
+		return (self.tag is not None) or (self.use.tags == ())
 
 
 class TagManager(QWidget):
@@ -74,6 +72,7 @@ class TagManager(QWidget):
 		self.tree.setMinimumHeight(300)
 		self.rename_button = QPushButton(t("Rename"), self)
 		self.delete_button = QPushButton(intents.label(intents.DELETE, t("Delete…")), self)
+		self.delete_button.setToolTip(t("A type is deleted once its tags are"))
 		self.message = QLabel(self)
 		self.message.setObjectName("message")
 		self.message.setWordWrap(True)
@@ -83,15 +82,15 @@ class TagManager(QWidget):
 			row.addWidget(button)
 		row.addStretch()
 		arrangement = QVBoxLayout(self)
-		for widget in (explanation, self.tree):
-			arrangement.addWidget(widget)
+		arrangement.addWidget(explanation)
+		arrangement.addWidget(self.tree)
 		arrangement.addLayout(row)
 		arrangement.addWidget(self.message)
 		self.tree.itemChanged.connect(self._changed)
 		self.tree.currentItemChanged.connect(self._enable)
 		self.rename_button.clicked.connect(lambda: self.tree.editItem(self.tree.currentItem(), NAME))
 		self.delete_button.clicked.connect(self._delete)
-		self._tell(lambda _repository: "")
+		self._tell(unchanged)
 
 	# ─── La liste ──────────────────────────────────────────
 
@@ -101,31 +100,30 @@ class TagManager(QWidget):
 		self.tree.blockSignals(True)
 		self.tree.clear()
 		for use in repository.vocabulary():
-			line = Line(use)
-			item = self._item(self.tree.invisibleRootItem(), line)
-			item.setCheckState(SINGLE, CHECKED[use.kind.single])
-			item.setToolTip(SINGLE, t("Ticked, a sound carries only one tag of this type: another one replaces it"))
+			kind = use.kind
+			ticked = t("Ticked, a sound carries only one tag of this type: another one replaces it")
+			item = self._item(self.tree.invisibleRootItem(), Line(kind.name, kind.name, use))
+			item.setCheckState(SINGLE, CHECKED[kind.single])
+			item.setToolTip(SINGLE, (reserved(kind)) or (ticked))
 			for tag, count in use.tags:
-				self._item(item, Line(use, tag, count)).setText(SOUNDS, str(count))
-			item.setExpanded(use.kind.name not in folded)
-			if use.kind.owner != "":
-				self._grey(item, reserved(use.kind))
+				self._item(item, Line(tag.name, kind.name, use, tag, count)).setText(SOUNDS, str(count))
+			item.setExpanded(kind.name not in folded)
 		self.tree.blockSignals(False)
 		self._choose(kept)
 		return ""
 
 	def _item(self, parent: QTreeWidgetItem, line: Line) -> QTreeWidgetItem:
+		"""Celle d'un type réservé à un plugin est grisée, et dit lequel."""
+		kind = line.use.kind
 		item = QTreeWidgetItem(parent, [line.name])
 		item.setData(NAME, LINE, line)
-		item.setFlags(item.flags() | Qt.ItemFlag.ItemIsEditable)
+		item.setFlags(
+			{True: item.flags() | Qt.ItemFlag.ItemIsEditable, False: Qt.ItemFlag.NoItemFlags}[kind.owner == ""]
+		)
+		for column in (NAME, SOUNDS, SINGLE):
+			item.setToolTip(column, reserved(kind))
 		item.setTextAlignment(SOUNDS, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 		return item
-
-	def _grey(self, item: QTreeWidgetItem, reason: str) -> None:
-		for greyed in (item, *(item.child(rank) for rank in range(item.childCount()))):
-			greyed.setFlags(Qt.ItemFlag.NoItemFlags)
-			for column in (NAME, SOUNDS, SINGLE):
-				greyed.setToolTip(column, reason)
 
 	def _items(self) -> list[QTreeWidgetItem]:
 		return self.tree.findItems("", Qt.MatchFlag.MatchContains | Qt.MatchFlag.MatchRecursive)
@@ -134,17 +132,13 @@ class TagManager(QWidget):
 		return {item.text(NAME) for item in self._items() if (item.childCount() > 0) and (not item.isExpanded())}
 
 	def _line(self) -> Line | None:
-		item = self.tree.currentItem()
-		if item is None:
-			return None
-		line = item.data(NAME, LINE)
-		assert isinstance(line, Line)
+		"""La ligne choisie ; None, aucune."""
+		line: Line | None = self.tree.currentIndex().siblingAtColumn(NAME).data(LINE)
 		return line
 
 	def _choose(self, kept: Line | None) -> None:
 		for item in self._items():
-			line = item.data(NAME, LINE)
-			if (kept is not None) and ((line.use.kind.name, line.tag) == (kept.use.kind.name, kept.tag)):
+			if item.data(NAME, LINE) == kept:
 				self.tree.setCurrentItem(item)
 		self._enable()
 
@@ -152,13 +146,10 @@ class TagManager(QWidget):
 		line = self._line()
 		self.rename_button.setEnabled(line is not None)
 		self.delete_button.setEnabled((line is not None) and (line.deletable))
-		self.delete_button.setToolTip("")
-		if (line is not None) and (not line.deletable):
-			self.delete_button.setToolTip((reserved(line.use.kind)) or (t("A type is deleted once its tags are")))
 
 	# ─── Les changements ───────────────────────────────────
 
-	def _tell(self, make: Callable[[VocabularyRepository], str]) -> None:
+	def _tell(self, make: Make) -> None:
 		"""Fait l'action, et la dit sous la liste, relue."""
 		try:
 			with self.open_vocabulary() as repository:
@@ -170,8 +161,7 @@ class TagManager(QWidget):
 
 	def _changed(self, item: QTreeWidgetItem, column: int) -> None:
 		"""Fait le changement une fois la ligne quittée : relire la liste l'efface, et Qt s'en sert encore."""
-		line = item.data(NAME, LINE)
-		assert isinstance(line, Line)
+		line: Line = item.data(NAME, LINE)
 		change = partial(self._rename, line, cleaned(item.text(NAME)))
 		if column == SINGLE:
 			single = item.checkState(SINGLE) == Qt.CheckState.Checked
@@ -180,27 +170,27 @@ class TagManager(QWidget):
 
 	def _rename(self, line: Line, name: str) -> None:
 		if name in {"", line.name}:
-			self._tell(lambda _repository: "")
+			self._tell(unchanged)
 			return
 		if line.tag is None:
 			kind = line.use.kind
 			self._tell(lambda repository: renamed_kind(repository, kind, name))
 			return
 		tag = line.tag
-		same = [known for known, _count in line.use.tags if (known.name.lower() == name.lower()) and (known != tag)]
-		if same == []:
+		others = {known.name.lower(): known for known, _count in line.use.tags if known != tag}
+		into = others.get(name.lower())
+		if into is None:
 			self._tell(lambda repository: renamed(repository, tag, name))
 			return
-		self._merge(tag, same[0], line.count)
+		self._merge(tag, into, line.count)
 
 	def _merge(self, tag: Tag, into: Tag, count: int) -> None:
 		question = t(
 			"“{into}” already exists in “{kind}”. Merge “{tag}” into it? Its sounds ({count}) will get “{into}”."
 		).format(into=into.name, kind=tag.kind, tag=tag.name, count=count)
-		make = {True: merged, False: unchanged}[
-			dialogs.confirm_action(self, t("Merge the tags"), question, cancel=t("Keep both tags"))
-		]
-		self._tell(lambda repository: make(repository, tag, into))
+		confirmed = dialogs.confirm_action(self, t("Merge the tags"), question, cancel=t("Keep both tags"))
+		choices: dict[bool, Make] = {True: partial(merged, tag=tag, into=into), False: unchanged}
+		self._tell(choices[confirmed])
 
 	def _delete(self) -> None:
 		line = self._line()
@@ -229,7 +219,7 @@ def merged(repository: VocabularyRepository, tag: Tag, into: Tag) -> str:
 	return t("“{tag}” merged into “{into}”").format(tag=tag.name, into=into.name)
 
 
-def unchanged(_repository: VocabularyRepository, _tag: Tag, _into: Tag) -> str:
+def unchanged(_repository: VocabularyRepository) -> str:
 	return ""
 
 
@@ -244,21 +234,23 @@ def deleted_kind(repository: VocabularyRepository, kind: Kind) -> str:
 
 
 def renamed_kind(repository: VocabularyRepository, kind: Kind, name: str) -> str:
-	found = repository.save_kind(kind.name, replace(kind, name=name))
-	if isinstance(found, Err):
-		return refused(found.error, name)
-	return t("“{old}” is now called “{new}”").format(old=kind.name, new=name)
+	said = t("“{old}” is now called “{new}”").format(old=kind.name, new=name)
+	return saved(repository, kind.name, replace(kind, name=name), said)
 
 
 def settled(repository: VocabularyRepository, kind: Kind, *, single: bool) -> str:
-	found = repository.save_kind(kind.name, replace(kind, single=single))
-	if isinstance(found, Err):
-		return refused(found.error, kind.name)
 	said = {
 		True: t("A sound now carries only one tag of the type “{kind}”."),
 		False: t("A sound can now carry several tags of the type “{kind}”."),
 	}
-	return said[single].format(kind=kind.name)
+	return saved(repository, kind.name, replace(kind, single=single), said[single].format(kind=kind.name))
+
+
+def saved(repository: VocabularyRepository, name: str, kind: Kind, said: str) -> str:
+	found = repository.save_kind(name, kind)
+	if isinstance(found, Err):
+		return refused(found.error, kind.name)
+	return said
 
 
 def refused(reason: KindRefusal, name: str) -> str:

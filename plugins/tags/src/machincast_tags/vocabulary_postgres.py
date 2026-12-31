@@ -52,10 +52,12 @@ class PostgresVocabulary:
 		several = self._count(
 			"SELECT count(*) FROM (SELECT st.sound_id FROM sound_tags st JOIN tags t ON t.id = st.tag_id"
 			" JOIN tag_types k ON k.id = t.tag_type_id JOIN sounds s ON s.id = st.sound_id"
-			" WHERE lower(k.name) = lower(%s) AND s.deleted_at IS NULL GROUP BY st.sound_id HAVING count(*) > 1) AS several",
+			" WHERE %s AND lower(k.name) = lower(%s) AND s.deleted_at IS NULL"
+			" GROUP BY st.sound_id HAVING count(*) > 1) AS several",
+			kind.single,
 			name,
 		)
-		if (kind.single) and (several > 0):
+		if several > 0:
 			return Err(SeveralTags(several))
 		self._connection.execute(
 			"UPDATE tag_types SET name = %s, single = %s WHERE lower(name) = lower(%s) AND NOT exclusive",
@@ -84,7 +86,7 @@ class PostgresVocabulary:
 			(name,),
 		)
 
-	def _count(self, query: str, *values: str) -> int:
+	def _count(self, query: str, *values: str | bool) -> int:
 		found = self._connection.execute(query, values).fetchone()
 		assert found is not None
 		return int(found[0])
