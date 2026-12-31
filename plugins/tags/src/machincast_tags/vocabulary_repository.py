@@ -33,6 +33,8 @@ class SeveralTags:
 
 
 type KindRefusal = NameTaken | SeveralTags
+GENRE = "Genre"
+"""Le type créé pour le genre des fichiers (https://github.com/dascritch/machincast/issues/1100)."""
 
 
 class VocabularyRepository(Protocol):
@@ -60,4 +62,12 @@ class VocabularyRepository(Protocol):
 
 	def delete_kind(self, name: str) -> None:
 		"""Supprime ce type, s'il n'a pas d'étiquette."""
+		...
+
+	def file_genres_kind(self) -> str:
+		"""Le nom du type qui reçoit le genre des fichiers ; vide, aucun."""
+		...
+
+	def tag_file_genres(self, *, on: bool) -> None:
+		"""Le type GENRE, créé s'il manque, reçoit désormais le genre des fichiers ; sinon, plus aucun type."""
 		...

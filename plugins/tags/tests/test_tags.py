@@ -5,6 +5,7 @@ Ceux des règles (tag_rules.feature, selection_rules.feature) se jouent sur des 
 est en base de test, et sa fiche s'y connecte au rôle machincast_interface, jamais à la base de production.
 """
 
+import logging
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -13,12 +14,14 @@ from datetime import UTC, datetime
 import machincast_tags
 import psycopg
 import pytest
+from machincast_tags import file_genres
 from machincast_tags.flow import arranged
 from machincast_tags.management import TagManager
 from machincast_tags.search_field import TagSearchField
 from machincast_tags.section import GROUP, TagSection
 from machincast_tags.selection import TagDialog, offer
 from machincast_tags.tag import Kind, Tag
+from machincast_tags.vocabulary_postgres import PostgresVocabulary
 from PySide6.QtCore import QEvent, QRect, QSize, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication, QGroupBox, QLineEdit, QMenu, QToolButton, QTreeWidgetItem, QWidget
@@ -28,7 +31,7 @@ from tag_doubles import InMemoryVocabulary
 from tests.database_fixtures import configuration_test, sample_database_parameters
 
 from conftest import PLUGIN
-from machincast import plugins
+from machincast import database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import dialogs, expandable, sections
@@ -46,6 +49,7 @@ scenarios(
 	str(PLUGIN / "tests" / "features" / "selection_rules.feature"),
 	str(PLUGIN / "tests" / "features" / "vocabulary_rules.feature"),
 	str(PLUGIN / "tests" / "features" / "search_rules.feature"),
+	str(PLUGIN / "tests" / "features" / "genre_rules.feature"),
 )
 
 Connection = psycopg.Connection[tuple[object, ...]]
@@ -626,6 +630,73 @@ def row_greyed(context: Context, name: str, reason: str) -> None:
 	assert (row.flags(), row.toolTip(0)) == (Qt.ItemFlag.NoItemFlags, reason)
 
 
+# ─── Le genre des fichiers (https://github.com/dascritch/machincast/issues/1100) ───
+
+
+@given("l'option du genre des fichiers, cochée")
+def genres_followed(context: Context) -> None:
+	context.stored.tag_file_genres(on=True)
+
+
+@when(parsers.re(r"je (?P<action>coche|décoche) la case du genre des fichiers$"))
+def tick_genres(context: Context, action: str) -> None:
+	box = _manager(context).genres
+	assert box.isChecked() == (action == "décoche")
+	box.click()
+
+
+@then(parsers.re(r"la case du genre des fichiers (?P<ticked>est|n'est pas) cochée$"))
+def genres_ticked(context: Context, ticked: str) -> None:
+	assert _manager(context).genres.isChecked() == (ticked == "est")
+
+
+def _read(context: Context, name: str, metadata: dict[str, object]) -> None:
+	"""Ce que Machin indexer notifie aux plugins une fois le fichier lu."""
+	data = {"sound": context.sounds[name], "location": f"/sons/{name}.flac", "metadata": metadata}
+	file_genres.detailed(context.stored.opened, data)
+
+
+@given(parsers.parse("Machin indexer a lu « {name} », de genre « {genre} »"))
+@when(parsers.parse("Machin indexer lit « {name} », de genre « {genre} »"))
+def file_read(context: Context, name: str, genre: str) -> None:
+	_read(context, name, {"genre": genre, "year": 1867})
+
+
+@when(parsers.parse("Machin indexer lit « {name} », sans genre"))
+def file_without_genre(context: Context, name: str) -> None:
+	_read(context, name, {"year": 1867})
+
+
+@when(parsers.parse("Machin indexer lit « {name} », d'un genre de {number:d} lettres"))
+def file_long_genre(context: Context, name: str, number: int) -> None:
+	_read(context, name, {"genre": "a" * number})
+
+
+@given(parsers.parse("« {name} » reçoit « {tag} »"))
+def receives(context: Context, name: str, tag: str) -> None:
+	context.stored.add([context.sounds[name]], _tags(f"« {tag} »")[0])
+
+
+@when(parsers.parse("l'étiquette « {tag} » est retirée de « {name} »"))
+def taken_off(context: Context, name: str, tag: str) -> None:
+	assert context.stored.remove([context.sounds[name]], _tags(f"« {tag} »")[0]) == 1
+
+
+@then(parsers.re(r"« (?P<name>[^»:]*) » porte (?P<tags>« .*)"))
+def named_carries(context: Context, name: str, tags: str) -> None:
+	assert context.stored.tags_of(context.sounds[name]) == _tags(tags)
+
+
+@then(parsers.parse("« {name} » porte une étiquette de {number:d} lettres"))
+def carries_long(context: Context, name: str, number: int) -> None:
+	assert number in [len(tag.name) for tag in context.stored.tags_of(context.sounds[name])]
+
+
+@then(parsers.parse("le journal dit « {text} »"))
+def logged(caplog: pytest.LogCaptureFixture, text: str) -> None:
+	assert [(record.levelno, record.getMessage()) for record in caplog.records] == [(logging.ERROR, text)]
+
+
 # ─── La recherche (https://github.com/dascritch/machincast/issues/1099) ───
 
 
@@ -732,9 +803,30 @@ def _plugin(executable: str, points: Points) -> plugins.Plugin:
 	return plugins.Plugin(read(PLUGIN), PLUGIN, binary, points)
 
 
-@given("le plugin des étiquettes, chargé dans Machin interface")
-def loaded() -> None:
-	machincast_tags.register(_plugin("Machin_interface", plugins.active().points))
+@pytest.fixture
+def test_database(monkeypatch: pytest.MonkeyPatch) -> None:
+	"""Les connexions du plugin vont à la base de test, au rôle demandé : jamais à la base de production."""
+
+	def opened(_socket: object, _database: object, role: Role) -> Connection:
+		return open_connection(*sample_database_parameters(), role)
+
+	monkeypatch.setattr(database, "open_connection", opened)
+
+
+@given(parsers.parse("le plugin des étiquettes, chargé dans Machin {name}"))
+def loaded(name: str, test_database: None) -> None:
+	machincast_tags.register(_plugin(f"Machin_{name}", plugins.active().points))
+
+
+@given("l'option du genre des fichiers, cochée en base")
+def genres_followed_in_base() -> None:
+	with open_connection(*sample_database_parameters(), Role.INTERFACE) as connection:
+		PostgresVocabulary(connection).tag_file_genres(on=True)
+
+
+@when(parsers.parse("Machin indexer dit avoir lu ce fichier, de genre « {genre} »"))
+def stored_file_read(context: Context, genre: str) -> None:
+	plugins.active().points.collect("indexer.sound_detailed", {"sound": context.sound, "metadata": {"genre": genre}})
 
 
 @given(parsers.parse("le sonore porte « {tag} », et il est supprimé"))

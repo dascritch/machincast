@@ -71,6 +71,14 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"A sound can now carry several tags of the type “{kind}”.": (
 			"Un sonore peut porter plusieurs étiquettes du type « {kind} »."
 		),
+		"Tag each file read with the genre written in it": "Poser en étiquette le genre écrit dans chaque fichier lu",
+		"When it is indexed, or fully audited. The file is never changed; a tag you remove does not come back.": (
+			"À son indexation, ou à son audit complet. Le fichier n'est jamais modifié ; une étiquette retirée ne revient pas."
+		),
+		"The genre of the files does not become a tag.": "Le genre des fichiers ne devient pas une étiquette.",
+		"The genre of the files read from now on becomes a tag of the type “{kind}”.": (
+			"Le genre des fichiers lus désormais devient une étiquette du type « {kind} »."
+		),
 		"The tag “{name}” is not added: Enter adds it, or clear it.": (
 			"L'étiquette « {name} » n'est pas ajoutée : Entrée l'ajoute, ou effacez-la."
 		),

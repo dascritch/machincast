@@ -72,4 +72,21 @@ Each change is saved at once.
 
 A greyed type is reserved to another plugin, which its tooltip names: its tags are read in the cards, but only that plugin changes them.
 
+## Taking the genre written in the files
+
+Many files already tell their genre.
+**Plugins → Tags…** menu, tick **Tag each file read with the genre written in it**: the « Genre » type is created if it is missing, and each file that Machin indexer reads from then on gets its tag there.
+
+- The option is unticked at first, and applies as soon as it is ticked, without restarting anything.
+- A sound already indexed only gets it if its file is read again: when it changes, or by a full audit that reads everything again, `Machin indexer --full-audit --force`.
+- The genre is taken as it is written: « Rock/Pop » makes a single tag.
+	If it was corrected in the card of the sound, the corrected genre is taken.
+- **A tag you remove does not come back.**
+	Only another genre in the file puts a new one, in place of the previous one.
+- If the type accepts only one tag per sound, the one you chose stays.
+- The type can be renamed: it still gets the genre of the files.
+- A tag renamed, or merged into another, keeps its sounds, but the next file that carries the old name creates it again.
+
+The file is never changed.
+
 Once disabled, the plugin no longer shows the tags; they come back as they were if it is enabled again.

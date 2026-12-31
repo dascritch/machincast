@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"description": "Tags on the sounds, in your own words, by type: mood, genre, tempo",
 	"machincast": ">=0.9",
-	"binaries": ["Machin_interface"],
+	"binaries": ["Machin_indexer", "Machin_interface"],
 	"requires": {
 		"tables": ["tag_types", "tags", "sound_tags"]
 	},

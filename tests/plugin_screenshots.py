@@ -588,10 +588,13 @@ class Studio:
 		screenshots._close_tab(self.window)
 		with self.settings("tags") as window:
 			tree = self.child(window, QTreeWidget, "vocabulary")
-			last = tree.visualItemRect(tree.topLevelItem(2).child(0))
-			size = QSize(tree.width(), tree.header().height() + last.bottom())
-			zone = QRect(tree.mapTo(window, QPoint(0, 0)), size)
-			self.take("tags", "screen-vocabulary", window, trimmed(window, zone, 0))
+			tree.setMinimumHeight(tree.header().height() + 7 * tree.sizeHintForRow(0))
+			option = self.child(window, QCheckBox, "file_genres")
+			option.click()
+			screenshots.pause(0.2)
+			window.adjustSize()
+			screenshots.pause(0.2)
+			self.take("tags", "screen-vocabulary", window, around(window, tree, option))
 
 	def timely_station_id(self) -> None:
 		with self.card("event", self.demonstration.events["matinale"]) as card:

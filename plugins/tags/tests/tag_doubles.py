@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from typing import Self
 
 from machincast_tags.tag import Kind, Tag, Vocabulary, in_order
-from machincast_tags.vocabulary_repository import KindRefusal, KindUse, NameTaken, SeveralTags
+from machincast_tags.vocabulary_repository import GENRE, KindRefusal, KindUse, NameTaken, SeveralTags
 
 from machincast.interface.folding import without_accents
 from machincast.plugins.repository import Unreachable
@@ -89,7 +89,13 @@ class InMemorySoundTags:
 
 
 class InMemoryVocabulary(InMemorySoundTags):
-	"""Les mêmes, avec de quoi les gérer."""
+	"""Les mêmes, avec de quoi les gérer, et y prendre le genre des fichiers (https://github.com/dascritch/machincast/issues/1100)."""
+
+	def __init__(self) -> None:
+		super().__init__()
+		self._followed: Kind | None = None
+		"""Le type qui reçoit le genre des fichiers."""
+		self._taken: dict[int, str] = {}
 
 	def vocabulary(self) -> list[KindUse]:
 		uses = []
@@ -111,6 +117,8 @@ class InMemoryVocabulary(InMemorySoundTags):
 		if known.owner == "":
 			del self._kinds[name.lower()]
 			self._kinds[kind.name.lower()] = Kind(kind.name, kind.single)
+			if self.file_genres_kind() == known.name:
+				self._followed = kind
 			for tag in self.tags():
 				if tag.kind == known.name:
 					self._replace(tag, Tag(tag.name, kind.name, tag.identifier))
@@ -137,4 +145,31 @@ class InMemoryVocabulary(InMemorySoundTags):
 
 	def delete_kind(self, name: str) -> None:
 		if (self._kinds[name.lower()].owner == "") and (all(tag.kind.lower() != name.lower() for tag in self.tags())):
+			if self.file_genres_kind().lower() == name.lower():
+				self._followed = None
 			del self._kinds[name.lower()]
+
+	def file_genres_kind(self) -> str:
+		if self._followed is None:
+			return ""
+		return self._followed.name
+
+	def tag_file_genres(self, *, on: bool) -> None:
+		self._followed = None
+		if (on) and (self._free(Tag("", GENRE))):
+			self._followed = self._kinds.setdefault(GENRE.lower(), Kind(GENRE))
+
+	def taken(self, sound: int) -> str | None:
+		return self._taken.get(sound)
+
+	def take(self, sound: int, genre: str) -> None:
+		kind = self._kinds.get(self.file_genres_kind().lower())
+		if (kind is None) or (kind.owner != ""):
+			return
+		previous = self._tags.get((kind.name.lower(), self._taken.get(sound, "").lower()))
+		if previous is not None:
+			self.remove([sound], previous)
+		self._taken[sound] = genre
+		new = self.keep(Tag(genre, kind.name))
+		if (not kind.single) or (kind.name not in [tag.kind for tag in self.tags_of(sound)]):
+			self.add([sound], new)

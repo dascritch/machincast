@@ -72,4 +72,21 @@ Chaque changement s'enregistre aussitôt.
 
 Un type grisé est réservé à un autre plugin, que dit son infobulle : ses étiquettes se lisent dans les fiches, mais seul ce plugin les change.
 
+## Reprendre le genre écrit dans les fichiers
+
+Beaucoup de fichiers disent déjà leur genre.
+Menu **Plugins → Étiquettes…**, cocher **Poser en étiquette le genre écrit dans chaque fichier lu** : le type « Genre » est créé s'il manque, et chaque fichier lu ensuite par Machin indexer y reçoit son étiquette.
+
+- L'option est décochée au départ, et vaut dès qu'elle est cochée, sans rien relancer.
+- Un sonore déjà indexé ne la reçoit que si son fichier est relu : s'il change, ou par un audit complet qui relit tout, `Machin indexer --full-audit --force`.
+- Le genre est repris tel qu'il est écrit : « Rock/Pop » fait une seule étiquette.
+	S'il a été corrigé dans la fiche du sonore, c'est le genre corrigé qui est repris.
+- **Une étiquette retirée à la main ne revient pas.**
+	Seul un autre genre dans le fichier en pose une nouvelle, à la place de la précédente.
+- Si le type n'accepte qu'une étiquette par sonore, celle que vous avez choisie reste.
+- Le type peut être renommé : il reçoit toujours le genre des fichiers.
+- Une étiquette renommée ou réunie à une autre garde ses sonores, mais le prochain fichier qui porte l'ancien nom la recrée.
+
+Le fichier n'est jamais modifié.
+
 Désactivé, le plugin ne montre plus les étiquettes ; elles reviennent telles quelles s'il est réactivé.

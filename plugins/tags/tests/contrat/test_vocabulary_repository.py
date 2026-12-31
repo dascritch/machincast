@@ -239,6 +239,49 @@ def test_un_type_reserve_a_un_plugin_ne_change_pas(harness: Harness) -> None:
 	assert repository.vocabulary() == [KindUse(owned, ((CALM, 1), (FESTIVE, 1))), KindUse(empty)]
 
 
+def test_le_type_genre_est_cree_pour_le_genre_des_fichiers(harness: Harness) -> None:
+	repository, _maker = harness
+	assert repository.file_genres_kind() == ""
+
+	repository.tag_file_genres(on=True)
+	repository.tag_file_genres(on=True)
+	assert repository.file_genres_kind() == "Genre"
+	assert repository.vocabulary() == [KindUse(GENRE)]
+
+	repository.tag_file_genres(on=False)
+	assert repository.file_genres_kind() == ""
+	assert repository.vocabulary() == [KindUse(GENRE)]
+
+
+def test_un_type_genre_qui_existe_recoit_le_genre_des_fichiers_meme_renomme(harness: Harness) -> None:
+	repository, maker = harness
+	maker.tagged(Tag("polka", "genre"), CALM)
+
+	repository.tag_file_genres(on=True)
+	assert repository.file_genres_kind() == "genre"
+
+	assert repository.save_kind("genre", Kind("Style", single=True)) == Ok(None)
+	assert repository.file_genres_kind() == "Style"
+
+
+def test_un_type_supprime_ne_recoit_plus_le_genre_des_fichiers(harness: Harness) -> None:
+	repository, _maker = harness
+	repository.tag_file_genres(on=True)
+
+	repository.delete_kind("Genre")
+
+	assert (repository.file_genres_kind(), repository.vocabulary()) == ("", [])
+
+
+def test_un_type_genre_reserve_a_un_plugin_ne_recoit_pas_le_genre_des_fichiers(harness: Harness) -> None:
+	repository, maker = harness
+	maker.add_kind(Kind("Genre", owner="quotas"))
+
+	repository.tag_file_genres(on=True)
+
+	assert repository.file_genres_kind() == ""
+
+
 # ─── Ce que seul PostgreSQL peut dire ───────────────────────
 
 
