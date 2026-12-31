@@ -40,7 +40,7 @@ Le binaire tourne comme service systemd.
 - `machincast.player.banks.choose_sound(connection, bank, instant, randomness)` ([#13](https://github.com/dascritch/machincast/issues/13)) : aucun état en mémoire, tout se déduit de l'airplay.
 	Chaque passage doit donc noter dans `airplay.bank_id` la banque qui l'a fourni, et rien d'autre : un sonore placé directement dans un événement n'a pas de banque.
 - Le tirage passe par le `Randomness` reçu, créé par `machincast.randomness.create_randomness` : jamais d'`import random` hors de `machincast.randomness`.
-- Les règles de jouabilité (§ 4.5) sont dans `banks.playable` ; le maximum de lectures se compte sur tout l'airplay.
+- Les règles de jouabilité (§ 4.5) sont dans `banks.playable` ; le maximum de lectures se compare à `sounds.plays`, jamais à un compte de l'airplay, que la purge raccourcit ([#1301](https://github.com/dascritch/machincast/issues/1301)).
 
 ## Déroulé et transitions
 

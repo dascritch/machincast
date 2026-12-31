@@ -113,11 +113,11 @@ La diffusion n'attend pas cette vérification pour le jouer : un sonore `schedul
 
 Passages automatiques à l'état `expired` par le binaire lecture, chacun consigné dans le log (`sonore expiré`, info, avec la cause) ([#18](https://github.com/dascritch/machincast/issues/18), `machincast.player.expiry`) :
 
-- maximum de lectures atteint (compté sur la totalité de l'historique `airplay`, un passage par ligne) : vérifié à chaque passage qui commence ;
+- maximum de lectures atteint (`max_plays` comparé à `plays`, qui compte toutes les diffusions, même celles que la purge a effacées de l'airplay, [#1301](https://github.com/dascritch/machincast/issues/1301)) : vérifié à chaque passage qui commence ;
 - date de fin de diffusion atteinte (la période s'entend fin exclue) : tous les sonores sont vérifiés au démarrage du binaire, puis chaque minute.
 
 Seul un sonore `active` expire, et seule sa colonne `state` change.
-Un état unique couvre les deux causes : l'interface retrouve la cause en comparant `max_plays` au nombre de passages, ou `broadcast_end` à l'heure courante.
+Un état unique couvre les deux causes : l'interface retrouve la cause en comparant `max_plays` à `plays`, ou `broadcast_end` à l'heure courante.
 
 ## 4.6 Sonore « sain »
 

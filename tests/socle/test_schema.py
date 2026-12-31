@@ -758,6 +758,16 @@ def converted_plays(context: Context, datatable: list[list[str]]) -> None:
 	assert found == datatable
 
 
+@then("les sonores ont les diffusions :")
+def counted_plays(context: Context, datatable: list[list[str]]) -> None:
+	found = [datatable[0]]
+	for location, plays, modified_at in context.connection.execute(
+		"SELECT location, plays, modified_at FROM sounds ORDER BY location"
+	).fetchall():
+		found.append([str(location), str(plays), _minute(modified_at)])
+	assert found == datatable
+
+
 @then("l'airplay d'avant a les lignes :")
 def former_lines(context: Context, datatable: list[list[str]]) -> None:
 	found = [datatable[0]]

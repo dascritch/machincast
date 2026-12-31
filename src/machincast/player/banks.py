@@ -18,7 +18,7 @@ fourni. Un redémarrage du binaire, ou un sonore ajouté à une banque, ne pertu
 - Chaque banque a son propre cycle : seuls comptent les passages fournis par elle, même pour un sonore présent
   dans plusieurs banques.
 - Sonore jouable (§ 4.5) : à l'état actif, dans sa période de diffusion quand elle est renseignée (fin exclue),
-  sous son maximum de lectures, compté sur tout l'airplay, quelle que soit la banque.
+  sous son maximum de lectures, toutes ses diffusions comptées, quelle que soit la banque.
 - Aucun sonore jouable : la banque ne fournit rien ; l'élément de l'événement est traité comme une banque vide.
 - Ne pas répéter (https://github.com/dascritch/machincast/issues/63) : une banque marquée ne passe jamais deux fois
   de suite ; le déroulé (machincast.player.rundown) saute l'élément qui la rappellerait (has_no_repeat).

@@ -52,6 +52,17 @@ Fonctionnalité: Désherbage de la base : Machin purge
 		Quand je lance « Machin purge »
 		Alors l'airplay garde le passage « Ancien supprimé », à l'emplacement « /srv/Ancien supprimé.flac », sans sonore en base
 
+	Scénario: La purge garde le nombre de diffusions de chaque sonore
+		https://github.com/dascritch/machincast/issues/1301
+		Étant donné les éléments en base :
+			| genre  | nom        | supprimé le | fichier disparu le |
+			| sonore | En service |             |                    |
+		Et un passage du sonore « En service » le 2026-10-01
+		Et un passage du sonore « En service » le 2026-11-01
+		Quand je lance « Machin purge »
+		Alors l'airplay garde 1 passage
+		Et le sonore « En service » a toujours 2 diffusions
+
 	Scénario: Un passage commencé avant la limite, et fini après, reste entier
 		Étant donné un passage « À cheval », commencé le « 2026-10-21 11:58:00 » et fini le « 2026-10-21 12:02:00 »
 		Quand je lance « Machin purge »

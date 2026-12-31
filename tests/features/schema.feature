@@ -66,35 +66,35 @@ Fonctionnalité: Schéma de la base de données
 		(https://github.com/dascritch/machincast/issues/392).
 		Quand j'annule toutes les migrations
 		Et j'applique les migrations
-		Alors 25 migrations ont été appliquées
-		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes, 0004.bank-table-ascending, 0005.api-users, 0006.api-sessions, 0007.intranet-reading, 0008.api-sessions-acceptance, 0009.log-request-origin, 0010.api-sessions-without-code, 0011.api-second-factor, 0012.properties, 0013.airplay-started-ended, 0014.parameters, 0015.parameters-player-import, 0016.migrations-read, 0017.sound-scheduled, 0018.sound-scheduled-data, 0019.views, 0020.indexes, 0021.tags, 0022.cast-role, 0023.encrypted-totp-key, 0024.cast-reads-incidents, 0025.tag-type-rules »
+		Alors 26 migrations ont été appliquées
+		Et les migrations appliquées à la base de test sont « 0001.initial-schema, 0002.bank-directories-scanned-at, 0003.bank-filename-modes, 0004.bank-table-ascending, 0005.api-users, 0006.api-sessions, 0007.intranet-reading, 0008.api-sessions-acceptance, 0009.log-request-origin, 0010.api-sessions-without-code, 0011.api-second-factor, 0012.properties, 0013.airplay-started-ended, 0014.parameters, 0015.parameters-player-import, 0016.migrations-read, 0017.sound-scheduled, 0018.sound-scheduled-data, 0019.views, 0020.indexes, 0021.tags, 0022.cast-role, 0023.encrypted-totp-key, 0024.cast-reads-incidents, 0025.tag-type-rules, 0026.sound-plays »
 
 	Scénario: Annuler les modes dans l'ordre du nom de fichier ramène ces banques au mode séquentiel
 		https://github.com/dascritch/machincast/issues/454
 		Quand j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
 		Et j'enregistre dans "banks" : internal_name = 'Rappels', mode = 'filename_descending'
 		Et j'enregistre dans "banks" : internal_name = 'Tubes', mode = 'random'
-		Et j'annule les 23 dernières migrations
+		Et j'annule les 24 dernières migrations
 		Alors les banques « Chroniques », « Rappels », « Tubes » sont en modes « sequential », « sequential », « random »
 
 	Scénario: Annuler l'ordre ascendant du tableau ramène ces banques à l'ordre descendant, le mode séquentiel
 		https://github.com/dascritch/machincast/issues/535
 		Quand j'enregistre dans "banks" : internal_name = 'Jingles', mode = 'sequential_ascending'
 		Et j'enregistre dans "banks" : internal_name = 'Chroniques', mode = 'filename_ascending'
-		Et j'annule les 22 dernières migrations
+		Et j'annule les 23 dernières migrations
 		Alors les banques « Jingles », « Chroniques » sont en modes « sequential », « filename_ascending »
 
 	Scénario: Annuler le statut programmé rend ces sonores actifs
 		https://github.com/dascritch/machincast/issues/962
 		Quand j'enregistre dans "sounds" : type = 'file', location = '/a.flac', state = 'scheduled', broadcast_start = '2999-01-01'
-		Et j'annule les 9 dernières migrations
+		Et j'annule les 10 dernières migrations
 		Alors le sonore « /a.flac » est à l'état « active »
 
 	Scénario: Un passage de l'airplay, début et fin, devient une ligne, started_at et ended_at
 		https://github.com/dascritch/machincast/issues/674 : la fin rejoint son début ; un début sans fin reste un
 		passage sans fin ; une fin sans début, son début purgé, devient le passage, commencé à sa fin moins sa durée.
 
-		Quand j'annule les 13 dernières migrations
+		Quand j'annule les 14 dernières migrations
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'start', logged_at = '2026-10-15 20:00', title = 'Fini'
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', line_type = 'end', logged_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', line_type = 'start', logged_at = '2026-10-15 20:03', title = 'En cours'
@@ -106,10 +106,23 @@ Fonctionnalité: Schéma de la base de données
 			| En cours | 2026-10-15 20:03 |                  |                 |                  |
 			| Orphelin | 2026-10-15 19:57 | 2026-10-15 19:59 | 0:02:00         | False            |
 
+	Scénario: Les diffusions d'une base déjà installée se comptent dans son airplay, sans dater les sonores
+		https://github.com/dascritch/machincast/issues/1301
+		Quand j'annule les 1 dernières migrations
+		Et j'enregistre dans "sounds" : type = 'file', location = '/a.flac', modified_at = '2026-10-01 12:00'
+		Et j'enregistre dans "sounds" : type = 'file', location = '/b.flac', modified_at = '2026-10-01 12:00'
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', sound_id = 1
+		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', sound_id = 1
+		Et j'applique les migrations
+		Alors les sonores ont les diffusions :
+			| location | plays | modified_at      |
+			| /a.flac  | 2     | 2026-10-01 12:00 |
+			| /b.flac  | 0     | 2026-10-01 12:00 |
+
 	Scénario: Annuler un passage par ligne rend à chaque passage fini sa ligne de fin
 		Quand j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000001', started_at = '2026-10-15 20:00', ended_at = '2026-10-15 20:03', title = 'Fini', played_duration = '3 min', without_incident = true
 		Et j'enregistre dans "airplay" : play_id = '00000000-0000-0000-0000-000000000002', started_at = '2026-10-15 20:03', title = 'En cours'
-		Et j'annule les 13 dernières migrations
+		Et j'annule les 14 dernières migrations
 		Alors l'airplay d'avant a les lignes :
 			| title    | line_type | logged_at        | played_duration |
 			| Fini     | start     | 2026-10-15 20:00 |                 |
@@ -233,7 +246,7 @@ Fonctionnalité: Schéma de la base de données
 		Étant donné les éléments de référence en base
 		Quand j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1'
 		Et j'enregistre dans "api_sessions" : user_id = 1, token_hash = repeat('b', 64), validate_before = now()
-		Et j'annule les 16 dernières migrations
+		Et j'annule les 17 dernières migrations
 		Alors la session de l'intranet sans code est invalide
 
 	Plan du scénario: La clé de l'application d'authentification d'un compte ne s'enregistre que chiffrée
@@ -248,7 +261,7 @@ Fonctionnalité: Schéma de la base de données
 
 	Scénario: Les clés en clair d'une base déjà installée sont effacées, et leurs comptes gardés
 		https://github.com/dascritch/machincast/issues/1156 : une migration n'a pas la clé qui les chiffrerait.
-		Quand j'annule les 3 dernières migrations
+		Quand j'annule les 4 dernières migrations
 		Et j'enregistre dans "api_users" : name = 'regie', password_hash = 'scrypt$1', totp_secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
 		Et j'applique les migrations
 		Alors le compte « regie » est gardé, sans application d'authentification
@@ -499,7 +512,7 @@ Fonctionnalité: Schéma de la base de données
 		Étant donné les éléments de référence en base
 		Et un événement de secours en base
 		Et une émission dont le secours de fin de liste est cet événement
-		Quand j'annule les 14 dernières migrations
+		Quand j'annule les 15 dernières migrations
 		Alors l'émission a, en colonne end_fallback_event_id, l'événement de secours
 
 	Plan du scénario: La mémoire tampon d'un feed va de 2 à 10 secondes, 2 par défaut
