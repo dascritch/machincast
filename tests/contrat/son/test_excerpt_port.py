@@ -5,14 +5,17 @@ dont la première et la dernière demi-seconde sont silencieuses.
 """
 
 import shutil
+import time
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy
 import pytest
+from numpy.typing import NDArray
 
 from machincast.interface.excerpt_port import ExcerptPort
-from machincast.interface.transition_rules import RATE, Sound
-from machincast.interface.wave_port import DecodingFailure
+from machincast.interface.transition_rules import RATE, Sound, spectrum
+from machincast.interface.wave_port import DecodingFailure, End, Spectrum
 from tests.doubles.excerpts import InMemoryExcerpts
 
 SOUND_FILES = Path(__file__).parents[2] / "fichiers-sonores"
@@ -72,3 +75,32 @@ def test_un_nom_de_fichier_peut_porter_espaces_guillemets_et_accents(port: Excer
 def test_un_fichier_illisible_dit_pourquoi(port: ExcerptPort) -> None:
 	with pytest.raises(DecodingFailure):
 		port.decode(SOUND_FILES / "absent.flac", 0.0, 1.0)
+
+
+BANDS = ((0.0, 300.0), (300.0, 2000.0), (2000.0, 20000.0))
+
+
+def _shares(levels: Sequence[tuple[float, ...]]) -> NDArray[numpy.float64]:
+	"""La part de chaque bande : la couleur d'une colonne ne vient que d'elle."""
+	powers = numpy.square(levels).sum(axis=0)
+	shares: NDArray[numpy.float64] = powers / powers.sum()
+	return shares
+
+
+@pytest.mark.parametrize("name", ["silences.flac", "sain.mp3"])
+def test_un_extrait_a_les_couleurs_des_autres_frises(name: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/1280 : l'onglet Enchaînements mesure lui-même le spectre de ses
+	extraits, les autres frises le demandent à GStreamer ; un même son y a la même couleur."""
+	port = _gstreamer()
+	from machincast.interface.wave_gstreamer import GStreamerWaves
+
+	decoding = GStreamerWaves().open(SOUND_FILES / name, 0.1, BANDS)
+	arrivals: list[object] = []
+	limit = time.monotonic() + 10
+	while End() not in arrivals:
+		assert time.monotonic() < limit, "le décodage ne finit pas"
+		arrivals.append(decoding.read())
+	decoding.close()
+	expected = _shares([arrival.levels for arrival in arrivals if isinstance(arrival, Spectrum)])
+	excerpt = port.decode(SOUND_FILES / name, 0, 1)
+	assert _shares(spectrum(excerpt, 0, 1, 200, BANDS)) == pytest.approx(expected, abs=0.05)

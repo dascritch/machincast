@@ -16,6 +16,7 @@ from machincast.interface.transition_rules import (
 	loudness,
 	measured,
 	mixed,
+	spectrum,
 	tone,
 	transition,
 )
@@ -141,6 +142,17 @@ def test_a_drawing_measures_each_of_its_columns() -> None:
 	"""Le son occupe la deuxième moitié du dessin."""
 	peaks, means = measured(constant(0.5, 10, 1), 9, 11, 4)
 	assert (peaks, means) == ([0, 0, 0.5, 0.5], [0, 0, 0.5, 0.5])
+
+
+@pytest.mark.parametrize(("frequency", "strongest"), [(60, 0), (400, 1), (5000, 2)])
+def test_the_spectrum_of_each_column_follows_its_frequency(frequency: int, strongest: int) -> None:
+	"""Le son occupe la deuxième moitié du dessin ; la première n'a aucun niveau."""
+	sounding = Excerpt(tone(frequency, 0, 1).samples, 10)
+	columns = spectrum(sounding, 9, 11, 40, ((0, 100), (100, 1000), (1000, 20000)))
+	assert len(columns) == 40
+	assert columns[:19] == [(0, 0, 0)] * 19
+	for levels in columns[21:]:
+		assert max(range(3), key=levels.__getitem__) == strongest
 
 
 def test_a_tone_keeps_its_phase_from_one_excerpt_to_the_next() -> None:

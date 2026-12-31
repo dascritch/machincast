@@ -9,10 +9,12 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
+from machincast import plugins
 from machincast.configuration import Audio, Crossfades
 from machincast.interface import dialogs, preferences
 from machincast.interface.banks_repository import StoredBank
@@ -25,6 +27,7 @@ from machincast.interface.transition_fields import SavingPorts
 from machincast.interface.transition_pieces import TransitionPorts
 from machincast.interface.transition_rules import EMPTY
 from machincast.interface.transitions import Track, TransitionScreen
+from machincast.interface.wave_tint import POINT, WaveTint
 from machincast.plugins.repository import Unreachable
 from tests.doubles.banks import InMemoryBanks
 from tests.doubles.excerpts import InMemoryExcerpts
@@ -584,3 +587,52 @@ def message(bench: Bench, text: str) -> None:
 @then("la lecture est arrêtée")
 def halted(bench: Bench) -> None:
 	assert bench.playback.state == "fermée"
+
+
+# ─── La teinte d'un plugin (https://github.com/dascritch/machincast/issues/1280) ───
+
+LOW_AND_HIGH = ((0.0, 700.0), (700.0, 20000.0))
+
+
+@given("un plugin qui teinte en rouge sous 700 Hz, et en bleu au-dessus")
+def tinting_plugin() -> None:
+	def colour(levels: Sequence[float], text: QColor) -> QColor:
+		if max(levels) == 0:
+			return text
+		return {True: QColor("red"), False: QColor("blue")}[levels[0] > levels[1]]
+
+	plugins.active().points.subscribe("teinte", POINT, lambda _data: WaveTint(LOW_AND_HIGH, colour))
+
+
+@given("un plugin dont la teinte échoue")
+def failing_plugin() -> None:
+	def colour(_levels: Sequence[float], _text: QColor) -> QColor:
+		raise ValueError("teinte")
+
+	plugins.active().points.subscribe("teinte", POINT, lambda _data: WaveTint(LOW_AND_HIGH, colour))
+
+
+def _hue(track: Track, place: float) -> str:
+	"""La couleur de la forme d'onde d'une piste, à cette part de sa largeur."""
+	image = track.lane._shape_image(QColor("black"))
+	shown = image.pixelColor(round(image.width() * place), image.height() // 2)
+	assert shown.alpha() > 0, "aucune forme d'onde ici"
+	return {(True, False): "rouge", (False, True): "bleue", (False, False): "grise"}[
+		(shown.red() > shown.blue() + 100, shown.blue() > shown.red() + 100)
+	]
+
+
+def _hues(bench: Bench) -> tuple[str, str]:
+	"""Celle du sortant avant l'enchaînement, et celle de l'entrant après."""
+	bench.settle()
+	return _hue(bench.screen.outgoing, 0.1), _hue(bench.screen.incoming, 0.9)
+
+
+@then("les pistes sont grises")
+def grey_tracks(bench: Bench) -> None:
+	assert _hues(bench) == ("grise", "grise")
+
+
+@then(parsers.parse("la piste du sortant est {outgoing} et celle de l'entrant {incoming}"))
+def tinted_tracks(bench: Bench, outgoing: str, incoming: str) -> None:
+	assert _hues(bench) == (outgoing, incoming)

@@ -17,12 +17,24 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Alors le sortant est « Son à 400 Hz » et l'entrant « Son à 1000 Hz »
 		Et l'onglet dit « Les deux sonores se superposent pendant 2,00 s. »
 		Et l'écoute est offerte
+		Et les pistes sont grises
 
 	Scénario: Deux sonores choisis se superposent selon leurs fondus
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
 		Et le sonore « Départ lancé » est choisi pour l'entrant
 		Alors l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
 		Et les pistes montrent « 53 → 63 » secondes du sortant et « -6 → 4 » secondes de l'entrant
+
+	Scénario: Un plugin qui teinte la forme d'onde teinte aussi les deux pistes
+		https://github.com/dascritch/machincast/issues/1280
+		Étant donné un plugin qui teinte en rouge sous 700 Hz, et en bleu au-dessus
+		Quand les deux sonores sont permutés
+		Alors la piste du sortant est bleue et celle de l'entrant rouge
+
+	Scénario: Une teinte en échec laisse les pistes grises
+		Étant donné un plugin dont la teinte échoue
+		Quand les deux sonores sont permutés
+		Alors les pistes sont grises
 
 	Scénario: Un son de référence remplace un sonore
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
