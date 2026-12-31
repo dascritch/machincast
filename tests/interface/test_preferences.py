@@ -40,6 +40,7 @@ from machincast.interface.preferences import PreferencesWindow, Settings
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.window import MainWindow
+from machincast.shared.fades import Recede
 from machincast.shortcut import ICON
 from machincast.webserver import network
 from tests.database_fixtures import configuration_test
@@ -1022,6 +1023,41 @@ def choose_positions(opened: Opened, entry: str, output: str) -> None:
 def data_positions(opened: Opened, entry: str, output: str) -> None:
 	assert opened.provided_list is not None
 	assert (opened.provided_list.crossfades.entry, opened.provided_list.crossfades.output) == (entry, output)
+
+
+@then(parsers.re(r"le recul des fondus se propose (?P<texts>«.+»), et « (?P<chosen>[^»]+) » est choisi"))
+def offered_recede(opened: Opened, texts: str, chosen: str) -> None:
+	choice = the_window(opened).ui.recede
+	assert [choice.itemText(rank) for rank in range(choice.count())] == NAME.findall(texts)
+	assert choice.currentText() == chosen
+
+
+@when(parsers.parse("j'y choisis le recul des fondus « {text} »"))
+def choose_recede(opened: Opened, text: str) -> None:
+	choice = the_window(opened).ui.recede
+	choice.setCurrentIndex(choice.findText(text))
+
+
+@then(parsers.parse("elle a donné le recul des fondus « {rule} »"))
+def data_recede(opened: Opened, rule: str) -> None:
+	assert opened.provided_list is not None
+	assert opened.provided_list.crossfades.recede == rule
+
+
+@given(parsers.parse("le recul des fondus sera réglé à « {rule} »"))
+def adjusted_recede(interface: Context, rule: Recede) -> None:
+	interface.adjusted_preferences = dataclasses.replace(
+		(interface.adjusted_preferences) or (Crossfades()), recede=rule
+	)
+
+
+@when(
+	parsers.parse("les paramètres du service passent du recul des fondus « {before} » à « {after} »"),
+	target_fixture="restart_needed",
+)
+def change_recede(before: Recede, after: Recede) -> bool:
+	first, second = (Settings(Crossfades(recede=rule), None, TEST_PREVIEW) for rule in (before, after))
+	return preferences.service_changed(first, second)
 
 
 @then(

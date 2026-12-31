@@ -10,8 +10,10 @@ import psycopg
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast.player.broadcast_types import Parameters
+from machincast.shared.fades import RECEDE_LABELS
 from machincast.shared.protocol import player_pb2 as contract
 from tests.broadcast_steps import Bench, _send, broadcast
+from tests.categories import inverted
 
 scenarios("upcoming_refresh.feature")
 
@@ -70,8 +72,25 @@ def own_crossfade(bench: Bench, empty_database: Connection, name: str, seconds: 
 	)
 )
 def changed_defaults(bench: Bench, start: int, end: int) -> None:
-	changed = contract.ChangeDefaultCrossfades(start_seconds=start, end_seconds=end)
+	_change_defaults(bench, start, end, "never")
+
+
+@when(parsers.parse("l'interface lui demande que les fondus reculent « {rule} », avec les mêmes durées"))
+def changed_receding(bench: Bench, rule: str) -> None:
+	_change_defaults(bench, 2, 4, inverted(RECEDE_LABELS)[rule])
+
+
+def _change_defaults(bench: Bench, start: int, end: int, recede: str) -> None:
+	changed = contract.ChangeDefaultCrossfades(start_seconds=start, end_seconds=end, recede=f"RECEDE_{recede.upper()}")
 	_send(bench, contract.Request(change_default_crossfades=changed))
+
+
+@given(parsers.parse("le sonore « {name} » se joue sans ses silences, et n'en a pas"))
+def without_silences(bench: Bench, empty_database: Connection, name: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET silence_detection = true, detected_start = NULL, detected_end = NULL WHERE id = %s",
+		(_id(bench, empty_database, name),),
+	)
 
 
 FADES = r"un crossfade de (?P<start>\d+) secondes? au début et (?P<end>\d+) secondes? à la fin"

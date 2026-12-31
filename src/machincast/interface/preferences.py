@@ -110,7 +110,7 @@ from machincast.interface.week_group import WeekGroup
 from machincast.protection import check_writing
 from machincast.service import ABSENT, ServiceState
 from machincast.shared import week
-from machincast.shared.fades import LABELS, POSITIONS, Position
+from machincast.shared.fades import LABELS, POSITIONS, RECEDE_LABELS, Position, receding
 
 GRANULARITIES: tuple[tuple[Granularity, str], ...] = (
 	("tenth", _("To the tenth of a second")),
@@ -229,7 +229,7 @@ class Settings:
 
 def service_changed(before: Settings, after: Settings) -> bool:
 	"""Vrai si un réglage que Machin player ne prend qu'à son redémarrage a changé : la durée maximale, les positions et le
-	seuil de pic des crossfades, dont il prend les durées par défaut en marche
+	seuil de pic des crossfades, dont il prend les durées par défaut et le recul en marche
 	(https://github.com/dascritch/machincast/issues/1006), le type de sortie, la carte de l'antenne, le blanc dans un sonore
 	(https://github.com/dascritch/machincast/issues/389), les plugins activés
 	(https://github.com/dascritch/machincast/issues/587), la langue des services
@@ -600,17 +600,19 @@ def write(path: Path, settings: Settings) -> None:
 
 
 def write_default_crossfades(path: Path, settings: Crossfades) -> None:
-	"""Écrit les seules durées par défaut des crossfades dans le fichier de configuration
-	(https://github.com/dascritch/machincast/issues/1006)."""
+	"""Écrit les seuls réglages des crossfades que la diffusion prend en marche, leurs durées par défaut et leur recul, dans
+	le fichier de configuration (https://github.com/dascritch/machincast/issues/1006)."""
 	document = tomlkit.parse(path.read_text(encoding="utf-8"))
 	_write_default_crossfades(document, settings)
 	created_files.write_text(path, tomlkit.dumps(document))
 
 
 def _write_default_crossfades(document: tomlkit.TOMLDocument, settings: Crossfades) -> tomlkit.items.Table:
-	"""crossfades.start et crossfades.end, dans leur section, qu'il rend ; une durée absente retire sa clé."""
+	"""crossfades.start, crossfades.end et crossfades.recede, dans leur section, qu'il rend ; une durée absente retire sa
+	clé."""
 	section = _section(document, "crossfades")
 	_write_optional(section, {"start": settings.start, "end": settings.end}, _seconds)
+	section["recede"] = settings.recede
 	return section
 
 
@@ -731,6 +733,10 @@ class PreferencesWindow(QDialog):
 				choice.addItem(LABELS[position], position)
 			choice.setCurrentIndex(choice.findData(current))
 			choice.currentIndexChanged.connect(self._demonstrate)
+		for rule, text in RECEDE_LABELS.items():
+			ui.recede.addItem(text, rule)
+		ui.recede.setCurrentIndex(ui.recede.findData(settings.recede))
+		ui.recede.currentIndexChanged.connect(self._demonstrate)
 		self.demonstration = Timeline(ui.place_demonstration, interactive=False)
 		arrangement = QVBoxLayout(ui.place_demonstration)
 		arrangement.setContentsMargins(0, 0, 0, 0)
@@ -1058,6 +1064,7 @@ class PreferencesWindow(QDialog):
 			end_crossfade=self.ui.end.value(),
 			entry_position=entry,
 			output_position=output,
+			recede=receding(self.ui.recede.currentData(), None),
 		)
 		self.demonstration.display(plan, duration)
 		self.ui.demonstration_legend.setText(
@@ -1094,6 +1101,7 @@ class PreferencesWindow(QDialog):
 			entry,
 			output,
 			round(ui.peak_limit.value(), 1),
+			ui.recede.currentData(),
 		)
 		return Settings(
 			crossfades,

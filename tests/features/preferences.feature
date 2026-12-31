@@ -350,6 +350,28 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et j'y saisis la durée de fin par défaut 2
 		Alors la frise de démonstration montre le fade-in de 2 à 4 s, et le fade-out de 25 à 27 s
 
+	Scénario: La page « Ajustements de sonores » règle le recul des fondus, et sa frise le montre
+		https://github.com/dascritch/machincast/issues/1287
+		Quand la fenêtre des préférences s'ouvre sur : granularité « tenth », maximum 8 s, début par défaut 5 s, fin par défaut 6 s
+		Alors le recul des fondus se propose « toujours », « sauf édition manuelle », « jamais », et « jamais » est choisi
+		Et la frise de démonstration montre le fade-in de 0 à 3 s, et le fade-out de 26 à 30 s
+		Quand j'y choisis le recul des fondus « toujours »
+		Alors la frise de démonstration montre le fade-in de 0 à 5 s, et le fade-out de 24 à 30 s
+		Quand j'y clique sur « OK »
+		Alors elle a donné le recul des fondus « always »
+
+	Scénario: Le recul enregistré va dans la section [crossfades] du fichier de configuration
+		https://github.com/dascritch/machincast/issues/1287
+		Étant donné le recul des fondus sera réglé à « unless_edited »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Paramètres du service… » dans le menu « Fichier »
+		Alors le fichier de configuration contient la ligne « recede = "unless_edited" »
+
+	Scénario: Changer le recul des fondus ne redémarre pas la diffusion
+		https://github.com/dascritch/machincast/issues/1287
+		Quand les paramètres du service passent du recul des fondus « never » à « always »
+		Alors le service n'est pas à redémarrer
+
 	Scénario: Les positions enregistrées vont dans la section [crossfades] du fichier de configuration
 		Étant donné les positions des fondus seront réglées : fade-in « ongoing », fade-out « ends »
 		Quand la fenêtre de l'interface s'ouvre

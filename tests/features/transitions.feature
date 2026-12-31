@@ -352,7 +352,7 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 
 		Étant donné que l'indexeur a mesuré <silence> secondes de silence à la fin de « Fin de bobine »
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
-		Alors l'onglet dit « Le fade-out du sonore sortant n'a que <entendu> où se jouer : sa position « se termine » lui en donnerait 4,00 s. »
+		Alors l'onglet dit « Le fade-out du sonore sortant n'a que <entendu> où se jouer : sa position « se termine », ou le recul des fades, lui en donnerait 4,00 s. »
 		Quand la position du fondu du sortant est « se termine »
 		Alors l'onglet ne parle plus de la place du fondu
 		Et l'onglet dit « Les deux sonores se superposent pendant 2,00 s. »
@@ -380,6 +380,64 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Quand le fondu du sortant est remis en auto
 		Alors le fondu du sortant est en auto
 		Et le fondu du sortant va de 37 à 40 secondes
+
+	# ─── Le recul des fondus (https://github.com/dascritch/machincast/issues/1287) ───
+
+	Scénario: Le recul des fondus se règle avec les réglages par défaut, et s'essaie aussitôt
+		Étant donné que l'indexeur a mesuré 0,3 secondes de silence à la fin de « Fin de bobine »
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et les réglages « Réglages par défaut » du sortant sont choisis
+		Alors le recul du sortant est « jamais », et se règle
+		Et le fondu du sortant va de 59,7 à 60 secondes
+		Quand le recul du sortant passe à « toujours »
+		Alors le fondu du sortant va de 57 à 60 secondes
+		Et la borne du sortant est à 60 secondes
+		Et rien n'est enregistré
+
+	Scénario: Essayé d'un côté, le recul vaut aussi de l'autre, et s'oublie des deux
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et le recul du sortant passe à « toujours »
+		Alors le recul de l'entrant est « toujours », et dit qu'il est commun à tous les sonores
+		Et les réglages enregistrés du sortant et de l'entrant peuvent se reprendre
+		Quand les réglages enregistrés du sortant sont repris
+		Alors le recul de l'entrant est « jamais », et dit qu'il est commun à tous les sonores
+		Et aucun réglage n'est à reprendre
+
+	Scénario: Avec les réglages du sonore, le recul se montre sans se régler
+		Étant donné que les fondus reculent « sauf édition manuelle » par défaut
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Alors le recul du sortant est « sauf édition manuelle », et dit qu'il est commun à tous les sonores
+
+	Scénario: Enregistré par défaut, le recul vaut pour les deux sonores, et la question le dit
+		Étant donné que 812 fichiers ne règlent pas leur crossfade de début
+		Quand le recul de l'entrant passe à « toujours »
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Alors la question dit « Le recul des fades passe à « toujours », pour tous les sonores joués sans leurs silences. »
+		Et les fondus reculent « toujours » par défaut
+		Et le recul du sortant est « toujours », et se règle
+
+	Scénario: Sans changer le recul, la question n'en parle pas
+		Quand la durée du fondu de l'entrant est réglée à 1 seconde
+		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
+		Alors la question ne parle pas du recul, et n'a pas de blanc en trop
+
+	Scénario: Avec les réglages par défaut, un essai ne garde ni le point ni la position propres au sonore
+		Étant donné que « Fin de bobine » a 1 seconde de silence au début et 5 secondes à la fin
+		Et la fiche de « Fin de bobine » place son fade-out « ends », à 7 secondes de la fin
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Alors le fondu du sortant va de 49 à 53 secondes
+		Quand les réglages « Réglages par défaut » du sortant sont choisis
+		Alors le fondu du sortant va de 55 à 58 secondes
+		Quand la durée du fondu du sortant est réglée à 2 secondes
+		Alors le fondu du sortant va de 55 à 57 secondes
+
+	Scénario: Un pic qui raccourcit un fondu se dit
+		Étant donné que l'indexeur a mesuré 0,3 secondes de silence à la fin de « Fin de bobine »
+		Et un pic s'entend à 1,3 secondes de la fin de « Fin de bobine »
+		Et les fondus reculent « toujours » par défaut
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Alors le fondu du sortant va de 58,7 à 60 secondes
+		Et l'onglet dit « Un pic au-dessus du seuil de crête réduit le fade-out du sonore sortant à 1,30 s, au lieu de 4,00 s. »
 
 	# ─── Les seuils des réglages globaux (https://github.com/dascritch/machincast/issues/1285) ───
 

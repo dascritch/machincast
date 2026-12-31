@@ -33,6 +33,7 @@ from machincast.player.broadcast_types import read_parameters
 from machincast.player.rundown import Choice
 from machincast.plugins.manifest import read
 from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.protocol.reading import word
 
 PLUGIN = Path(__file__).resolve().parents[1]
 OPENING = "Ouvrir l'onglet Enchaînements"
@@ -198,12 +199,13 @@ def played_the_same(sound: int, screen: TransitionScreen, tried_plan: Plan) -> N
 
 @when(
 	parsers.parse(
-		"un crossfade de début de {seconds:d} secondes est enregistré par défaut depuis l'onglet Enchaînements"
+		"un crossfade de début de {seconds:d} secondes, qui recule « {rule} », est enregistré par défaut depuis l'onglet"
+		" Enchaînements"
 	),
 	target_fixture="asked",
 )
 def saved_by_default(
-	interface: Context, screen: TransitionScreen, seconds: int, monkeypatch: pytest.MonkeyPatch
+	interface: Context, screen: TransitionScreen, seconds: int, rule: str, monkeypatch: pytest.MonkeyPatch
 ) -> Asked:
 	opened = window(interface)
 	assert opened.configuration is not None
@@ -219,6 +221,8 @@ def saved_by_default(
 	monkeypatch.setattr(dialogs, "confirm_action", lambda *_arguments, **_options: True)
 	screen.incoming.fields.side.fade.setChecked(True)
 	screen.incoming.fields.side.duration.setValue(seconds * 10)
+	recede = screen.incoming.fields.recede
+	recede.setCurrentIndex(recede.findText(rule))
 	screen.incoming.fields.menu.actions()[-1].trigger()
 	return asked
 
@@ -331,22 +335,23 @@ def offered(screen: TransitionScreen, first: str, second: str, third: str) -> No
 
 @then(
 	parsers.parse(
-		"le fichier de configuration donne un crossfade de début par défaut de {seconds:d} secondes, et garde le reste"
+		"le fichier de configuration donne ce crossfade de {seconds:d} secondes, qui recule « {rule} », et garde le reste"
 	)
 )
-def written_by_default(interface: Context, asked: Asked, seconds: int) -> None:
+def written_by_default(interface: Context, asked: Asked, seconds: int, rule: str) -> None:
 	configuration = window(interface).configuration
 	assert configuration is not None
 	before, after = tomlkit.parse(asked.before).unwrap(), tomlkit.parse(configuration.read_text("utf-8")).unwrap()
-	crossfades = {**before.pop("crossfades", {}), "start": seconds}
+	crossfades = {**before.pop("crossfades", {}), "start": seconds, "recede": rule}
 	assert after.pop("crossfades") == crossfades
 	assert after == before
 
 
-@then(parsers.parse("Machin player a reçu la demande d'un crossfade de début par défaut de {seconds:d} secondes"))
-def told_player(asked: Asked, seconds: int) -> None:
+@then(parsers.parse("Machin player a reçu la demande de ce crossfade de {seconds:d} secondes, qui recule « {rule} »"))
+def told_player(asked: Asked, seconds: int, rule: str) -> None:
 	(request,) = asked.player
-	assert request.change_default_crossfades.start_seconds == seconds
+	changed = request.change_default_crossfades
+	assert (changed.start_seconds, word(contract.Recede, changed.recede)) == (seconds, rule)
 
 
 @then("aucun administrateur n'est demandé, et systemctl n'est pas appelé")

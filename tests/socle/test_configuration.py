@@ -16,7 +16,7 @@ from machincast import configuration as module_configuration
 from machincast.cli import INVALID_CONFIGURATION_CODE
 from machincast.cli import launch as launch_binary
 from machincast.configuration import AudioInput, Configuration, InvalidConfiguration, default_file, load
-from machincast.shared.fades import LABELS
+from machincast.shared.fades import LABELS, RECEDE_LABELS
 
 scenarios("configuration.feature")
 
@@ -406,6 +406,12 @@ def defects(context: Context, start: str, end: str) -> None:
 		value_list.append(timedelta(seconds=float(value.replace(",", "."))))
 	expected_list = tuple(value_list)
 	assert (crossfades.start, crossfades.end) == expected_list
+
+
+@then(parsers.parse("les fondus reculent dans le son « {rule} »"))
+def receding(context: Context, rule: str) -> None:
+	assert context.configuration is not None, context.error
+	assert RECEDE_LABELS[context.configuration.crossfades.recede] == rule
 
 
 @then(parsers.re(r"la crête au-delà de laquelle un sonore n'a pas de crossfade est de (?P<level>-?[\d,]+) dB"))

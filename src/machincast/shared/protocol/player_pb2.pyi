@@ -27,6 +27,13 @@ class InsertionBlank(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     INSERTION_BLANK_AFTER: _ClassVar[InsertionBlank]
     INSERTION_BLANK_BOTH: _ClassVar[InsertionBlank]
 
+class Recede(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    RECEDE_UNSPECIFIED: _ClassVar[Recede]
+    RECEDE_ALWAYS: _ClassVar[Recede]
+    RECEDE_UNLESS_EDITED: _ClassVar[Recede]
+    RECEDE_NEVER: _ClassVar[Recede]
+
 class Status(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     STATUS_UNSPECIFIED: _ClassVar[Status]
@@ -59,6 +66,10 @@ INSERTION_BLANK_UNSPECIFIED: InsertionBlank
 INSERTION_BLANK_BEFORE: InsertionBlank
 INSERTION_BLANK_AFTER: InsertionBlank
 INSERTION_BLANK_BOTH: InsertionBlank
+RECEDE_UNSPECIFIED: Recede
+RECEDE_ALWAYS: Recede
+RECEDE_UNLESS_EDITED: Recede
+RECEDE_NEVER: Recede
 STATUS_UNSPECIFIED: Status
 STATUS_PLAYING: Status
 STATUS_DEAD_AIR: Status
@@ -142,12 +153,14 @@ class Regenerate(_message.Message):
     def __init__(self) -> None: ...
 
 class ChangeDefaultCrossfades(_message.Message):
-    __slots__ = ("start_seconds", "end_seconds")
+    __slots__ = ("start_seconds", "end_seconds", "recede")
     START_SECONDS_FIELD_NUMBER: _ClassVar[int]
     END_SECONDS_FIELD_NUMBER: _ClassVar[int]
+    RECEDE_FIELD_NUMBER: _ClassVar[int]
     start_seconds: float
     end_seconds: float
-    def __init__(self, start_seconds: _Optional[float] = ..., end_seconds: _Optional[float] = ...) -> None: ...
+    recede: Recede
+    def __init__(self, start_seconds: _Optional[float] = ..., end_seconds: _Optional[float] = ..., recede: _Optional[_Union[Recede, str]] = ...) -> None: ...
 
 class Publication(_message.Message):
     __slots__ = ("state", "reply")

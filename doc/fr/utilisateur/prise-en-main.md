@@ -323,9 +323,10 @@ La diffusion prend les durées par défaut des crossfades dès le sonore suivant
 | Début par défaut, fin par défaut | Le crossfade d'un sonore qui n'en a pas, et que sa banque ne règle pas ([Enchaînements](antenne.md#enchaînements)). Il se change aussi, sans le mot de passe d'un administrateur, depuis l'onglet [Enchaînements](aide/enchainements.md). |
 | Le fade-in, au début détecté | Pour un sonore joué sans ses silences : le fade-in `commence`, `est en cours` ou `se termine` (par défaut) au début détecté ([Silences au début et à la fin](antenne.md#silences-au-début-et-à-la-fin)). |
 | Le fade-out, à la fin détectée | De même, à la fin détectée : `commence` (par défaut), `est en cours` ou `se termine`. |
+| Recul des fades dans le son, faute de silence | Un fondu qui tombe dans un silence plus court que lui est coupé, et un sonore sans silence perd le sien. Il peut plutôt reculer dans le son, pour garder sa durée : `toujours`, `sauf édition manuelle` (la lecture, le point ou la position du fondu est réglé à la main pour ce sonore), ou `jamais` (par défaut). Il se change aussi, sans le mot de passe d'un administrateur, depuis l'onglet [Enchaînements](aide/enchainements.md). |
 | Seuil de crête | De -100 à 0 dB, -10 dB par défaut : au-delà, la dynamique d'un sonore compte comme un pic, qu'un fondu ne recouvre pas. Le fade-in finit avant le premier pic des 10 secondes qui suivent le début, le fade-out commence après le dernier des 10 secondes qui précèdent la fin. Une fiche de [sonore](sonores.md#fiche-dun-sonore) peut avoir le sien, et une [banque](sonores.md#fiche-dune-banque) forcer ou interdire les fondus près d'une crête. |
 
-Sous ces positions, une **frise de démonstration** montre un sonore inventé de 30 secondes, aux silences de 3 et 4 secondes : ses fondus s'y placent selon les durées par défaut saisies et les positions choisies, à chaque changement.
+Sous ces positions, une **frise de démonstration** montre un sonore inventé de 30 secondes, aux silences de 3 et 4 secondes : ses fondus s'y placent selon les durées par défaut saisies, les positions et le recul choisis, à chaque changement.
 
 ### Page Audio
 

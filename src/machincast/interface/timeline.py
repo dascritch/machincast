@@ -85,6 +85,7 @@ from machincast.shared.fades import (
 	envelope,
 	points,
 	put,
+	receding,
 )
 
 APPROACH = 5.0
@@ -202,6 +203,8 @@ class Plan:
 	(https://github.com/dascritch/machincast/issues/823)."""
 	output_point: float | None = None
 	"""Le point propre du fade-out, depuis la fin du fichier ; None : la fin détectée."""
+	recede: tuple[bool, bool] = (False, False)
+	"""Le fade-in, et le fade-out, reculent dans le son faute de silence (machincast.shared.fades.receding)."""
 	gain: float = 0.0
 	"""Le gain appliqué au sonore, en dB, que range le plugin de normalisation du niveau
 	(https://github.com/dascritch/machincast/issues/934) ; 0 sans lui."""
@@ -239,6 +242,7 @@ class Plan:
 			manual_start=self.manual_start,
 			manual_end=self.manual_end,
 			own_points=(_duration(self.entry_point), _duration(self.output_point)),
+			recede=self.recede,
 		)
 
 	def trims(self) -> bool:
@@ -450,6 +454,7 @@ def sound_plan(
 		manual_end=manual[1],
 		entry_point=optional(own[0]),
 		output_point=optional(own[1]),
+		recede=receding(defects.recede, properties[0], manual),
 		gain=applied_gain((properties[0]) or ({})),
 	)
 
