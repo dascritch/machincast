@@ -17,7 +17,7 @@ from PySide6.QtGui import QHideEvent, QShowEvent
 from PySide6.QtWidgets import QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QPushButton, QVBoxLayout, QWidget
 
 from machincast.i18n import _
-from machincast.interface import control, dialogs, display
+from machincast.interface import control, dialogs, display, scrolling
 from machincast.interface.disk_space import Mount
 from machincast.interface.maintenance_repository import ExternalBackupRepository, IndexedDirectory
 from machincast.interface.reading import read_or
@@ -33,7 +33,7 @@ CONTENT = _(
 	"A new directory of the medium receives the database, the parameters file and the “Your installation” document:"
 	" everything needed to reinstall MachinCast on another computer, apart from your sounds."
 )
-SOUNDS = _("MachinCast never writes a sound file. Copy these directories yourself; a double click opens them:")
+SOUNDS = _("MachinCast never writes a sound file. Copy these directories yourself; a double click opens them.")
 PASSWORDS = _("⚠️ The medium will hold the passwords of your services. Whoever finds it can read them.")
 NO_MEDIUM = _("No external medium: plug in a USB key or a disk, and open it in the file manager.")
 MEDIUM = _("{name} — {free} free")
@@ -45,6 +45,8 @@ CLOSE = _("Close")
 START = _("Back up")
 ROOTS = (Path("/media"), Path("/run/media"))
 """Où le bureau monte les supports : /media/<compte>/<nom>, ou /run/media/<compte>/<nom>."""
+OPENING_WIDTH = 620
+"""Pixels de la fenêtre à son ouverture, au moins."""
 POLL = 2000
 """Millisecondes entre deux relectures des supports."""
 
@@ -98,6 +100,7 @@ class ExternalBackupWindow(QDialog):
 		self.cancel.clicked.connect(self.reject)
 		self.start.clicked.connect(self._start)
 		self.export.finished.connect(self._finished)
+		scrolling.Fitted(self, OPENING_WIDTH)
 		self.timer = QTimer(self)
 		self.timer.setInterval(POLL)
 		self.timer.timeout.connect(self.reread)

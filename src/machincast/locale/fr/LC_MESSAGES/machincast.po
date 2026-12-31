@@ -5035,17 +5035,17 @@ msgid ""
 "and the “Your installation” document: everything needed to reinstall "
 "MachinCast on another computer, apart from your sounds."
 msgstr ""
-"Un nouveau dossier du support reçoit la base, le fichier de paramètres et "
-"le document « Votre installation » : tout ce qu'il faut pour réinstaller "
+"Un nouveau dossier du support reçoit le document « Votre installation », la "
+"base et le fichier de paramètres : tout ce qu'il faut pour réinstaller "
 "MachinCast sur un autre ordinateur, sauf vos sonores."
 
 #: machincast/interface/external_backup.py
 msgid ""
 "MachinCast never writes a sound file. Copy these directories yourself; a "
-"double click opens them:"
+"double click opens them."
 msgstr ""
 "MachinCast n'écrit jamais un fichier sonore. Copiez vous-même ces "
-"répertoires ; un double-clic les ouvre :"
+"répertoires ; un double-clic les ouvre."
 
 #: machincast/interface/external_backup.py
 msgid ""

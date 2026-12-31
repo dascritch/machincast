@@ -186,7 +186,7 @@ Fonctionnalité: Préférences de l'interface, et réglages des crossfades
 		Et je choisis « Préférences de l'interface… » dans le menu « Fichier »
 		Alors Machin indexer a été lancé une fois, avec « --window », « --full-audit »
 		Et la barre d'état annonce « Réglages enregistrés dans …/machincast.toml. Seuil de silence changé : audit complet lancé, dans sa propre fenêtre. »
-		Et le menu « Maintenance » propose « Indexation rapide », « Statut des indexations… », « Exporter la base… », « Exporter le fichier de paramètres… », « Espace disque… », « Éléments supprimés… », « Vérifier la grille… »
+		Et le menu « Maintenance » propose « Indexation rapide », « Statut des indexations… », « Exporter la base… », « Exporter le fichier de paramètres… », « Sauvegarder sur un support externe… », « Espace disque… », « Éléments supprimés… », « Vérifier la grille… »
 
 	Scénario: Garder le seuil de silence ne relance pas d'audit complet
 		Étant donné le fichier de configuration de l'interface, avec :

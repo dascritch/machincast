@@ -39,6 +39,7 @@ Fonctionnalité: Menu général de l'interface
 			| Maintenance de la base de données… | active |   |                                |
 			| Exporter la base…      | active   |           |                                |
 			| Exporter le fichier de paramètres… | active | | |
+			| Sauvegarder sur un support externe… | active | | |
 			| Donner les droits de lecture des fichiers sonores au service de diffusion… | inactive | | Sans service de diffusion, Machin player lit les fichiers sonores avec votre compte. |
 			| Espace disque… | active | | |
 			| Éléments supprimés… | active | | |
