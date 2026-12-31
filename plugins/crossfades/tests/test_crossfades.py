@@ -6,6 +6,7 @@ Les étapes de la fenêtre et de ses menus sont dans tests/interface_steps.py. L
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -14,6 +15,7 @@ import psycopg
 import pytest
 import tomlkit
 from PySide6.QtCore import QTimer
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -25,9 +27,12 @@ from machincast import plugins
 from machincast.configuration import Plugins
 from machincast.database import Role, open_connection
 from machincast.interface import columns, dialogs, preferences
+from machincast.interface.plays_repository import DisplayedPlay
 from machincast.interface.plugins_page import Offered, PluginWindow
+from machincast.interface.state import DisplayedSound, PlaybackState
 from machincast.interface.tab_manager import ACTIVE_TAB_KEY, TAB_KEY
 from machincast.interface.timeline import Plan
+from machincast.interface.transition_cues import TRY
 from machincast.interface.transitions import TransitionScreen
 from machincast.player.broadcast_types import read_parameters
 from machincast.player.rundown import Choice
@@ -93,7 +98,7 @@ def sound(empty_database: Connection, name: str) -> int:
 
 
 @given(parsers.parse("la banque « {name} », qui lui impose un crossfade de début de {seconds:d} secondes"))
-def imposing_bank(empty_database: Connection, sound: int, name: str, seconds: int) -> None:
+def imposing_bank(empty_database: Connection, sound: int, name: str, seconds: int) -> int:
 	bank = _identifier(
 		empty_database,
 		"INSERT INTO banks (internal_name, mode, crossfade_start_rule, crossfade_start)"
@@ -102,6 +107,7 @@ def imposing_bank(empty_database: Connection, sound: int, name: str, seconds: in
 		seconds,
 	)
 	empty_database.execute("INSERT INTO bank_sounds (bank_id, sound_id, position) VALUES (%s, %s, 1)", (bank, sound))
+	return bank
 
 
 @when("ce sonore se joue dans la fenêtre de pré-écoute")
@@ -225,6 +231,140 @@ def saved_by_default(
 	recede.setCurrentIndex(recede.findText(rule))
 	screen.incoming.fields.menu.actions()[-1].trigger()
 	return asked
+
+
+# ─── Depuis l'onglet Antenne ───────────────────────────────
+
+
+@given(
+	parsers.parse("les fichiers « {first} », « {second} » et « {third} » en base, de 60 secondes"),
+	target_fixture="sounds",
+)
+def three_files(empty_database: Connection, first: str, second: str, third: str) -> dict[str, int]:
+	query = "INSERT INTO sounds (type, location, title, state, duration) VALUES ('file', %s, %s, 'active', '60 s') RETURNING id"
+	path = str(SOUND_FILES / "sain.flac")
+	return {title: _identifier(empty_database, query, f"{path}#{title}", title) for title in (first, second, third)}
+
+
+@given(
+	parsers.parse("la banque « {name} », qui impose à « {title} » un crossfade de début de {seconds:d} secondes"),
+	target_fixture="banks",
+)
+def bank_of(empty_database: Connection, sounds: dict[str, int], name: str, title: str, seconds: int) -> dict[str, int]:
+	return {name: imposing_bank(empty_database, sounds[title], name, seconds)}
+
+
+@pytest.fixture
+def banks() -> dict[str, int]:
+	return {}
+
+
+def _displayed(sounds: dict[str, int], title: str, bank: int | None = None) -> DisplayedSound:
+	found = sounds.get(title, 99)
+	return DisplayedSound(
+		found, title not in sounds, None, title, None, None, None, 60.0, None, None, True, id_bank=bank
+	)
+
+
+@when(
+	parsers.re(
+		r"l'antenne joue « (?P<ongoing>[^»]+) », puis (« (?P<next>[^»]+) »|un stream)( par la banque « (?P<bank>[^»]+) »)?$"
+	)
+)
+def on_air(
+	interface: Context, sounds: dict[str, int], banks: dict[str, int], ongoing: str, next: str | None, bank: str | None
+) -> None:
+	state = PlaybackState(
+		"broadcast", _displayed(sounds, ongoing), _displayed(sounds, (next) or ("stream"), banks.get(str(bank)))
+	)
+	home = window(interface).home
+	# La connexion à Machin player, qui ne tourne pas, montrerait aussitôt une diffusion à l'arrêt.
+	home.client.received_state.disconnect(home.show_state)
+	# Sans événement en base, une invitation grise tout l'onglet.
+	home.show_empty(empty=False)
+	home.show_state(state)
+
+
+@when(
+	parsers.re(
+		r"l'antenne, après « (?P<past>[^»]+) » déjà passé, prévoit « (?P<next>[^»]+) »( par la banque « (?P<bank>[^»]+) »,)?"
+		r" puis « (?P<last>[^»]+) »$"
+	)
+)
+def planned(
+	interface: Context, sounds: dict[str, int], banks: dict[str, int], past: str, next: str, bank: str | None, last: str
+) -> None:
+	home = window(interface).home
+	instant = datetime.fromisoformat("2026-12-31T10:00:00+01:00")
+	home._plays = [
+		DisplayedPlay(
+			instant, instant, timedelta(0), None, past, None, None, None, True, sounds[past], location="/srv/un.flac"
+		)
+	]
+	coming = (_displayed(sounds, next, banks.get(str(bank))), _displayed(sounds, last))
+	home._show_upcoming(coming[0], coming[1:])
+
+
+def _entry(interface: Context, title: str) -> QAction | None:
+	"""« ⌤ crossfade » au clic droit sur la ligne de ce sonore."""
+	home = window(interface).home
+	column = [key for key, _title in home.AIRPLAY_COLUMNS].index("title")
+	(row,) = [row for row in range(home.sounds_model.rowCount()) if home.sounds_model.item(row, column).text() == title]
+	menu = home.sounds_menu(home.sounds_model.index(row, 0))
+	assert menu is not None
+	return next((action for action in menu.actions() if action.text() == TRY), None)
+
+
+@when(parsers.parse("« ⌤ crossfade » est choisi au clic droit sur la ligne de « {title} »"))
+def line_tried(interface: Context, title: str) -> None:
+	entry = _entry(interface, title)
+	assert entry is not None
+	entry.trigger()
+
+
+@then(parsers.parse("« ⌤ crossfade » est grisé au clic droit sur la ligne de « {title} » : « {reason} »"))
+def line_refused(interface: Context, title: str, reason: str) -> None:
+	entry = _entry(interface, title)
+	assert (entry is not None) and (not entry.isEnabled())
+	assert reason in entry.toolTip()
+
+
+@when("le bouton « ⌤ crossfade » du bloc « Antenne » est cliqué")
+def button_clicked(interface: Context) -> None:
+	button = window(interface).home.ui.crossfade
+	assert (button.text(), button.isVisibleTo(window(interface).home)) == (TRY, True)
+	button.click()
+
+
+@then(parsers.parse("le bouton « ⌤ crossfade » du bloc « Antenne » est grisé : « {reason} »"))
+def button_refused(interface: Context, reason: str) -> None:
+	button = window(interface).home.ui.crossfade
+	assert not button.isEnabled()
+	assert reason in button.toolTip()
+
+
+@when("le VU-mètre de l'antenne est indisponible")
+def without_meter(interface: Context) -> None:
+	window(interface).home._grey_out("carte débranchée", action=False)
+
+
+@then("le VU-mètre est grisé, et le bouton « ⌤ crossfade » du bloc « Antenne » reste actif")
+def only_meter_greyed(interface: Context) -> None:
+	home = window(interface).home
+	assert (home.vu_meter.isEnabled(), home.ui.crossfade.isEnabled()) == (False, True)
+
+
+@then(parsers.parse("ni le bloc « Antenne », ni le clic droit sur la ligne de « {title} » n'offrent « ⌤ crossfade »"))
+def not_offered(interface: Context, title: str) -> None:
+	home = window(interface).home
+	assert not home.ui.crossfade.isVisibleTo(home)
+	assert _entry(interface, title) is None
+
+
+@then(parsers.re(r"(?P<side>le sortant|l'entrant) est « (?P<title>[^»]+) » avec « (?P<settings>.+) »$"))
+def tried_with(screen: TransitionScreen, side: str, title: str, settings: str) -> None:
+	track = {"le sortant": screen.outgoing, "l'entrant": screen.incoming}[side]
+	assert (track.name.text(), track.settings.currentText()) == (title, settings)
 
 
 def _plugin_window(interface: Context, name: str, act: Callable[[PluginWindow], None]) -> PluginWindow:

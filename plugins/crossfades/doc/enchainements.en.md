@@ -5,6 +5,7 @@ The « Mix adjustments » plugin offers the « Transitions » tab, to see, hear 
 - The help: [The transitions](../../../doc/en/utilisateur/aide/enchainements.md).
 
 The tab opens from the « View » menu, or from the button in the window of the plugin, in the « Plugins » menu.
+« ⌤ crossfade », in the On air tab, opens it with the current sound and the next one; on the right click of a line of the table of the sounds, with this sound and the one before it.
 
 Without the plugin, the « Open the Transitions tab » entry of the « View » menu is hidden.
 To enable it, tick « Mix adjustments » in the « Plugins » tab of the « Broadcast service settings… », then restart the interface.

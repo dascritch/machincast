@@ -53,6 +53,8 @@ class Setting:
 	target: Target
 	saving: str
 	"""Pour quoi ils s'enregistrent."""
+	bank: int | None = None
+	"""La banque dont ce sont les réglages."""
 
 
 @dataclass(frozen=True)
@@ -74,6 +76,13 @@ class Piece:
 	"""Les siens d'abord, ceux par défaut à la fin."""
 	decode: Callable[[float, float], Excerpt]
 	"""Son extrait, d'un instant du fichier et d'une durée, en secondes ; à appeler hors du fil de l'interface."""
+
+	def rank(self, bank: int | None) -> int:
+		"""Le rang des réglages de cette banque ; ceux du sonore sans banque, ou s'il n'y est plus."""
+		for rank, setting in enumerate(self.settings):
+			if setting.bank == bank:
+				return rank
+		return 0
 
 
 BARE = StoredPlan(TONE, None, None, False, None, None, True, {}, ())
@@ -125,7 +134,7 @@ def _stored_piece(ports: TransitionPorts, sound: int, defects: Crossfades) -> Re
 		name = _("Settings of the bank “{name}”").format(name=bank.name)
 		banked = (ports.plans.stored_plan(sound, bank.identifier)) or (own)
 		target, saving = BankTarget(bank.identifier, bank.name), _("The bank “{name}”").format(name=bank.name)
-		settings.append(Setting(name, plan_of(banked, defects), target, saving))
+		settings.append(Setting(name, plan_of(banked, defects), target, saving, bank.identifier))
 	settings.append(_by_default(own, defects))
 	title = display.sound_name(stored.artist, stored.title, stored.location, stored.url)
 	# Un fichier de durée connue a toujours son emplacement.

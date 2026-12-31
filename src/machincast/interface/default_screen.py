@@ -61,7 +61,17 @@ from machincast.clock import Clock
 from machincast.configuration import NEXT_COUNTDOWN, Audio
 from machincast.devices import input_device
 from machincast.i18n import _, decimal, pgettext
-from machincast.interface import dialogs, display, expandable, forms, icons, interruption, kinds, preferences
+from machincast.interface import (
+	dialogs,
+	display,
+	expandable,
+	forms,
+	icons,
+	interruption,
+	kinds,
+	preferences,
+	transition_cues,
+)
 from machincast.interface.airplay import LAST_LIST
 from machincast.interface.audio_inputs import InputLevel
 from machincast.interface.broadcast_status import NOT_BROADCASTING, ON_AIR_STATES
@@ -79,6 +89,7 @@ from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Plan, Timeline, WaveShape, plan_of
+from machincast.interface.transition_cues import Cue, cue
 from machincast.interface.ui.default_screen import Ui_DefaultScreen
 from machincast.interface.vu_meter import VuMeter
 from machincast.plugins.repository import Unreachable
@@ -192,6 +203,9 @@ class DefaultScreen(QWidget):
 	requested_insertion = Signal(str, int, str)
 	"""« Insérer après ce sonore », au clic droit : le genre (« sequence » ou « bank »), l'identifiant et le nom
 	(https://github.com/dascritch/machincast/issues/530)."""
+	requested_transition = Signal(object, object)
+	"""« ⌤ crossfade » : le sortant et l'entrant (transition_cues.Cue) à essayer dans l'onglet Enchaînements
+	(https://github.com/dascritch/machincast/issues/1288)."""
 	modified_grid = Signal()
 	"""Une entrée d'un plugin du sous-menu « Couper » a changé la grille (https://github.com/dascritch/machincast/issues/473)."""
 	announced = Signal(str)
@@ -340,6 +354,9 @@ class DefaultScreen(QWidget):
 		ui.preview_next.clicked.connect(self._preview_next)
 		# Au double-clic seulement : un clic de trop n'ouvre pas la pré-écoute (https://github.com/dascritch/machincast/issues/732).
 		self.next_timeline.double_clicked.connect(self._preview_next)
+		ui.crossfade.setText(transition_cues.TRY)
+		ui.crossfade.clicked.connect(self._try_transition)
+		self.offer_transitions(offered=False)
 		self.wave_port = sound_ports.waves
 		self.stream_trial = StreamTrial(self, stream_port=sound_ports.streams)
 		self.stream_trial.finished.connect(self._finished_stream_trial)
@@ -461,9 +478,9 @@ class DefaultScreen(QWidget):
 		self._grey_out(self.monitor.unavailable, action=self.monitor.action)
 
 	def _grey_out(self, unavailable: str | None, *, action: bool) -> None:
-		"""Indisponible, toute la zone du VU-mètre se grise, la raison en infobulle, sans texte qui bouscule la
-		fenêtre ; une raison qui demande une action s'annonce une fois (https://github.com/dascritch/machincast/issues/497)."""
-		column = self.ui.on_air_column
+		"""Indisponible, toute la zone du VU-mètre se grise, sans le bouton dessous, la raison en infobulle, sans texte qui
+		bouscule la fenêtre ; une raison qui demande une action s'annonce une fois (https://github.com/dascritch/machincast/issues/497)."""
+		column = self.ui.on_air_meter
 		tooltip = (unavailable) or (self._vu_tooltip())
 		column.setEnabled(unavailable is None)
 		if self.vu_meter.toolTip() != tooltip:
@@ -542,6 +559,7 @@ class DefaultScreen(QWidget):
 		if next_ is not None:
 			self.ui.next_healthy.setText(display.yes_no(value=next_.healthy, unknown=_("not tested")))
 		self._offer_listened(next_)
+		transition_cues.offer(self.ui.crossfade, cue(ongoing), cue(next_))
 		self._show_marks()
 		self._show_countdown()
 		start = None
@@ -832,7 +850,7 @@ class DefaultScreen(QWidget):
 		for child in self.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
 			child.setEnabled(not empty)
 		# Un VU-mètre indisponible reste grisé (https://github.com/dascritch/machincast/issues/1023).
-		self.ui.on_air_column.setEnabled((not empty) and (self.monitor.unavailable is None))
+		self.ui.on_air_meter.setEnabled(self.monitor.unavailable is None)
 		self.empty.setEnabled(True)
 
 	def content_enabled(self) -> bool:
@@ -854,7 +872,34 @@ class DefaultScreen(QWidget):
 		"""Le menu du clic droit sur une ligne du tableau des sonores : « Pré-écoute… » de son sonore, puis son
 		emplacement ; aucun hors d'une ligne, ou pour un sonore supprimé depuis sans emplacement
 		(https://github.com/dascritch/machincast/issues/226, https://github.com/dascritch/machincast/issues/617)."""
-		return line_menu(self, self.sounds_model, index, self.requested_preview.emit)
+		return line_menu(
+			self,
+			self.sounds_model,
+			index,
+			self.requested_preview.emit,
+			lambda menu: self._offer_transition_of_line(menu, index.row()),
+		)
+
+	# ─── Essayer un enchaînement (https://github.com/dascritch/machincast/issues/1288) ───
+
+	def offer_transitions(self, *, offered: bool) -> None:
+		"""« ⌤ crossfade » ne se montre qu'avec l'onglet Enchaînements, celui d'un plugin."""
+		self.transitions = offered
+		self.ui.crossfade.setVisible(offered)
+
+	def _try_transition(self) -> None:
+		"""Le sonore en cours, et le prochain."""
+		self.requested_transition.emit(cue(self._ongoing), cue(self._next))
+
+	def _offer_transition_of_line(self, menu: QMenu, row: int) -> None:
+		"""Le sonore d'une ligne entre ; celui de la ligne d'en dessous, joué juste avant lui, sort."""
+		if not self.transitions:
+			return
+		outgoing, incoming = line_cue(self.sounds_model, row + 1), line_cue(self.sounds_model, row)
+		entry = menu.addAction(transition_cues.TRY)
+		entry.triggered.connect(lambda _ticked=False: self.requested_transition.emit(outgoing, incoming))
+		transition_cues.offer(entry, outgoing, incoming)
+		menu.setToolTipsVisible(True)
 
 	def next_menu(self) -> QMenu:
 		"""Le menu du clic droit sur le prochain sonore : sa pré-écoute, y sauter aussitôt, et avancer l'événement
@@ -1117,25 +1162,44 @@ def play_location(play: DisplayedPlay) -> tuple[str | None, bool]:
 	return play.location, display.is_stream_location(play.location)
 
 
+def line_items(model: QAbstractItemModel, row: int) -> dict[str, int]:
+	"""Les éléments que désignent les cellules d'une ligne, par genre."""
+	items = [model.index(row, column).data(ITEM) for column in range(model.columnCount())]
+	return {category: int(identifier) for category, identifier, _name in filter(None, items)}
+
+
+def line_cue(model: QAbstractItemModel, row: int) -> Cue | None:
+	"""Le sonore d'une ligne, et la banque dont il sort ; None sans ligne, ou pour un sonore supprimé depuis."""
+	items = line_items(model, row)
+	if "sound" not in items:
+		return None
+	return Cue(items["sound"], items.get("bank"), stream=model.index(row, 0).data(LOCATION)[1])
+
+
+def _nothing(_menu: QMenu) -> None:
+	"""Rien de plus à offrir."""
+
+
 def line_menu(
-	parent: QWidget, model: QAbstractItemModel, index: QModelIndex, ask_preview: Callable[[int], None]
+	parent: QWidget,
+	model: QAbstractItemModel,
+	index: QModelIndex,
+	ask_preview: Callable[[int], None],
+	offer: Callable[[QMenu], None] = _nothing,
 ) -> QMenu | None:
-	"""Le menu du clic droit sur une ligne de l'airplay ou des sonores à venir : « Pré-écoute… » de son sonore, puis
-	son emplacement (https://github.com/dascritch/machincast/issues/344) ; aucun hors d'une ligne, ni pour une ligne
+	"""Le menu du clic droit sur une ligne de l'airplay ou des sonores à venir : « Pré-écoute… » de son sonore, ce qu'offre
+	l'onglet (offer), puis son emplacement (https://github.com/dascritch/machincast/issues/344) ; aucun hors d'une ligne, ni pour une ligne
 	sans sonore en base ni emplacement."""
 	if not index.isValid():
 		return None
-	sound = None
-	for column in range(model.columnCount()):
-		item = model.index(index.row(), column).data(ITEM)
-		if (item is not None) and (item[0] == "sound"):
-			sound = int(item[1])
+	sound = line_items(model, index.row()).get("sound")
 	location, stream = (model.index(index.row(), 0).data(LOCATION)) or ((None, False))
 	if (sound is None) and (location is None):
 		return None
 	menu = QMenu(parent)
 	if sound is not None:
 		display.offer_preview(menu, sound, ask_preview)
+	offer(menu)
 	display.offer_location(menu, location, stream=stream, open_folder=_open_folder)
 	return menu
 

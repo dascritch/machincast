@@ -33,6 +33,7 @@ from machincast.interface.fine_settings_repository import Edge
 from machincast.interface.preview import READING, play_icon, stop_icon
 from machincast.interface.preview_player import Player, Source
 from machincast.interface.timeline import Plan, seconds
+from machincast.interface.transition_cues import Cue
 from machincast.interface.transition_fields import INSIDE, Fields
 from machincast.interface.transition_lane import Lane, Level, View, global_levels
 from machincast.interface.transition_mixer import Mixer, Side, ending, starting
@@ -400,17 +401,27 @@ class TransitionScreen(QWidget):
 		self.ending.time.setText(ending(self.played.outgoing.end - instant))
 		self.starting.time.setText(starting(instant))
 
+	def put(self, outgoing: Cue, incoming: Cue) -> None:
+		"""Deux sonores de l'antenne, chacun avec les réglages de ce qui le fait jouer
+		(https://github.com/dascritch/machincast/issues/1288)."""
+		self._take(self.outgoing, outgoing.sound, bank=outgoing.bank)
+		refused = self.refusal
+		self._take(self.incoming, incoming.sound, bank=incoming.bank)
+		self.refusal = (self.refusal) or (refused)
+		self._show()
+
 	def _choose(self, track: Track) -> None:
 		"""Le sonore choisi dans la liste des sonores."""
 		for chosen in self.ports.choose(self, "sound", "", one=True):
 			self._take(track, chosen)
 
-	def _take(self, track: Track, source: int | Tone, setting: int = 0) -> None:
-		"""Le met sur la piste ; dit pourquoi si c'est impossible, le précédent restant."""
+	def _take(self, track: Track, source: int | Tone, setting: int = 0, *, bank: int | None = None) -> None:
+		"""Le met sur la piste, avec les réglages de ce rang, ou de cette banque ; dit pourquoi si c'est impossible, le
+		précédent restant."""
 		match read_piece(self.ports, source, preferences.crossfades()):
 			case Ok(value=piece):
 				self.refusal = ""
-				track.take(piece, setting)
+				track.take(piece, max(setting, piece.rank(bank)))
 			case Err(error=refusal):
 				self.refusal = refusal
 		self._show()

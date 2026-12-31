@@ -438,74 +438,99 @@
        <property name="title">
         <string>On air</string>
        </property>
-       <layout class="QVBoxLayout" name="on_air_layout" stretch="0,1,0,0">
+       <layout class="QVBoxLayout" name="on_air_layout" stretch="1,0">
         <item>
-         <widget class="QLabel" name="clipping_light">
-          <property name="font">
-           <font>
-            <pointsize>7</pointsize>
-           </font>
-          </property>
-          <property name="toolTip">
-           <string>A peak at -1 dBFS or more, in the last 3 seconds</string>
-          </property>
-          <property name="text">
-           <string>Clipping</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
+         <widget class="QWidget" name="on_air_meter" native="true">
+          <layout class="QVBoxLayout" name="on_air_meter_layout" stretch="0,1,0,0">
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+            <item>
+             <widget class="QLabel" name="clipping_light">
+              <property name="font">
+               <font>
+                <pointsize>7</pointsize>
+               </font>
+              </property>
+              <property name="toolTip">
+               <string>A peak at -1 dBFS or more, in the last 3 seconds</string>
+              </property>
+              <property name="text">
+               <string>Clipping</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignmentFlag::AlignCenter</set>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QWidget" name="vu_meter_place" native="true">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+                <horstretch>0</horstretch>
+                <verstretch>1</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="minimumSize">
+               <size>
+                <width>90</width>
+                <height>160</height>
+               </size>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="dead_air_light">
+              <property name="font">
+               <font>
+                <pointsize>7</pointsize>
+               </font>
+              </property>
+              <property name="toolTip">
+               <string>More than 5 seconds below -50 dBFS</string>
+              </property>
+              <property name="text">
+               <string>Dead air</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignmentFlag::AlignCenter</set>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="muted_light">
+              <property name="font">
+               <font>
+                <pointsize>7</pointsize>
+               </font>
+              </property>
+              <property name="toolTip">
+               <string>The on-air card is muted: nothing comes out of it, whatever the VU meter shows</string>
+              </property>
+              <property name="text">
+               <string>Muted</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignmentFlag::AlignCenter</set>
+              </property>
+             </widget>
+            </item>
+          </layout>
          </widget>
         </item>
         <item>
-         <widget class="QWidget" name="vu_meter_place" native="true">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
-            <horstretch>0</horstretch>
-            <verstretch>1</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="minimumSize">
-           <size>
-            <width>90</width>
-            <height>160</height>
-           </size>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="dead_air_light">
-          <property name="font">
-           <font>
-            <pointsize>7</pointsize>
-           </font>
-          </property>
-          <property name="toolTip">
-           <string>More than 5 seconds below -50 dBFS</string>
-          </property>
+         <widget class="QPushButton" name="crossfade">
           <property name="text">
-           <string>Dead air</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="muted_light">
-          <property name="font">
-           <font>
-            <pointsize>7</pointsize>
-           </font>
-          </property>
-          <property name="toolTip">
-           <string>The on-air card is muted: nothing comes out of it, whatever the VU meter shows</string>
-          </property>
-          <property name="text">
-           <string>Muted</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
+           <string notr="true"/>
           </property>
          </widget>
         </item>

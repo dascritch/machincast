@@ -102,7 +102,7 @@ def short_retry(monkeypatch: pytest.MonkeyPatch) -> None:
 def unavailable_soon(interface: Context, qtbot: QtBot, start: str) -> None:
 	screen = home(interface)
 	qtbot.waitUntil(
-		lambda: (not screen.ui.on_air_column.isEnabled()) and (screen.vu_meter.toolTip().startswith(start)),
+		lambda: (not screen.ui.on_air_meter.isEnabled()) and (screen.vu_meter.toolTip().startswith(start)),
 		timeout=DELAY,
 	)
 

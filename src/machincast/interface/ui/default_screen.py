@@ -297,16 +297,21 @@ class Ui_DefaultScreen(object):
         self.on_air_column.setMaximumSize(QSize(140, 16777215))
         self.on_air_layout = QVBoxLayout(self.on_air_column)
         self.on_air_layout.setObjectName(u"on_air_layout")
-        self.clipping_light = QLabel(self.on_air_column)
+        self.on_air_meter = QWidget(self.on_air_column)
+        self.on_air_meter.setObjectName(u"on_air_meter")
+        self.on_air_meter_layout = QVBoxLayout(self.on_air_meter)
+        self.on_air_meter_layout.setObjectName(u"on_air_meter_layout")
+        self.on_air_meter_layout.setContentsMargins(0, 0, 0, 0)
+        self.clipping_light = QLabel(self.on_air_meter)
         self.clipping_light.setObjectName(u"clipping_light")
         font4 = QFont()
         font4.setPointSize(7)
         self.clipping_light.setFont(font4)
         self.clipping_light.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.on_air_layout.addWidget(self.clipping_light)
+        self.on_air_meter_layout.addWidget(self.clipping_light)
 
-        self.vu_meter_place = QWidget(self.on_air_column)
+        self.vu_meter_place = QWidget(self.on_air_meter)
         self.vu_meter_place.setObjectName(u"vu_meter_place")
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
         sizePolicy.setHorizontalStretch(0)
@@ -315,23 +320,33 @@ class Ui_DefaultScreen(object):
         self.vu_meter_place.setSizePolicy(sizePolicy)
         self.vu_meter_place.setMinimumSize(QSize(90, 160))
 
-        self.on_air_layout.addWidget(self.vu_meter_place)
+        self.on_air_meter_layout.addWidget(self.vu_meter_place)
 
-        self.dead_air_light = QLabel(self.on_air_column)
+        self.dead_air_light = QLabel(self.on_air_meter)
         self.dead_air_light.setObjectName(u"dead_air_light")
         self.dead_air_light.setFont(font4)
         self.dead_air_light.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.on_air_layout.addWidget(self.dead_air_light)
+        self.on_air_meter_layout.addWidget(self.dead_air_light)
 
-        self.muted_light = QLabel(self.on_air_column)
+        self.muted_light = QLabel(self.on_air_meter)
         self.muted_light.setObjectName(u"muted_light")
         self.muted_light.setFont(font4)
         self.muted_light.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.on_air_layout.addWidget(self.muted_light)
+        self.on_air_meter_layout.addWidget(self.muted_light)
 
-        self.on_air_layout.setStretch(1, 1)
+        self.on_air_meter_layout.setStretch(1, 1)
+
+        self.on_air_layout.addWidget(self.on_air_meter)
+
+        self.crossfade = QPushButton(self.on_air_column)
+        self.crossfade.setObjectName(u"crossfade")
+        self.crossfade.setText(u"")
+
+        self.on_air_layout.addWidget(self.crossfade)
+
+        self.on_air_layout.setStretch(0, 1)
 
         self.sounds.addWidget(self.on_air_column)
 
