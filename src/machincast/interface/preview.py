@@ -199,6 +199,9 @@ class PreviewWindow(QWidget):
 	saved = Signal(int)
 	"""Le tableau des réglages fins a écrit ceux de ce sonore : sa fiche ouverte est périmée."""
 
+	changed_output = Signal(str)
+	"""Ce périphérique est choisi pour la pré-écoute, là comme ailleurs dans l'interface."""
+
 	closed = Signal()
 	"""La fenêtre se ferme, ses réglages enregistrés."""
 
@@ -456,6 +459,7 @@ class PreviewWindow(QWidget):
 			self.ui.message.setText(_("The broadcast device cannot be used for the pre-listen."))
 			return
 		self.player.change_output(identifier)
+		self.changed_output.emit(identifier)
 		text = _("Pre-listen output changed for this session.")
 		if self.configuration is not None:
 			try:

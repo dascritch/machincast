@@ -13,7 +13,7 @@ The numbers refer to the image; **Help → Contextual help**, or <kbd>F1</kbd>, 
 4. **400 Hz, 1 kHz**<!-- tone -->: a reference tone, instead of the sound, to hear only the other one and its fades.
 5. **Settings**<!-- settings -->: the fades to try, those of the sound, those of each of the banks that contain it, or the default ones.
 6. **Summary**<!-- message -->: how long the two sounds overlap, or why they are played end to end.
-7. **Listen to the transition**<!-- listen -->: plays it on the pre-listen output, never on air, and stops the pre-listen window. The playhead moves on both tracks.
+7. **Listen to the transition**<!-- listen -->: plays it on the pre-listen output, never on air, and stops the pre-listen window. The playhead moves on both tracks. This output is changed in the pre-listen window.
 8. **Before, after**<!-- before -->: from 2 to 5 seconds to listen to before the first fade, and after the last one.
 9. **Swap the two sounds**<!-- swap -->: the outgoing sound becomes the incoming one, each with its settings.
 10. **Mixer**<!-- mixer -->: what will happen on air, with nothing to set. Each fader gives the volume of a sound, the cross-fader which of the two dominates, and the VU meters the level of the outgoing sound, of the mix and of the incoming sound.

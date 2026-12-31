@@ -108,6 +108,26 @@ def listened(qtbot: QtBot, screen: TransitionScreen) -> None:
 	assert screen.player.active()
 
 
+@when("l'onglet Enchaînements s'ouvre")
+def opened_tab(interface: Context) -> None:
+	choose_in_menu(interface, OPENING, "Affichage")
+
+
+@when(parsers.parse("la sortie « {device} » est choisie dans la fenêtre de pré-écoute"))
+def chosen_output(interface: Context, device: str) -> None:
+	opened = window(interface)
+	opened._preview(None)
+	assert opened.preview is not None
+	output = opened.preview.ui.output
+	output.addItem(device, device)
+	output.setCurrentIndex(output.findData(device))
+
+
+@then(parsers.parse("l'enchaînement joue sur la sortie « {device} »"))
+def plays_on(screen: TransitionScreen, device: str) -> None:
+	assert (screen.player.active(), screen.player.device) == (True, device)
+
+
 @when("ce sonore est choisi pour l'entrant de l'onglet Enchaînements")
 def chosen(interface: Context, sound: int, screen: TransitionScreen) -> None:
 	interface.chosen_sounds = [sound]

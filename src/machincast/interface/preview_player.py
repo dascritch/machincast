@@ -12,6 +12,10 @@ GUARD_DELAY après son ouverture est relancé dans une nouvelle lecture, dans l'
 RELAUNCHES fois au plus, puis signalé. Le journal note chaque relance. Un déplacement demandé avant que la lecture ait
 reçu du son attend qu'elle en ait, au lieu d'être perdu. Un stream, qui a son propre délai de connexion, et l'écoute de
 l'antenne n'y sont pas soumis.
+
+Lecture muette (https://github.com/dascritch/machincast/issues/1279) : sur un périphérique absent, le serveur de son
+accepte la lecture, qui reste au début sans rien faire entendre. Un fichier ou un son calculé dont la position n'avance
+plus depuis MUTE_DELAY s'arrête, et l'erreur nomme le périphérique.
 """
 
 import logging
@@ -53,6 +57,12 @@ même sous charge ; au-delà, le lecteur est bloqué (https://github.com/dascrit
 RELAUNCHES = 2
 """Relances d'un lecteur bloqué, avant de signaler la lecture impossible."""
 BLOCKED = _("no sound {delay} s after its start, after {relaunches} relaunches")
+MUTE_DELAY = 3.0
+"""Secondes laissées à une lecture pour avancer : plus qu'à une lecture pour démarrer, relancée avant."""
+MUTE = _(
+	"no sound comes out on “{device}”: check that this device is connected, or choose another output in the pre-listen"
+	" window"
+)
 
 log = logging.getLogger(__name__)
 
@@ -110,6 +120,11 @@ class Source:
 		"""Une source en direct, l'antenne, un stream ou une entrée audio : ni pause, ni « Recommencer »."""
 		return self.stream
 
+	@property
+	def recorded(self) -> bool:
+		"""Un fichier ou un son calculé : en lecture, sa position avance toujours."""
+		return (not self.stream) or (self.sound is not None)
+
 
 class Player:
 	"""La lecture de la pré-écoute : un seul sonore à la fois, sur le périphérique de pré-écoute, par un port
@@ -157,6 +172,8 @@ class Player:
 		self._pending_seek: float | None = None
 		"""Un déplacement demandé avant que la lecture ait reçu du son, en secondes : appliqué dès qu'elle en a."""
 		self._relaunches = 0
+		self._moved: tuple[float | None, float] = (None, 0.0)
+		"""La dernière position de la lecture, et l'instant où elle y est arrivée, ou celui du dernier départ."""
 
 	def load(self, source: Source | None) -> None:
 		self.halt()
@@ -204,6 +221,7 @@ class Player:
 			self.error = str(error)
 			return
 		self.state = "playing"
+		self._moved = (None, self.clock())
 		if since_start:
 			self._started_at = self.clock()
 		if (plan is not None) and (since_start):
@@ -302,6 +320,11 @@ class Player:
 		if self._blocked(self.playback):
 			self._relaunch()
 			return
+		if self._mute(self.source):
+			self.halt()
+			self.error = MUTE.format(device=self.device)
+			log.warning(_("pre-listen: {error}").format(error=self.error))
+			return
 		if (self._pending_seek is not None) and (self._started_at is None):
 			self._seek(self.playback, self._pending_seek)
 		try:
@@ -378,6 +401,16 @@ class Player:
 			self._started_at = None
 			return False
 		return self.clock() - self._started_at >= GUARD_DELAY
+
+	def _mute(self, source: Source | None) -> bool:
+		"""En lecture, la position n'avance plus depuis MUTE_DELAY. Un direct n'y est pas soumis : sa position ne dit rien
+		du son qu'il reçoit."""
+		position = self.position()
+		if position != self._moved[0]:
+			self._moved = (position, self.clock())
+		if (source is None) or (not source.recorded) or (self.state != "playing"):
+			return False
+		return self.clock() - self._moved[1] >= MUTE_DELAY
 
 	def _relaunch(self) -> None:
 		"""Relance un lecteur bloqué dans une nouvelle lecture, dans l'état demandé, lecture ou pause, avec le

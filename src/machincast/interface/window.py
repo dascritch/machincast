@@ -1012,12 +1012,19 @@ class MainWindow(QMainWindow):
 			)
 			self.preview.changed_listening.connect(self._show_listening)
 			self.preview.requested_check.connect(self._check_sound)
+			self.preview.changed_output.connect(self._change_preview_output)
 			self.preview.saved.connect(self._stale_cards.add)
 			self.full_check.finished.connect(self.preview.fine.finish_audit)
 			self.preview.closed.connect(self._refresh_stale_cards)
 			self.transition_heard.connect(self.preview.halt)
 			self.destroyed.connect(self.preview.deleteLater)
 		return self.preview
+
+	def _change_preview_output(self, device: str) -> None:
+		"""La sortie choisie dans la fenêtre de pré-écoute vaut pour toute l'interface
+		(https://github.com/dascritch/machincast/issues/1279)."""
+		self.audio = dataclasses.replace(self.audio, preview=device)
+		self.audio_changed.emit(self.audio)
 
 	def _show_preview(self, preview: PreviewWindow) -> None:
 		self.preview_shown.emit()
