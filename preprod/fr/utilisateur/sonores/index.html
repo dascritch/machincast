@@ -1,0 +1,2159 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Système automatisé de diffusion sonore pour radio, sous Linux — Automated audio playout system for radio, on Linux">
+      
+      
+      
+        <link rel="canonical" href="https://dascritch.github.io/machincast/preprod/fr/utilisateur/sonores/">
+      
+      
+      
+      
+        <link rel="prev" href="../grille/">
+      
+      
+        <link rel="next" href="../listes/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/machincast.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Sonores, banques et feeds - MachinCast</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/site.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../.." title="MachinCast" class="md-header__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  <img src="../../../assets/machincast.png" alt="MachinCast">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MachinCast
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Sonores, banques et feeds
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Thème du système — System theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Thème du système — System theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Thème clair — Light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Thème clair — Light theme" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Thème sombre — Dark theme"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Thème sombre — Dark theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  MachinCast
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../en/utilisateur/" class="md-tabs__link">
+          
+  
+  English
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Français
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="MachinCast" class="md-nav__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  <img src="../../../assets/machincast.png" alt="MachinCast">
+
+    </a>
+    MachinCast
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MachinCast
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    
+  
+  
+  
+  
+    <a href="../../../en/utilisateur/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  English
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Français
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Français
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'antenne
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1" id="__nav_3_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'antenne
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../antenne/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ce qui passe à l'antenne
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prise-en-main/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Prendre en main l'interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../grille/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programmer la grille
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sonores, banques et feeds
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sonores, banques et feeds
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ajouter-un-sonore" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ajouter un sonore
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#états-dun-sonore" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        États d'un sonore
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vérification-dun-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérification d'un fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tags-et-métadonnées" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tags et métadonnées
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fiche-dun-sonore" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fiche d'un sonore
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pré-écoute" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Pré-écoute
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pré-écoute">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#frise-dun-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Frise d'un fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fiche-dune-banque" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fiche d'une banque
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#alimenter-une-banque-par-ses-répertoires" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Alimenter une banque par ses répertoires
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#indexation-depuis-linterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Indexation depuis l'interface
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Indexation depuis l&#x27;interface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#statut-des-indexations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Statut des indexations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#feeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Feeds
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../listes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Listes et actions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../intranet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Suivre l'antenne depuis un autre poste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../aide/airplay/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide de chaque onglet
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../administration/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide d'administration
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide d'administration
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/commandes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Commandes et messages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration et droits
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/indexation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Indexation : Machin indexer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Diffusion : Machin player
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/securite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sécurité du service et comptes applicatifs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide d'utilisation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ajouter-un-sonore" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ajouter un sonore
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#états-dun-sonore" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        États d'un sonore
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vérification-dun-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vérification d'un fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tags-et-métadonnées" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tags et métadonnées
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fiche-dun-sonore" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fiche d'un sonore
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pré-écoute" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Pré-écoute
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pré-écoute">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#frise-dun-fichier" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Frise d'un fichier
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fiche-dune-banque" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fiche d'une banque
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#alimenter-une-banque-par-ses-répertoires" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Alimenter une banque par ses répertoires
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#indexation-depuis-linterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Indexation depuis l'interface
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Indexation depuis l&#x27;interface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#statut-des-indexations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Statut des indexations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#feeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Feeds
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    MachinCast
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Français
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Guide de l'antenne
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="sonores-banques-et-feeds">Sonores, banques et feeds<a class="headerlink" href="#sonores-banques-et-feeds" title="Permanent link">&para;</a></h1>
+<p><a href="../">Guide de l'antenne</a> › Sonores, banques et feeds</p>
+<ul>
+<li><a href="#ajouter-un-sonore">Ajouter un sonore</a></li>
+<li><a href="#états-dun-sonore">États d'un sonore</a></li>
+<li><a href="#vérification-dun-fichier">Vérification d'un fichier</a></li>
+<li><a href="#tags-et-métadonnées">Tags et métadonnées</a></li>
+<li><a href="#fiche-dun-sonore">Fiche d'un sonore</a></li>
+<li><a href="#pré-écoute">Pré-écoute</a><ul>
+<li><a href="#frise-dun-fichier">Frise d'un fichier</a></li>
+</ul>
+</li>
+<li><a href="#fiche-dune-banque">Fiche d'une banque</a></li>
+<li><a href="#alimenter-une-banque-par-ses-répertoires">Alimenter une banque par ses répertoires</a></li>
+<li><a href="#indexation-depuis-linterface">Indexation depuis l'interface</a><ul>
+<li><a href="#statut-des-indexations">Statut des indexations</a></li>
+</ul>
+</li>
+<li><a href="#feeds">Feeds</a></li>
+</ul>
+<h2 id="ajouter-un-sonore">Ajouter un sonore<a class="headerlink" href="#ajouter-un-sonore" title="Permanent link">&para;</a></h2>
+<p>La liste des <strong>Sonores</strong> (<strong>Affichage → Ouvrir l'onglet Sonores</strong>) ajoute des fichiers et des streams.</p>
+<p><img alt="La liste des sonores : artiste, titre, type, état, durée et emplacement de chacun" src="../../captures/liste-sonores.png" /></p>
+<p><strong>Fichiers</strong> : <strong>➕ Ajouter des fichiers…</strong> ouvre le sélecteur de fichiers du poste, où plusieurs fichiers se choisissent à la fois ; on peut aussi <strong>déposer des fichiers</strong> sur la liste, glissés depuis le navigateur de fichiers.</p>
+<p><strong>Sur le poste d'antenne</strong>, le service de diffusion lit les sonores sous son propre compte. Il ne lit jamais votre répertoire personnel : vos documents y restent privés. Déposez les sonores dans <strong>/home/machincast</strong> ; un fichier ou un répertoire de votre répertoire personnel est refusé, et l'interface le dit, sauf s'il est déjà ouvert au service, comme un répertoire partagé <code>/home/musiques</code> que l'administrateur lui a ouvert. Ailleurs, quand il ne peut pas lire ce que vous ajoutez, l'interface le dit, et propose <strong>Les lui faire lire</strong> : il en reçoit la lecture, sans que rien d'autre ne change sur vos fichiers. Sans cela, ces sonores ne passeraient pas à l'antenne. <strong>Maintenance → Donner les droits de lecture des fichiers sonores au service de diffusion…</strong> le fait pour toutes les banques à la fois (<a href="../../administration/commandes/#lecture-par-le-service-de-diffusion--machin-grant-read">Commandes</a>).</p>
+<ul>
+<li>Un fichier est <strong>référencé là où il se trouve, sans copie</strong>, et n'est jamais modifié. Il peut donc être synchronisé depuis un autre poste, et changer de contenu sous le même nom : une émission pré-enregistrée, la rediffusion d'un direct. Même avec <kbd>Maj</kbd> enfoncée, un dépôt n'est jamais un déplacement.</li>
+<li>Il entre à l'état <code>aperçu</code>, puis il est <strong>vérifié aussitôt</strong>, en arrière-plan : l'interface reste utilisable. La barre d'état annonce l'ajout, « 2 fichiers ajoutés, en cours de vérification. », puis le résultat, « Vérification terminée : Les Gaufres – Café à minuit, actif ; faux.mp3, erroné. ». Le sonore prend alors sa durée, son artiste et son titre, lus dans ses tags.</li>
+<li>Un fichier déjà en base n'est pas ajouté une seconde fois. Les dossiers et les fichiers qui ne sont pas sonores sont ignorés ; la barre d'état le dit. Les formats reconnus : <code>.mp3</code>, <code>.m4a</code>, <code>.aac</code>, <code>.ogg</code>, <code>.flac</code>, <code>.wav</code>.</li>
+</ul>
+<p>Un nouveau fichier <strong>déposé sur un événement, une séquence ou une banque</strong> est vérifié de même, dès que la fiche est enregistrée. Sain, il passe à l'antenne à son tour, sans autre geste ; en attendant, la diffusion le saute.</p>
+<p><strong>Stream</strong> : <strong>Nouveau stream</strong> ouvre une <a href="#fiche-dun-sonore">fiche de sonore</a> vide. L'adresse du flux, ou un feed, est obligatoire. Le stream entre à l'état <code>actif</code>.</p>
+<h2 id="états-dun-sonore">États d'un sonore<a class="headerlink" href="#états-dun-sonore" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>État</th>
+<th>Sens</th>
+<th>Jouable</th>
+<th>Comment il en sort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aperçu</code></td>
+<td>Fichier nouvellement trouvé, pas encore vérifié.</td>
+<td>non</td>
+<td>À sa première vérification réussie, il devient <code>actif</code>, ou <code>programmé</code> si sa date de début est ultérieure.</td>
+</tr>
+<tr>
+<td><code>programmé</code></td>
+<td>Sonore dont la date de début de diffusion est ultérieure : il n'est pas encore diffusé, mais le sera.</td>
+<td>non, pas avant sa date</td>
+<td>Tout seul, à sa date de début : il devient <code>actif</code>. <strong>Activer maintenant</strong>, au clic droit dans la <a href="../listes/#agir-sur-plusieurs-sonores-ou-banques">liste des sonores</a>, le rend <code>actif</code> sans attendre ; sa fiche aussi, si la date est décochée. L'interface peut aussi le passer <code>désactivé</code>.</td>
+</tr>
+<tr>
+<td><code>actif</code></td>
+<td>Sonore en service.</td>
+<td>oui, dans sa période de diffusion et sous son maximum de lectures</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>désactivé</code></td>
+<td>Retiré de l'antenne par l'équipe, dans sa fiche ou la liste.</td>
+<td>non</td>
+<td>Par l'interface seulement ; son fichier est alors vérifié aussitôt.</td>
+</tr>
+<tr>
+<td><code>expiré</code></td>
+<td>Maximum de lectures atteint, ou période de diffusion terminée (<a href="../antenne/#expiration-des-sonores">Expiration des sonores</a>).</td>
+<td>non</td>
+<td>Par l'interface seulement ; son fichier est alors vérifié aussitôt.</td>
+</tr>
+<tr>
+<td><code>erroné</code></td>
+<td>Fichier <code>endommagé</code> ou <code>illisible</code>.</td>
+<td>non</td>
+<td>Tout seul, quand une vérification trouve le fichier redevenu sain. L'interface peut seulement le passer <code>désactivé</code>.</td>
+</tr>
+<tr>
+<td><code>non supporté</code></td>
+<td>Fichier qui n'est pas du son, quelle que soit son extension.</td>
+<td>non</td>
+<td>Tout seul, quand le fichier est remplacé par un vrai son. L'interface peut seulement le passer <code>désactivé</code>.</td>
+</tr>
+<tr>
+<td><code>introuvable</code></td>
+<td>Fichier <code>introuvable</code> : effacé, déplacé, ou sur un disque débranché.</td>
+<td>non</td>
+<td>Tout seul, quand une vérification retrouve le fichier sain ; au-delà de la durée de péremption, 60 jours par défaut, la purge quotidienne efface le sonore de la base. L'interface peut seulement le passer <code>désactivé</code>. Un fichier déplacé dans le répertoire d'une banque revient comme un nouveau sonore.</td>
+</tr>
+</tbody>
+</table>
+<p>Un sonore <code>programmé</code> dont le fichier est défectueux le montre aussi : il devient <code>erroné</code>, <code>non supporté</code> ou <code>introuvable</code>, et garde sa date de début. Si son fichier est réparé avant elle, il redevient <code>programmé</code> ; après, il devient <code>actif</code>.</p>
+<p>La vérification ne change jamais un sonore <code>désactivé</code> ou <code>expiré</code> : elle signale seulement un problème de son fichier. Elle ne supprime jamais un sonore.</p>
+<p>Un sonore <code>erroné</code>, <code>non supporté</code> ou <code>introuvable</code> ne se remet pas à <code>actif</code> à la main. Une fois son fichier réparé, <strong>Vérification complète</strong>, dans sa fiche, le relit et rend le sonore <code>actif</code>, ou <code>programmé</code> avant sa date de début. À l'inverse, remettre à <code>actif</code> un sonore <code>désactivé</code> ou <code>expiré</code> lance aussitôt la vérification de son fichier, en tâche de fond : défectueux, le sonore prend l'état de son défaut, et la barre d'état le dit. Un stream n'a pas de fichier à vérifier.</p>
+<p>Un répertoire de banque absent, comme un disque ou un partage réseau pas encore monté, ne fait pas passer ses sonores <code>introuvable</code> : la vérification les laisse tels quels, et le dit dans son journal. Ils sont vérifiés de nouveau dès que le répertoire revient.</p>
+<h2 id="vérification-dun-fichier">Vérification d'un fichier<a class="headerlink" href="#vérification-dun-fichier" title="Permanent link">&para;</a></h2>
+<p>Chaque vérification d'un fichier donne l'un de ces verdicts :</p>
+<table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Signification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sain</code></td>
+<td>Le fichier se lit entièrement. Sa durée est enregistrée.</td>
+</tr>
+<tr>
+<td><code>endommagé</code></td>
+<td>Le fichier se lit, mais des données manquent : son coupé, fichier tronqué.</td>
+</tr>
+<tr>
+<td><code>non supporté</code></td>
+<td>Le fichier n'est pas du son, quelle que soit son extension : un texte ou une image renommés en <code>.mp3</code>, par exemple.</td>
+</tr>
+<tr>
+<td><code>illisible</code></td>
+<td>Le fichier est vide, cassé, ou rien n'a pu en être lu.</td>
+</tr>
+<tr>
+<td><code>introuvable</code></td>
+<td>Aucun fichier à l'emplacement enregistré : il a été effacé ou déplacé.</td>
+</tr>
+</tbody>
+</table>
+<p>Le sonore suit le verdict : <code>sain</code> le rend <code>actif</code>, <code>endommagé</code> ou <code>illisible</code> le rend <code>erroné</code>, <code>non supporté</code> le rend <code>non supporté</code>, <code>introuvable</code> le rend <code>introuvable</code>.</p>
+<h2 id="tags-et-métadonnées">Tags et métadonnées<a class="headerlink" href="#tags-et-métadonnées" title="Permanent link">&para;</a></h2>
+<p>Quand un fichier est sain, ses tags remplissent sa fiche :</p>
+<table>
+<thead>
+<tr>
+<th>Champ de la fiche</th>
+<th>Tag lu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Artiste</td>
+<td>artiste</td>
+</tr>
+<tr>
+<td>Titre</td>
+<td>titre</td>
+</tr>
+<tr>
+<td>Année</td>
+<td>année de sortie</td>
+</tr>
+<tr>
+<td>Album</td>
+<td>album</td>
+</tr>
+<tr>
+<td>Artiste de l'album</td>
+<td>artiste de l'album</td>
+</tr>
+<tr>
+<td>Genre</td>
+<td>genre</td>
+</tr>
+<tr>
+<td>Compositeur</td>
+<td>compositeur</td>
+</tr>
+<tr>
+<td>Label</td>
+<td>organisation ou éditeur</td>
+</tr>
+<tr>
+<td>Piste</td>
+<td>numéro de piste</td>
+</tr>
+</tbody>
+</table>
+<p>Les champs suivent les tags du fichier : un tag retiré vide le champ à la vérification suivante. <strong>Un champ modifié à la main dans la fiche n'est plus jamais écrasé</strong> par les tags. Les accents des vieux tags de MP3 et de WAV, qui ne suivent pas la norme actuelle, sont lus comme du français.</p>
+<h2 id="fiche-dun-sonore">Fiche d'un sonore<a class="headerlink" href="#fiche-dun-sonore" title="Permanent link">&para;</a></h2>
+<p>La fiche d'un sonore s'ouvre dans un onglet nommé « Sonore : » suivi de son titre, du nom de son fichier, ou de l'adresse d'un stream.</p>
+<p><img alt="La fiche du sonore « Café à minuit » : son état, sa diffusion dépliée, et ses derniers passages à l'antenne" src="../../captures/fiche-sonore.png" /></p>
+<p><strong>Frise</strong> : en haut de la fiche d'un fichier, sur toute sa largeur, la <a href="#frise-dun-fichier">frise</a> montre le fichier tel que l'antenne le jouera. Elle suit aussitôt ce qu'on change dans la fiche, avant même d'enregistrer : crossfades, silences détectés et <strong>Toujours jouer sans les silences en début et en fin</strong>.</p>
+<p><strong>Encarts</strong> : pour garder l'essentiel en vue, <strong>Métadonnées</strong>, <strong>Diffusion</strong>, <strong>Enchainement</strong>, <strong>Relations</strong> et <strong>Fichier</strong> s'ouvrent repliés, une flèche vers la droite devant leur titre. Un clic sur le titre les déplie, et la flèche passe vers le bas. Les encarts dépliés sont retenus : la fiche de sonore suivante les montre dépliés de même, même après avoir relancé l'interface. À gauche, ce qu'est le sonore ; à droite, comment il passe à l'antenne ; dessous, ses <strong>derniers passages</strong>, dépliés, qui se replient de même.</p>
+<ul>
+<li><strong>Sonore</strong> : le type, l'emplacement du fichier et sa durée, qui ne se modifient pas, et l'<strong>état</strong> : <code>actif</code> ou <code>désactivé</code> (un sonore <code>actif</code> dont la date de début est ultérieure s'enregistre <code>programmé</code>) ; un sonore <code>expiré</code>, <code>erroné</code> ou <code>introuvable</code> peut revenir à <code>actif</code>. La liste montre tous les états, ceux qu'on ne peut pas choisir grisés. Un sonore en <code>aperçu</code> attend sa vérification. Le bouton <strong>Dossier…</strong> ouvre le dossier du fichier dans le navigateur de fichiers du poste.</li>
+<li><strong>Métadonnées</strong> : artiste, titre et les autres champs des <a href="#tags-et-métadonnées">tags</a>.</li>
+<li><strong>Diffusion</strong> :</li>
+<li><strong>Artiste et titre</strong> : <code>Masqués</code> ou <code>Affichés</code> sur la page publique, sauf si l'événement, la séquence ou la banque en décide (<a href="../antenne/#page-publique-et-masquage">Page publique et masquage</a>) ;</li>
+<li><strong>Diffusion à partir du</strong>, <strong>Diffusion jusqu'au</strong> : la période de diffusion, chacune à cocher ; avec une date de début ultérieure, le sonore est <code>programmé</code> jusqu'à elle, puis <code>actif</code>, ce qui permet de ne lister, par l'état <code>actif</code>, que les sonores en cours de diffusion ;</li>
+<li><strong>Maximum de lectures</strong> : <code>illimité</code> à 0 (<a href="../antenne/#expiration-des-sonores">Expiration des sonores</a>).</li>
+<li><strong>Enchainement</strong> :</li>
+<li>pour un fichier, <strong>Toujours jouer sans les silences en début et en fin</strong>, et le <strong>début</strong> et la <strong>fin détectés</strong>, en secondes, mesurés par l'audit complet et corrigibles à la main (<a href="../antenne/#silences-au-début-et-à-la-fin">Silences au début et à la fin</a>). Saisis à la main, ils s'appellent <strong>Début</strong> et <strong>Fin</strong>. Cochés, ils ont chacun un curseur sur la frise, un grand crochet rouge, « [ » pour le début et « ] » pour la fin : le glisser à la souris règle sa case, comme une saisie. Le début ne passe jamais après la fin, ni à la saisie, ni avec les curseurs ; et l'enregistrement refuse un début et une fin qui ne laissent plus de son.
+    L'encart nomme aussi les banques qui jouent le sonore sans ses silences détectés, même sa case décochée ; seules les banques ont ce réglage ;</li>
+<li><strong>Crossfade de début</strong> et <strong>Crossfade de fin</strong>, à cocher, chacun réglé d'un curseur de 0 à la durée maximale des <a href="../prise-en-main/#page-ajustements-de-sonores">paramètres du service</a>, 10 secondes au plus, sa valeur écrite à droite : décochés, ils viennent de la banque ou de ces paramètres (<a href="../antenne/#enchaînements">Enchaînements</a>) ; 0 seconde est un crossfade paramétré.</li>
+<li><strong>Seuil de crête propre</strong>, à cocher, en dB de -100 à 0 : au-delà de ce niveau de crête, la dynamique compte comme un pic : le fade-in finit avant le premier, le fade-out commence après le dernier ; décoché, le seuil vient des paramètres du service, page <strong>Ajustements de sonores</strong> (−10 dB par défaut). Il se compte après le gain rangé par le plugin de normalisation du niveau, s'il y en a un.</li>
+<li><strong>Le fade-in, au début détecté</strong> et <strong>Le fade-out, à la fin détectée</strong> : « commence », « est en cours » ou « se termine » ; par défaut, « Selon les réglages globaux » suit les paramètres du service. La frise de la fiche les suit aussitôt.</li>
+<li><strong>Point propre du fade-in</strong> et <strong>Point propre du fade-out</strong>, à cocher, en secondes, depuis le début du fichier pour le fade-in et depuis sa fin pour le fade-out : l'instant autour duquel le fondu se place, selon sa position ; décoché, c'est le début ou la fin détectés. Sur la frise de la fiche, la fin du fade-in et le début du fade-out ont chacun un curseur, comme dans la <a href="#frise-dun-fichier">pré-écoute</a> : le glisser règle et coche le point de son fondu. Quand un curseur de fade se superpose au début ou à la fin joués, la souris prend celui du fade, moins destructif.</li>
+<li><strong>Stream</strong> : l'<strong>adresse directe</strong> ou un <strong>feed</strong>, et l'<strong>événement de secours</strong> (<a href="../antenne/#streams">Streams</a>). <strong>Tester le flux</strong> se connecte à l'adresse saisie et dit, par exemple, <code>Le flux répond : du son arrive, en MPEG-1 Layer 3 (MP3) à 128 kbit/s.</code> : le type du flux et son débit, ou pourquoi il ne répond pas. Rien n'est joué à l'antenne.</li>
+<li><strong>Relations</strong> : les séquences, banques et événements qui citent le sonore ; un double-clic ouvre leur fiche. Une banque dont le sonore sort des durées y a l'icône d'avertissement, avec une infobulle qui dit pourquoi. Un <strong>clic droit</strong> sur une relation propose de retirer le sonore de cette séquence, de cette banque ou de cet événement : la relation disparaît de la fiche, et <strong>Enregistrer</strong> retire le sonore de leur liste, partout où il y figure ; <strong>Annuler les modifications</strong> la rétablit. Le fichier reste où il est. Si la banque indexe le répertoire du fichier, la fiche prévient d'abord que la prochaine indexation l'y remettra, comme dans la <a href="#fiche-dune-banque">fiche de la banque</a>.</li>
+<li><strong>Fichier</strong> : le type réel du fichier, son encodage moyen, sa taille, ses dates et sa dernière vérification complète.</li>
+<li><strong>Derniers passages</strong> : les 50 derniers passages du sonore à l'antenne, avec les alertes et incidents notés pendant chacun.</li>
+</ul>
+<p><strong>Saisi à la main</strong> : chaque champ modifié est noté comme saisi à la main, et la fiche en donne la liste : les tags ne l'écraseront plus.</p>
+<p><strong>Boutons</strong> : <strong>Pré-écoute…</strong> fait écouter le sonore (<a href="#pré-écoute">Pré-écoute</a>). <strong>Vérification complète</strong> vérifie le fichier en entier et mesure ses silences, sans attendre la prochaine indexation, puis propose de <strong>Rafraîchir</strong> la fiche pour voir le résultat. Un fichier déjà vérifié ainsi, qui n'a pas changé depuis, n'est pas relu : la barre d'état dit <code>Déjà audité au seuil de -40 dB, fichier inchangé</code>. Elle peut se lancer même pendant une indexation. Fermer l'interface l'abandonne, et laisse le sonore tel quel. Le temps qu'elle tourne, le bouton devient <strong>Vérification…</strong>, la dernière vérification complète dit <code>en cours…</code>, et l'artiste, le titre, la durée, le début et la fin détectés, qu'elle va mettre à jour, le disent dans leur infobulle.</p>
+<p><strong>Ce que la fiche propose</strong>, au-dessus de ses boutons :</p>
+<ul>
+<li>un fichier <strong>jamais vérifié en entier</strong> le dit : ses silences ne sont pas mesurés, et <strong>Vérification complète</strong> le fait tout de suite ;</li>
+<li>des valeurs lues dans le fichier, <strong>saisies à la main</strong> (artiste, titre, métadonnées, durée, début et fin détectés), sont nommées, avec le bouton <strong>Revenir aux valeurs du fichier…</strong> : après confirmation, elles ne sont plus marquées saisies à la main, et la vérification complète relit le fichier pour les remplacer, même s'il avait déjà été vérifié. Le bouton attend que la fiche soit enregistrée ou annulée.</li>
+</ul>
+<h2 id="pré-écoute">Pré-écoute<a class="headerlink" href="#pré-écoute" title="Permanent link">&para;</a></h2>
+<p>La <strong>fenêtre de pré-écoute</strong> fait écouter un sonore, ou l'antenne, sur le casque de la régie, <strong>jamais sur l'antenne</strong>. Le bouton <strong>Pré-écoute…</strong> d'une fiche de sonore, ou <strong>Affichage → Pré-écoute…</strong>, l'ouvre. Le <strong>clic droit</strong> sur la ligne d'un sonore propose aussi <strong>Pré-écoute…</strong>, en tête du menu : dans l'airplay de l'onglet Antenne, la liste des sonores, les éléments d'une séquence ou d'un événement, et les sonores d'une banque. Il pré-écoute le sonore de la ligne cliquée, même au milieu d'une sélection ; une ligne qui ne désigne pas de sonore enregistré (une banque, un fichier déposé pas encore enregistré, un sonore supprimé depuis son passage) ne le propose pas. Un double-clic sur le <a href="../prise-en-main/#vu-mètre-de-lantenne">VU-mètre de l'onglet Antenne</a> ouvre à sa place le <strong>moniteur de l'antenne</strong> et l'écoute aussitôt, comme <strong>Diffusion → Moniteur de l'antenne</strong>.</p>
+<p>Si la carte son de la pré-écoute est <strong>Sortie factice</strong>, dans les <a href="../prise-en-main/#préférences-de-linterface">préférences</a>, page <strong>Audio</strong>, la pré-écoute est désactivée : ses boutons et ses entrées de menu sont grisés, et leur infobulle le rappelle.</p>
+<p><img alt="La fenêtre de pré-écoute, à l'arrêt, chargée sur l'antenne, avec sa sortie : le casque de la régie" src="../../captures/preecoute.png" /></p>
+<ul>
+<li><strong>Lecteur</strong> : <strong>Lecture</strong>, au triangle vert, lance la lecture ; pendant la lecture, <strong>Arrêt</strong> prend sa place. Pour un fichier, <strong>Arrêt</strong> est une pause : <strong>Lecture</strong> reprend là où il s'est arrêté, et <strong>↺ Recommencer</strong>, à côté, repart du début. Un stream, l'antenne ou une entrée audio, en direct, n'a pas de pause : <strong>Arrêt</strong> coupe, <strong>Lecture</strong> reprend au présent. Le temps s'affiche en chiffres d'afficheur, comme l'heure de l'onglet Antenne.</li>
+<li><strong>VU-mètre</strong> : comme celui de l'onglet Antenne, couché : le niveau moyen de chaque canal, et sa crête par-dessus, plus claire, dont un repère garde le maximum 2 secondes.</li>
+<li><strong>Informations</strong> : le format, le débit et l'échantillonnage sur une même ligne, et pour un stream la <strong>mémoire tampon</strong>, la même jauge que dans l'onglet Antenne, « 1,2 s sur 7 s » : le son déjà reçu d'avance, sur la mémoire tampon de son feed ; une jauge qui ne reste pas pleine dit un flux qui risque de couper.</li>
+<li><strong>Connexion ratée</strong> : la pré-écoute d'un stream dit l'adresse et pourquoi : le code HTTP et son message, « HTTP 404 Not Found », « HTTP 401 Unauthorized », ou, après quelques secondes de recherche, « nom de serveur introuvable », « connexion refusée », « pas de réponse ».</li>
+<li><strong>Sortie</strong> : le périphérique de pré-écoute, aussi celui de l'onglet <a href="../aide/enchainements/">Enchaînements</a> ; celui de l'antenne est grisé, et ne peut pas être choisi. S'il ne fait rien entendre, débranché par exemple, la lecture s'arrête au bout de 3 secondes, et la fenêtre le nomme.</li>
+<li><strong>Paramètres fins de lecture</strong> : sous la frise d'un fichier, un tableau replié que le bouton <strong>Paramètres fins de lecture</strong>, à gauche de <strong>Écouter comme à l'antenne</strong>, déplie. Juste au-dessus du tableau, la case <strong>Toujours jouer sans les silences en début et en fin</strong> est celle de la fiche du sonore ; la pré-écoute comme à l'antenne retire aussi les silences si elle est cochée sur une banque qui contient le sonore. La fiche du sonore, si elle est ouverte, se met à jour à la fermeture de la pré-écoute ou quand vous revenez sur la fenêtre principale. Les colonnes du tableau sont le <strong>début</strong> (fade-in) et la <strong>fin</strong> (fade-out), ses lignes :</li>
+</ul>
+<p><img alt="Les paramètres fins de lecture, dépliés sous la frise : le tableau des fondus, la case des silences et les grands crochets rouges des bornes jouées" src="../../captures/preecoute-reglages.png" /></p>
+<ul>
+<li><strong>Lecture</strong> : le début et la fin détectés, ceux de l'indexeur sauf s'ils sont saisis à la main ; <strong>Valeurs auto</strong> oublie la saisie, et lance la vérification complète du sonore pour les relire. Pendant ce recalcul, le tableau est grisé, une pastille « Un instant, recalculs en cours » s'affiche au-dessus et les curseurs de la frise ne se prennent plus ; à la fin de l'audit, seules les valeurs de la ligne Lecture ont changé.</li>
+<li><strong>Fade</strong> : chaque cellule a deux cases, « Fade-in » ou « Fade-out », et « Auto ». Fade coché, le sonore a un crossfade ; décoché, il n'en a pas (0 seconde), et les cellules dessous sont grisées, la case Auto avec elles.
+    Cocher ou décocher Fade le règle à la main, et décoche Auto.
+    Auto coché, le crossfade n'est pas réglé à la main, c'est celui de la banque ou des paramètres du service, et le point, la position et la durée de la colonne sont grisés ; décoché, c'est la durée du curseur de la dernière ligne.</li>
+<li><strong>Point de fade</strong> : l'instant autour duquel le fondu se place, depuis le début du fichier pour le fade-in, depuis sa fin pour le fade-out ; par défaut le silence détecté, <strong>Valeurs auto</strong> y revient.</li>
+<li><strong>Position du fade</strong> : le fondu se place avant, autour ou après ce point (« commence », « est en cours », « se termine »), comme dans la fiche du sonore ; <strong>Valeurs défaut</strong> suit les paramètres du service.</li>
+<li><strong>Durées de fade</strong> : un curseur de 0 à la durée maximale des <a href="../prise-en-main/#page-ajustements-de-sonores">paramètres du service</a>, 10 secondes au plus, comme dans la fiche du sonore ; <strong>Valeurs défaut</strong> revient au fade auto, même pour un fade décoché.
+  La frise change aussitôt, sans rien enregistrer, et montre quatre curseurs qui se glissent à la souris : le début et la fin joués, des crochets rouges « [ » et « ] », règlent la ligne Lecture, la fin du fade-in et le début du fade-out règlent le point de leur côté. Il n'y a pas de bouton « Enregistrer » : les réglages changés s'enregistrent dans le sonore quand la souris quitte le tableau, quand on passe à un autre sonore et quand on ferme la fenêtre, et l'écoute comme à l'antenne les suit aussitôt. <strong>Revenir aux précédents réglages</strong> remet ceux de l'ouverture de la fenêtre. Un stream n'a pas ces réglages.</li>
+</ul>
+<p>Il n'y a qu'une fenêtre de pré-écoute : pré-écouter un autre sonore le met à la place du précédent. La fermer arrête la pré-écoute. C'est une fenêtre à part : elle a sa propre entrée dans la barre des tâches du bureau, et ne reste pas au-dessus de l'interface quand on revient à celle-ci. Elle se ferme avec l'interface.</p>
+<p><strong>Casque qui ne répond plus.</strong> Au retour d'un écran verrouillé ou mis en veille, le son du poste peut s'interrompre un moment : la pré-écoute s'arrête alors, et dit pourquoi (« Lecture impossible : … »). L'interface reste utilisable ; relancer la lecture une fois le son revenu. L'économiseur d'écran et le verrouillage de la session peuvent pourtant rester actifs : seule une pré-écoute en cours est à relancer, et la diffusion n'est pas touchée (<a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#préparer-le-poste-dantenne">Préparer le poste d'antenne</a>).</p>
+<p><strong>Lecture qui ne démarre pas</strong> : il arrive, rarement, que la lecture d'un fichier reste à <code>0:00</code> sans démarrer. Au bout de 2 secondes, la pré-écoute la relance d'elle-même, deux fois au plus, sans rien demander, en gardant la pause et la position choisie sur la frise. Si elle ne démarre toujours pas, elle s'arrête et dit pourquoi (« Lecture impossible : aucun son 2 s après son lancement, après 2 relances »). Chaque relance est notée au journal de l'interface.</p>
+<h3 id="frise-dun-fichier">Frise d'un fichier<a class="headerlink" href="#frise-dun-fichier" title="Permanent link">&para;</a></h3>
+<p>Un fichier a une <strong>frise</strong>, qui s'étend sur toute sa durée. Un stream, ou l'antenne, n'en a pas.</p>
+<p><img alt="La pré-écoute d'un fichier, en pause : sa forme d'onde, ses silences hachurés aux deux bouts, ses fondus d'entrée et de sortie, et la partie jouée à l'antenne" src="../../captures/preecoute-fichier.png" /></p>
+<ul>
+<li><strong>Forme d'onde</strong> : elle se dessine dès l'ouverture, au fil du décodage du fichier, sans faire attendre la fenêtre. Un <strong>quadrillage</strong>, comme du papier millimétré, couvre ce qui n'est pas encore calculé, pour ne pas le confondre avec du silence. En clair, les <strong>crêtes</strong> du signal ; par-dessus, plus foncé, son <strong>niveau moyen</strong> : un passage fort mais peu dense a des crêtes hautes et un niveau moyen bas.</li>
+<li><strong>Silences</strong> au début et à la fin, tels que la dernière vérification complète les a mesurés (<a href="../antenne/#silences-au-début-et-à-la-fin">Silences au début et à la fin</a>) : <strong>hachures serrées</strong> s'ils sont retirés à l'antenne, <strong>hachures pâles</strong> s'ils y sont joués. Un fichier jamais vérifié le dit, sous la frise : « silences jamais mesurés ».</li>
+<li><strong>Fondus</strong> : le crossfade de début monte, celui de fin descend, placés autour des silences retirés selon les <a href="../antenne/#silences-au-début-et-à-la-fin">positions des fondus</a> ; l'infobulle dit la position (« se termine au début détecté »). Un fondu qui déborde du fichier part, ou s'arrête, en cours de route. Un crossfade non renseigné dans la fiche est celui des paramètres du service, marqué « (défaut) » dans l'infobulle.</li>
+<li><strong>Tête de lecture</strong> : un clic sur la frise y place la lecture, comme un glissement une fois relâché. Les flèches du clavier la déplacent d'une seconde. L'infobulle nomme ce qui est sous la souris.</li>
+</ul>
+<p>Sous la frise :</p>
+<ul>
+<li><strong>Joué à l'antenne</strong> : où commence et où finit ce qui passera à l'antenne, et sa durée ;</li>
+<li><strong>Début joué</strong> lance la lecture au début de cette partie ; <strong>Fin jouée</strong>, 5 secondes avant le fondu de sortie, pour entendre arriver l'enchaînement ;</li>
+<li><strong>Écouter comme à l'antenne</strong>, cochée à l'ouverture de la fenêtre, ne joue que cette partie, avec ses fondus ; décochée, la pré-écoute joue tout le fichier à plein volume. Le bouton <strong>Paramètres fins de lecture</strong> est juste à sa gauche.</li>
+</ul>
+<p>La frise suit les réglages fins de lecture avant même de les enregistrer, mais pas ceux de la fiche : enregistrer la fiche avant de pré-écouter un réglage. Elle ne connaît pas la banque par laquelle passera le sonore : une banque qui impose ses crossfades n'y apparaît pas. Une banque qui retire les silences, si elle contient le sonore, les retire dans la pré-écoute comme à l'antenne. Sur l'onglet Antenne, la même frise montre le sonore en cours et le prochain, tels que l'antenne les joue, règles de leur banque comprises (<a href="../prise-en-main/#antenne">Antenne</a>).</p>
+<h2 id="fiche-dune-banque">Fiche d'une banque<a class="headerlink" href="#fiche-dune-banque" title="Permanent link">&para;</a></h2>
+<p>La fiche d'une banque s'ouvre dans un onglet nommé « Banque : » suivi de son nom ; <strong>Nouvelle banque</strong> ouvre une fiche vide.</p>
+<p><img alt="La fiche de la banque « Musique rotation lourde » : son mode aléatoire, son encart « Enchainement » replié, son répertoire indexé et ses sonores" src="../../captures/fiche-banque.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Champ</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nom interne</td>
+<td>Obligatoire, et propre à la banque.</td>
+</tr>
+<tr>
+<td>Nom public</td>
+<td>Facultatif. Affiché sur la page publique à la place de l'artiste et du titre masqués, si l'événement et la séquence n'en ont pas.</td>
+</tr>
+<tr>
+<td>Mode</td>
+<td><code>Ordre descendant du tableau des sonores</code> : les sonores passent dans l'ordre de la liste, de haut en bas. <code>Ordre ascendant du tableau des sonores</code> : de bas en haut. <code>A→Z du nom de fichier</code> et <code>Z→A du nom de fichier</code> : dans l'ordre du nom des fichiers, ou dans l'ordre inverse. <code>Aléatoire</code> : au hasard (<a href="../antenne/#quel-sonore-une-banque-fournit">Quel sonore une banque fournit</a>).</td>
+</tr>
+<tr>
+<td>Artiste et titre</td>
+<td><code>Masqué par le nom public de la banque</code> ou <code>Affichés</code> sur la page publique, sauf si l'événement ou la séquence en décide ; <code>Hérité du sonore</code> laisse décider le sonore.</td>
+</tr>
+<tr>
+<td>Ne pas répéter</td>
+<td>La banque ne passe jamais deux fois de suite.</td>
+</tr>
+<tr>
+<td>Durée minimale, durée maximale des sonores</td>
+<td>Facultatives : pour ne pas confondre un mix, une chanson et une publicité. Un sonore qui en sort est marqué dans cette fiche seulement, avec une infobulle (« 3:20 : plus court que le minimum de la banque, 3:30. »), et la prochaine indexation l'en retire, même ajouté à la main. Un nouveau fichier qui en sort n'y entre jamais.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Enchainement</strong> : comment passer d'un sonore de la banque au suivant. L'encart s'ouvre replié ; un clic sur le titre le déplie. Déplié, il le reste sur les fiches de banque suivantes, même après avoir relancé l'interface. Replié, son titre résume ce que la banque règle elle-même, par exemple « Enchainement : crossfade de fin 2,0 s » ; sans résumé, elle laisse décider ses sonores.</p>
+<table>
+<thead>
+<tr>
+<th>Champ</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Détection de silence</td>
+<td>Cochée, les sonores joués par la banque le sont sans leurs silences (<a href="../antenne/#silences-au-début-et-à-la-fin">Silences au début et à la fin</a>).</td>
+</tr>
+<tr>
+<td>Crossfade de début, crossfade de fin</td>
+<td>Pour les sonores joués par la banque : <code>Garder ceux des sonores</code> ; <code>Appliquer si le sonore n'en a pas</code> ; <code>Imposer à tous les sonores</code>.</td>
+</tr>
+<tr>
+<td>Fade-in près d'une crête, fade-out près d'une crête</td>
+<td>Facultatifs : pour les sonores joués par la banque, <code>Forcer</code> garde le crossfade sans tenir compte des pics, <code>Interdire</code> le supprime, <code>Selon les réglages du sonore et globaux</code> (par défaut) laisse décider le seuil de crête du sonore, ou celui des paramètres du service, page <strong>Crossfades</strong> (−10 dB par défaut).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Répertoires indexés</strong> : les fichiers de ces répertoires, et de leurs sous-répertoires, rejoignent la banque à chaque indexation (<a href="#alimenter-une-banque-par-ses-répertoires">Alimenter une banque par ses répertoires</a>). <strong>➕ Ajouter un répertoire…</strong> ouvre le sélecteur de répertoires ; on peut aussi y déposer des dossiers. <strong>➖ Retirer le répertoire</strong> retire celui qui est choisi. Rien n'est indexé à l'enregistrement : les fichiers d'un nouveau répertoire arrivent à la prochaine indexation.</p>
+<p><strong>Sonores</strong> : chaque sonore, avec sa durée, son état et son emplacement. Une grande banque ne montre d'abord que ses 1 000 premiers sonores, dans son ordre ; arriver au bas de la liste charge les suivants. Tant que tous ne sont pas montrés, le titre de la liste le dit : « Sonores : 1000 montrés sur 30000, la suite se charge en descendant ». Ce nombre se règle dans les <a href="../prise-en-main/#préférences-de-linterface">préférences</a>, page <strong>Interface</strong>. L'avertissement en haut de la fiche compte aussi les sonores pas encore montrés ; <strong>➕ Ajouter des sonores…</strong> et le dépôt de fichiers chargent d'abord toute la banque, puisqu'ils ajoutent en fin de liste. Enregistrer une fiche dont on n'a pas touché aux sonores ne les réécrit pas.</p>
+<p><strong>Banque sans sonore actif</strong> : la fiche le dit en haut, sur un liseré orange : la banque ne fournit rien, et l'élément qui l'appelle passe à son élément suivant. De même pour une banque qui a des sonores erronés ou non supportés, que la diffusion ne joue pas. Ce n'est qu'un avertissement : la banque s'enregistre. L'avertissement suit les sonores ajoutés, retirés, activés ou désactivés, avant même l'enregistrement.</p>
+<ul>
+<li><strong>Ordre</strong> : dans l'ordre du tableau, descendant ou ascendant, un sonore se déplace par glisser-déposer, ou avec <strong>↥ Monter</strong> et <strong>↧ Descendre</strong>, qui déplacent ensemble tous les sonores choisis. En mode aléatoire, l'ordre ne compte pas.</li>
+<li><strong>Filtrer…</strong>, au-dessus des sonores : ne montre que les sonores dont une colonne contient le texte tapé, sans tenir compte des majuscules ni des accents, emplacement compris ; le titre du groupe dit alors « Sonores : 1 affichés sur 4 ». Le filtre cherche dans tous les sonores de la banque, même ceux pas encore chargés. Tant qu'il est rempli, l'ordre ne se change pas : <strong>Monter</strong>, <strong>Descendre</strong> et le glisser-déposer attendent qu'il soit vidé.</li>
+<li><strong>Trier</strong>, en mode aléatoire seulement : un clic sur le titre d'une colonne trie les sonores selon elle, pour les parcourir ; la durée se trie dans l'ordre des durées. Dans l'ordre du tableau, descendant ou ascendant, qui est celui de la diffusion, les titres ne trient pas, et passer du mode aléatoire à l'ordre du tableau rend aux sonores leur ordre d'avant le tri : un tri n'est jamais enregistré comme ordre de la banque.</li>
+<li><strong>➕ Ajouter des sonores…</strong> ouvre la liste des sonores en base ; <strong>déposer des fichiers</strong> les ajoute en fin de liste, comme nouveaux sonores s'ils ne sont pas encore en base ; ils sont <a href="#ajouter-un-sonore">vérifiés</a> à l'enregistrement de la fiche.</li>
+<li><strong>➖ Retirer le sonore</strong> retire le sonore choisi de la banque. Si son fichier est dans l'un des répertoires de la banque, un avertissement rappelle que <strong>la prochaine indexation l'y remettra</strong> : <strong>➖ Retirer quand même</strong>, <strong>Ouvrir le dossier</strong> du fichier pour l'en déplacer, ou <strong>Annuler le retrait</strong>. Le sonore reste en base.</li>
+<li><strong>Plusieurs sonores</strong> se choisissent avec <kbd>Ctrl</kbd> ou <kbd>Maj</kbd> ; le clic droit propose <strong>Pré-écoute…</strong> du sonore cliqué, puis <strong>Activer maintenant</strong> et <strong>Désactiver</strong>, enregistrés avec le reste de la fiche, puis <strong>Copier</strong> et <strong>Coller</strong>. Un sonore défectueux garde son état, et la fiche le dit. La diffusion d'un sonore <code>programmé</code> ainsi activé commence à l'enregistrement ; choisi avec d'autres, <a href="../listes/#agir-sur-plusieurs-sonores-ou-banques">la même question que dans la liste des sonores</a> propose de le laisser en attente de sa date. Une activation enregistrée par erreur s'annule au clic droit dans cette liste.</li>
+<li><strong>Copier et coller</strong> : <kbd>Ctrl</kbd>+<kbd>C</kbd>, ou <strong>Copier</strong> au clic droit, copie les sonores choisis ; <kbd>Ctrl</kbd>+<kbd>V</kbd>, ou <strong>Coller</strong>, les ajoute à une autre banque, ou à la liste de lecture d'un événement ou d'une séquence, et colle de même ce qui a été copié de ces listes ou de la <a href="../prise-en-main/#rechercher">recherche</a>. Dans l'ordre du tableau, les sonores collés vont après le sonore choisi ; sinon, en fin de liste. Une banque ne contient que des sonores, chacun une fois : une banque ou une séquence copiée est laissée de côté, un sonore déjà dans la banque n'est pas collé une seconde fois, et la fiche le dit. Rien n'est en base avant <strong>Enregistrer</strong>.</li>
+<li><strong>Couper et tout sélectionner</strong> : <kbd>Ctrl</kbd>+<kbd>X</kbd>, ou <strong>Couper</strong> au clic droit, copie les lignes choisies puis les retire, prêtes à être collées ailleurs ; <strong>Tout sélectionner</strong>, au clic droit ou par <kbd>Ctrl</kbd>+<kbd>A</kbd>, choisit toutes les lignes. Le menu <strong>Tableau</strong> propose les mêmes actions.</li>
+<li><strong>Ouvrir un sonore</strong> : un double-clic ouvre sa fiche dans un autre onglet.</li>
+</ul>
+<h2 id="alimenter-une-banque-par-ses-répertoires">Alimenter une banque par ses répertoires<a class="headerlink" href="#alimenter-une-banque-par-ses-répertoires" title="Permanent link">&para;</a></h2>
+<p>Alimenter une banque se limite à déposer des fichiers dans l'un de ses répertoires, puis à lancer une <a href="#indexation-depuis-linterface">indexation</a> :</p>
+<ul>
+<li><strong>Sous-répertoires</strong> : ils sont tous parcourus. Les fichiers cachés, dont le nom commence par un point, sont ignorés, comme ceux qui ne sont pas sonores (pochettes, textes…).</li>
+<li><strong>Nouveau fichier</strong> : il devient un sonore <code>aperçu</code>, ajouté <strong>en fin de liste</strong> de la banque, puis vérifié dans la même indexation.</li>
+<li><strong>Fichier déjà connu</strong> : il n'est jamais enregistré deux fois, même trouvé par plusieurs banques ; il rejoint chaque banque dont il n'est pas encore membre.</li>
+<li><strong>Sonore retiré à la main</strong> : tant que son fichier reste dans l'un des répertoires de la banque, l'indexation suivante l'y <strong>remet</strong>. Pour l'en retirer durablement, déplacer le fichier hors de ses répertoires.</li>
+<li><strong>Durées de la banque</strong> : un nouveau fichier n'entre dans la banque que s'il respecte sa durée minimale et sa durée maximale ; sinon, l'indexation n'en dit rien. Chaque indexation retire de la banque les sonores qui en sortent, même ajoutés à la main. Le sonore reste en base, dans ses autres banques et listes.</li>
+<li><strong>Fichier déplacé</strong> : à son nouvel emplacement, c'est un nouveau sonore ; l'ancien passe <code>introuvable</code>.</li>
+</ul>
+<h2 id="indexation-depuis-linterface">Indexation depuis l'interface<a class="headerlink" href="#indexation-depuis-linterface" title="Permanent link">&para;</a></h2>
+<p>L'<strong>indexation</strong> enregistre les fichiers déposés dans les répertoires des banques, et vérifie les sonores. Le menu <strong>Maintenance</strong> la lance :</p>
+<ul>
+<li><strong>Indexation rapide</strong> : les nouveaux fichiers des banques sont enregistrés et vérifiés, ceux qui ont changé sont revérifiés, et la présence des autres est contrôlée. À lancer après avoir déposé des fichiers ; sur le poste d'antenne, elle passe aussi d'elle-même toutes les heures, et l'audit complet chaque jour (<a href="../prise-en-main/#page-tâches">Tâches</a>).</li>
+<li><strong>Audit complet</strong> : tous les fichiers sont vérifiés en entier, et leurs silences mesurés. Plus long, il repère aussi un fichier abîmé sans que sa date ni sa taille aient changé. À lancer après la première indexation, puis de temps en temps ; changer le seuil de silence dans les <a href="../prise-en-main/#page-ajustements-de-sonores">paramètres du service</a> le lance tout seul.</li>
+</ul>
+<p>Pour ne vérifier que quelques sonores en entier, sans tout auditer, le clic droit dans les listes Sonores ou Banques propose <strong>Demander un audit complet</strong> : la prochaine indexation, même rapide, s'en charge (<a href="../listes/#agir-sur-plusieurs-sonores-ou-banques">Agir sur plusieurs sonores ou banques</a>).</p>
+<p>L'indexation tourne dans sa propre fenêtre, qui montre ligne par ligne chaque sonore vérifié, les anomalies, puis le bilan : « Indexation rapide terminée : 2 nouveaux sonores, 0 rattachement, 0 retrait ; 2 sonores vérifiés ; 0 erroné, 0 non supporté, 0 supprimé, 0 rétabli, 2 sortis d'aperçu. ». L'interface reste utilisable, et peut même être fermée. Une indexation rapide et un audit complet peuvent tourner en même temps, mais pas deux du même genre : l'entrée du menu reste grisée tant que la sienne tourne. Un sonore dont la vérification plante ou dure plus de 10 minutes est signalé en <strong>incident</strong> dans la fenêtre, laissé tel quel, et l'indexation passe au suivant. Fermer sa fenêtre pendant l'indexation propose de l'arrêter : le travail fait est gardé, et la prochaine indexation reprend le fichier en cours d'analyse, laissé tel quel, et la suite. À la fin, <kbd>F5</kbd> relit les onglets et montre ses changements.</p>
+<h3 id="statut-des-indexations">Statut des indexations<a class="headerlink" href="#statut-des-indexations" title="Permanent link">&para;</a></h3>
+<p><strong>Maintenance → Statut des indexations…</strong> ouvre une fenêtre qui dit où en sont les indexations :</p>
+<table>
+<thead>
+<tr>
+<th>Ligne</th>
+<th>Ce qu'elle compte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Répertoires à scanner</td>
+<td>Les répertoires des banques que l'indexation n'a pas encore parcourus depuis son dernier démarrage. Un répertoire qui alimente plusieurs banques compte une fois.</td>
+</tr>
+<tr>
+<td>Répertoires scannés</td>
+<td>Ceux qu'elle a parcourus jusqu'au bout depuis son dernier démarrage.</td>
+</tr>
+<tr>
+<td>Sonores détectés</td>
+<td>Tous les sonores fichiers qui ne sont pas introuvables.</td>
+</tr>
+<tr>
+<td>Sonores à l'indexation sommaire</td>
+<td>Ceux qui ont été vérifiés (type et décodage), sans audit complet.</td>
+</tr>
+<tr>
+<td>Sonores à l'indexation complète</td>
+<td>Ceux qui ont eu un audit complet, silences mesurés.</td>
+</tr>
+</tbody>
+</table>
+<p>Sous les nombres, deux camemberts : les répertoires, scannés ou à scanner ; les sonores, à l'audit complet, à l'indexation sommaire, ou pas encore indexés. La fenêtre se met à jour toutes les deux secondes : laissée ouverte pendant une indexation, elle en suit l'avancée. Son bas dit depuis quel démarrage de l'indexation les répertoires comptent comme scannés.</p>
+<h2 id="feeds">Feeds<a class="headerlink" href="#feeds" title="Permanent link">&para;</a></h2>
+<p>Un <strong>feed</strong> est une adresse de flux réutilisable, souvent en ligne par intermittence, comme le studio mobile de la radio : plusieurs streams peuvent le suivre. <strong>Affichage → Ouvrir l'onglet Feeds</strong> en donne la liste ; <strong>Nouveau feed</strong> ouvre une fiche vide.</p>
+<ul>
+<li><strong>Nom</strong> et <strong>Adresse</strong> : obligatoires. Une nouvelle adresse vaut aussitôt pour tous les streams qui suivent le feed.</li>
+<li><strong>Mémoire tampon</strong>, de 2 à 10 secondes, 2 par défaut : le stream attend qu'elle soit pleine pour jouer. Courte, il démarre vite, mais elle risque d'être insuffisante si le réseau est irrégulier, et le flux coupe ; longue, il tient mieux, mais met plus de temps à démarrer, et à redémarrer après une coupure. Elle vaut au prochain démarrage des streams du feed. Pour prendre l'antenne sans blanc, le stream se charge, muet, 30 secondes avant son heure : sa mémoire tampon est déjà pleine quand il commence. Seuls le premier démarrage de la diffusion et la reprise après une coupure attendent qu'elle se remplisse. À l'antenne, l'onglet Antenne montre son remplissage sous l'adresse du stream.</li>
+<li><strong>Authentification</strong> : pour un flux privé, <strong>Compte et mot de passe</strong>, ou <strong>En-tête HTTP à jeton</strong>, le nom de l'en-tête (Authorization par défaut) et sa valeur, comme <code>Bearer</code> suivi du jeton. Le secret est enregistré chiffré ; laissé vide, marqué « inchangé », il garde celui enregistré. L'œil à côté le révèle : si le service de diffusion est installé, une fenêtre explique d'abord qu'il faut taper le mot de passe de sa session, celui qui ouvre le poste, pas celui du flux. La diffusion et la pré-écoute s'authentifient ainsi.</li>
+<li><strong>Adresses de secours</strong> : d'autres adresses du même flux, essayées dans l'ordre quand l'adresse du feed ne donne aucun son, par exemple un relais. <strong>+</strong> en ajoute une, <strong>−</strong> retire celle choisie, les flèches changent l'ordre, et un double-clic change une adresse. La diffusion reste sur la première qui donne du son, et le log note chaque adresse laissée ; la pré-écoute dit l'adresse de secours qu'elle joue.</li>
+<li><strong>Pré-écoute…</strong> : ouvre la <a href="#pré-écoute">pré-écoute</a> sur le flux tel que la fiche le règle, même pas encore enregistré, avec sa mémoire tampon : sa jauge montre si elle se remplit, et une connexion ratée dit pourquoi.</li>
+<li><strong>Streams qui le suivent</strong> : un double-clic ouvre leur fiche.</li>
+<li><strong>Clic droit sur un feed</strong>, dans la liste : <strong>Pré-écoute…</strong> de son stream, et la coupure de l'antenne par lui (<a href="../antenne/#interrompre-lantenne">Interrompre l'antenne</a>).</li>
+<li><strong>❌ Supprimer…</strong> : un feed qu'un stream suit ne se supprime pas ; la fiche nomme ces streams, qui doivent d'abord choisir une autre adresse.</li>
+</ul>
+<p><strong>Feed d'une entrée audio</strong> : chaque entrée audio des <strong>Paramètres du service</strong>, page <strong>Audio</strong> (<a href="../prise-en-main/#page-audio">Entrées audio</a>), a son feed, et un stream qui le suit, à son nom, créés à l'enregistrement. Ce stream s'insère dans un événement, ou coupe l'antenne, comme un autre : il fait entendre l'entrée, un studio par exemple, jusqu'à la fin de son événement. Son adresse ne se saisit pas : sa fiche montre l'<strong>entrée audio</strong> à la place de l'adresse, sans mémoire tampon ni test ; son nom se change dans les Paramètres du service, et renomme le feed. Une entrée retirée des paramètres garde son feed, et sa fiche le signale. Une entrée que le poste ne voit pas, débranchée par exemple, est un flux tombé : l'événement de secours du stream joue.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.code.copy","navigation.indexes","navigation.path","navigation.prune","navigation.sections","navigation.tabs","navigation.top","search.highlight","toc.follow"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":{"default":"latest","provider":"mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+    
+  </body>
+</html>

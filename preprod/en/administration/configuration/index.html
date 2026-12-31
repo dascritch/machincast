@@ -1,0 +1,2136 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Système automatisé de diffusion sonore pour radio, sous Linux — Automated audio playout system for radio, on Linux">
+      
+      
+      
+        <link rel="canonical" href="https://dascritch.github.io/machincast/preprod/en/administration/configuration/">
+      
+      
+      
+      
+        <link rel="prev" href="../commandes/">
+      
+      
+        <link rel="next" href="../indexation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/machincast.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Configuration and rights - MachinCast</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/site.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../.." title="MachinCast" class="md-header__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  <img src="../../../assets/machincast.png" alt="MachinCast">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MachinCast
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Configuration and rights
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Thème du système — System theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Thème du système — System theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Thème clair — Light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Thème clair — Light theme" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Thème sombre — Dark theme"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Thème sombre — Dark theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  MachinCast
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../utilisateur/" class="md-tabs__link">
+          
+  
+  English
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../fr/utilisateur/" class="md-tabs__link">
+          
+  
+  Français
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="MachinCast" class="md-nav__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  <img src="../../../assets/machincast.png" alt="MachinCast">
+
+    </a>
+    MachinCast
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MachinCast
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  English
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  English
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../utilisateur/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  On-air guide
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_1" id="__nav_2_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  On-air guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/antenne/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What goes on air
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/prise-en-main/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting to know the interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/grille/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programming the grid
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/sonores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sounds, banks and feeds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/listes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Lists and actions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisateur/intranet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Following the air from another computer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../utilisateur/aide/airplay/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Help on each tab
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Administration guide
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Administration guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commandes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Commands and messages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration and rights
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration and rights
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sections-and-pages-of-the-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sections and pages of the interface
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#waveform-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Waveform cache
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sound-files-are-never-modified" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sound files are never modified
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs-of-the-broadcast" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Outputs of the broadcast
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#blank-cards" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Blank cards
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#interface-settings-per-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interface settings, per account
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files-created-by-machincast" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Files created by MachinCast
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Plugins
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plugin-parameters-and-their-secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Plugin parameters, and their secrets
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#expiry-duration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Expiry duration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#first-day-of-the-week" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        First day of the week
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#language-of-the-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Language of the services
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rights-of-each-program-in-the-database" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rights of each program in the database
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#intranet-accounts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Intranet accounts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../indexation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Indexing: Machin indexer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Broadcast: Machin player
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../securite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Security of the service and application accounts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  User guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    
+  
+  
+  
+  
+    <a href="../../../fr/utilisateur/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Français
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sections-and-pages-of-the-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sections and pages of the interface
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#waveform-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Waveform cache
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sound-files-are-never-modified" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sound files are never modified
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs-of-the-broadcast" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Outputs of the broadcast
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#blank-cards" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Blank cards
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#interface-settings-per-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Interface settings, per account
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#files-created-by-machincast" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Files created by MachinCast
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Plugins
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plugin-parameters-and-their-secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Plugin parameters, and their secrets
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#expiry-duration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Expiry duration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#first-day-of-the-week" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        First day of the week
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#language-of-the-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Language of the services
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rights-of-each-program-in-the-database" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rights of each program in the database
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#intranet-accounts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Intranet accounts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    MachinCast
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../../utilisateur/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    English
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Administration guide
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="configuration-and-rights">Configuration and rights<a class="headerlink" href="#configuration-and-rights" title="Permanent link">&para;</a></h1>
+<p><a href="../">Administration guide</a> › Configuration and rights</p>
+<ul>
+<li><a href="#configuration">Configuration</a></li>
+<li><a href="#sections-and-pages-of-the-interface">Sections and pages of the interface</a></li>
+<li><a href="#waveform-cache">Waveform cache</a></li>
+<li><a href="#sound-files-are-never-modified">Sound files are never modified</a></li>
+<li><a href="#outputs-of-the-broadcast">Outputs of the broadcast</a></li>
+<li><a href="#blank-cards">Blank cards</a></li>
+<li><a href="#interface-settings-per-account">Interface settings, per account</a></li>
+<li><a href="#files-created-by-machincast">Files created by MachinCast</a></li>
+<li><a href="#plugins">Plugins</a></li>
+<li><a href="#plugin-parameters-and-their-secrets">Plugin parameters, and their secrets</a></li>
+<li><a href="#expiry-duration">Expiry duration</a></li>
+<li><a href="#first-day-of-the-week">First day of the week</a></li>
+<li><a href="#language-of-the-services">Language of the services</a></li>
+<li><a href="#rights-of-each-program-in-the-database">Rights of each program in the database</a></li>
+<li><a href="#intranet-accounts">Intranet accounts</a></li>
+</ul>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<p>Each program reads its configuration from the <code>machincast.toml</code> file <strong>of the MachinCast directory</strong>, whatever the directory it is launched from (<a href="https://github.com/dascritch/machincast/issues/76">#76</a>). <code>Machin --help</code> shows its full path. Another configuration, also placed in the MachinCast directory, is designated with <code>--config</code>.</p>
+<p>The commented template is <code>machincast.exemple.toml</code>, and the <a href="https://github.com/dascritch/machincast/blob/preprod/doc/en/spec/9-configuration.md">table of keys of the specification</a> gives the type and the role of each one. Any unknown key is refused, to detect typing errors: the program then stops with code 2 and a message that names the file and the key, for instance:</p>
+<div class="highlight"><pre><span></span><code>2026-10-15T08:15:00+02:00 invalid configuration: /home/xavier/machincast/machincast.toml: unknown key audio.sortei
+</code></pre></div>
+<p>The relative paths of the file (CSV, HTML and .pls outputs) are understood from the directory of the configuration file.</p>
+<h2 id="sections-and-pages-of-the-interface">Sections and pages of the interface<a class="headerlink" href="#sections-and-pages-of-the-interface" title="Permanent link">&para;</a></h2>
+<p>The interface sets almost everything, in <strong>File → Interface preferences…</strong> and <strong>File → Broadcast service settings…</strong>; the rest is set in the file.</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What it sets</th>
+<th>Page of the interface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[database]</code></td>
+<td>The databases, their socket, the <a href="#expiry-duration">expiry duration</a></td>
+<td>Preferences, « Database », for <code>retention</code> only</td>
+</tr>
+<tr>
+<td><code>[audio]</code></td>
+<td>The output, the on-air and pre-listen cards, the audio inputs</td>
+<td>Broadcast service settings and preferences, « Audio »</td>
+</tr>
+<tr>
+<td><code>[outputs]</code></td>
+<td>The paths of the <a href="#outputs-of-the-broadcast">outputs of the broadcast</a></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>[metadata]</code></td>
+<td>The name of the radio and the default hiding</td>
+<td>— (the name, by <a href="../commandes/#first-steps-of-an-installation-machin-prepare">Machin prepare</a>)</td>
+</tr>
+<tr>
+<td><code>[player]</code></td>
+<td>The <a href="../securite/#the-sockets-of-machin-player">sockets</a> of Machin player</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>[crossfades]</code></td>
+<td>The fades: durations, position, peak limit, granularity</td>
+<td>Broadcast service settings, « Crossfades »; the granularity, in the preferences</td>
+</tr>
+<tr>
+<td><code>[silences]</code></td>
+<td>The threshold of the <a href="../indexation/#silence-detection">silence detection</a></td>
+<td>Preferences, « Crossfades and silences »</td>
+</tr>
+<tr>
+<td><code>[dead_air]</code></td>
+<td>Dead air in a sound, on air</td>
+<td>Broadcast service settings, « Audio »</td>
+</tr>
+<tr>
+<td><code>[interface]</code></td>
+<td>The On air tab, the icon, the document and the link of the team, the rows loaded; the <a href="#waveform-cache">waveform cache</a>, in the file only</td>
+<td>Preferences, « Interface »</td>
+</tr>
+<tr>
+<td><code>[blank_cards]</code></td>
+<td>The <a href="#blank-cards">blank cards</a></td>
+<td>Preferences, « Blank cards »</td>
+</tr>
+<tr>
+<td><code>[grid]</code></td>
+<td>The <a href="#first-day-of-the-week">first day of the week</a> and the start of a day</td>
+<td>Broadcast service settings, « Grid »</td>
+</tr>
+<tr>
+<td><code>[service]</code></td>
+<td>The <a href="#language-of-the-services">language of the services</a></td>
+<td>Broadcast service settings, « Language »</td>
+</tr>
+<tr>
+<td><code>[schedule]</code></td>
+<td>The time of the <a href="../commandes/#regular-tasks-machin-tasks">daily task</a></td>
+<td>Broadcast service settings, « Tasks »</td>
+</tr>
+<tr>
+<td><code>[backup]</code></td>
+<td>The directory of the <a href="../commandes/#database-export-and-reimport-machin-backup-db-machin-restore-db">backups</a></td>
+<td>Broadcast service settings, « Backup »</td>
+</tr>
+<tr>
+<td><code>[intranet]</code></td>
+<td>The <a href="../commandes/#intranet-server-machin-webserver">intranet server</a>; the listening address, the certificate and the duration of a session, in the file only</td>
+<td>Broadcast service settings, « Intranet »</td>
+</tr>
+<tr>
+<td><code>[plugins]</code></td>
+<td>The enabled <a href="#plugins">plugins</a>, and their settings</td>
+<td>Broadcast service settings, « Plugins », and the <strong>Plugins</strong> menu</td>
+</tr>
+<tr>
+<td><code>[parameters]</code></td>
+<td>The key of the secrets, and the <a href="#plugin-parameters-and-their-secrets">parameters</a> to import into the database</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="waveform-cache">Waveform cache<a class="headerlink" href="#waveform-cache" title="Permanent link">&para;</a></h2>
+<p>The interface keeps on disk the waveforms already decoded (<a href="https://github.com/dascritch/machincast/issues/945">#945</a>), to show the timeline of a sound at once: in <code>$XDG_CACHE_HOME/machincast/waveforms</code>, <code>~/.cache/machincast/waveforms</code> by default.
+<code>interface.waveform_cache</code> sets its size, 200 MB by default; <code>0</code> removes it.
+It always leaves 10% of free space on its disk: below that, it erases its least recently read entries, then no longer writes, and the files are decoded each time.
+<strong>Maintenance → Disk space…</strong> says whether it still writes (<a href="https://github.com/dascritch/machincast/issues/947">#947</a>).
+It can be erased safely: it is rebuilt with use.</p>
+<h2 id="sound-files-are-never-modified">Sound files are never modified<a class="headerlink" href="#sound-files-are-never-modified" title="Permanent link">&para;</a></h2>
+<p>MachinCast only <strong>reads</strong> the sound files (<a href="https://github.com/dascritch/machincast/issues/96">#96</a>). None of its programs deletes, renames, moves or replaces them, nor writes to them, whatever happens to their entry in the database:</p>
+<ul>
+<li>a sound moved to the <code>missing</code>, <code>disabled</code>, <code>expired</code> or <code>corrupt</code> state keeps its file as it is;</li>
+<li>a sound whose location, artist or title changes keeps its file as it is;</li>
+<li>a sound deleted from the database, from <a href="../../utilisateur/listes/#deleting-an-element">its card</a>, keeps its file: if it is still in the directory of a bank, the next indexing records it again, as a new sound in the <code>preview</code> state, then <code>active</code> once checked.</li>
+</ul>
+<p>Deleting a sound file from the disk remains a human decision, taken outside MachinCast.</p>
+<p>For the same reason, an output cannot be placed on a sound file. The configuration refuses a path of <code>outputs.csv</code>, <code>outputs.pls</code>, <code>outputs.html</code> or <code>player.state_socket</code> that ends with the extension of a sound file (<code>.mp3</code>, <code>.m4a</code>, <code>.aac</code>, <code>.ogg</code>, <code>.flac</code>, <code>.wav</code>, <code>.aiff</code>, <code>.aif</code>, in upper as in lower case), with exit code 2:</p>
+<div class="highlight"><pre><span></span><code>2026-10-15T08:15:00+02:00 invalid configuration: /home/xavier/machincast/machincast.toml: key outputs.csv: “musique/airplay.mp3” bears the extension of a sound file, and MachinCast never writes to a sound file
+</code></pre></div>
+<p>If an output were nevertheless to fall on such a path, it is not written: it is reported in the log by the <code>inaccessible output</code> warning, which mentions a protected sound file, and the broadcast goes on. Likewise, the state socket is then not opened: the <code>state socket unavailable</code> warning is noted, and the broadcast goes on without it. The files of a simulation always end with <code>.csv</code>, <code>.pls</code> or <code>.html</code>: whatever their name, they never replace a sound file.</p>
+<h2 id="outputs-of-the-broadcast">Outputs of the broadcast<a class="headerlink" href="#outputs-of-the-broadcast" title="Permanent link">&para;</a></h2>
+<p><code>Machin player</code> publishes what it broadcasts on several outputs (<a href="https://github.com/dascritch/machincast/issues/19">#19</a>), at the paths of the <code>[outputs]</code> section of the configuration, understood from the directory of the configuration file (by default, the <code>sorties</code> folder of the MachinCast directory, created if needed):</p>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>For whom</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standard output</td>
+<td>team</td>
+<td>A line <code>on air: artist – title (event)</code> at each play, and a line at each start or end of an event or a sequence, as in the log: <code>event start: “Journal”, show, from 20:00 to 20:30</code> (<a href="https://github.com/dascritch/machincast/issues/153">#153</a>).</td>
+</tr>
+<tr>
+<td>Error output</td>
+<td>team</td>
+<td>The warnings and incidents of the log, and the errors of the program.</td>
+</tr>
+<tr>
+<td>CSV (<code>outputs.csv</code>)</td>
+<td>team</td>
+<td>One file per day, named with its date: <code>airplay.csv</code> gives <code>airplay-2026-10-15.csv</code>. One line per finished play: start, end, duration, artist, title, location, event, sequence, bank, without incident (yes or no). Separator <code>;</code>, opens directly in LibreOffice or Excel. Never rewritten.</td>
+</tr>
+<tr>
+<td><code>.pls</code> playlist (<code>outputs.pls</code>)</td>
+<td>team</td>
+<td>The last 100 files played, streams included, from the oldest to the most recent: to listen again to what has played.</td>
+</tr>
+<tr>
+<td>HTML page (<code>outputs.html</code>)</td>
+<td>public</td>
+<td>The sound on air and the 20 previous ones, with the time. Static page, to publish on the station's website; it reloads on its own every 30 seconds and never shows the location of a file.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hiding the artist and the title.</strong> On the public page only, the artist and the title of a play can be hidden. The choice is made at five levels: the event, then the sequence that played the sound (<a href="https://github.com/dascritch/machincast/issues/99">#99</a>), then the bank that provided it, then the sound, then <code>metadata.hide</code> in the configuration. The first level set decides: an event that says « show » prevails over a sound that says « hide ». Hidden, the artist and the title give way to the first public name set, in the same order: that of the event, then of the sequence, then of the bank; if there is none, to <code>metadata.public_text</code>. The other outputs always say everything.</p>
+<p>An output impossible to write (folder without write permission, full disk) is reported once in the log by the <code>inaccessible output</code> warning, with the path and the error. The broadcast goes on.</p>
+<h2 id="blank-cards">Blank cards<a class="headerlink" href="#blank-cards" title="Permanent link">&para;</a></h2>
+<p>The <code>[blank_cards]</code> section (<a href="https://github.com/dascritch/machincast/issues/667">#667</a>) gives what a new card starts from; the interface also sets it, <strong>File → Interface preferences…</strong>, <strong>Blank cards</strong> page.
+A new card of an event, a sequence, a bank or a stream takes its values; a card already saved, or a copy, keeps its own.
+A new file found by <code>Machin indexer</code> takes those of a sound: <code>sound_silence_detection</code>, <code>sound_start_crossfade</code> and <code>sound_end_crossfade</code>.
+A new bank has by default a minimum duration of the sounds of 2 seconds: a shorter sound is often a failed file.
+An unknown value, or a negative duration, is refused (code 2); <code>machincast.exemple.toml</code> gives each key.</p>
+<h2 id="interface-settings-per-account">Interface settings, per account<a class="headerlink" href="#interface-settings-per-account" title="Permanent link">&para;</a></h2>
+<p>The interface keeps, for each account, the layout of the columns of each of its tables: their order, the hidden columns and the chosen widths (<a href="https://github.com/dascritch/machincast/issues/207">#207</a>, <a href="../../utilisateur/listes/#table-columns">Table columns</a>). It is not a setting of the computer: it is not in <code>machincast.toml</code>, but in <code>~/.config/machincast/vues.ini</code> (or <code>$XDG_CONFIG_HOME/machincast/vues.ini</code>), one section per table, such as <code>[liste-sonores]</code> or <code>[fiche-banque-sonores]</code>. Deleting this file gives all the tables of the account their original layout back; « Reset the columns », in the interface, does it for a single one.</p>
+<h2 id="files-created-by-machincast">Files created by MachinCast<a class="headerlink" href="#files-created-by-machincast" title="Permanent link">&para;</a></h2>
+<p>MachinCast keeps the list of the files it has created (<a href="https://github.com/dascritch/machincast/issues/652">#652</a>): <code>fichiers-machincast.txt</code>, next to the configuration file, one full path per line, in alphabetical order. They are <strong>the only files it modifies, replaces or erases</strong>, and those to <strong>back up to resume the activity</strong> on another computer, with a backup of the database:</p>
+<ul>
+<li>the configuration and the settings: <code>machincast.toml</code>, the view settings of each account (<code>vues.ini</code>), the units, rules and fragments that <code>./install.sh --service</code> installs in <code>/etc</code> and <code>/usr/share/polkit-1</code>, the shortcut of the interface and its icon, the settings of the sound cards kept awake;</li>
+<li>the data: the outputs of <code>Machin player</code> (the CSV of each day, the <code>.pls</code> playlist, the HTML page), the files of <code>Machin player --simulation</code>, the reports of the full audit, the exports of the interface (airplay, tables, simulation), the database backups of <code>Machin backup-db</code> and <code>Machin maintenance-db</code>, the « Your installation » document, and <strong>the certificates and keys of the intranet</strong>, those designated by <code>intranet.certificate</code> and <code>intranet.key</code> as well as those generated by <code>Machin webserver</code> (in <code>/var/lib/machincast-webserver</code> with the service, which the backup reads as administrator).</li>
+</ul>
+<p>Not in it: the logs (<code>/var/log/machincast</code>), the runtime files (sockets, PID, crash reports, temporary files, files of the Simulation tab), the virtual environment and the repository.</p>
+<p><strong>A file that exists outside the list is never touched</strong>, even if it bears the name MachinCast expects: an output set on a document of the station, an export that would fall on an existing file. The writing is refused with the message:</p>
+<div class="highlight"><pre><span></span><code>/home/xavier/machincast/sorties/airplay.html: not created by MachinCast, it is not in /home/xavier/machincast/fichiers-machincast.txt: MachinCast does not touch it
+</code></pre></div>
+<p>For an output of <code>Machin player</code>, it is the <code>inaccessible output</code> warning, and the broadcast goes on; for an export of the interface, the status bar says so; for <code>install.sh</code>, the installation stops, naming the file. View settings outside the list stay as they are: the tables are then set for the time of the session, and the journal says so once. For MachinCast to take such a file back, move it, or add its full path to the list.</p>
+<p>At the update, <code>install.sh</code> adds to the list the files that a version from before the list had created, if they exist, and lists them: those designated by the configuration, those it installs. With the broadcast service, the list belongs to the MachinCast account and to the <code>machincast</code> group, in <code>0660</code>: the service writes its outputs into it. The intranet server, under its own account, can only read it: <code>./install.sh --service</code> writes into it in advance the certificate and the key it generates.</p>
+<h2 id="plugins">Plugins<a class="headerlink" href="#plugins" title="Permanent link">&para;</a></h2>
+<p>A plugin adds a function to MachinCast (<a href="https://github.com/dascritch/machincast/issues/348">#348</a>): it is a directory of <code>plugins/</code>, in the MachinCast directory.
+It is enabled in the <code>[plugins]</code> section, and its settings, if any, go in its own section (<a href="https://github.com/dascritch/machincast/issues/585">#585</a>):</p>
+<div class="highlight"><pre><span></span><code><span class="k">[plugins]</span>
+<span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"cartwall"</span><span class="p">]</span>
+
+<span class="k">[plugins.cartwall]</span>
+<span class="c1"># The settings of the plugin, described by its README.md.</span>
+</code></pre></div>
+<p>Without editing the file, the “Plugins” tab of the “Broadcast service settings…” (menu “File”) lists each plugin, with its name and its version; unfolded, its description and, if it cannot be enabled, why, for instance its table missing until its <code>install.sh</code> has been run; its box enables or disables it, in <code>[plugins] enabled</code>, without touching the settings of the plugins (<a href="https://github.com/dascritch/machincast/issues/587">#587</a>).
+The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings. A plugin reports there what asks for action in its window, after its name, with the warning icon: « Push… — PHP implant to generate again: site », for instance (<a href="https://github.com/dascritch/machincast/issues/781">#781</a>).
+A « virtual » plugin brings no code: it offers or hides a function of MachinCast, to simplify the interface (<a href="https://github.com/dascritch/machincast/issues/374">#374</a>). It is disabled as long as you do not tick it.
+The intranet and its API only open to the network with theirs, « API » and « Web space », even switched on (<a href="https://github.com/dascritch/machincast/issues/999">#999</a>).
+Ticking a plugin also ticks those it requires, and unticking one unticks those that require it (<a href="https://github.com/dascritch/machincast/issues/374">#374</a>).
+Enabling takes effect when each program starts: restart the broadcast, the indexing, the interface and the intranet server.
+When the “Broadcast service settings…” are validated, the intranet, if switched on, restarts by itself when a plugin that concerns it is ticked or unticked (<a href="https://github.com/dascritch/machincast/issues/999">#999</a>).
+Each program only loads the plugins that concern it, and only if they can be enabled: a version of MachinCast that suits them, the plugins they require, their libraries, their programs and their tables.
+A plugin set aside is so in the journal of the program (<code>Machin logs</code> for the broadcast), with its reasons, for instance <code>plugin “cartwall” not loaded: the program “ffmpeg” is missing</code>; the program starts anyway.
+A misspelled plugin name, or one given twice, refuses the configuration (code 2).</p>
+<p>The tables of a plugin are only created by its <code>install.sh</code>, after a backup of the database (<a href="https://github.com/dascritch/machincast/issues/586">#586</a>), all prefixed with its name and <code>__</code> (<code>cartwall__buttons</code>): when the “Broadcast service settings…” are validated, each plugin they enable runs its <code>install.sh</code> (<a href="https://github.com/dascritch/machincast/issues/587">#587</a>); the status bar tells the end, or the failure and its reason.
+<code>./install.sh</code>, the one of MachinCast, also runs again the <code>install.sh</code> of each enabled plugin, after the database and its roles, for its updates; <code>./install.sh --simulation</code> passes it <code>--simulation</code>.
+By hand, <code>plugins/cartwall/install.sh</code> creates its tables, after a backup of the database, <code>--simulation</code> says what it would do, <code>--remove</code> takes them away, always after a backup; disabling a plugin does not take its tables away.
+As long as its tables are not created, each program sets it aside, and its journal says how to install it.
+Each program checks it under its own role only, by reading the applied migrations (<a href="https://github.com/dascritch/machincast/issues/759">#759</a>): under the broadcast service, Machin player thus loads a plugin that has tables, such as « color_the_shows » for the grid that « push » pushes.
+A database from before MachinCast 0.9.4 receives this read right at <code>./install.sh</code> or <code>Machin maintenance-db</code>; until then, the journal of the service says <code>plugin “color_the_shows” not loaded: its tables cannot be checked: …</code>.
+Neither touches the tables of MachinCast nor the sound files.
+<code>Machin maintenance-db</code> does not touch the tables of the plugins.</p>
+<h2 id="plugin-parameters-and-their-secrets">Plugin parameters, and their secrets<a class="headerlink" href="#plugin-parameters-and-their-secrets" title="Permanent link">&para;</a></h2>
+<p>Some plugins, such as « push » and its destinations, keep their settings in the database, in the <code>parameters</code> table, their secrets (password, token, API key) encrypted (<a href="https://github.com/dascritch/machincast/issues/123">#123</a>).
+The key that encrypts them is <code>parameters.key</code>, 32 characters at least, in <code>machincast.toml</code>, never in the database: <code>./install.sh</code> writes one, at random, when it is missing; without it, the interface refuses to save a secret, saying so.
+A key too short refuses the configuration (code 2).</p>
+<p>To deploy a computer without typing the secrets by hand, with Ansible for instance, <code>machincast.toml</code> can give the parameters, each in its <code>[parameters.&lt;scope&gt;.&lt;name&gt;]</code> section, its secrets in its <code>secret</code> subsection:</p>
+<div class="highlight"><pre><span></span><code><span class="k">[parameters]</span>
+<span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"…"</span>
+
+<span class="k">[parameters.push_destination.rds]</span>
+<span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://rds.example/push/{filename}"</span>
+<span class="n">authentication</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"bearer"</span>
+
+<span class="k">[parameters.push_destination.rds.secret]</span>
+<span class="n">token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"…"</span>
+</code></pre></div>
+<p>The « Parameters » step of <code>./install.sh</code> (<code>.venv/bin/python -m machincast.installation parameters --config machincast.toml</code>) writes them into the production database, then removes each secret from the file, replaced by a comment, <code># token : stored encrypted in the database on 2026-12-01, removed from this file</code>; the other lines and the comments stay.
+At each installation, and at each start of Machin player and Machin interface, a parameter of the file is read again if it is missing from the database, or if the file has been modified after its last modification in the database: its plain settings replace those of the database, its secrets are added to it, and the secrets already imported stay in the database.
+A channel set in the interface after the last modification of the file therefore keeps its settings.
+The broadcast service, under its own account, cannot always rewrite the file: it then imports the secrets without removing them, and its journal says to run <code>./install.sh</code>, which removes them.
+Without a key, at the start, only the plain settings are read again, and the journal says so.
+A failure, unreachable database or key that does not decrypt the secrets already in the database, stops the installation (code 1), without touching the file.
+See also <a href="../securite/#secrets-of-the-plugins">Security, secrets of the plugins</a>.</p>
+<h2 id="expiry-duration">Expiry duration<a class="headerlink" href="#expiry-duration" title="Permanent link">&para;</a></h2>
+<p><code>database.retention</code> (<a href="https://github.com/dascritch/machincast/issues/268">#268</a>) is the duration, in whole days, 1 at least, after which <a href="../commandes/#database-purge-machin-purge"><code>Machin purge</code></a> erases from the database the airplay plays, the rows of the log, and the elements deleted or whose file has disappeared. 60 days by default; a decimal number, a text or 0 are refused (code 2). The interface also sets it, <strong>File → Interface preferences…</strong>, <strong>Database</strong> page, which writes it to the <code>[database]</code> section, and the card of a deleted element gives the day it will be erased.</p>
+<div class="highlight"><pre><span></span><code><span class="k">[database]</span>
+<span class="n">retention</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">90</span>
+</code></pre></div>
+<h2 id="first-day-of-the-week">First day of the week<a class="headerlink" href="#first-day-of-the-week" title="Permanent link">&para;</a></h2>
+<p><code>grid.first_day</code> (<a href="https://github.com/dascritch/machincast/issues/762">#762</a>) says when the week begins, for all the programs: the calendars of the interface, the order of the days in the card of an event and in the lists, the agenda of the intranet, and the documents that the plugins publish, like the grid of the push plugin or the schedule of the calendar plugin.
+<code>"system"</code>, by default, takes that of the locale of the computer (<code>LC_TIME</code>), and Monday for the <code>C</code> or <code>POSIX</code> locale, that of a service launched without a locale; <code>"monday"</code> or <code>"sunday"</code> impose it. Another value is refused (code 2).
+The interface sets it too, <strong>File → Broadcast service settings…</strong>, <strong>Grid</strong> page, which writes it in the <code>[grid]</code> section: the interface takes it at once, Machin player and Machin webserver at their next start.
+The even and odd weeks of the plugin of the alternating shows remain those of the ISO 8601 standard, which begin on Monday, whatever this setting: it moves no play.</p>
+<div class="highlight"><pre><span></span><code><span class="k">[grid]</span>
+<span class="n">first_day</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sunday"</span>
+</code></pre></div>
+<p><code>grid.day_start</code> (<a href="https://github.com/dascritch/machincast/issues/787">#787</a>) says at which hour a day of the displayed calendar starts, in the interface and on the <code>/calendar</code> page of the intranet: <code>0</code> (midnight, by default), <code>2</code>, <code>4</code> or <code>6</code>; another value is refused (code 2).
+A day then runs from this hour to the same hour the next day: a night of programming reads in one piece, with the evening before it.
+It is a display setting only: a show set on Monday at 2 h, when a day starts at 4 h, does start on Monday at 2 h, and is drawn in Sunday's column. The grid, the broadcast, the API and the documents of the plugins do not depend on it.
+The interface sets it too, <strong>Grid</strong> page of the broadcast service settings, under the first day of the week: it takes it at once, Machin webserver at its next start.</p>
+<div class="highlight"><pre><span></span><code><span class="k">[grid]</span>
+<span class="n">day_start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span>
+</code></pre></div>
+<h2 id="language-of-the-services">Language of the services<a class="headerlink" href="#language-of-the-services" title="Permanent link">&para;</a></h2>
+<p><code>service.language</code> (<a href="https://github.com/dascritch/machincast/issues/855">#855</a>) says in which language <code>Machin player</code> and <code>Machin webserver</code> speak: their logs, their messages and the name their streams carry in PipeWire.
+A service runs under an account whose session is not always in the language of the radio; this key avoids changing it.
+<code>"system"</code>, the default, keeps the language of the session that starts the service; <code>"en"</code> or <code>"fr"</code> impose it, without touching the language of the computer or that of the interface.
+Any other value is refused (code 2).
+The service takes it at its next start: it restarts once by itself in this language.
+The interface also sets it, <strong>File → Broadcast service settings…</strong>, <strong>Language</strong> page, which writes it in the <code>[service]</code> section and restarts the broadcast.</p>
+<div class="highlight"><pre><span></span><code><span class="k">[service]</span>
+<span class="n">language</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"en"</span>
+</code></pre></div>
+<h2 id="rights-of-each-program-in-the-database">Rights of each program in the database<a class="headerlink" href="#rights-of-each-program-in-the-database" title="Permanent link">&para;</a></h2>
+<p>Each program acts in the database with its own rights: the account that launches it has access to nothing by itself, and the program assumes its PostgreSQL role from the connection. A program therefore cannot do more than what follows, even launched by an account that has the four roles.</p>
+<table>
+<thead>
+<tr>
+<th>Program</th>
+<th>PostgreSQL role</th>
+<th>What it can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Machin player</code></td>
+<td><code>machincast_player</code></td>
+<td>Read the programming, sequences included, the applied migrations, and the parameters of the plugins, and read again there, at its start, those of <code>machincast.toml</code>; move a sound to <code>expired</code>; add rows to the airplay and the log, without ever modifying or deleting them.</td>
+</tr>
+<tr>
+<td><code>Machin indexer</code></td>
+<td><code>machincast_indexer</code></td>
+<td>Read the banks and their directories; add and update sounds, place them in the banks, and remove from them those outside their durations; note the end of the browsing of each directory. It deletes no sound, and only adds its starts and ends to the log (<a href="../commandes/#starts-and-ends-in-the-log">Starts and ends in the log</a>).</td>
+</tr>
+<tr>
+<td><code>Machin interface</code></td>
+<td><code>machincast_interface</code></td>
+<td>Modify everything in the sounds, the banks, the sequences and the events; read the airplay and the log, without modifying them; manage the intranet accounts (<a href="https://github.com/dascritch/machincast/issues/537">#537</a>), their authenticator app, and forget their known browsers (<a href="https://github.com/dascritch/machincast/issues/601">#601</a>); set the parameters of the plugins (<a href="https://github.com/dascritch/machincast/issues/123">#123</a>).</td>
+</tr>
+<tr>
+<td>Intranet server</td>
+<td><code>machincast_webserver</code></td>
+<td>Read the intranet accounts, without modifying them (<a href="https://github.com/dascritch/machincast/issues/537">#537</a>); open, validate and close their sessions (<a href="https://github.com/dascritch/machincast/issues/539">#539</a>); remember their known browsers, without forgetting them (<a href="https://github.com/dascritch/machincast/issues/601">#601</a>); read the programming, the airplay and the log for the API, without writing anything to them (<a href="https://github.com/dascritch/machincast/issues/540">#540</a>).</td>
+</tr>
+</tbody>
+</table>
+<p><code>Machin maintenance-db</code>, <code>Machin backup-db</code>, <code>Machin restore-db</code> and <code>Machin purge</code> assume no role: they act as owner of the database, which the MachinCast account is. Only the purge erases rows of the airplay and the log.</p>
+<p>The details, table by table, are in the <a href="https://github.com/dascritch/machincast/blob/preprod/doc/en/spec/3-base-de-donnees.md#32-roles-and-privileges">specification, § 3.2</a>. Adding another account is described in <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.md#adding-another-account">INSTALL.md</a>.</p>
+<h2 id="intranet-accounts">Intranet accounts<a class="headerlink" href="#intranet-accounts" title="Permanent link">&para;</a></h2>
+<p>The intranet and its API (<a href="https://github.com/dascritch/machincast/issues/524">#524</a>) only let in the accounts created in the <strong>API</strong> tab of the interface, opened by <strong>View → Open the API tab</strong> (<a href="https://github.com/dascritch/machincast/issues/537">#537</a>).
+The <a href="../../utilisateur/aide/api/">help of the tab</a> describes each of its elements.</p>
+<ul>
+<li><strong>➕ New user…</strong> asks for a name, a password, its confirmation and a role.
+    The name is typed in the address of the intranet, <code>https://name@address</code>: letters without accents, digits, dot, hyphen and underscore.
+    The password has at least 12 characters.</li>
+<li><strong>Role</strong>: <code>consult</code> gives the intranet and the API read-only; <code>API actions</code> gives the same, and the actions of the plugins, such as the buttons of the <a href="https://github.com/dascritch/machincast/blob/preprod/plugins/cartwall/doc/cartouchier.en.md">cartwall</a>.</li>
+<li><strong>Change the password…</strong>, <strong>Disable</strong> (then <strong>Enable</strong>) and <strong>❌ Delete…</strong> act on the chosen account.
+    A disabled or deleted account no longer connects.</li>
+<li>There is no password recovery: a forgotten password is changed here.</li>
+<li>MachinCast never keeps a password, only its salted scrypt hash: even the database does not allow finding it.</li>
+<li>The accounts are only used once the intranet server is switched on (<a href="https://github.com/dascritch/machincast/issues/538">#538</a>) and the « API » plugin enabled (<a href="https://github.com/dascritch/machincast/issues/999">#999</a>): see <a href="../commandes/#intranet-server-machin-webserver">Intranet server</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.code.copy","navigation.indexes","navigation.path","navigation.prune","navigation.sections","navigation.tabs","navigation.top","search.highlight","toc.follow"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":{"default":"latest","provider":"mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+    
+  </body>
+</html>

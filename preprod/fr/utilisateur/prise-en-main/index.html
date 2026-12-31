@@ -1,0 +1,2782 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Système automatisé de diffusion sonore pour radio, sous Linux — Automated audio playout system for radio, on Linux">
+      
+      
+      
+        <link rel="canonical" href="https://dascritch.github.io/machincast/preprod/fr/utilisateur/prise-en-main/">
+      
+      
+      
+      
+        <link rel="prev" href="../antenne/">
+      
+      
+        <link rel="next" href="../grille/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/machincast.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Prendre en main l'interface - MachinCast</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/site.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../.." title="MachinCast" class="md-header__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  <img src="../../../assets/machincast.png" alt="MachinCast">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MachinCast
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Prendre en main l'interface
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Thème du système — System theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Thème du système — System theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Thème clair — Light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Thème clair — Light theme" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Thème sombre — Dark theme"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Thème sombre — Dark theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  MachinCast
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../en/utilisateur/" class="md-tabs__link">
+          
+  
+  English
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Français
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="MachinCast" class="md-nav__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  <img src="../../../assets/machincast.png" alt="MachinCast">
+
+    </a>
+    MachinCast
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MachinCast
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    
+  
+  
+  
+  
+    <a href="../../../en/utilisateur/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  English
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Français
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Français
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide de l'antenne
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1" id="__nav_3_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide de l'antenne
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../antenne/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Ce qui passe à l'antenne
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Prendre en main l'interface
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Prendre en main l'interface
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#la-fenêtre" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        La fenêtre
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#les-premiers-pas" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Les premiers pas
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#écrans-vides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Écrans vides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connexions-à-distance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Connexions à distance
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#antenne" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Antenne
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Antenne">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#vu-mètre-de-lantenne" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        VU-mètre de l'antenne
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#onglet-airplay" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Onglet Airplay
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#passer-dun-onglet-à-lautre" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Passer d'un onglet à l'autre
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#menus" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Menus
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rafraîchir-les-onglets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rafraîchir les onglets
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rechercher" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rechercher
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#préférences" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Préférences
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Préférences">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#préférences-de-linterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Préférences de l'interface
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paramètres-du-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Paramètres du service
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-ajustements-de-sonores" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Ajustements de sonores
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-audio" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Audio
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-tâches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Tâches
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-intranet" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Intranet
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-préférences-locales" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Préférences locales
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Plugins
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fiches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fiches
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#textes-saisis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Textes saisis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../grille/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programmer la grille
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sonores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sonores, banques et feeds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../listes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Listes et actions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../intranet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Suivre l'antenne depuis un autre poste
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../aide/airplay/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Aide de chaque onglet
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../administration/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide d'administration
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide d'administration
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/commandes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Commandes et messages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration et droits
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/indexation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Indexation : Machin indexer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Diffusion : Machin player
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/securite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sécurité du service et comptes applicatifs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide d'utilisation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#la-fenêtre" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        La fenêtre
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#les-premiers-pas" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Les premiers pas
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#écrans-vides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Écrans vides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connexions-à-distance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Connexions à distance
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#antenne" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Antenne
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Antenne">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#vu-mètre-de-lantenne" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        VU-mètre de l'antenne
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#onglet-airplay" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Onglet Airplay
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#passer-dun-onglet-à-lautre" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Passer d'un onglet à l'autre
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#menus" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Menus
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rafraîchir-les-onglets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rafraîchir les onglets
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rechercher" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rechercher
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#préférences" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Préférences
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Préférences">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#préférences-de-linterface" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Préférences de l'interface
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#paramètres-du-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Paramètres du service
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-ajustements-de-sonores" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Ajustements de sonores
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-audio" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Audio
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-tâches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Tâches
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-intranet" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Intranet
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-préférences-locales" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Préférences locales
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#page-plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Page Plugins
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fiches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fiches
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#textes-saisis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Textes saisis
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    MachinCast
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Français
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Guide de l'antenne
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="prendre-en-main-linterface">Prendre en main l'interface<a class="headerlink" href="#prendre-en-main-linterface" title="Permanent link">&para;</a></h1>
+<p><a href="../">Guide de l'antenne</a> › Prendre en main l'interface</p>
+<ul>
+<li><a href="#la-fenêtre">La fenêtre</a></li>
+<li><a href="#les-premiers-pas">Les premiers pas</a></li>
+<li><a href="#écrans-vides">Écrans vides</a></li>
+<li><a href="#connexions-à-distance">Connexions à distance</a></li>
+<li><a href="#antenne">Antenne</a><ul>
+<li><a href="#vu-mètre-de-lantenne">VU-mètre de l'antenne</a></li>
+</ul>
+</li>
+<li><a href="#onglet-airplay">Onglet Airplay</a></li>
+<li><a href="#passer-dun-onglet-à-lautre">Passer d'un onglet à l'autre</a></li>
+<li><a href="#menus">Menus</a></li>
+<li><a href="#rafraîchir-les-onglets">Rafraîchir les onglets</a></li>
+<li><a href="#rechercher">Rechercher</a></li>
+<li><a href="#préférences">Préférences</a><ul>
+<li><a href="#préférences-de-linterface">Préférences de l'interface</a></li>
+<li><a href="#paramètres-du-service">Paramètres du service</a></li>
+<li><a href="#page-ajustements-de-sonores">Page Ajustements de sonores</a></li>
+<li><a href="#page-audio">Page Audio</a></li>
+<li><a href="#page-tâches">Page Tâches</a></li>
+<li><a href="#page-intranet">Page Intranet</a></li>
+<li><a href="#page-préférences-locales">Page Préférences locales</a></li>
+<li><a href="#page-plugins">Page Plugins</a></li>
+</ul>
+</li>
+<li><a href="#fiches">Fiches</a></li>
+<li><a href="#textes-saisis">Textes saisis</a></li>
+</ul>
+<h2 id="la-fenêtre">La fenêtre<a class="headerlink" href="#la-fenêtre" title="Permanent link">&para;</a></h2>
+<p><strong>Pour l'ouvrir</strong>, choisir <strong>MachinCast</strong> dans le menu des applications, rubrique Multimédia, ou double-cliquer sur son icône, le panneau orange au casque des équipes techniques, sur le bureau quand l'installation l'y a déposée. Aucun terminal n'est nécessaire. Déjà ouverte sur cet écran, sa fenêtre revient au premier plan, ou clignote dans la barre des tâches, au lieu de s'ouvrir une deuxième fois ; la case <strong>Instance unique de l'interface</strong> des <a href="#préférences-de-linterface">préférences</a> le règle.</p>
+<p><img src="https://github.com/dascritch/machincast/raw/preprod/src/machincast/interface/machincast.png" width="64" height="64" alt="Icône de MachinCast : un panneau de chantier orange en losange, avec un casque audio noir et les lettres AMR"></p>
+<p><strong>Machin interface</strong> s'ouvre sur une fenêtre à onglets, un par écran. Au lancement : <strong>Antenne</strong>, <strong>Calendrier</strong> (la grille d'antenne, seulement si un événement est borné dans le temps), <strong>Événements</strong>, <strong>Séquences</strong>, <strong>Banques</strong> et <strong>Incidents</strong>. Les listes des <strong>Sonores</strong> et des <strong>Feeds</strong> s'ouvrent à la demande, par le menu <strong>Affichage</strong> : « Ouvrir l'onglet Sonores » et « Ouvrir l'onglet Feeds » ; « Ouvrir l'onglet Grille horaire » ouvre ou ramène le calendrier au premier plan. <strong>Un onglet s'ouvre à droite de celui où l'on est</strong> : une fiche à droite de sa liste, la recherche ou une liste à la demande à droite de l'onglet ouvert. Comme dans Firefox, plusieurs fiches ouvertes depuis une même liste se suivent dans l'ordre où on les a ouvertes ; un onglet déjà ouvert revient au premier plan, sans changer de place. <strong>Les onglets se déplacent à la souris</strong>, en les faisant glisser dans la barre, sauf l'onglet <strong>Antenne</strong>, qui reste le premier ; les raccourcis <kbd>Maj</kbd>+<kbd>F1</kbd> à <kbd>Maj</kbd>+<kbd>F12</kbd> et le menu <strong>Onglets</strong> suivent le nouvel ordre. Les onglets ouverts à la demande, et ceux des fiches, se ferment par leur croix ; une liste fermée puis rouverte retrouve son filtre et son tri. <strong>Les onglets ouverts sont retenus</strong> : en relançant l'interface, on retrouve ceux qu'on avait laissés, dans leur ordre, fiches et onglets déplacés compris, et l'onglet qui était devant. La fiche d'un élément supprimé depuis, ou une nouvelle fiche jamais enregistrée, ne revient pas. Chaque compte du poste retrouve les siens.</p>
+<p><strong>Retour à l'onglet où l'on était</strong> : fermer l'onglet ouvert, ou enregistrer une fiche qui se ferme, ramène à l'onglet montré juste avant, la liste ou le calendrier d'où la fiche a été ouverte par exemple.</p>
+<p><strong>Lignes alternées</strong> : dans chaque tableau et chaque liste, une ligne sur deux a un fond un peu plus foncé (un peu plus clair en thème sombre), pour suivre une ligne d'un bout à l'autre. L'écart entre les deux fonds reste discret, et le texte garde sur l'un comme sur l'autre le contraste demandé par le RGAA.</p>
+<p><strong>Style du bureau</strong> : sous KDE, MachinCast se dessine comme les autres applications du bureau, dans le style, les couleurs et la police choisis dans la configuration du système : les menus, les boutons et les lignes des tableaux y réagissent de même au survol de la souris. Sous un autre bureau, il garde un style neutre.</p>
+<p><strong>Icônes</strong> : une même icône désigne partout un même genre, dans les onglets, le menu <strong>Affichage</strong>, la recherche, les relations d'un sonore et les boutons <strong>Fiche…</strong> de l'onglet Antenne. Elles prennent la couleur du texte, en thème clair comme en thème sombre.</p>
+<table>
+<thead>
+<tr>
+<th>Icône</th>
+<th>Genre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>une croche</td>
+<td>Sonore</td>
+</tr>
+<tr>
+<td>une feuille et sa liste à puces</td>
+<td>Séquence</td>
+</tr>
+<tr>
+<td>un dossier</td>
+<td>Banque</td>
+</tr>
+<tr>
+<td>une montre</td>
+<td>Événement</td>
+</tr>
+<tr>
+<td>un calendrier</td>
+<td>Grille horaire (onglet « Calendrier »)</td>
+</tr>
+<tr>
+<td>une boule de divination</td>
+<td>Simulation</td>
+</tr>
+<tr>
+<td>deux courbes qui se croisent</td>
+<td>Enchaînements</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Sans base de données</strong>, l'interface ne peut rien montrer : une fenêtre d'erreur, « MachinCast : base de données injoignable », l'explique, et son bouton « Ouvrir INSTALL.fr.md » mène à la section <a href="https://github.com/dascritch/machincast/blob/preprod/INSTALL.fr.md#en-cas-de-problème">En cas de problème</a>, pour l'administrateur du poste.</p>
+<p><strong>Si la base s'arrête pendant que l'interface est ouverte</strong>, un cadre rouge, « Base de données inaccessible. », s'affiche au-dessus des onglets, et tout ce qui a besoin de la base est grisé, champs, boutons et menus :</p>
+<ul>
+<li>on passe toujours d'un onglet ouvert à l'autre, et chacun garde ce qu'il montrait. Une fiche en cours de modification garde sa saisie, à enregistrer une fois la base revenue ;</li>
+<li>l'onglet Antenne suit la diffusion tant qu'elle continue ;</li>
+<li>l'interface cherche la base toutes les 2 secondes. Dès qu'elle la retrouve, le cadre rouge disparaît, la barre d'état annonce « Base de données retrouvée. », et l'onglet affiché se relit : rien à fermer ni à rouvrir ;</li>
+<li>un enregistrement que la panne a interrompu n'est pas refait : la fiche dit « Enregistrement impossible : … », et il suffit de cliquer de nouveau sur <strong>Enregistrer</strong> une fois la base revenue.</li>
+</ul>
+<h2 id="les-premiers-pas">Les premiers pas<a class="headerlink" href="#les-premiers-pas" title="Permanent link">&para;</a></h2>
+<p>Sur une installation neuve, l'assistant de prise en main, <strong>Machin prepare</strong>, s'ouvre à la fin de l'installation : une application à part, qui demande la langue, le nom de la radio et le cas d'usage, crée les banques et le fil musical du cas choisi, et propose les plugins et les cartes son.
+Elle est décrite dans la <a href="../../administration/commandes/#prise-en-main-dune-installation--machin-prepare">prise en main d'une installation</a>, qui dit aussi comment reprendre une installation sauvegardée.</p>
+<p>Au lancement de l'interface, si aucun fil musical n'existe, elle en crée un, permanent et vide, et le dit dans la barre d'état.
+Elle en recrée aussi un après la suppression ou l'enregistrement d'un événement, s'il n'en reste aucun.</p>
+<h2 id="écrans-vides">Écrans vides<a class="headerlink" href="#écrans-vides" title="Permanent link">&para;</a></h2>
+<p>Tant qu'aucun élément d'un genre n'existe, son onglet explique à quoi il sert, au lieu d'un tableau vide.
+Le texte et les boutons sont au milieu de l'onglet ; chaque bouton crée le premier élément, dans une fiche que l'on enregistre ou non.</p>
+<table>
+<thead>
+<tr>
+<th>Onglet</th>
+<th>Ce qu'il propose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Antenne, sans aucun événement</td>
+<td>➕ Créer un premier événement pour la programmation continue (un fil musical) ; ➕ Créer une banque de sonores.</td>
+</tr>
+<tr>
+<td>Événements, sans aucun</td>
+<td>➕ La programmation continue (un fil musical) ; ➕ Une émission régulière (la prochaine heure pleine, chaque semaine ce jour-là) ; ➕ Un événement vierge.</td>
+</tr>
+<tr>
+<td>Banques, sans aucune</td>
+<td>➕ Créer une banque.</td>
+</tr>
+<tr>
+<td>Séquences, sans aucune</td>
+<td>➕ Créer une séquence.</td>
+</tr>
+<tr>
+<td>Feeds, sans aucun</td>
+<td>➕ Créer un feed.</td>
+</tr>
+</tbody>
+</table>
+<p>Ils disparaissent dès que le genre a un élément, à la relecture de l'onglet (<kbd>F5</kbd>) ; un filtre qui ne trouve rien garde le tableau.
+Le lancement recrée un fil musical s'il n'en existe aucun : ces écrans se voient donc surtout sur les genres autres que le fil musical.</p>
+<p>L'onglet <strong>Calendrier</strong> n'existe qu'une fois un événement créé avec un début ou une fin.
+Avant, <strong>Affichage</strong> › <strong>Ouvrir l'onglet Grille horaire</strong> l'ouvre, avec ce message : « Bienvenue dans la grille horaire de vos événements. Cliquez un horaire pour créer un événement. »</p>
+<h2 id="connexions-à-distance">Connexions à distance<a class="headerlink" href="#connexions-à-distance" title="Permanent link">&para;</a></h2>
+<p>Quand l'<a href="../intranet/">intranet</a> est allumé, quelqu'un qui s'y connecte d'un autre poste doit être validé au studio : un <strong>bandeau orange</strong> s'affiche au-dessus des onglets, avec son nom de compte, l'adresse et le navigateur de son poste, et l'heure limite. Si vous attendiez cette connexion, <strong>Accepter</strong> montre un <strong>code à 6 chiffres</strong> : donnez-le-lui, par téléphone par exemple, il le saisit sur son poste. Si la première connexion est réglée sur <strong>Validation au pupitre</strong>, sans code, <strong>Accepter</strong> suffit : son navigateur entre de lui-même dans les secondes qui suivent. Un navigateur validé est retenu : ses connexions suivantes ne passent plus par le studio, sauf si le second facteur est la <strong>Validation au pupitre</strong>. Sinon, <strong>Refuser</strong> la ferme. Le bandeau disparaît dès que la connexion est validée, refusée ou trop vieille.</p>
+<h2 id="antenne">Antenne<a class="headerlink" href="#antenne" title="Permanent link">&para;</a></h2>
+<p>L'onglet <strong>Antenne</strong> montre en un coup d'œil ce qui passe et ce qui va passer.</p>
+<ul>
+<li><strong>Le témoin de son titre</strong> dit si la diffusion est installée pour de bon : <strong>🟩 Antenne</strong> tant que le service de diffusion n'est pas installé (un <a href="../antenne/#piloter-la-diffusion">poste d'essai</a>), <strong>🟥 Antenne</strong> dès qu'il l'est, que la diffusion tourne ou non.</li>
+<li><strong>La couleur de l'état de la diffusion</strong> dit, d'un coup d'œil, si l'on est à l'antenne pour de bon ou en essai : un liseré permanent <strong>rouge</strong> quand le service de diffusion est installé, <strong>vert</strong> sur un poste d'essai. <code>En diffusion</code> prend aussi ce fond, avec un texte blanc ou noir, le plus lisible des deux.</li>
+<li><strong>Le titre de la fenêtre</strong>, dans la barre des tâches du bureau, dit « MachinCast », puis 🟥 ou 🟩 tant que la diffusion tourne, même pendant un blanc à l'antenne, ou ⛶ quand elle est à l'arrêt, et enfin le nom de la radio, le texte public de la configuration ; par exemple « MachinCast 🟥 Radio FMR ».</li>
+<li><strong>🔇 Diffusion arrêtée</strong>, en permanence à droite de la dernière ligne de la fenêtre, tant que la diffusion ne tourne pas : rien ne part à l'antenne. Il disparaît dès qu'elle reprend.</li>
+</ul>
+<p><img alt="L'onglet Antenne : l'heure, le texte public, l'état de la diffusion, l'événement à l'antenne, le sonore en cours et le prochain, le VU-mètre, les sonores à venir et l'historique" src="../../captures/accueil.png" /></p>
+<ul>
+<li><strong>En haut</strong> : l'heure du poste, à la seconde (la date est dans son infobulle) ; le <strong>texte public</strong> du sonore en cours, tel que l'affiche la page publique de la radio (<code>—</code> sans texte, par exemple pour un sonore masqué) ; et l'état de la diffusion : <code>En diffusion</code>, <code>Blanc à l'antenne</code> (rien à diffuser) ou <code>À l'arrêt</code>.</li>
+<li><strong>Événement à l'antenne</strong> : son nom et ses heures, « de 20:00 à 22:00 », « depuis 19:00 » pour une occurrence sans fin, ou « permanent » pour un fil musical.</li>
+<li><strong>Sonore en cours</strong>, à gauche : l'artiste et le titre, l'événement qui le joue (« Continue, au nom de « Matinale » » quand le fil musical joue au nom d'une émission, <a href="../grille/#fiche-dun-événement">Fin de la liste</a>), la séquence et la banque d'où il vient (<code>—</code> s'il n'en vient pas), l'horaire (début, fin prévue et durée, « 20:00:00 → 20:03:34 (3:34) »), et, pour un fichier, à droite de cette ligne, sous les boutons à icônes, le gain que le plugin de normalisation du niveau lui applique s'il n'est pas nul, « Gain +2,3 dB », et, pour un stream, son adresse. Pour un fichier, sa <strong>frise</strong>, en tête, au-dessus du titre, à la hauteur de celle du prochain sonore : la forme d'onde, ses silences hachurés et ses fondus, tels que l'antenne les joue, règles de sa banque comprises, la tête de lecture, et les curseurs de la pré-écoute, en lecture seule : les grands crochets rouges du début et de la fin joués, et la fin du fade-in et le début du fade-out ; au milieu, le temps qui reste, « reste 3:05 », dans un cartouche, ses chiffres dans la police des horloges. C'est la frise de la <a href="../sonores/#frise-dun-fichier">pré-écoute</a>, qui ne fait ici que se regarder : un clic n'y déplace rien. Un stream n'a pas de frise : le même cartouche dit le temps qui lui reste, s'il est connu.</li>
+<li><strong>Prochain sonore</strong>, à droite : les mêmes informations, avec l'horaire prévu et, pour un fichier, sa frise sans tête de lecture ; les dernières secondes avant son début, 10 par défaut, un cartouche en fait le décompte, « début dans 0:08 », au milieu de sa frise, ou seul pour un stream (réglable dans les <a href="#préférences-de-linterface">préférences</a>) ; et <strong>Sain</strong> : <code>oui</code> si son fichier est présent, actif, lisible, et que sa dernière lecture s'est passée sans incident ; <code>non</code> sinon. Sur la ligne <strong>Sain</strong>, <strong>Pré-écoute</strong> l'ouvre dans la <a href="../sonores/#pré-écoute">pré-écoute</a>, comme un clic sur sa frise ; pour un stream, <strong>Tester la connexion du flux</strong> dit dessous si du son arrive, de quel type et à quel débit. Le prochain sonore annoncé est bien celui qui passera, même tiré au hasard : il ne change que si un événement coupe la diffusion, si son événement est fini, ou s'il est désactivé ou expiré entre-temps. Le clic droit sur son cadre propose sa pré-écoute, d'y sauter aussitôt, ou d'avancer l'événement suivant (<a href="../antenne/#depuis-le-prochain-sonore">Depuis le prochain sonore</a>), puis son emplacement.</li>
+<li><strong>Pendant un fondu</strong> : le sonore qui finit reste à gauche, et celui qui commence joue déjà à droite, avec sa tête de lecture ; il ne passe à gauche qu'une fois le fondu fini.</li>
+<li><strong>Coupure annoncée</strong> : quand un événement commencera pendant le sonore en cours, il le coupera net. L'horaire finit alors à la coupure et nomme l'événement, « 20:00:00 → 20:02:00 (coupé par « Journal », sur 3:34) », le temps qui reste dit « reste 1:30 avant « Journal » », et le prochain sonore est celui que jouera cet événement.</li>
+<li><strong>Stream</strong> : il passe jusqu'à la fin de son événement ; son horaire est « 19:00:00 → 20:00:00 (fin de l'événement) », avec le temps qui lui reste, et le prochain sonore est celui qui reprendra l'antenne à cette fin. Sans fin d'événement, son horaire est « 20:00:00, durée inconnue ». Il n'est pas testé à l'avance : <code>non testé</code>.</li>
+<li><strong>Emplacement</strong> : celui d'un fichier n'est pas montré. Le clic droit sur le sonore en cours propose d'abord les sous-menus <strong>Recommencer</strong>, <strong>Sauter</strong>, <strong>Insérer après ce sonore</strong> et <strong>Couper</strong> (<a href="../antenne/#interrompre-lantenne">Interrompre l'antenne</a>). Le clic droit sur le sonore en cours ou le prochain propose <strong>Copier l'emplacement</strong>, le chemin du fichier, à coller ailleurs, et <strong>Ouvrir le dossier</strong>, qui le montre dans le navigateur de fichiers. L'adresse d'un stream reste montrée, puisqu'elle compte quand le flux tombe : une longue adresse ne déborde pas, sa fin reste visible, et son infobulle la donne en entier ; le clic droit propose <strong>Copier l'URL du feed</strong>. Sous l'adresse du stream d'un feed en cours, <strong>Mémoire tampon</strong> montre ce qu'elle contient, « 1,2 s sur 2 s » : une barre qui se vide annonce un flux qui peine. Pour le stream d'une <a href="../sonores/#feeds">entrée audio</a>, en cours ou prochain, <strong>Entrée</strong> montre à la place le VU-mètre de l'entrée : un studio qui envoie du son se voit d'un coup d'œil ; une entrée introuvable le dit. <strong>Tester le flux</strong> ne s'y propose pas.</li>
+<li><strong>Boutons Fiche…</strong> : à droite du titre, de l'événement, de la séquence et de la banque, ils ouvrent la fiche de l'élément ; grisés, ils ne mènent à rien, comme celui de la séquence d'un sonore qui n'en vient pas.</li>
+<li><strong>Témoins</strong> : le titre <strong>Sonore en cours</strong> commence par 🟥 quand la diffusion le joue, ⛶ sinon ; <strong>Prochain sonore</strong>, par 🟥 quand il a déjà commencé, en fondu sous le sonore en cours, ⛶ sinon ; la colonne <strong>Antenne</strong>, par le témoin du titre de la fenêtre : ⛶ sans diffusion, 🟩 en diffusion sans le service installé, 🟥 avec lui.</li>
+<li><strong>Sonores : les 5 prochains, à l'antenne, et les 10 derniers</strong> : un seul tableau, dans l'ordre du temps, le plus vieux en bas. De haut en bas : les 5 prochains sonores, le plus lointain en haut, jusqu'au prochain sonore annoncé ; le sonore à l'antenne, ou les deux pendant un fondu, ses cases <strong>Début</strong>, <strong>Fin</strong>, <strong>Durée</strong> et <strong>Incident</strong> en blanc sur rouge, de <strong>Artiste</strong> à <strong>Banque</strong> en couleurs inversées ; puis les 10 derniers passés, du plus récent au plus ancien. Le tableau ne se trie pas : l'ordre du temps est le seul. Les colonnes : début et fin (prévus pour un sonore à venir, <code>en cours</code> pour celui à l'antenne), durée, artiste, titre, événement, séquence, banque, nom public diffusé (ce que les auditeurs lisent, ou liront, du sonore, masquage appliqué ; l'événement qui prêtera son nom au fil musical le donne déjà à ses 5 sonores annoncés), et dans la colonne « Incident », <code>oui</code> pour un passage qui en a eu un, <code>pas sain</code> pour un sonore à venir dont le fichier a posé problème. Comme le prochain, les sonores à venir passeront dans cet ordre, même tirés au hasard ; la liste avance d'un cran à chaque sonore, et elle est recalculée quand quelque chose d'imprévu arrive : une <a href="../antenne/#interrompre-lantenne">interruption</a>, un événement ajouté ou modifié dans la grille, un sonore désactivé. Elle s'arrête avant un blanc, ou après un stream dont la fin n'est pas connue. Un double-clic sur une ligne ouvre la fiche du sonore, de l'événement, de la séquence ou de la banque cliqué ; un clic droit propose la <a href="../sonores/#pré-écoute">pré-écoute</a> du sonore, puis son emplacement, tel qu'il était au passage, même pour un sonore supprimé depuis : <strong>Copier l'emplacement</strong> et <strong>Ouvrir le dossier</strong> pour un fichier, <strong>Copier l'URL du feed</strong> pour un stream. L'interface est réservée à l'équipe : l'artiste et le titre y sont toujours affichés, même masqués sur la page publique. Pour remonter plus loin, l'<a href="#onglet-airplay">onglet Airplay</a>.
+  Le tableau se relit au début et à la fin de chaque sonore, à l'arrêt et au démarrage de la diffusion, et encore quelques secondes tant qu'un sonore fini y paraît à l'antenne ; il ne remonte jamais avant le dernier lancement de Machin player : un sonore d'avant un arrêt n'y paraît plus à l'antenne.</li>
+<li><strong>Séquence, événement et banque</strong> ne se montrent, en colonnes, en lignes et dans les menus, que s'il y a de quoi distinguer : au moins une séquence, deux événements ou deux banques. Il en va de même dans les onglets Airplay, Incidents et Simulation.</li>
+<li><strong>Encart repliable</strong> : un clic sur le titre « Sonores : les 5 prochains, à l'antenne, et les 10 derniers » replie l'encart, ou le déplie ; la flèche devant le titre le dit, vers la droite ou vers le bas. Replié, il le reste aux prochaines ouvertures de l'interface.</li>
+</ul>
+<p>L'onglet Antenne suit la diffusion en direct. Quand elle s'arrête, il affiche <code>À l'arrêt</code>, et la retrouve tout seul dès qu'elle reprend. Il doit tourner sur le poste de la diffusion : avec le compte de MachinCast, ou, quand le service de diffusion est installé, un compte du groupe <code>machincast</code> ; sinon il ne la voit pas.</p>
+<h3 id="vu-mètre-de-lantenne">VU-mètre de l'antenne<a class="headerlink" href="#vu-mètre-de-lantenne" title="Permanent link">&para;</a></h3>
+<p>Entre les deux sonores, la colonne <strong>Antenne</strong> montre le son que MachinCast donne à la carte de l'antenne :</p>
+<ul>
+<li><strong>Saturation</strong>, au-dessus : ce voyant s'allume, rouge, dès qu'une crête atteint -1 dB, et le reste 3 secondes. Il se cache dans les <a href="#préférences-de-linterface">préférences</a>, page <strong>Audio</strong>.</li>
+<li><strong>VU-mètre</strong> : une barre par canal, « G » et « D », de -60 dB en bas à 0 dB en haut, séparées par l'échelle. La partie pleine est le niveau moyen ; la partie plus claire au-dessus, la crête du moment ; un trait garde la plus haute crête pendant 2 secondes. Vert, orange au-delà de -12 dB, rouge au-delà de -3 dB.</li>
+<li><strong>Blanc</strong>, en dessous : ce voyant s'allume, orange, quand le son reste à -50 dB ou moins pendant 5 secondes : un blanc à l'antenne. Il s'éteint dès que le son revient.</li>
+<li><strong>Muet</strong>, tout en bas, rouge : la carte de l'antenne est en sourdine. Rien n'en sort, même si le VU-mètre bouge : il écoute la carte avant sa sourdine et son niveau. La sourdine se lève dans <strong>Fichier → Paramètres du service…</strong>, page <strong>Audio</strong>. Si le niveau de la carte est sous 100 %, l'infobulle du VU-mètre le donne.</li>
+<li><strong>Écouter l'antenne</strong> : un double-clic sur le VU-mètre, le bouton du casque, dans le cartouche <strong>En diffusion</strong>, absent quand la diffusion est à l'arrêt, <strong>Diffusion → Moniteur de l'antenne</strong>, ou <kbd>Alt</kbd>+<kbd>P</kbd>, ouvrent le <strong>moniteur de l'antenne</strong> et l'écoutent aussitôt ; pendant l'écoute, l'entrée et le bouton deviennent <strong>Arrêter le moniteur de l'antenne</strong>, et <kbd>Alt</kbd>+<kbd>P</kbd> l'arrête aussi. Le titre de la fenêtre, et sa ligne <strong>Antenne</strong>, donnent le texte public du sonore à l'antenne, et le suivent d'un sonore à l'autre. Le moniteur n'a ni lecture, ni pause, ni temps, ni <strong>⇤ Début joué</strong>, <strong>Fin jouée ⇥</strong> et <strong>Écouter comme à l'antenne</strong> : à la place de la frise d'un sonore, il dessine à la volée la forme d'onde du direct, sur les trente dernières secondes.</li>
+</ul>
+<p>Le VU-mètre écoute le périphérique de l'antenne, quel que soit le programme qui y joue. Quand il ne peut pas, toute sa zone, voyants compris, se grise : sa raison s'affiche en infobulle, en passant la souris sur le VU-mètre. Quand elle demande d'agir (sortie ALSA, périphérique de l'antenne à renseigner, compte hors du groupe <code>machincast</code>), la barre d'état l'annonce aussi, une fois. La zone se dégrise d'elle-même dès que l'écoute revient.</p>
+<table>
+<thead>
+<tr>
+<th>Infobulle</th>
+<th>Ce qu'il faut faire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Indisponible avec la sortie ALSA, qui n'a pas de port de monitoring.</code></td>
+<td>Rien : le poste utilise une sortie qui ne permet pas d'écouter l'antenne. L'administrateur peut passer à PipeWire ou PulseAudio.</td>
+</tr>
+<tr>
+<td><code>Indisponible : périphérique de l'antenne à renseigner.</code></td>
+<td>Choisir le périphérique de l'antenne dans <strong>Fichier → Paramètres du service…</strong>, page <strong>Audio</strong>.</td>
+</tr>
+<tr>
+<td><code>Indisponible : le port de monitoring ne donne plus rien depuis 3 secondes.</code></td>
+<td>Rien : le son du poste ne donne plus l'antenne au VU-mètre, souvent au retour d'une session verrouillée ou d'un écran éteint. Le VU-mètre ne garde pas ses derniers niveaux : il se vide, puis réessaie toutes les 5 secondes, et reprend tout seul.</td>
+</tr>
+<tr>
+<td><code>En pause : session verrouillée ou économiseur d'écran actif.</code></td>
+<td>Rien : personne ne regarde le VU-mètre pendant que l'écran est verrouillé ou éteint, alors il ne mesure plus rien. Il repart tout seul au déverrouillage. La diffusion, elle, continue normalement.</td>
+</tr>
+<tr>
+<td><code>Indisponible : le port de monitoring précédent ne s'est pas encore fermé.</code></td>
+<td>Rien : le son du poste tarde à répondre, souvent au retour d'une session verrouillée. Le VU-mètre attend qu'il réponde, réessaie toutes les 5 secondes, et reprend tout seul.</td>
+</tr>
+<tr>
+<td><code>Indisponible : le PipeWire du service de diffusion ne répond pas (…) ; …</code></td>
+<td>Sur le poste d'antenne, votre compte n'entend pas encore le service de diffusion : fermer la session, puis la rouvrir, après l'installation du service ; sinon, demander à l'administrateur d'ajouter votre compte au groupe <code>machincast</code>.</td>
+</tr>
+<tr>
+<td><code>Indisponible :</code> suivi d'une erreur</td>
+<td>Le périphérique est débranché, ou le son du poste ne répond pas. Le VU-mètre réessaie toutes les 5 secondes.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="onglet-airplay">Onglet Airplay<a class="headerlink" href="#onglet-airplay" title="Permanent link">&para;</a></h2>
+<p><strong>Affichage → Ouvrir l'onglet Airplay</strong> ouvre l'historique de diffusion dans un onglet à part, fermé au lancement de l'interface ; sa croix le ferme.</p>
+<p><img alt="L'onglet Airplay : le réglage des dernières heures et le bouton d'export en haut, puis les passages, du plus récent au plus ancien" src="../../captures/onglet-airplay.png" /></p>
+<ul>
+<li><strong>Dernières heures</strong>, en haut : combien d'heures remonter, 12 par défaut, jusqu'à un mois. Le réglage est retenu pour les prochaines ouvertures.</li>
+<li><strong>Aujourd'hui</strong>, à gauche des dernières heures : coché au départ. Décoché, il remplace les dernières heures par deux moments du passé, <strong>Du</strong> et <strong>Au</strong>, pour retrouver et exporter ce qui est passé à l'antenne, par exemple pour justifier d'une diffusion. Le début ne remonte pas plus loin que la durée de péremption (<a href="#page-tâches">Paramètres du service</a>, page <strong>Tâches</strong>), la fin va du début à maintenant. Le début et la fin de chaque passage s'affichent alors avec leur date et leur heure : <code>2026-10-16 18:00:00</code>.</li>
+<li><strong>La table</strong> a les mêmes colonnes que l'airplay de l'onglet Antenne, et s'utilise de même : double-clic vers les fiches, clic droit pour la <a href="../sonores/#pré-écoute">pré-écoute</a>. Elle se met à jour à chaque nouveau sonore à l'antenne.</li>
+<li><strong>Filtrer…</strong>, en haut : ne garde que les passages dont une colonne contient le texte tapé, sans tenir compte des majuscules ni des accents : « cafe » trouve « Café à minuit ». Le compte, à côté, dit combien de passages sont montrés, sur combien. La croix du champ le vide.</li>
+<li><strong>Trier</strong> : un clic sur le titre d'une colonne trie la table selon elle, un second clic inverse l'ordre. Le début et la fin se trient dans l'ordre du temps, même d'un jour à l'autre, la durée dans l'ordre des durées, le passage en cours avant les autres. À l'ouverture, la table va du plus récent au plus ancien.</li>
+<li><strong>Exporter…</strong> enregistre ce que montre l'onglet, au format choisi dans la fenêtre d'enregistrement : <strong>Tableur CSV</strong>, <strong>Page HTML</strong> ou <strong>Liste de lecture M3U</strong>, et, avec le plugin <a href="https://github.com/dascritch/machincast/blob/preprod/plugins/spreadsheets/doc/tableurs.md">Tableurs LibreOffice et Excel</a>, un classeur LibreOffice ou Excel. Chaque export donne à la fois l'artiste, le titre et l'emplacement du fichier, et le <strong>texte public</strong>, tel que la page publique de la radio l'affiche, masquage compris. La liste M3U va du plus ancien au plus récent, et se lit dans un lecteur ; le texte public y est en commentaire. Le nom reçoit l'extension du format : un export ne remplace jamais un fichier sonore. La barre d'état dit où il est enregistré.</li>
+</ul>
+<h2 id="passer-dun-onglet-à-lautre">Passer d'un onglet à l'autre<a class="headerlink" href="#passer-dun-onglet-à-lautre" title="Permanent link">&para;</a></h2>
+<p>Les 12 premiers onglets s'ouvrent au clavier, par <kbd>Maj</kbd>+<kbd>F1</kbd> à <kbd>Maj</kbd>+<kbd>F12</kbd>, selon leur rang : <kbd>Maj</kbd>+<kbd>F1</kbd> est toujours l'onglet Antenne ; au lancement, <kbd>Maj</kbd>+<kbd>F2</kbd> mène au Calendrier, <kbd>Maj</kbd>+<kbd>F3</kbd> à <kbd>Maj</kbd>+<kbd>F5</kbd> aux Événements, Séquences et Banques, <kbd>Maj</kbd>+<kbd>F6</kbd> aux Incidents, puis aux fiches et aux autres onglets, dans l'ordre où ils sont ouverts. Ouvrir ou fermer un onglet décale ceux qui le suivent. L'infobulle de chaque onglet donne son raccourci. Un titre de plus de 40 caractères est coupé, et finit par « … » : son infobulle le donne en entier. Le menu <strong>Onglets</strong> liste tous les onglets ouverts, avec leur titre entier et leur raccourci ; l'onglet ouvert y est coché, et choisir une entrée y mène.</p>
+<p>De proche en proche, où que soit le curseur, dans un tableau ou un champ de texte compris :</p>
+<table>
+<thead>
+<tr>
+<th>Raccourci</th>
+<th>Onglet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>PageUp</kbd></td>
+<td>Celui de gauche ; sur l'onglet Antenne, rien.</td>
+</tr>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>PageDown</kbd></td>
+<td>Celui de droite ; sur le dernier, rien.</td>
+</tr>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>Home</kbd></td>
+<td>Le premier, l'onglet Antenne.</td>
+</tr>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>End</kbd></td>
+<td>Le dernier.</td>
+</tr>
+</tbody>
+</table>
+<p>Sur l'onglet ouvert :</p>
+<table>
+<thead>
+<tr>
+<th>Raccourci</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>W</kbd></td>
+<td>Le ferme, comme sa croix, s'il se ferme : une fiche, les listes Sonores et Feeds, la recherche, la simulation, l'airplay. Une fiche modifiée demande d'abord quoi faire de ses modifications. Sur un onglet fixe, rien.</td>
+</tr>
+<tr>
+<td>Clic du milieu sur le label d'un onglet</td>
+<td>Le ferme, comme <kbd>Ctrl</kbd>+<kbd>W</kbd>.</td>
+</tr>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>S</kbd></td>
+<td>Enregistre la fiche, qui reste ouverte. Sur une fiche sans modification, ou un autre onglet, rien.</td>
+</tr>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>Entrée</kbd></td>
+<td>Enregistre la fiche, puis la ferme, comme son bouton <strong>Enregistrer</strong> ; une fiche sans modification se ferme simplement. Une fiche que MachinCast refuse d'enregistrer reste ouverte, et dit pourquoi. Les deux touches Entrée, celle du clavier et celle du pavé numérique, conviennent. Sur un autre onglet, rien.</td>
+</tr>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>Échap</kbd></td>
+<td>Ferme la fiche sans rien enregistrer ni rien demander : ses modifications sont perdues. Sur un autre onglet, rien. Sous KDE Plasma, ce raccourci ouvre d'ordinaire l'activité du système : il faut alors le libérer dans les raccourcis de Plasma.</td>
+</tr>
+<tr>
+<td><kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>T</kbd></td>
+<td>Rouvre le dernier onglet fermé, puis celui d'avant, à droite de l'onglet ouvert.</td>
+</tr>
+</tbody>
+</table>
+<p>Dans une fenêtre qui n'est pas la principale, comme <strong>Espace disque…</strong>, <strong>Éléments supprimés…</strong>, <strong>Vérifier la grille…</strong> ou <strong>Statut des indexations…</strong>, <kbd>Ctrl</kbd>+<kbd>W</kbd> ferme la fenêtre.
+Ces fenêtres s'ouvrent à la taille de la fenêtre principale, moins 60 points en largeur et 40 en hauteur, pour qu'on lise leurs éléments sans les agrandir.</p>
+<p><strong>Retrouver un raccourci</strong> : maintenez <kbd>Ctrl</kbd>, ou <kbd>Alt</kbd>, une seconde. Les raccourcis qui commencent par cette touche s'affichent par-dessus la fenêtre : sur les boutons, comme <kbd>Ctrl</kbd>+<kbd>S</kbd> et <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> sur <strong>Enregistrer</strong> d'une fiche, et ceux des menus dans un encart, en bas à droite. Ils disparaissent dès qu'on relâche la touche ou qu'on en presse une autre.</p>
+<h2 id="menus">Menus<a class="headerlink" href="#menus" title="Permanent link">&para;</a></h2>
+<p>Une fonction pas encore écrite a déjà son entrée, grisée.</p>
+<table>
+<thead>
+<tr>
+<th>Menu</th>
+<th>Entrée</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fichier</td>
+<td>Préférences de l'interface…</td>
+<td>Ce qui vaut aussitôt, sans toucher la diffusion (<a href="#préférences-de-linterface">Préférences de l'interface</a>).</td>
+</tr>
+<tr>
+<td>Fichier</td>
+<td>Paramètres du service…</td>
+<td>La diffusion, l'indexation, l'intranet et les plugins ; OK redémarre la diffusion si ses réglages ont changé (<a href="#paramètres-du-service">Paramètres du service</a>).</td>
+</tr>
+<tr>
+<td>Fichier</td>
+<td>Quitter</td>
+<td>Ferme l'interface, aussi par <kbd>Ctrl</kbd>+<kbd>Q</kbd>, le raccourci standard du bureau. Demande d'abord quoi faire des fiches modifiées. La diffusion, elle, continue.</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Rechercher…</td>
+<td>Ouvre une nouvelle recherche, aussi par <kbd>Ctrl</kbd>+<kbd>F</kbd> (<a href="#rechercher">Rechercher</a>).</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Ouvrir l'onglet Sonores, Ouvrir l'onglet Feeds</td>
+<td>Ouvrent ces listes, ou les ramènent au premier plan (<a href="../listes/#listes">Listes</a>). Celle des feeds est montrée avec le plugin <strong>Feeds</strong>, ou si un feed existe déjà.</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Ouvrir l'onglet Grille horaire</td>
+<td>Ouvre le calendrier, ou le ramène au premier plan, après l'onglet Antenne (<a href="../grille/#calendrier">Calendrier</a>) : sans événement borné, une fenêtre explique la grille.</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Ouvrir l'onglet Simulation</td>
+<td>Ouvre la simulation (<a href="../grille/#simulation">Simulation</a>). Montrée avec le plugin <strong>Simulations</strong>.</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Ouvrir l'onglet Enchaînements</td>
+<td>Ouvre l'essai de l'enchaînement de deux sonores (<a href="../aide/enchainements/">aide</a>). Montrée avec le plugin <strong>Ajustements du mixage</strong>, dont la fenêtre, au menu <strong>Plugins</strong>, l'ouvre aussi.</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Ouvrir l'onglet Airplay</td>
+<td>Ouvre l'historique de diffusion, réglable et exportable (<a href="#onglet-airplay">Onglet Airplay</a>).</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Ouvrir l'onglet API</td>
+<td>Ouvre les comptes de l'intranet et de l'API : les créer, changer leur rôle et leur mot de passe, les désactiver, les supprimer, voir et couper leurs sessions (<a href="../../administration/configuration/#comptes-de-lintranet">Comptes de l'intranet</a>).</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Pré-écoute…</td>
+<td>Ouvre la fenêtre de pré-écoute (<a href="../sonores/#pré-écoute">Pré-écoute</a>). Comme chaque bouton et chaque entrée de pré-écoute, elle porte un casque.</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Rouvrir l'onglet fermé</td>
+<td>Rouvre le dernier onglet fermé, aussi par <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>T</kbd> ; inactive tant qu'aucun onglet n'a été fermé.</td>
+</tr>
+<tr>
+<td>Affichage</td>
+<td>Onglets fermés récemment</td>
+<td>Les 5 derniers onglets fermés, le plus récent en tête : choisir l'un d'eux le rouvre. La fiche d'un élément supprimé, ou pas encore enregistrée, n'y est pas.</td>
+</tr>
+<tr>
+<td>Onglets</td>
+<td>Un onglet ouvert par entrée</td>
+<td>Mène à l'onglet ; l'onglet ouvert est coché, et chaque entrée donne le titre entier et le raccourci.</td>
+</tr>
+<tr>
+<td>Onglets</td>
+<td>Fermer tous les onglets fermables, à la fin</td>
+<td>Ferme les fiches, les listes Sonores et Feeds, la recherche, la simulation et l'airplay, jamais les onglets fixes ; une fiche modifiée demande quoi faire de ses modifications, et <strong>Continuer l'édition</strong> laisse ouverts elle et les onglets qui la suivent.</td>
+</tr>
+<tr>
+<td>Tableau</td>
+<td>Copier des lignes, Couper des lignes, Coller des lignes</td>
+<td>Agissent sur le tableau de l'onglet affiché, comme <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd> et <kbd>Ctrl</kbd>+<kbd>V</kbd> dans ce tableau. Couper et coller ne servent qu'aux listes qui se modifient : les éléments d'un événement ou d'une séquence, les sonores d'une banque. Un onglet sans tableau, comme le calendrier, ne propose rien.</td>
+</tr>
+<tr>
+<td>Tableau</td>
+<td>Exporter des lignes…, Rétablir les colonnes</td>
+<td>Exporte le tableau de l'onglet affiché, ou lui rend ses colonnes d'origine, comme le clic droit sur le tableau et sur ses titres.</td>
+</tr>
+<tr>
+<td>Diffusion</td>
+<td>Moniteur de l'antenne, Arrêter le moniteur de l'antenne</td>
+<td>En tête du menu : écoute aussitôt l'antenne sur la sortie de pré-écoute (<a href="../sonores/#pré-écoute">Pré-écoute</a>), puis, pendant l'écoute, l'arrête ; aussi par <kbd>Alt</kbd>+<kbd>P</kbd>.</td>
+</tr>
+<tr>
+<td>Diffusion</td>
+<td>Démarrer la diffusion, ou Arrêter la diffusion</td>
+<td>Pilotent la diffusion (<a href="../antenne/#piloter-la-diffusion">Piloter la diffusion</a>) ; seule l'entrée qui sert est montrée.</td>
+</tr>
+<tr>
+<td>Diffusion</td>
+<td>Recommencer › ce sonore, cette séquence, cet événement</td>
+<td>Reprennent un début raté (<a href="../antenne/#interrompre-lantenne">Interrompre l'antenne</a>).</td>
+</tr>
+<tr>
+<td>Diffusion</td>
+<td>Sauter › au sonore suivant, après cette séquence</td>
+<td>Corrigent l'antenne sans attendre (<a href="../antenne/#interrompre-lantenne">Interrompre l'antenne</a>).</td>
+</tr>
+<tr>
+<td>Diffusion</td>
+<td>Insérer après ce sonore › une séquence, un sonore d'une banque</td>
+<td>Font passer, après le sonore en cours, une séquence ou un sonore d'une banque.</td>
+</tr>
+<tr>
+<td>Diffusion</td>
+<td>Couper › cet événement par un fil musical, par un secours</td>
+<td>Rendent l'antenne au fil musical ou à un secours (<a href="../antenne/#interrompre-lantenne">Interrompre l'antenne</a>).</td>
+</tr>
+<tr>
+<td>Diffusion</td>
+<td>Régénérer les prochains titres</td>
+<td>Tire de nouveau le prochain sonore et les sonores à venir, sans arrêter le sonore en cours (<a href="../antenne/#interrompre-lantenne">Interrompre l'antenne</a>).</td>
+</tr>
+<tr>
+<td>Plugins</td>
+<td>Une entrée par plugin activé</td>
+<td>Ouvre la fenêtre du plugin : sa version, sa description et ses réglages, s'il en a. Une icône d'avertissement, avec sa raison, signale un plugin qui demande d'agir. <strong>Aucun plugin activé</strong> le dit quand il n'y en a pas.</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Indexation rapide, Audit complet</td>
+<td>Vérifient les sonores (<a href="../sonores/#indexation-depuis-linterface">Indexation depuis l'interface</a>). Les deux peuvent tourner ensemble ; chacune est inactive tant qu'elle tourne.</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Statut des indexations…</td>
+<td>Où en sont les indexations : répertoires scannés et à scanner, sonores détectés, indexés sommairement ou complètement, en nombres et en camemberts (<a href="../sonores/#statut-des-indexations">Statut des indexations</a>).</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Maintenance de la base de données…</td>
+<td>Après confirmation, sauvegarde, vérifie et optimise la base, dans une fenêtre de terminal, qui reste ouverte à la fin : la fermer une fois le compte rendu lu. La question donne le répertoire où la sauvegarde sera enregistrée, et « Choisir l'emplacement… » en propose un autre ; Entrée ou Échap l'annulent. Inactive pendant une indexation. Voir le <a href="../../administration/commandes/#maintenance-de-la-base--machin-maintenance-db">guide d'administration</a>.</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Exporter la base…</td>
+<td>Enregistre une sauvegarde de la base, sans rien demander ni rien changer, dans le répertoire des sauvegardes (page <strong>Tâches</strong> des <a href="#page-tâches">paramètres du service</a>) ; la barre d'état dit où, ou pourquoi elle n'a pas pu. Inactive le temps de l'export. Sur un poste neuf, l'installation propose de reprendre cette sauvegarde (<a href="../../administration/commandes/#export-et-réimportation-de-la-base--machin-backup-db-machin-restore-db">guide d'administration</a>).</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Exporter le fichier de paramètres…</td>
+<td>Copie le fichier de réglages de MachinCast dans le répertoire des sauvegardes, sous un nom daté comme celui des sauvegardes de la base, sans rien demander : la barre d'état dit où, ou pourquoi elle n'a pas pu. La copie n'est lisible que par son compte, et ne remplace jamais un autre fichier. C'est la même copie que <strong>Copier machincast.toml…</strong> des paramètres du service, sans choix du répertoire.</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Donner les droits de lecture des fichiers sonores au service de diffusion…</td>
+<td>Donne au service la lecture des sonores de toutes les banques, sans rien changer d'autre sur les fichiers (<a href="../sonores/#ajouter-un-sonore">Ajouter un sonore</a>). Inactive tant que le service de diffusion n'est pas installé.</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Espace disque…</td>
+<td>Ouvre une fenêtre qui dit où il reste de la place pour déposer des sonores : les disques où la diffusion peut lire un sonore, avec leur espace libre et leur taille, une ligne « Cache des formes d'onde » pour le disque où MachinCast garde les formes d'onde déjà décodées, qui dit s'il n'écrit plus faute de place, puis chaque répertoire indexé par une banque, avec sa banque, ce qu'il occupe, compté pendant que la fenêtre est ouverte, et l'espace libre de son disque. Un double-clic sur un répertoire l'ouvre dans le gestionnaire de fichiers.</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Éléments supprimés…</td>
+<td>Liste les événements, séquences, banques et sonores supprimés, que la base garde jusqu'à leur péremption, avec le jour de leur suppression et celui de leur effacement. Un double-clic ouvre la fiche de l'élément, où « Restaurer » le remet en service, sauf si un autre a repris son nom ou, pour un événement, son créneau.</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Vérifier la grille…</td>
+<td>Liste les restes périmés de la grille à venir, comme les sessions annulées d'un jour qui n'est plus une session de leur événement, que « Retirer les restes périmés » retire après confirmation, puis les chevauchements à venir entre événements de même priorité, dont un double-clic ouvre la fiche.</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Moniteur de la sortie…</td>
+<td>À venir.</td>
+</tr>
+<tr>
+<td>Aide</td>
+<td>Aide sur …</td>
+<td>Nommée d'après l'onglet affiché, comme <strong>Aide sur la liste des banques</strong> : ouvre la page d'aide de cet onglet dans le navigateur web, avec son image annotée, dont les numéros renvoient à chaque élément de l'écran. Les <a href="../aide/antenne/">pages d'aide</a> sont aussi dans ce guide.</td>
+</tr>
+<tr>
+<td>Aide</td>
+<td>Aide contextuelle</td>
+<td><kbd>F1</kbd> : survoler un élément de l'onglet affiché montre son aide en infobulle, et cliquer dessus la garde ouverte, sans agir. Le curseur de la souris devient celui de l'aide, avec son point d'interrogation, tant qu'elle est active. L'entrée devient alors <strong>Désactiver l'aide contextuelle</strong>, et <kbd>F1</kbd> la désactive.</td>
+</tr>
+<tr>
+<td>Aide</td>
+<td>Documentation</td>
+<td>Ouvre ce guide dans le navigateur web.</td>
+</tr>
+<tr>
+<td>Aide</td>
+<td>Votre installation…</td>
+<td>Ouvre le document de votre équipe, à compléter : qui appeler en cas de souci sur le poste, l'antenne ou l'émetteur, la programmation musicale, les partenariats, les publicités, les émissions enregistrées et les directs extérieurs. Il est sur le Bureau, sauf s'il a été placé ailleurs (page <strong>Interface</strong> des préférences) ; s'il a disparu, il est recréé depuis le modèle, jamais par-dessus le vôtre. Il s'ouvre toujours dans un éditeur de texte : Kate, KWrite, l'Éditeur de texte de GNOME, gedit, Mousepad, Xed, Pluma ou FeatherPad, le premier présent, sinon l'éditeur que le bureau associe aux fichiers texte, jamais une visionneuse comme Okular ; sans aucun, la barre d'état le dit, et donne le chemin du document.</td>
+</tr>
+<tr>
+<td>Aide</td>
+<td>Lien de l'équipe…</td>
+<td>Ouvre dans le navigateur l'adresse de votre équipe : un cloud, un Gitlab, un Jira, un Drive… Grisée tant qu'aucune adresse n'est donnée, page <strong>Interface</strong> des préférences.</td>
+</tr>
+<tr>
+<td>Aide</td>
+<td>Signaler un problème…</td>
+<td>Ouvre les tickets de MachinCast dans le navigateur web.</td>
+</tr>
+<tr>
+<td>Aide</td>
+<td>Version</td>
+<td>Donne la version de MachinCast, sa date de publication ou de sa dernière modification, et les nouveautés de la version, avec quatre liens : <strong>Code</strong>, le dépôt de MachinCast, <strong>Auteur : DaScritch</strong>, <strong>Co-auteur : Guillaume St Étienne</strong> et <strong>Pour : &lt;FMR&gt;</strong>, la radio.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Nouveautés.</strong> Au premier lancement d'une nouvelle version de MachinCast, une fenêtre en donne les nouveautés, dans la langue de la session : en français, ou en anglais pour une autre langue. Elle ne revient pas aux lancements suivants ; <strong>Aide → Version</strong> les redonne quand on veut.</p>
+<h2 id="rafraîchir-les-onglets">Rafraîchir les onglets<a class="headerlink" href="#rafraîchir-les-onglets" title="Permanent link">&para;</a></h2>
+<p>Chaque onglet relit la base quand on y passe : une liste, les incidents, le calendrier, la recherche, l'airplay, l'onglet Antenne, et une fiche, sauf si on est en train de la modifier. Une fiche modifiée reste telle quelle, sans question ; une fiche dont l'élément a été effacé depuis un autre poste se ferme, et la barre d'état le dit. Pendant qu'un onglet reste affiché, ce qu'un autre poste, l'indexation ou la diffusion changent n'apparaît pas tout seul. <kbd>F5</kbd> relit tout d'un coup, sans entrée de menu :</p>
+<ul>
+<li>l'onglet ouvert : une liste, les incidents, le calendrier, la recherche ou l'airplay ;</li>
+<li>l'airplay de l'onglet Antenne ;</li>
+<li>toutes les fiches ouvertes. Une fiche modifiée demande d'abord quoi faire de ses modifications : <strong>Enregistrer</strong> les écrit puis relit la fiche, <strong>Abandonner</strong> les perd et relit la fiche, <strong>Continuer l'édition</strong> la laisse telle quelle.</li>
+<li>La fiche d'un élément effacé depuis un autre poste se ferme, sans question.</li>
+</ul>
+<p>La barre d'état le confirme, « Onglets rafraîchis. », et nomme les fiches laissées telles quelles ou fermées.</p>
+<h2 id="rechercher">Rechercher<a class="headerlink" href="#rechercher" title="Permanent link">&para;</a></h2>
+<p><strong>Affichage → Rechercher…</strong>, ou <kbd>Ctrl</kbd>+<kbd>F</kbd>, ouvre un nouvel onglet <strong>Recherche</strong>, le curseur dans le champ. Plusieurs recherches peuvent être ouvertes à la fois, pour remplir une banque à partir de plusieurs termes par exemple. Chaque onglet prend le texte cherché pour titre, comme <strong>Recherche : jingle</strong>. Sur une recherche encore vide, <kbd>Ctrl</kbd>+<kbd>F</kbd> n'en ouvre pas d'autre : le curseur y va seulement.</p>
+<p>Une recherche fermée par erreur se rouvre avec son texte et ses résultats, par <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>T</kbd> ou <strong>Affichage → Onglets fermés récemment</strong>. Les recherches ouvertes à la fermeture de l'interface se rouvrent de même au lancement suivant.</p>
+<p><img alt="La recherche de « café » : un résultat par sonore dont l'artiste ou le titre contient le texte tapé" src="../../captures/recherche.png" /></p>
+<p>Au clic droit sur une séquence, une banque ou un sonore trouvés, <strong>Insérer après le sonore en cours</strong> le fait passer à l'antenne juste après le sonore en cours, comme <strong>Diffusion → Insérer après ce sonore</strong>.
+La barre d'état l'annonce ; sans rien à l'antenne, l'entrée est inactive.</p>
+<p>Dès 2 caractères, sans tenir compte des majuscules ni des accents, le texte tapé est cherché dans le nom interne et le nom public des <strong>événements</strong>, des <strong>séquences</strong> et des <strong>banques</strong>, et dans l'artiste et le titre des <strong>sonores</strong>. La table suit la frappe : 500 résultats à la fois, la suite se charge en descendant, avec leur type, nom interne, nom public et statut (l'état d'un sonore), dans l'ordre événements, séquences, banques, puis sonores. Un double-clic ou <kbd>Entrée</kbd> sur une ligne ouvre sa fiche. Le compte dit combien il y a de résultats, ou « 500 premiers résultats sur … » tant que la suite n'est pas chargée.</p>
+<p>Un clic sur le titre d'une colonne trie tous les résultats, pas seulement ceux déjà chargés ; un second clic inverse l'ordre. Les éléments sans nom public, ou sans statut, restent à la fin.</p>
+<p>La recherche n'empêche pas de continuer à taper : chaque lettre abandonne la recherche en cours et en lance une autre. Dans une grande base, les résultats d'avant restent affichés en attendant, et le compte dit « Recherche en cours… ».</p>
+<p><strong>Copier des résultats</strong> : plusieurs résultats se choisissent avec <kbd>Ctrl</kbd> ou <kbd>Maj</kbd> ; <kbd>Ctrl</kbd>+<kbd>C</kbd>, ou <strong>Copier</strong> au clic droit, les copie, puis <kbd>Ctrl</kbd>+<kbd>V</kbd> les colle dans une <a href="../sonores/#fiche-dune-banque">banque</a>, un <a href="../grille/#fiche-dun-événement">événement</a> ou une <a href="../grille/#fiche-dune-séquence">séquence</a>. Chacune ne prend que ce qu'elle peut contenir parmi les résultats choisis : une banque, seulement les sonores ; un événement, les sonores, banques et séquences. Ce qui est laissé de côté, un événement par exemple, est dit en haut de la fiche.</p>
+<h2 id="préférences">Préférences<a class="headerlink" href="#préférences" title="Permanent link">&para;</a></h2>
+<p>Le menu <strong>Fichier</strong> ouvre deux fenêtres :</p>
+<ul>
+<li><strong>Préférences de l'interface…</strong> : ce qui vaut aussitôt, sans toucher la diffusion.</li>
+<li><strong>Paramètres du service…</strong> : la diffusion, l'indexation, l'intranet et les plugins, pour tout le poste.</li>
+</ul>
+<p>Dans les deux, <strong>OK</strong> enregistre les réglages, et la barre d'état le dit. <strong>Annuler les modifications</strong> ne change rien.</p>
+<h3 id="préférences-de-linterface">Préférences de l'interface<a class="headerlink" href="#préférences-de-linterface" title="Permanent link">&para;</a></h3>
+<p>Page <strong>Audio</strong> :</p>
+<table>
+<thead>
+<tr>
+<th>Réglage</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Afficher le voyant de saturation de l'onglet Antenne</td>
+<td>Cochée par défaut ; décochée, le voyant « Saturation » disparaît du <a href="#vu-mètre-de-lantenne">VU-mètre</a>.</td>
+</tr>
+<tr>
+<td>Pré-écoute</td>
+<td>La carte son de la <a href="../sonores/#pré-écoute">pré-écoute</a>, le casque de la régie par exemple. L'antenne et la pré-écoute n'utilisent jamais la même : celle de l'une est grisée dans l'autre. <strong>Sortie factice</strong> désactive la pré-écoute : ses boutons et ses menus sont alors grisés partout.</td>
+</tr>
+<tr>
+<td>Tester</td>
+<td>À côté de la carte : 2 secondes d'un son continu, aigu, pour vérifier qu'elle est la bonne. Sous la carte, une ligne dit si le son a été joué.</td>
+</tr>
+</tbody>
+</table>
+<p>Page <strong>Interface</strong> :</p>
+<table>
+<thead>
+<tr>
+<th>Réglage</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Démarrer l'interface graphique à la connexion…</td>
+<td>L'interface s'ouvre d'elle-même quand vous ouvrez votre session sur ce poste. Cochée d'office sur le poste d'antenne, pour le compte qui a installé MachinCast ; décochée, elle le reste, même après une mise à jour. Chaque utilisateur a la sienne.</td>
+</tr>
+<tr>
+<td>Démarrer l'interface graphique à la connexion…</td>
+<td>L'interface s'ouvre d'elle-même à l'ouverture de la session de cet utilisateur sur ce poste. Cochée d'office sur le poste d'antenne, pour le compte qui a installé MachinCast ; décochée, elle le reste, même après une mise à jour. Chaque utilisateur a la sienne.</td>
+</tr>
+<tr>
+<td>Instance unique de l'interface</td>
+<td>Cochée par défaut : relancer MachinCast ramène la fenêtre déjà ouverte au premier plan. Décochée, chaque lancement ouvre une autre fenêtre. Vaut dès le prochain lancement, pour tous les utilisateurs du poste.</td>
+</tr>
+<tr>
+<td>Précision des réglages</td>
+<td><code>Au dixième de seconde</code> (par défaut) ou <code>À la seconde</code> : le pas des crossfades dans les fiches.</td>
+</tr>
+<tr>
+<td>Décompte du prochain sonore</td>
+<td>Les secondes avant le début du prochain sonore où l'onglet Antenne en montre le décompte : un curseur de 0 à 60 secondes, 10 par défaut, ou <strong>toujours</strong>.</td>
+</tr>
+<tr>
+<td>Lignes chargées à la fois</td>
+<td>1 000 par défaut, 100 au moins : les sonores qu'une fiche de banque, les éléments qu'une fiche de séquence ou d'événement, ou les lignes que la liste des Sonores, montre d'abord, et ceux qu'elle charge de plus chaque fois qu'on arrive au bas de sa liste. Un nombre plus grand peut fortement ralentir l'interface pour une banque qui a un très grand nombre de sonores. Vaut pour les fiches ouvertes ensuite.</td>
+</tr>
+<tr>
+<td>Icône de l'application</td>
+<td>L'icône des fenêtres de MachinCast, de son raccourci dans le menu des applications et sur le bureau, et de la barre des tâches. <strong>Choisir une image…</strong> en prend une autre, SVG, PNG ou JPEG, de préférence carrée, le logo de la radio par exemple ; <strong>Icône de MachinCast</strong> revient à celle d'origine. Une image illisible n'est pas prise : <code>Image illisible : …</code>. La nouvelle icône vaut dès <strong>OK</strong>.</td>
+</tr>
+<tr>
+<td>Document</td>
+<td>Sous <strong>Votre installation</strong> : celui que <strong>Aide → Votre installation…</strong> ouvre, sur le Bureau quand le champ est vide, ou un autre choisi par <strong>Choisir le document…</strong>.</td>
+</tr>
+<tr>
+<td>Lien de l'équipe</td>
+<td>L'adresse que <strong>Aide → Lien de l'équipe…</strong> ouvre ; elle commence par <code>http://</code> ou <code>https://</code>. <strong>OK</strong> reste grisé tant que ce n'est pas une adresse web.</td>
+</tr>
+</tbody>
+</table>
+<p>Page <strong>Réglages par défaut</strong>, ce dont part une nouvelle fiche :</p>
+<ul>
+<li>d'un événement : <strong>Artiste et titre</strong>, et <strong>Fin de la liste</strong> ;</li>
+<li>d'une séquence : <strong>Artiste et titre</strong> ;</li>
+<li>d'un sonore : <strong>Toujours jouer sans les silences en début et en fin</strong>, et ses crossfades ;</li>
+<li>d'une banque : son <strong>Mode</strong>, <strong>Artiste et titre</strong>, la <strong>Détection de silence</strong>, et les durées de ses sonores, 2 secondes au moins par défaut.</li>
+</ul>
+<p>Une fiche déjà enregistrée, ou une copie, garde ses valeurs. Un nouveau fichier trouvé par l'indexation prend celles d'un sonore.</p>
+<h3 id="paramètres-du-service">Paramètres du service<a class="headerlink" href="#paramètres-du-service" title="Permanent link">&para;</a></h3>
+<p>Avec le service de diffusion installé, la fenêtre demande d'abord le mot de passe d'un administrateur, le vôtre si vous l'êtes. Sans lui, elle s'ouvre en consultation : tout s'y lit, rien ne s'y règle, et seul <strong>Fermer</strong> reste.</p>
+<p>La diffusion prend les durées par défaut des crossfades dès le sonore suivant. Elle ne prend ses autres réglages qu'à son démarrage : la durée maximale, la position et le seuil de crête des crossfades, la langue des services, et ceux des pages <strong>Audio</strong> et <strong>Plugins</strong>. S'ils ont changé, <strong>OK</strong> la redémarre : avec le service de diffusion en marche, le poste demande le mot de passe d'un administrateur. S'il est refusé, ou si le redémarrage échoue, les paramètres précédents reviennent, et la barre d'état le dit. <code>Machin demo</code> relance la sienne, sans mot de passe. Service arrêté, ou sans service ni <code>Machin demo</code>, ils valent au prochain démarrage de la diffusion.</p>
+<h3 id="page-ajustements-de-sonores">Page Ajustements de sonores<a class="headerlink" href="#page-ajustements-de-sonores" title="Permanent link">&para;</a></h3>
+<p><img alt="Les paramètres du service, page « Ajustements de sonores » : le seuil de silence, les durées et la position des fades, et leur frise de démonstration" src="../../captures/preferences.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Réglage</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seuil de silence</td>
+<td>De -100 à -0,1 dB, -40 dB par défaut : le niveau sous lequel le début et la fin d'un sonore sont un silence, mesuré par l'audit complet, et autour duquel se placent les fondus (<a href="../antenne/#silences-au-début-et-à-la-fin">Silences au début et à la fin</a>). Le changer lance aussitôt un <strong>audit complet</strong>, dans sa propre fenêtre, pour remesurer les silences ; si un audit complet tourne déjà, la barre d'état demande de le relancer à sa fin.</td>
+</tr>
+<tr>
+<td>Durée maximale</td>
+<td>Le crossfade le plus long que proposent les fiches, la pré-écoute et la page <strong>Réglages par défaut</strong> : 10 secondes par défaut, et au plus, aucun fondu n'étant plus long en radio.</td>
+</tr>
+<tr>
+<td>Début par défaut, fin par défaut</td>
+<td>Le crossfade d'un sonore qui n'en a pas, et que sa banque ne règle pas (<a href="../antenne/#enchaînements">Enchaînements</a>). Il se change aussi, sans le mot de passe d'un administrateur, depuis l'onglet <a href="../aide/enchainements/">Enchaînements</a>.</td>
+</tr>
+<tr>
+<td>Le fade-in, au début détecté</td>
+<td>Pour un sonore joué sans ses silences : le fade-in <code>commence</code>, <code>est en cours</code> ou <code>se termine</code> (par défaut) au début détecté (<a href="../antenne/#silences-au-début-et-à-la-fin">Silences au début et à la fin</a>).</td>
+</tr>
+<tr>
+<td>Le fade-out, à la fin détectée</td>
+<td>De même, à la fin détectée : <code>commence</code> (par défaut), <code>est en cours</code> ou <code>se termine</code>.</td>
+</tr>
+<tr>
+<td>Recul des fades dans le son, faute de silence</td>
+<td>Un fondu qui tombe dans un silence plus court que lui est coupé, et un sonore sans silence perd le sien. Il peut plutôt reculer dans le son, pour garder sa durée : <code>toujours</code>, <code>sauf édition manuelle</code> (la lecture, le point ou la position du fondu est réglé à la main pour ce sonore), ou <code>jamais</code> (par défaut). Il se change aussi, sans le mot de passe d'un administrateur, depuis l'onglet <a href="../aide/enchainements/">Enchaînements</a>.</td>
+</tr>
+<tr>
+<td>Seuil de crête</td>
+<td>De -100 à 0 dB, -10 dB par défaut : au-delà, la dynamique d'un sonore compte comme un pic, qu'un fondu ne recouvre pas. Le fade-in finit avant le premier pic des 10 secondes qui suivent le début, le fade-out commence après le dernier des 10 secondes qui précèdent la fin. Une fiche de <a href="../sonores/#fiche-dun-sonore">sonore</a> peut avoir le sien, et une <a href="../sonores/#fiche-dune-banque">banque</a> forcer ou interdire les fondus près d'une crête.</td>
+</tr>
+</tbody>
+</table>
+<p>Sous ces positions, une <strong>frise de démonstration</strong> montre un sonore inventé de 30 secondes, aux silences de 3 et 4 secondes : ses fondus s'y placent selon les durées par défaut saisies, les positions et le recul choisis, à chaque changement.</p>
+<h3 id="page-audio">Page Audio<a class="headerlink" href="#page-audio" title="Permanent link">&para;</a></h3>
+<p><img alt="Les paramètres du service, page « Audio » : le type de sortie, la carte son de l'antenne avec son bouton « Tester », et les entrées audio" src="../../captures/preferences-audio.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Réglage</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Type de sortie</td>
+<td>Le système de son du poste : PipeWire, celui d'Ubuntu, sauf avis contraire de l'administrateur. En changer refait la liste des cartes son : la carte de l'antenne est alors à choisir de nouveau.</td>
+</tr>
+<tr>
+<td>Antenne</td>
+<td>La carte son de la diffusion. Tant qu'elle n'est pas choisie, la barre d'état affiche <code>Périphérique de l'antenne à renseigner</code>, et la diffusion refuse de démarrer. La nouvelle carte vaut au prochain démarrage de la diffusion. <strong>Sortie factice</strong> ne joue aucun son : pour essayer MachinCast sur un poste qui n'est pas encore celui de l'antenne ; elle est grisée sur le poste d'antenne, sauf si un plugin qui diffuse l'antenne sans carte son, comme la <a href="https://github.com/dascritch/machincast/blob/preprod/plugins/streaming/doc/stream.md">diffusion en stream</a>, est activé : l'entrée s'appelle alors <strong>Sortie virtuelle (streaming)</strong> et reste permise. Pendant la diffusion du poste d'antenne, la carte de l'antenne ne se change pas : son choix est grisé, et son infobulle dit d'arrêter d'abord la diffusion, par le menu <strong>Diffusion</strong>. Sur le poste d'antenne, la liste est celle des cartes du service de diffusion, qui joue sous son propre compte : sa carte n'apparaît plus dans le réglage du son de votre session, ni dans la liste de la pré-écoute. Une autre carte choisie, ou la sortie virtuelle, l'ancienne revient aussitôt à votre session, et la pré-écoute peut la prendre ; un mot de passe d'administrateur peut être demandé.</td>
+</tr>
+<tr>
+<td><strong>Niveau de l'antenne</strong> et <strong>Muet</strong></td>
+<td>Sur le poste d'antenne seulement : le niveau de sortie de la carte de l'antenne, de 0 à 100 %, et sa sourdine, réglés dans le PipeWire du service de diffusion, comme si vous étiez son compte ; le réglage du son de votre session ne voit plus cette carte. Ils changent aussitôt, sans attendre <strong>OK</strong>. Indisponibles, leur infobulle dit pourquoi, par exemple quand le service est arrêté.</td>
+</tr>
+<tr>
+<td>Tester</td>
+<td>À côté de la carte : 2 secondes d'un son continu, aigu, pour vérifier qu'elle est la bonne. <strong>Attention</strong> : ce son part à l'antenne. Sous la carte, une ligne dit s'il a été joué.</td>
+</tr>
+<tr>
+<td>Cartes son toujours éveillées</td>
+<td>Agit aussitôt, sans attendre <strong>OK</strong> : cochée, les cartes son du poste ne passent plus en économie d'énergie, qui coupe ou fait claquer l'antenne à leur réveil, les cartes intégrées comme les cartes USB. Sur un poste d'essai, la cocher les règle, ou la décocher défait ces réglages, avec le mot de passe d'un administrateur ; l'économie d'énergie revient au prochain redémarrage. Ce qui est fait s'écrit sous la case. Avec le service de diffusion, l'installation du service les règle : la case est alors inactive.</td>
+</tr>
+<tr>
+<td>Blanc dans un sonore, à l'antenne</td>
+<td>Un sonore qui reste la <strong>durée d'un blanc</strong> (de 1 à 300 s, 10 s par défaut) sous le <strong>niveau d'un blanc</strong> (de -100 à -0,1 dB, -90 dB par défaut), pendant qu'il joue, est noté (<a href="../antenne/#blanc-dans-un-sonore">Blanc dans un sonore</a>). <strong>Passer au sonore suivant, ou au secours d'un stream</strong>, décochée par défaut, le remplace aussitôt. La diffusion prend ces réglages à son prochain démarrage.</td>
+</tr>
+</tbody>
+</table>
+<p>Le bloc <strong>Entrées audio</strong> liste les entrées de carte son que MachinCast peut passer à l'antenne, un studio de production par exemple. Choisir une entrée du poste, <strong>Ajouter cette entrée</strong>, puis la nommer dans la colonne <strong>Nom</strong> ; <strong>Retirer l'entrée</strong> la retire. Chaque entrée demande un nom, différent des autres : sinon, <strong>OK</strong> reste inactif et le bloc dit pourquoi. Une entrée que le poste ne voit plus reste dans la liste, marquée « (introuvable) ». Chaque entrée a son VU-mètre, dans la colonne <strong>Niveau</strong>, qui montre si le studio envoie du son tant que la fenêtre est ouverte, ou dit qu'elle est introuvable ; <strong>🎧 Pré-écoute</strong> écoute l'entrée choisie sur la sortie de pré-écoute, jamais à l'antenne, jusqu'à <strong>⏹ Arrêter la pré-écoute</strong>. Avec le service de diffusion installé, <strong>OK</strong> réserve aussitôt les entrées au service, avec le mot de passe d'un administrateur : le réglage du son de la session ne les montre plus, comme la carte de l'antenne. La barre d'état dit si elles sont réservées.</p>
+<p>Une entrée peut ne pas être réservée au service : mot de passe refusé, ou entrée écrite à la main dans la configuration. À la place de son VU-mètre, elle dit alors « Pas encore réservée au service de diffusion : ni écoute, ni antenne. » : un événement qui la joue passerait au secours. <strong>Réserver au service</strong>, sous le tableau, recommence ; le VU-mètre repart quelques secondes après. Une entrée qui vient d'être ajoutée le dit aussi, jusqu'à ce que <strong>OK</strong> la réserve.</p>
+<h3 id="page-tâches">Page Tâches<a class="headerlink" href="#page-tâches" title="Permanent link">&para;</a></h3>
+<p><img alt="Les paramètres du service, page « Tâches » : l'heure de la tâche quotidienne, la durée de péremption et les sauvegardes" src="../../captures/preferences-taches.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Réglage</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tâche quotidienne, à partir de</td>
+<td>10:00 par défaut : chaque jour à partir de cette heure, la base est purgée de ce qui dépasse la durée de péremption, puis tous les sonores sont vérifiés en entier, comme <strong>Maintenance → Audit complet</strong>. À 10 heures, il y a souvent quelqu'un au studio pour voir un souci. Une tâche manquée, poste éteint, passe dès qu'il redémarre. L'indexation rapide, elle, passe toutes les heures. La nouvelle heure vaut aussitôt, sans redémarrer la diffusion ni mot de passe. Grisé quand le poste n'a pas ses minuteurs : la page dit comment les installer.</td>
+</tr>
+<tr>
+<td>Durée de péremption</td>
+<td>De 1 à 3650 jours, 60 par défaut : l'airplay et le log plus anciens s'effacent de la base, comme les éléments <a href="../listes/#supprimer-un-élément">supprimés</a> depuis plus longtemps, qui ne se restaurent plus, et les sonores dont le fichier a disparu depuis plus longtemps. Les fichiers sonores ne sont jamais touchés. L'effacement se fait chaque jour, à l'heure de la tâche quotidienne, sur le poste d'antenne ; la fiche d'un élément supprimé donne le jour où il sera effacé, et le <a href="../grille/#calendrier">calendrier</a> ne remonte pas plus loin.</td>
+</tr>
+<tr>
+<td>Répertoire des sauvegardes</td>
+<td>Où <strong>Maintenance → Exporter la base…</strong> et la maintenance de la base enregistrent leur sauvegarde, un fichier nommé d'après sa date et son heure : le dossier personnel, par défaut. <strong>Choisir…</strong> en désigne un autre, comme une clé USB ou un disque de sauvegarde.</td>
+</tr>
+<tr>
+<td>Copier machincast.toml…</td>
+<td>Copie le réglage complet de MachinCast dans le dossier choisi, sous un nom daté comme les sauvegardes ; la page dit où, ou pourquoi elle n'a pas pu. Avec une sauvegarde de la base, c'est tout ce qu'il faut pour repartir sur un poste neuf, où l'installation propose de reprendre la base sauvegardée. Grisé quand l'interface n'a pas de fichier de réglages.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-intranet">Page Intranet<a class="headerlink" href="#page-intranet" title="Permanent link">&para;</a></h3>
+<p>Montrée avec le plugin <strong>API</strong>, cette page allume l'<a href="../intranet/">intranet</a>, qui se consulte depuis les autres postes de la radio.</p>
+<table>
+<thead>
+<tr>
+<th>Réglage</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Allumer le serveur intranet</td>
+<td>Décochée par défaut. Dessous, la page dit s'il est en marche, et les adresses à donner aux autres postes. Sans le service de diffusion, sur un poste d'essai, l'intranet ne répond qu'à ce poste.</td>
+</tr>
+<tr>
+<td>Port</td>
+<td>8443 par défaut ; à ne changer qu'avec la personne qui gère le réseau.</td>
+</tr>
+<tr>
+<td>Validation d'une connexion sous</td>
+<td>Le délai pour accepter une connexion au studio, 30 minutes par défaut.</td>
+</tr>
+<tr>
+<td>Passer par le nginx du poste, au lieu d'un nginx à lui</td>
+<td>Décochée par défaut, et montrée seulement avec le service de diffusion. Pour un poste qui sert déjà d'autres sites : à cocher seulement avec la personne qui l'administre.</td>
+</tr>
+<tr>
+<td>Première connexion</td>
+<td>Ce que passe un navigateur jamais vu : <code>Validation au pupitre, avec un code</code> (par défaut), <code>Validation au pupitre</code>, ou <code>Aucune validation</code>, impossible sur le poste d'antenne.</td>
+</tr>
+<tr>
+<td>Second facteur</td>
+<td>Ce que passe ensuite chaque connexion : <code>Aucun</code> (par défaut), <code>Application d'authentification</code>, réglée pour chaque compte dans l'<a href="../aide/api/">onglet API</a>, ou <code>Validation au pupitre</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>L'intranet ne fonctionne pas sans les plugins <strong>API</strong>, pour ses comptes, et <strong>Espace web</strong>, pour ses pages : la page le rappelle, avec un ⚠️ tant qu'il en manque un, à cocher à la <a href="#page-plugins">page <strong>Plugins</strong></a>.</p>
+<h3 id="page-préférences-locales">Page Préférences locales<a class="headerlink" href="#page-préférences-locales" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Réglage</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Langue des services</td>
+<td>Celle du poste, par défaut, l'anglais ou le français : la langue de la diffusion et de l'intranet, pour leurs journaux, leurs messages et le nom de leurs flux dans PipeWire. L'interface garde celle de votre session.</td>
+</tr>
+<tr>
+<td>Premier jour de la semaine</td>
+<td>Celui du système, par défaut, le lundi ou le dimanche : les calendriers, la fiche d'un événement et les listes le suivent dès <strong>OK</strong>.</td>
+</tr>
+<tr>
+<td>Début d'un jour</td>
+<td>Minuit, par défaut, 2 h, 4 h ou 6 h : l'heure où commence un jour du <a href="../grille/#calendrier">calendrier</a>, pour lire une nuit d'un seul tenant.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-plugins">Page Plugins<a class="headerlink" href="#page-plugins" title="Permanent link">&para;</a></h3>
+<p>Chaque plugin a sa ligne : une case, son nom, sa version, et <code>activable</code> ou <code>pas activable</code>. Un clic sur la ligne la déplie : ce que fait le plugin, ce qui l'empêche d'être activé, le cas échéant, le lien <strong>Documentation du plugin</strong>, qui ouvre son guide dans le navigateur, puis son icône et des images de ce qu'il ajoute à l'interface.</p>
+<ul>
+<li>Cocher un plugin coche aussi ceux dont il a besoin ; en décocher un décoche ceux qui en ont besoin. Ses réglages sont gardés.</li>
+<li>Un plugin qui range ses données dans la base s'installe à la validation, après une sauvegarde de la base ; la barre d'état dit quand c'est fait, ou pourquoi non.</li>
+<li>L'interface charge ou retire le plugin aussitôt. Ce qu'il ajoute à ses menus et aux onglets déjà ouverts attend son prochain lancement.</li>
+<li>Le service de diffusion redémarre à la validation, une fois les plugins installés, et <code>Machin demo</code> relance la sienne. Sans eux, la diffusion garde ses anciens plugins, et la fenêtre de chaque plugin le rappelle jusqu'à ce qu'elle soit relancée.</li>
+<li>L'indexation et l'intranet prennent le changement à leur prochain démarrage.</li>
+</ul>
+<p>Ce que fait chacun est dans <a href="../#les-plugins">Les plugins</a>.</p>
+<h2 id="fiches">Fiches<a class="headerlink" href="#fiches" title="Permanent link">&para;</a></h2>
+<p>Dans une fiche, le bouton <strong>Enregistrer</strong>, en gras, devient actif dès qu'il y a une modification à enregistrer.</p>
+<h2 id="textes-saisis">Textes saisis<a class="headerlink" href="#textes-saisis" title="Permanent link">&para;</a></h2>
+<p>Les noms, l'artiste, le titre et les métadonnées sont nettoyés à l'enregistrement, pour ne pas gêner la page publique, les flux et les afficheurs : les tabulations, retours à la ligne et espaces spéciales deviennent une espace simple, les espaces en trop disparaissent, et les caractères invisibles sont retirés. Les accents, les écritures non latines et les emoji restent tels quels. Les chemins de fichiers et les adresses de streams sont gardés tels quels.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.code.copy","navigation.indexes","navigation.path","navigation.prune","navigation.sections","navigation.tabs","navigation.top","search.highlight","toc.follow"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":{"default":"latest","provider":"mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+    
+  </body>
+</html>

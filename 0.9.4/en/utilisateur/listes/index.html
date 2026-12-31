@@ -1,0 +1,1772 @@
+
+
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Système automatisé de diffusion sonore pour radio, sous Linux — Automated audio playout system for radio, on Linux">
+      
+      
+      
+        <link rel="canonical" href="https://dascritch.github.io/machincast/0.9.4/en/utilisateur/listes/">
+      
+      
+      
+      
+        <link rel="prev" href="../sonores/">
+      
+      
+        <link rel="next" href="../aide/airplay/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/machincast.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Lists and actions - MachinCast</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/site.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Aller au contenu
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../../.." title="MachinCast" class="md-header__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  <img src="../../../assets/machincast.png" alt="MachinCast">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MachinCast
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Lists and actions
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Thème du système — System theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Thème du système — System theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Thème clair — Light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Thème clair — Light theme" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Thème sombre — Dark theme"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Thème sombre — Dark theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Recherche</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Recherche">
+  <button type="button" class="md-search__button">
+    Recherche
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Onglets" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  MachinCast
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  English
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../fr/utilisateur/" class="md-tabs__link">
+          
+  
+  Français
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="MachinCast" class="md-nav__button md-logo" aria-label="MachinCast" data-md-component="logo">
+      
+  <img src="../../../assets/machincast.png" alt="MachinCast">
+
+    </a>
+    MachinCast
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/dascritch/machincast" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    dascritch/machincast
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MachinCast
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  English
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  English
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  On-air guide
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_1" id="__nav_2_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_1_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  On-air guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../antenne/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What goes on air
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prise-en-main/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting to know the interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../grille/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Programming the schedule
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sonores/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Sounds, banks and feeds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Lists and actions
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Lists and actions
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#lists" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Lists
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#table-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Table columns
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#save-cancel-close" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Save, cancel, close
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acting-on-several-sounds-or-banks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Acting on several sounds or banks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#duplicating-an-element" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Duplicating an element
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deleting-an-element" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Deleting an element
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../aide/airplay/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Help on each tab
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../administration/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Administration guide
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2_2" id="__nav_2_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Administration guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/commandes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Commands and messages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration and rights
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/indexation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Indexing: Machin indexer
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Broadcast: Machin player
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../administration/securite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Security of the service and application accounts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  User guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    
+  
+  
+  
+  
+    <a href="../../../fr/utilisateur/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Français
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#lists" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Lists
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#table-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Table columns
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#save-cancel-close" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Save, cancel, close
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#acting-on-several-sounds-or-banks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Acting on several sounds or banks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#duplicating-an-element" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Duplicating an element
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deleting-an-element" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Deleting an element
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    MachinCast
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    English
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    On-air guide
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="lists-and-actions">Lists and actions<a class="headerlink" href="#lists-and-actions" title="Permanent link">&para;</a></h1>
+<p><a href="../">On-air guide</a> › Lists and actions</p>
+<ul>
+<li><a href="#lists">Lists</a></li>
+<li><a href="#table-columns">Table columns</a></li>
+<li><a href="#save-cancel-close">Save, cancel, close</a></li>
+<li><a href="#acting-on-several-sounds-or-banks">Acting on several sounds or banks</a></li>
+<li><a href="#duplicating-an-element">Duplicating an element</a></li>
+<li><a href="#deleting-an-element">Deleting an element</a></li>
+</ul>
+<h2 id="lists">Lists<a class="headerlink" href="#lists" title="Permanent link">&para;</a></h2>
+<p>The <strong>Events</strong>, <strong>Sequences</strong>, <strong>Banks</strong>, <strong>Sounds</strong> and <strong>Feeds</strong> tabs each give the list of all the elements of that type.</p>
+<p><img alt="The list of events: the special, the shows, the background programmings and the fallback event, from the highest priority to the lowest" src="../../captures/liste-evenements.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Columns</th>
+<th>Order</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Events</td>
+<td>⚠️, name, public name, priority, start, end (the hour alone for a recurring event, <a href="https://github.com/dascritch/machincast/issues/668">#668</a>), days, next broadcast (<a href="https://github.com/dascritch/machincast/issues/670">#670</a>), anomaly (<code>empty event</code>, <code>fallback not local</code>: a fallback that calls on a stream, <a href="https://github.com/dascritch/machincast/issues/403">#403</a>)</td>
+<td>from the highest priority to the lowest, then by name</td>
+</tr>
+<tr>
+<td>Sequences</td>
+<td>⚠️, name, public name, anomaly (<code>empty sequence</code>)</td>
+<td>by name</td>
+</tr>
+<tr>
+<td>Banks</td>
+<td>⚠️, name, public name, mode, « do not repeat », first directory</td>
+<td>by name</td>
+</tr>
+<tr>
+<td>Sounds</td>
+<td>⚠️, artist, title, type, state, duration, location</td>
+<td>by artist, then by title</td>
+</tr>
+<tr>
+<td>Feeds</td>
+<td>name, address, number of streams that follow it</td>
+<td>by name</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Filter</strong>: the « Filter… » field keeps the rows where a column contains the typed text, regardless of case and accents: <code>coffee</code> finds « Midnight Coffee », <code>stream</code> all the streams. The count says how many rows remain, « 2 sounds out of 340 ».</li>
+<li><strong>Large list of sounds</strong> (<a href="https://github.com/dascritch/machincast/issues/383">#383</a>): the <strong>Sounds</strong> list first shows only its first 1,000 rows; the rest loads while scrolling down. The filter, the sorting and the count cover all the sounds, not only those already loaded, and <strong>Export this table…</strong> exports them all. This number is set in the <a href="../prise-en-main/#preferences">preferences</a>, <strong>Interface</strong> page. With a filter, the list loads only 500 rows at a time, whatever this number, and the rest loads the same way while scrolling down (<a href="https://github.com/dascritch/machincast/issues/857">#857</a>).</li>
+<li><strong>Anomalies</strong> (<a href="https://github.com/dascritch/machincast/issues/327">#327</a>): in the lists of events, sequences, banks and sounds, the first column, <strong>⚠️</strong>, marks with a ⚠️ each row that has a problem, and the row's tooltip says which. A click on its title groups the rows with an anomaly. Are anomalies: an empty sequence or event, which plays nothing; a bank without an active sound, which provides nothing, or which contains a corrupt or unsupported sound; a corrupt sound (unreadable or damaged file) or an unsupported one (file that is not readable sound), which the broadcast does not play. A disabled, expired or preview sound is not: it is intended, or waiting for the indexing. Typing <code>vide</code> (empty) in the filter keeps only the empty sequences and events. A sound outside the durations of a bank is only pointed out in the <a href="../sonores/#card-of-a-bank">card of this bank</a> and in the relations of the <a href="../sonores/#card-of-a-sound">card of the sound</a>.</li>
+<li><strong>Sorting</strong>: a click on a column title sorts the list; a second one reverses the order. The <strong>Priority</strong> column of the events sorts by importance, not alphabetically: breaking (<a href="https://github.com/dascritch/machincast/issues/402">#402</a>), special, show, background programming, fallback (<a href="https://github.com/dascritch/machincast/issues/272">#272</a>). The time columns follow time (<a href="https://github.com/dascritch/machincast/issues/302">#302</a>): the <strong>Duration</strong> of the sounds, from the shortest to the longest, then the files not measured yet, then the streams; the <strong>Start</strong> and the <strong>End</strong> of the events, from the earliest to the latest: first the recurring events, by hour, then the one-off events, by date, then those without a date; the <strong>Recurrence</strong>, from Monday to Sunday, then the events that do not come back.</li>
+<li><strong>Update</strong>: a list is read again each time its tab opens, and with <kbd>F5</kbd>.</li>
+<li><strong>Opening</strong>: a double-click on a row, or <kbd>Enter</kbd>, opens the element's card.</li>
+<li><strong>Creating</strong>: <strong>New event</strong>, <strong>New sequence</strong>, <strong>New bank</strong>, <strong>New stream</strong> and <strong>New feed</strong> open an empty card. The list of sounds also has <strong>➕ Add files…</strong> (<a href="../sonores/#adding-a-sound">Adding a sound</a>).</li>
+<li><strong>Right-click</strong>: <strong>Duplicate</strong>, in the Events, Sequences and Banks lists; actions on several elements, in the Sounds and Banks lists.</li>
+</ul>
+<h2 id="table-columns">Table columns<a class="headerlink" href="#table-columns" title="Permanent link">&para;</a></h2>
+<p>All the tables of the interface are set the same way: the lists, the search, the incidents, the airplay of the On air tab and its tab, the simulation, and the tables of the cards.</p>
+<p><img alt="The right-click on the titles of the list of sounds: one box per column, and « Reset the columns »" src="../../captures/menu-colonnes.png" /></p>
+<ul>
+<li><strong>Width</strong>: the columns fit their content at each reading of the table. To widen or narrow one, drag the right border of its title; from then on, the table keeps the chosen widths, and no longer fits by itself.</li>
+<li><strong>Order</strong>: dragging the title of a column moves it.</li>
+<li><strong>Columns shown</strong>: a right-click on the titles opens the menu of the columns. Each box shows or hides its column; the last column shown cannot be hidden.</li>
+<li><strong>Reset the columns</strong>, at the bottom of this menu, goes back to the original order and columns, fitted to the content.</li>
+<li><strong>Export this table…</strong> (<a href="https://github.com/dascritch/machincast/issues/329">#329</a>): a right-click in the table, on a row or beside, offers last to save the table as CSV, for a spreadsheet. The file is chosen in the selector; it gets the <code>.csv</code> extension if it does not have it. It contains the table as shown: the columns shown, in their order, and the rows the filter keeps, in the sorting order. The status bar says where it is saved.</li>
+<li><strong>Kept from one session to the next</strong>: each table keeps its layout for all the times it opens, for instance the table of sounds of all the bank cards. It is kept for your account: another account of the machine has its own.</li>
+</ul>
+<h2 id="save-cancel-close">Save, cancel, close<a class="headerlink" href="#save-cancel-close" title="Permanent link">&para;</a></h2>
+<p>All the cards, of an event, a sequence, a bank, a sound or a feed, behave the same way:</p>
+<ul>
+<li><strong>An emoji says what a button does</strong> (<a href="https://github.com/dascritch/machincast/issues/294">#294</a>), in the cards as in the menus and the questions: ➕ adds rows to a table, ➖ removes some, ❌ deletes the card.</li>
+<li><strong>One tab per element</strong>: a card already open comes back to the front.</li>
+<li><strong>Save</strong> writes all the changes at once; meanwhile, the card is greyed out (<a href="https://github.com/dascritch/machincast/issues/382">#382</a>). Successful, it <strong>closes the tab</strong> of the card, without any other announcement: the card reopens from its list. Refused, the card is no longer greyed out, stays open, and says why. <strong>Cancel the changes</strong> puts the card back as it is in the database. Both buttons only serve when the card is modified.</li>
+<li><strong>Refusal</strong>: an empty internal name, or one already taken by an element of the same type, is not saved; the card says why, and keeps its changes. Likewise if the database does not answer: « Saving impossible: … ».</li>
+<li><strong>Errors in plain sight</strong> (<a href="https://github.com/dascritch/machincast/issues/270">#270</a>): the error is shown <strong>at the top of the card</strong>, framed by a red border, and each field at fault is preceded by ⚠️: the internal name for an empty or already taken name, the start and the end for an end that does not follow the start, the priority, the start and the end for an overlap. It stays until the next <strong>Save</strong>, <strong>Cancel</strong>, or the card is read again. An impossible deletion or restoration is shown the same way. The bottom of the card only keeps what informs: files ignored from a drop, element deleted.</li>
+</ul>
+<p><img alt="The card of the show « Morning Show » refused: « The internal name is mandatory. » at the top, on a red border, and ⚠️ before « Internal name »" src="../../captures/fiche-erreur.png" /></p>
+<ul>
+<li><strong>Closing a modified card</strong>, by its tab or by closing the window, asks what to do: <strong>Save</strong> (<kbd>Enter</kbd>), <strong>Abandon</strong>, or <strong>Keep editing</strong> (<kbd>Escape</kbd>), which keeps it open and modified (<a href="https://github.com/dascritch/machincast/issues/822">#822</a>).</li>
+<li><strong>During the modification</strong>, what an indexing or the broadcast changes in the database (a sound attached to a bank, a sound that expires) is kept on saving.</li>
+</ul>
+<h2 id="acting-on-several-sounds-or-banks">Acting on several sounds or banks<a class="headerlink" href="#acting-on-several-sounds-or-banks" title="Permanent link">&para;</a></h2>
+<p>In the <strong>Sounds</strong> and <strong>Banks</strong> lists, several rows can be selected at once, with <kbd>Ctrl</kbd> (one by one) or <kbd>Shift</kbd> (from one row to another). The <strong>right-click</strong> offers actions on the whole selection; in the sounds, <strong>Pre-listen…</strong>, at the top, only applies to the clicked row (<a href="../sonores/#pre-listen">Pre-listen</a>). Each asks for confirmation, « Disable 3 sounds? », then the status bar says what changed, « 2 sounds disabled. ».</p>
+<table>
+<thead>
+<tr>
+<th>List</th>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sounds</td>
+<td><strong>Enable</strong>, <strong>Disable</strong></td>
+<td>The state of the chosen sounds. A sound in preview stays so, until it is checked.</td>
+</tr>
+<tr>
+<td>Sounds</td>
+<td><strong>➕ Add to banks…</strong></td>
+<td>Each sound is added at the end of each chosen bank, if it is not already there.</td>
+</tr>
+<tr>
+<td>Sounds</td>
+<td><strong>➖ Remove from banks…</strong></td>
+<td>The sounds are removed from the chosen banks. A sound whose file is in a directory of the bank will come back at the next indexing.</td>
+</tr>
+<tr>
+<td>Sounds</td>
+<td><strong>Request a full audit</strong></td>
+<td>The next indexing, even a quick one, checks these files in full and measures their silences, except those already checked so and unchanged since. The State column says « active, audit requested » in the meantime.</td>
+</tr>
+<tr>
+<td>Banks</td>
+<td><strong>Request the full audit of their sounds</strong></td>
+<td>The same request, for all the sounds of the chosen banks.</td>
+</tr>
+<tr>
+<td>Banks</td>
+<td><strong>Hide the artist and the title</strong>, <strong>Show the artist and the title</strong>, <strong>Artist and title inherited from the sound</strong></td>
+<td>The « Artist and title » setting of each chosen bank.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="duplicating-an-element">Duplicating an element<a class="headerlink" href="#duplicating-an-element" title="Permanent link">&para;</a></h2>
+<p>To create a variant of an event, a sequence or a bank, <strong>Duplicate</strong> makes a copy of it: the button at the foot of its card, or the right-click on its row. The button is only active for a saved element, without changes under way.</p>
+<p>The copy opens in a new tab, for instance « New sequence, copy of Ad break ». <strong>Nothing is saved until Save is clicked.</strong> Its internal name is that of the original followed by « (copy) », then « (copy 2) »…; change it before saving.</p>
+<table>
+<thead>
+<tr>
+<th>Copy of a</th>
+<th>It keeps</th>
+<th>It does not have</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sequence</td>
+<td>the public name, the hiding and all the elements</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Event</td>
+<td>the priority, the public name, the hiding and the list</td>
+<td>dates or days: choose its slot before saving</td>
+</tr>
+<tr>
+<td>Bank</td>
+<td>the public name, the mode, the hiding, « do not repeat », the crossfades, the durations and the directories</td>
+<td>sounds: the next indexing fills it from its directories</td>
+</tr>
+</tbody>
+</table>
+<p>The original is never modified.</p>
+<h2 id="deleting-an-element">Deleting an element<a class="headerlink" href="#deleting-an-element" title="Permanent link">&para;</a></h2>
+<p>Each card has a <strong>❌ Delete…</strong> button. It always asks for confirmation: <strong>❌ Delete</strong>, or <strong>Cancel</strong> (<kbd>Enter</kbd> and <kbd>Escape</kbd> cancel). The question says where the element appears, and what would have nothing left after its removal.</p>
+<p><strong>Only the entry in the database changes.</strong> The sound files and the directories of the banks stay in place, intact. The broadcast history keeps its plays.</p>
+<p><strong>A deleted element can be restored</strong> (<a href="https://github.com/dascritch/machincast/issues/267">#267</a>). A deleted sound, bank, sequence or event stays in the database, marked « deleted »: it disappears from the lists, the search and the choices, and is no longer played. A double-click on its cell, in the airplay or the incidents, reopens its card, which says when it was deleted, and when it will be erased from the database; it cannot be modified, and its <strong>Restore</strong> button puts it back into service. Restored, it does not come back in the lists it had been removed from, nor as the fallback of the streams. If another element has taken its name in the meantime, or its file for a sound, the card says why it cannot restore it. Past the expiry duration, 60 days by default, set in the <a href="../prise-en-main/#preferences">preferences</a>, <strong>Database</strong> page, it is erased from the database for good (<a href="https://github.com/dascritch/machincast/issues/268">#268</a>): it can no longer be restored; its file, for its part, stays in place.</p>
+<table>
+<thead>
+<tr>
+<th>Element deleted</th>
+<th>Removed from</th>
+<th>What remains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sound</td>
+<td>its banks, sequences and event lists</td>
+<td>Its file. If it is in a bank directory, the next indexing records it again: the question reminds of it.</td>
+</tr>
+<tr>
+<td>Bank</td>
+<td>its sequences and event lists</td>
+<td>Its directories and their files; its sounds.</td>
+</tr>
+<tr>
+<td>Sequence</td>
+<td>its event lists</td>
+<td>Its sounds and its banks.</td>
+</tr>
+<tr>
+<td>Event</td>
+<td>—</td>
+<td>Its list; its sounds, banks and sequences. It no longer plays, and the streams that had it as fallback no longer have one.</td>
+</tr>
+<tr>
+<td>Feed</td>
+<td>—</td>
+<td>Nothing: it leaves the database, without being restorable. A feed that a stream follows cannot be deleted.</td>
+</tr>
+</tbody>
+</table>
+<p>The card closes after the deletion.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Retour en haut de la page
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["content.code.copy","navigation.indexes","navigation.path","navigation.prune","navigation.sections","navigation.tabs","navigation.top","search.highlight","toc.follow"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copié dans le presse-papier","clipboard.copy":"Copier dans le presse-papier","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 de plus sur cette page","search.result.more.other":"# de plus sur cette page","search.result.none":"Aucun document trouvé","search.result.one":"1 document trouvé","search.result.other":"# documents trouvés","search.result.placeholder":"Taper pour démarrer la recherche","search.result.term.missing":"Non trouvé","select.version":"Sélectionner la version"},"version":{"default":"latest","provider":"mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+    
+  </body>
+</html>
