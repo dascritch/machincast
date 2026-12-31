@@ -6,6 +6,8 @@
 #
 # Lancé à la main avec le tag d'une version déjà publiée, il (re)publie la documentation de ce tag, sans changer
 # `latest` : c'est ainsi que les versions antérieures au site sont ajoutées.
+#
+# Le titre est toujours donné : une version annoncée « en préparation » depuis un clone garderait sinon ce titre à sa sortie.
 name: Site public
 
 on:
@@ -52,8 +54,8 @@ jobs:
       - name: Publier la version du tag, et la déclarer courante
         if: ${{ inputs.tag == '' }}
         run: |
-          mike deploy --config-file _zensical.toml --push --update-aliases "${PAGES_REF#v}" latest
+          mike deploy --config-file _zensical.toml --push --update-aliases --title "${PAGES_REF#v}" "${PAGES_REF#v}" latest
           mike set-default --config-file _zensical.toml --push latest
       - name: Publier la version demandée, sans changer la version courante
         if: ${{ inputs.tag != '' }}
-        run: mike deploy --config-file _zensical.toml --push "${PAGES_REF#v}"
+        run: mike deploy --config-file _zensical.toml --push --title "${PAGES_REF#v}" "${PAGES_REF#v}"

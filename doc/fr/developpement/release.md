@@ -68,8 +68,8 @@ Le site s'affiche en thème clair, sombre, ou celui du système du lecteur ; ses
 
 - Avant la première publication, un administrateur du dépôt choisit dans « Settings », « Pages », « Deploy from a branch », la branche `gh-pages` : la branche est créée par le premier tag, ou par le premier lancement à la main.
 - Pour ajouter une version publiée avant le site, par exemple `v0.9.3`, lancer à la main le workflow « Site public » avec ce tag : il publie sa documentation, sans changer la version courante.
-- Pour publier un aperçu de `preprod` depuis un clone, sans attendre un tag : `PAGES_REF=preprod python -m harness.site_links`, puis `mike deploy --config-file _zensical.toml --push apercu`. Tant qu'aucune version n'est publiée, ajouter `--update-aliases` et l'alias `latest` après `apercu`, pour que l'adresse du site l'ouvre.
-- Pour retirer l'aperçu, une fois une version publiée par son tag, qui prend l'alias `latest` : `mike delete --config-file _zensical.toml --push apercu`.
+- Pour publier la documentation de `preprod` depuis un clone, sans attendre un tag, sous le nom `preprod` : `PAGES_REF=preprod python -m harness.site_links`, puis `mike deploy --config-file _zensical.toml --push preprod`. Elle ne suit pas les fusions : la republier quand elle doit changer.
+- Pour annoncer une version avant sa sortie, la même documentation se publie sous son numéro, avec un titre qui le dit : `mike deploy --config-file _zensical.toml --push --title "0.9.5 (en préparation)" 0.9.5`. À sa sortie, son tag la remplace, titre compris.
 - Pour retirer une version : `mike delete --config-file _zensical.toml --push <version>` depuis un clone, une fois la documentation préparée.
 - Les diagrammes s'écrivent en blocs ```` ```mermaid ```` : `zensical.toml` les déclare à `pymdownx.superfences`, et le site les dessine ([#973](https://github.com/dascritch/machincast/issues/973)).
 - Construction locale : `pip install -r pages/requirements.txt`, puis `python -m harness.site_links && zensical serve --config-file _zensical.toml`, à relancer après un changement dans `doc/`.
