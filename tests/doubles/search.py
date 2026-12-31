@@ -159,6 +159,9 @@ class InMemorySearch:
 			problem,
 			found.state,
 			found.audit_requested,
+			created_at=found.created_at,
+			banks=found.banks,
+			plays=found.plays,
 		)
 
 	def _matches(self, criteria: Criteria, found: Found) -> bool:
@@ -244,6 +247,9 @@ class InMemorySearch:
 			Column.RECURRENCE: lambda found: self._recurrence(found.recurrence),
 			Column.NEXT_BROADCAST: lambda found: self._next_broadcast(found.next_broadcast),
 			Column.STREAMS: lambda found: found.streams,
+			Column.CREATED: lambda found: (found.created_at) or (""),
+			Column.BANKS: lambda found: found.banks.lower(),
+			Column.PLAYS: lambda found: {None: ""}.get(found.plays, found.plays),
 		}
 
 

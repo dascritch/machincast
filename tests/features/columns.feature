@@ -86,10 +86,43 @@ Fonctionnalité: Colonnes des tableaux, ajustées, réordonnables, masquables et
 			| État                   | coché    |
 			| Durée                  | coché    |
 			| Emplacement            | décoché  |
+			| Date de création       | décoché  |
+			| Banques                | décoché  |
+			| Nombre de diffusions   | décoché  |
 			| —                      |          |
 			| Rétablir les colonnes  |          |
 		Quand je coche « Emplacement » dans le menu des colonnes de l'onglet « Sonores »
 		Alors les colonnes de l'onglet « Sonores » sont « ⚠️ », « Artiste », « Titre », « Type », « État », « Durée », « Emplacement »
+
+	Scénario: La création, les banques et les diffusions d'un sonore sont cachées au départ, et se montrent au clic droit
+		https://github.com/dascritch/machincast/issues/1031
+		Étant donné « Nuit blanche » est créé le « 2026-10-01 08:30:00 » et diffusé 12 fois
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Alors les colonnes de l'onglet « Sonores » sont « ⚠️ », « Artiste », « Titre », « Type », « État », « Durée », « Emplacement »
+		Quand je coche « Date de création » dans le menu des colonnes de l'onglet « Sonores »
+		Et je coche « Banques » dans le menu des colonnes de l'onglet « Sonores »
+		Et je coche « Nombre de diffusions » dans le menu des colonnes de l'onglet « Sonores »
+		Alors la colonne « Date de création » de l'onglet « Sonores » montre « 2026-10-01 08:30:00 » en entier
+		Et la colonne « Banques » de l'onglet « Sonores » montre « Nuit, Rotation » en entier
+		Et la colonne « Nombre de diffusions » de l'onglet « Sonores » montre « 12 » en entier
+		Et l'infobulle du titre « Date de création » de l'onglet « Sonores » est « L'arrivée du sonore dans MachinCast, pas la date de son fichier »
+		Quand je choisis « Rétablir les colonnes » dans le menu des colonnes de l'onglet « Sonores »
+		Alors les colonnes de l'onglet « Sonores » sont « ⚠️ », « Artiste », « Titre », « Type », « État », « Durée », « Emplacement »
+
+	Scénario: L'onglet Recherche a les mêmes colonnes, vides pour ce qui n'est pas un sonore
+		https://github.com/dascritch/machincast/issues/1031
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'appuie sur « Ctrl+F »
+		Et je tape « nuit » dans le champ de recherche
+		Alors les colonnes de l'onglet « Recherche : nuit » sont « Type », « Nom interne », « Nom public », « Statut »
+		Quand je coche « Banques » dans le menu des colonnes de l'onglet « Recherche : nuit »
+		Et je coche « Nombre de diffusions » dans le menu des colonnes de l'onglet « Recherche : nuit »
+		Alors l'onglet « Recherche : nuit » montre :
+			| Type   | Nom interne                 | Banques        | Nombre de diffusions |
+			| Banque | Nuit                        |                |                      |
+			| Sonore | Café Noir – Nuit blanche    | Nuit, Rotation | 0                    |
+			| Sonore | Les Gaufres – Café à minuit | Rotation       | 0                    |
 
 	Scénario: La dernière colonne montrée ne se décoche pas
 		Quand la fenêtre de l'interface s'ouvre

@@ -19,7 +19,7 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelInd
 from PySide6.QtWidgets import QWidget
 
 from machincast.i18n import _
-from machincast.interface import preferences
+from machincast.interface import display, preferences
 from machincast.interface.columns import Columns
 from machincast.interface.search_job import Answer, SearchJob
 from machincast.interface.search_repository import After, Column, Criteria, Found, FoundPage, SearchRepository
@@ -63,13 +63,50 @@ class Layout:
 
 	def with_added(self, titles: Sequence[str]) -> "Layout":
 		"""Le même tableau, avec après les siennes les colonnes des plugins, vides pour un élément dont ils ne disent rien."""
+		return self._with(titles, range(len(titles)), lambda found: (found.columns) or ([""] * len(titles)))
 
+	def with_optional(self) -> "Layout":
+		"""Le même tableau, avec après les siennes les colonnes OPTIONAL."""
+		return self._with([title for title, _tooltip in OPTIONAL.values()], tuple(OPTIONAL), _optional)
+
+	def _with(
+		self, titles: Sequence[str], sorts: Sequence[Column | int], cells: Callable[[Found], Sequence[str]]
+	) -> "Layout":
 		def row(found: Found) -> Row:
 			shown = self.row(found)
-			return replace(shown, cells=[*shown.cells, *((found.columns) or ([""] * len(titles)))])
+			return replace(shown, cells=[*shown.cells, *cells(found)])
 
-		sorts = (*self.sorts, *range(len(titles)))
-		return replace(self, titles=(*self.titles, *titles), sorts=sorts, row=row)
+		return replace(self, titles=(*self.titles, *titles), sorts=(*self.sorts, *sorts), row=row)
+
+	def hidden(self) -> list[int]:
+		"""Les colonnes cachées tant que le compte ne les demande pas."""
+		return [column for column, sort in enumerate(self.sorts) if sort in OPTIONAL]
+
+	def tooltip(self, column: int) -> str:
+		"""L'infobulle d'un titre ; vide, aucune."""
+		if column == 0:
+			return self.hint
+		_title, tooltip = OPTIONAL.get(self.sorts[column], ("", ""))
+		return tooltip
+
+
+OPTIONAL: Mapping[Column | int, tuple[str, str]] = {
+	Column.CREATED: (_("Creation date"), _("When the sound entered MachinCast, not the date of its file")),
+	Column.BANKS: (_("Banks"), ""),
+	Column.PLAYS: (
+		_("Number of plays"),
+		_("Since the sound entered MachinCast, even those the airplay no longer shows"),
+	),
+}
+"""Les colonnes d'un sonore cachées au départ, dans la liste des sonores et l'onglet Recherche
+(https://github.com/dascritch/machincast/issues/1031) : ce qui les trie, leur titre et son infobulle."""
+
+
+def _optional(found: Found) -> list[str]:
+	"""Vides pour un élément qui n'est pas un sonore."""
+	nothing: dict[int | None, str] = {None: ""}
+	plays = nothing.get(found.plays, str(found.plays))
+	return [display.dated_hour(found.created_at, ""), found.banks, plays]
 
 
 def show_in(columns: Columns, model: "FoundTable") -> None:
@@ -135,8 +172,8 @@ class FoundTable(QAbstractTableModel):
 			return None
 		if role == Qt.ItemDataRole.DisplayRole:
 			return self.layout.titles[section]
-		if (role == Qt.ItemDataRole.ToolTipRole) and (section == 0):
-			return (self.layout.hint) or (None)
+		if role == Qt.ItemDataRole.ToolTipRole:
+			return (self.layout.tooltip(section)) or (None)
 		return None
 
 	def data(self, index: QModelIndex | QPersistentModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> object:

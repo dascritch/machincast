@@ -5,6 +5,7 @@ Les étapes de la fenêtre, des onglets et des éléments en base sont dans test
 """
 
 import codecs
+from datetime import datetime
 from pathlib import Path
 
 import psycopg
@@ -28,7 +29,7 @@ from machincast.interface import columns as column_module
 from machincast.interface.columns import EXPORT, REINSTATE, Columns
 from machincast.interface.search import SearchScreen
 from tests.interface_steps import NAME, Context, choose_in_menu, tab, window
-from tests.waiting import settle
+from tests.waiting import searched, settle
 
 scenarios("columns.feature")
 
@@ -150,6 +151,14 @@ def old_layout(view: str, titles: str) -> None:
 	settings.endGroup()
 	settings.sync()
 	table.deleteLater()
+
+
+@given(parsers.parse("« {title} » est créé le « {instant} » et diffusé {count:d} fois"))
+def old_sound(empty_database: Connection, title: str, instant: str, count: int) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET created_at = %s, plays = %s WHERE title = %s",
+		(datetime.fromisoformat(instant).astimezone(), count, title),
+	)
 
 
 # ─── Quand ─────────────────────────────────────────────────
@@ -308,6 +317,25 @@ def menu(interface: Context, place: str, datatable: list[list[str]]) -> None:
 @then(parsers.re(rf"l'entrée « (?P<title>[^»]+) » du menu des colonnes {PLACE} est inactive"))
 def inactive(interface: Context, title: str, place: str) -> None:
 	assert not entry(columns_of(interface, place), title).isEnabled()
+
+
+@then(parsers.parse("l'onglet « {title} » montre :"))
+def shown_cells(interface: Context, title: str, datatable: list[list[str]]) -> None:
+	searched(window(interface))
+	columns = of_the_tab(interface, title)
+	model = columns.view.model()
+	places = [index(columns, name) for name in datatable[0]]
+	shown = [datatable[0]]
+	for row in range(model.rowCount()):
+		shown.append([str(model.index(row, place).data()) for place in places])
+	assert shown == datatable
+
+
+@then(parsers.re(rf"l'infobulle du titre « (?P<title>[^»]+) » {PLACE} est « (?P<text>.+) »$"))
+def title_tooltip(interface: Context, title: str, place: str, text: str) -> None:
+	columns = columns_of(interface, place)
+	model = columns.view.model()
+	assert model.headerData(index(columns, title), Qt.Orientation.Horizontal, Qt.ItemDataRole.ToolTipRole) == text
 
 
 @then(parsers.parse("les réglages du compte gardent la vue « {view} »"))

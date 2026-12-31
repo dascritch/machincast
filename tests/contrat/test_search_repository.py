@@ -10,7 +10,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from typing import Any
 
@@ -110,6 +110,7 @@ def sound(
 		sound_type="file",
 		duration=timedelta(seconds=seconds),
 		address=address,
+		plays=0,
 	)
 
 
@@ -318,8 +319,8 @@ def _insert(owner: psycopg.Connection[Any], found: Found) -> None:
 def _insert_sound(owner: psycopg.Connection[Any], found: FoundSound) -> None:
 	place = {"file": "location", "stream": "stream_url"}[found.sound_type]
 	owner.execute(
-		f"INSERT INTO sounds (id, type, {place}, artist, title, state, audit_requested, duration)"
-		" OVERRIDING SYSTEM VALUE VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+		f"INSERT INTO sounds (id, type, {place}, artist, title, state, audit_requested, duration, created_at, plays)"
+		" OVERRIDING SYSTEM VALUE VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
 		(
 			found.identifier,
 			found.sound_type,
@@ -329,7 +330,13 @@ def _insert_sound(owner: psycopg.Connection[Any], found: FoundSound) -> None:
 			found.state,
 			found.audit_requested,
 			found.duration,
+			found.created_at,
+			found.plays,
 		),
+	)
+	owner.execute(
+		"INSERT INTO bank_sounds (bank_id, sound_id, position) SELECT id, %s, %s FROM banks WHERE internal_name = ANY(%s)",
+		(found.identifier, found.identifier, found.banks.split(", ")),
 	)
 
 
@@ -522,9 +529,79 @@ def test_un_element_trouve_est_rendu_en_entier(harness: Harness) -> None:
 	(among_sounds,) = harness.page(Criteria("matin clair", "sound")).results
 	(event,) = harness.page(Criteria("petit cafe")).results
 
-	assert everywhere == Found("sound", 1, "Aube – Matin clair", state="disabled")
+	assert everywhere == Found("sound", 1, "Aube – Matin clair", state="disabled", plays=0)
 	assert among_sounds == next(found for found in ELEMENTS if (found.category, found.identifier) == ("sound", 1))
 	assert event == Found("event", 4, "Matinale", "Le petit CAFÉ")
+
+
+CREATED = datetime(2026, 10, 1, 8, 30, tzinfo=UTC)
+DESCRIBED: list[Found] = [
+	Found("bank", 1, "jour"),
+	Found("bank", 2, "Nuit"),
+	Found("bank", 3, "Matin"),
+	replace(sound(1, "Aube", "Un", "/srv/1.flac"), created_at=CREATED, banks="jour, Nuit", plays=12),
+	replace(sound(2, "Aube", "Deux", "/srv/2.flac"), created_at=CREATED + timedelta(days=1), banks="Matin", plays=2),
+	sound(3, "Aube", "Trois", "/srv/3.flac"),
+]
+"""Des sonores dans des banques, l'un sans rien (https://github.com/dascritch/machincast/issues/1031)."""
+
+
+@pytest.fixture
+def described(empty: Harness) -> Harness:
+	for element in DESCRIBED:
+		empty.add(element)
+	return empty
+
+
+def test_un_sonore_dit_sa_creation_ses_banques_et_ses_diffusions(described: Harness) -> None:
+	among_sounds = {found.identifier: found for found in described.page(Criteria("", "sound")).results}
+	everywhere = {found.name: found for found in described.page(Criteria("aube")).results}
+
+	assert among_sounds == {found.identifier: found for found in DESCRIBED if found.category == "sound"}
+	for found in among_sounds.values():
+		shown = everywhere[found.name]
+		assert (shown.created_at, shown.banks, shown.plays) == (found.created_at, found.banks, found.plays)
+
+
+def test_un_element_qui_n_est_pas_un_sonore_n_a_ni_creation_ni_banques_ni_diffusions(described: Harness) -> None:
+	assert described.page(Criteria("nuit")).results == [Found("bank", 2, "Nuit")]
+
+
+@pytest.mark.parametrize("category", [None, "sound"])
+@pytest.mark.parametrize(
+	("column", "ascending", "descending"),
+	[
+		(Column.CREATED, ["Un", "Deux", "Trois"], ["Deux", "Un", "Trois"]),
+		(Column.BANKS, ["Un", "Deux", "Trois"], ["Deux", "Un", "Trois"]),
+		(Column.PLAYS, ["Trois", "Deux", "Un"], ["Un", "Deux", "Trois"]),
+	],
+)
+def test_ces_colonnes_trient_et_ce_qui_n_a_rien_reste_a_la_fin(
+	described: Harness, category: str | None, column: Column, ascending: list[str], descending: list[str]
+) -> None:
+	for wanted, reverse in ((ascending, False), (descending, True)):
+		page = described.page(Criteria("aube", category, column, reverse))
+		assert [name.removeprefix("Aube – ") for name in _names(page)] == wanted
+
+		last = page.results[0]
+		following = described.page(
+			Criteria("aube", category, column, reverse), after=After(last.category, last.identifier, 1)
+		)
+		assert [name.removeprefix("Aube – ") for name in _names(following)] == wanted[1:]
+
+
+def test_le_texte_ne_se_cherche_pas_dans_ces_colonnes(described: Harness) -> None:
+	assert described.page(Criteria("matin", "sound")).results == []
+	assert described.page(Criteria("2026-10", "sound")).results == []
+
+
+def test_une_banque_supprimee_n_est_plus_dite(described: Harness) -> None:
+	if isinstance(described.repository, InMemorySearch):
+		pytest.skip("la doublure reçoit les banques d'un sonore toutes faites")
+	described.remove("bank", 2)
+
+	(found,) = [found for found in described.page(Criteria("", "sound")).results if found.identifier == 1]
+	assert found.banks == "jour"
 
 
 @pytest.mark.parametrize(

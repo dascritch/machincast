@@ -8,7 +8,6 @@ import threading
 from functools import partial
 
 import psycopg
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCompleter, QTableView
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
@@ -43,13 +42,13 @@ def screen(interface: Context) -> SearchScreen:
 
 
 def lines(interface: Context) -> list[list[str]]:
+	"""Les cellules des colonnes montrées."""
 	model = results_table(interface).model()
+	columns = screen(interface).columns
+	places = [columns.titles().index(title) for title in columns.shown_list()]
 	lines = []
 	for row in range(model.rowCount()):
-		column_list = []
-		for column in range(model.columnCount()):
-			column_list.append(str((model.index(row, column).data()) or ("")))
-		lines.append(column_list)
+		lines.append([str((model.index(row, place).data()) or ("")) for place in places])
 	return lines
 
 
@@ -226,10 +225,8 @@ def result_names(interface: Context, names: str) -> None:
 @then("les résultats sont :")
 def results(interface: Context, datatable: list[list[str]]) -> None:
 	headers, *rows = datatable
-	model = results_table(interface).model()
-	titles = []
-	for column in range(model.columnCount()):
-		titles.append(str(model.headerData(column, Qt.Orientation.Horizontal)))
+	results_table(interface)
+	titles = screen(interface).columns.shown_list()
 	header_list = []
 	for header in headers:
 		header_list.append(header.strip())
