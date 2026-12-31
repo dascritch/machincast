@@ -184,6 +184,116 @@ def render_markdown(reports: list[FileReport]) -> str:
 	return "\n".join(lines) + "\n"
 
 
+@dataclass
+class ReportRow:
+	"""Une ligne d'un rapport déjà calculé : le croiser avec la complexité ne demande pas le modèle."""
+
+	path: str
+	segment: str
+	line: int
+	tokens: int
+	perplexity: float
+
+
+@dataclass
+class Complexities:
+	"""Les complexités cyclomatiques d'un fichier : par fonction, par classe (WMC) et en tout."""
+
+	functions: dict[str, int]
+	wmc: dict[str, int]
+	total: int
+
+
+def parse_rows(markdown: str) -> list[ReportRow]:
+	"""Les lignes d'un rapport de perplexité, ancien format comme nouveau : la forme des lignes est la même."""
+	rows = []
+	for line in markdown.splitlines():
+		cells = [cell.strip() for cell in line.split("|")]
+		cells = [cell for cell in cells if cell]
+		if len(cells) == 3 and cells[2].startswith("`"):
+			row = _row(cells, 0)
+			if row is not None:
+				rows.append(row)
+		if len(cells) == 5 and cells[2].startswith("`"):
+			row = _row(cells, 1)
+			if row is not None:
+				rows.append(row)
+	return rows
+
+
+def _row(cells: list[str], with_segment: int) -> ReportRow | None:
+	try:
+		perplexity_value = float(cells[0])
+		tokens = int(cells[1])
+	except ValueError:
+		return None
+	path = cells[2].strip("`")
+	if with_segment:
+		segment = cells[3].strip("`")
+		line = int(cells[4])
+	else:
+		segment = "<module>"
+		line = 1
+	return ReportRow(path=path, segment=segment, line=line, tokens=tokens, perplexity=perplexity_value)
+
+
+def complexities_of(path: str, source: str) -> Complexities:
+	"""La complexité cyclomatique de chaque fonction, le WMC de chaque classe et le total du fichier.
+
+	Réutilise la mesure de référence du harnais (radon), isolée derrière des fonctions typées.
+	"""
+	from harness.metrics.complexity import measure
+	from harness.metrics.sources import SourceFile
+
+	measured = measure(SourceFile.from_text(path, source))
+	functions: dict[str, int] = {}
+	wmc: dict[str, int] = {}
+	total = 0
+	for function in measured:
+		functions[function.name] = function.cyclomatic
+		total += function.cyclomatic
+		if "." in function.name:
+			class_name = function.name.rsplit(".", 1)[0]
+			wmc[class_name] = wmc.get(class_name, 0) + function.cyclomatic
+	return Complexities(functions=functions, wmc=wmc, total=total)
+
+
+def render_crossed(rows: list[ReportRow], by_path: dict[str, Complexities]) -> str:
+	"""Le rapport croisé : la perplexité en face de la complexité cyclomatique, trié par perplexité décroissante.
+
+	La colonne centrale se lit selon la ligne : la cyclomatique d'une fonction, le WMC d'une classe, le total
+	d'un module. Une ligne sans complexité lisible (fichier absent, segment non trouvé) laisse la case vide.
+	"""
+	lines = [
+		"# Perplexité × complexité",
+		"",
+		"La perplexité croisée avec la complexité cyclomatique (radon) : une fonction surprenante et complexe se relit en premier.",
+		"La colonne centrale est la cyclomatique d'une fonction, le WMC d'une classe, le total cyclomatique d'un module.",
+		"",
+		"| perplexité | tokens | CC / WMC | fichier | segment | ligne |",
+		"| --- | --- | --- | --- | --- | --- |",
+	]
+	sorted_rows = sorted(rows, key=lambda row: -row.perplexity)
+	for row in sorted_rows:
+		complexity = _complexity_of_row(row, by_path.get(row.path))
+		lines.append(
+			f"| {row.perplexity:.1f} | {row.tokens} | {complexity} | `{row.path}` | `{row.segment}` | {row.line} |"
+		)
+	return "\n".join(lines) + "\n"
+
+
+def _complexity_of_row(row: ReportRow, complexities: Complexities | None) -> str:
+	if complexities is None:
+		return ""
+	if row.segment == "<module>":
+		return str(complexities.total)
+	if row.segment in complexities.functions:
+		return str(complexities.functions[row.segment])
+	if row.segment in complexities.wmc:
+		return str(complexities.wmc[row.segment])
+	return ""
+
+
 def hugging_face_scorer(model_name: str, *, window_size: int = 1024) -> Scorer:
 	"""Le scoreur d'un modèle HuggingFace local, téléchargé au premier appel.
 
@@ -353,10 +463,18 @@ def main() -> int:
 		action="store_true",
 		help="republie le dernier rapport, perplexity.md, sans refaire les calculs",
 	)
+	parser.add_argument(
+		"--addComplexity",
+		action="store_true",
+		help="croise perplexity.md avec la complexité cyclomatique dans perplexity+complexity.md, sans refaire les calculs",
+	)
 	args = parser.parse_args()
 
 	if args.republish:
 		_republish_report()
+		return 0
+	if args.addComplexity:
+		_add_complexity()
 		return 0
 	if not args.paths:
 		parser.error("donner au moins un chemin, ou --republish")
@@ -393,6 +511,24 @@ def _publish_report(rendered: str) -> None:
 	report_path = Path("perplexity.md")
 	report_path.write_text(rendered, encoding="utf-8")
 	_publish_text(fit_comment(rendered), report_path)
+
+
+def _add_complexity() -> None:
+	"""Croise le dernier rapport avec la complexité cyclomatique, sans le modèle : radon suffit, et il est rapide."""
+	report_path = Path("perplexity.md")
+	if not report_path.exists():
+		print("Pas de rapport local : lancer d'abord la mesure avec --publish.")
+		raise SystemExit(1)
+	rows = parse_rows(report_path.read_text(encoding="utf-8"))
+	by_path: dict[str, Complexities] = {}
+	for row in rows:
+		if row.path not in by_path:
+			source_path = Path(row.path)
+			if source_path.exists():
+				by_path[row.path] = complexities_of(row.path, source_path.read_text(encoding="utf-8"))
+	crossed_path = Path("perplexity+complexity.md")
+	crossed_path.write_text(render_crossed(rows, by_path), encoding="utf-8")
+	print(f"Rapport croisé dans {crossed_path.resolve()}")
 
 
 def _republish_report() -> None:

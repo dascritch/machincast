@@ -36,6 +36,8 @@ python3 -m venv ~/.venvs/perplexity
 ~/.venvs/perplexity/bin/python -m harness.perplexity src/ --model Qwen/Qwen2.5-Coder-1.5B
 ```
 
+Le modèle par défaut est `Qwen/Qwen2.5-Coder-0.5B`, téléchargé au premier lancement. Le modèle se choisit dans sa version de base, sans instruction : la perplexité se mesure sur du texte brut. L'outil est générique : tout chemin de fichiers ou de répertoires Python convient, y compris hors du dépôt.
+
 ## Publier le rapport en commentaire de PR
 
 ```bash
@@ -53,8 +55,17 @@ Le commentaire est limité à 65000 caractères par GitHub : un rapport plus lon
 python3 -m harness.perplexity --republish
 ```
 
+## Croiser avec la complexité cyclomatique
 
-Le modèle par défaut est `Qwen/Qwen2.5-Coder-0.5B`, téléchargé au premier lancement. Le modèle se choisit dans sa version de base, sans instruction : la perplexité se mesure sur du texte brut. L'outil est générique : tout chemin de fichiers ou de répertoires Python convient, y compris hors du dépôt.
+```bash
+python3 -m harness.perplexity --addComplexity
+```
+
+L'option `--addComplexity` relit `perplexity.md` — sans refaire les calculs, le modèle n'est pas chargé — et écrit `perplexity+complexity.md` à la racine de la copie de travail, ignoré par git : chaque ligne met la perplexité en face de la complexité cyclomatique mesurée par radon, la mesure de référence du [harnais](metriques.md).
+La colonne centrale se lit selon la ligne : la cyclomatique d'une fonction, le WMC d'une classe (la somme des cyclomatiques de ses méthodes), le total cyclomatique d'un module.
+Une fonction surprenante **et** complexe se relit en premier ; une fonction surprenante et simple n'est qu'un écart de style.
+L'option demande `radon` et `cognitive-complexity`, déjà déclarés dans les dépendances de développement du projet.
+
 
 ## Ce que le rapport donne
 

@@ -5,6 +5,7 @@ This guide is meant for the developers of MachinCast. The use of the interface i
 - [Development computer](poste.md): installing the tools, running the tests, redoing the screenshots of the on-air guide.
 - [Coding agent](agent.md): what the repository gives Claude Code and the other agents, what stays on each computer, and how to maintain it ([#991](https://github.com/dascritch/machincast/issues/991)).
 - [Code metrics](metriques.md): the comment of each PR, what each figure measures and how to run the harness ([#738](https://github.com/dascritch/machincast/issues/738)).
+- [Code perplexity](perplexity.md): the predictability of the code to a local language model, per file and per function, and how to run the measurement ([#1274](https://github.com/dascritch/machincast/issues/1274)).
 - [Publishing a version](release.md): preparing, checking and publishing a release, its news and its archive.
 - [Writing a plugin](plugins.md): its directory, its manifest, its check, its activation and its extension points ([#348](https://github.com/dascritch/machincast/issues/348)).
 - [Contract of the exchanges with Machin player](contrat-player.md): the messages described in protobuf, their generated code, and how to change them ([#1088](https://github.com/dascritch/machincast/issues/1088)).
