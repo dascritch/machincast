@@ -2,6 +2,7 @@
 (https://github.com/dascritch/machincast/issues/1096)."""
 
 from collections.abc import Sequence
+from functools import reduce
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtWidgets import QLayout, QLayoutItem, QWidget
@@ -39,7 +40,7 @@ class Flow(QLayout):
 
 	def takeAt(self, index: int) -> QLayoutItem | None:
 		found = self.itemAt(index)
-		self._items = [item for item in self._items if item is not found]
+		del self._items[index : index + 1]
 		return found
 
 	def expandingDirections(self) -> Qt.Orientation:
@@ -62,10 +63,7 @@ class Flow(QLayout):
 
 	def minimumSize(self) -> QSize:
 		"""Celle du plus grand de ses éléments : la disposition se resserre jusqu'à un élément par ligne."""
-		widest = QSize(0, 0)
-		for size in self._sizes():
-			widest = widest.expandedTo(size)
-		return widest
+		return reduce(QSize.expandedTo, self._sizes(), QSize(0, 0))
 
 	def _shown(self) -> list[QLayoutItem]:
 		"""Un élément caché ne prend pas de place."""

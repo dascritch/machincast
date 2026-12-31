@@ -80,33 +80,25 @@ class TagEntry(QWidget):
 		self.new.hide()
 
 	def _typed(self) -> None:
-		"""Un nom que rien ne propose est nouveau : son type est demandé aussitôt."""
-		found = self.vocabulary.proposals(self.text())
-		self.proposals.setStringList([tag.proposed for tag in found])
-		if found == []:
-			self._ask_kind()
-			return
-		self.new.hide()
+		self._propose(self.vocabulary.proposals(self.text()))
 
-	def _ask_kind(self) -> None:
+	def _propose(self, found: list[Tag]) -> None:
+		"""Un nom que rien ne propose est nouveau : son type est demandé aussitôt."""
+		self.proposals.setStringList([tag.proposed for tag in found])
 		name = self.create_button.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, WIDEST)
 		self.create_button.setText(t("Create “{name}”").format(name=name.replace("&", "&&")))
-		self.new.show()
+		self.new.setVisible((found == []) and (self.text() != ""))
 
 	def _enter(self) -> None:
 		"""Ajoute l'étiquette qui porte ce nom ; plusieurs se proposent, et une nouvelle demande son type."""
-		if self.text() == "":
-			return
 		found = self.vocabulary.named(self.text())
 		if len(found) == 1:
 			self._choose(found[0])
 			return
-		if found == []:
-			self._ask_kind()
-			self.kind.setFocus()
-			return
-		self.proposals.setStringList([tag.proposed for tag in found])
+		self._propose(found)
 		self.completer.complete()
+		if not self.new.isHidden():
+			self.kind.setFocus()
 
 	def _create(self) -> None:
 		self._choose(self.vocabulary.tag(self.text(), cleaned(self.kind.currentText())))

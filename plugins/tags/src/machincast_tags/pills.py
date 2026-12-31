@@ -2,7 +2,6 @@
 (https://github.com/dascritch/machincast/issues/1096)."""
 
 from collections.abc import Sequence
-from itertools import zip_longest
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolButton, QWidget
@@ -63,10 +62,11 @@ class Pills(QWidget):
 	def show_tags(self, tags: Sequence[Tag]) -> None:
 		for _missing in range(len(self.pills), len(tags)):
 			self._add()
-		for pill, tag in zip_longest(self.pills, tags):
-			pill.setVisible(tag is not None)
-			if tag is not None:
-				pill.carry(tag)
+		for spare in self.pills[len(tags) :]:
+			spare.hide()
+		for pill, tag in zip(self.pills, tags, strict=False):
+			pill.carry(tag)
+			pill.show()
 		self.setVisible(tags != [])
 
 	def _add(self) -> None:
