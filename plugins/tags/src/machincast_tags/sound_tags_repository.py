@@ -10,20 +10,23 @@ doublure en mémoire, InMemorySoundTags.
 from collections.abc import Sequence
 from typing import Protocol
 
-from machincast_tags.tag import Tag
+from machincast_tags.tag import Kind, Tag
 
 
 class KnownTags(Protocol):
 	"""Ce que propose une saisie. Les étiquettes se rendent par type puis par nom, sans tenir compte des majuscules."""
 
-	def kinds(self) -> list[str]:
-		"""Les noms des types, même sans étiquette, par ordre alphabétique."""
+	def kinds(self) -> list[Kind]:
+		"""Les types, même sans étiquette, par nom."""
 		...
 
 	def tags(self) -> list[Tag]: ...
 
 
 class SoundTagsRepository(KnownTags, Protocol):
+	"""Les étiquettes d'un type réservé à un plugin se lisent, et ne changent pas : ni posées, ni retirées. Un type qui
+	n'en accepte qu'une par sonore garde la dernière donnée (https://github.com/dascritch/machincast/issues/1098)."""
+
 	def tags_of(self, sound: int) -> list[Tag]: ...
 
 	def write(self, sound: int, tags: Sequence[Tag]) -> None:
@@ -33,14 +36,16 @@ class SoundTagsRepository(KnownTags, Protocol):
 
 
 class SelectionTagsRepository(KnownTags, Protocol):
-	"""Chaque opération coûte autant de requêtes pour un sonore que pour des milliers."""
+	"""Chaque opération coûte autant de requêtes pour un sonore que pour des milliers, et laisse de côté les étiquettes
+	d'un type réservé à un plugin (https://github.com/dascritch/machincast/issues/1098)."""
 
 	def carried(self, sounds: Sequence[int]) -> list[tuple[Tag, int]]:
 		"""Les étiquettes de ces sonores, et combien la portent."""
 		...
 
 	def add(self, sounds: Sequence[int], tag: Tag) -> int:
-		"""Pose l'étiquette, créée avec son type s'il le faut ; rend le nombre de sonores qui ne l'avaient pas."""
+		"""Pose l'étiquette, créée avec son type s'il le faut ; rend le nombre de sonores qui ne l'avaient pas. Elle
+		remplace celle d'un type qui n'en accepte qu'une."""
 		...
 
 	def remove(self, sounds: Sequence[int], tag: Tag) -> int:

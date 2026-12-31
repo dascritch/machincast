@@ -69,12 +69,12 @@ class TagSection(CardSection):
 
 	def _show(self, tags: list[Tag]) -> None:
 		self.tags = tags
-		self.pills.show_tags(tags)
+		self.pills.show_tags(tags, self.entry.vocabulary)
 		expandable.summarize(self.group, ", ".join(described(tag) for tag in tags))
 
 	def _add(self, tag: Tag) -> None:
 		if tag not in self.tags:
-			self._show(in_order([*self.tags, tag]))
+			self._show(self.entry.vocabulary.beside(self.tags, tag))
 			self.changed.emit()
 
 	def _remove(self, tag: Tag) -> None:

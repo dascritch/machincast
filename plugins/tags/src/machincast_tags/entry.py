@@ -8,7 +8,7 @@ from machincast.database import SHORT_TEXT_LENGTH
 from machincast.interface.folding import without_accents
 from machincast_tags.sound_tags_repository import KnownTags
 from machincast_tags.tag import Tag, Vocabulary, cleaned
-from machincast_tags.texts import t
+from machincast_tags.texts import reserved, t
 
 WIDEST = 150
 """La largeur du nom, au plus, dans le bouton qui crée l'étiquette."""
@@ -45,7 +45,7 @@ class TagEntry(QWidget):
 		self.name.returnPressed.connect(self._enter)
 		# La proposition choisie s'écrit dans la saisie juste après : la relire attend qu'elle y soit.
 		self.completer.activated.connect(self._enter, Qt.ConnectionType.QueuedConnection)
-		self.kind.editTextChanged.connect(lambda kind: self.create_button.setEnabled(cleaned(kind) != ""))
+		self.kind.editTextChanged.connect(self._typed_kind)
 		self.create_button.clicked.connect(self._create)
 		self.empty()
 
@@ -71,7 +71,7 @@ class TagEntry(QWidget):
 	def propose(self, vocabulary: Vocabulary) -> None:
 		self.vocabulary = vocabulary
 		self.kind.clear()
-		self.kind.addItems(sorted(vocabulary.kinds, key=without_accents))
+		self.kind.addItems(sorted((kind.name for kind in vocabulary.kinds if kind.owner == ""), key=without_accents))
 		self.empty()
 
 	def text(self) -> str:
@@ -94,6 +94,11 @@ class TagEntry(QWidget):
 		name = self.create_button.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, WIDEST)
 		self.create_button.setText(t("Create “{name}”").format(name=name.replace("&", "&&")))
 		self.new.setVisible((found == []) and (self.text() != ""))
+
+	def _typed_kind(self, text: str) -> None:
+		kind = self.vocabulary.kind(cleaned(text))
+		self.create_button.setEnabled((kind.name != "") and (kind.owner == ""))
+		self.create_button.setToolTip(reserved(kind))
 
 	def _enter(self) -> None:
 		"""Ajoute l'étiquette qui porte ce nom ; plusieurs se proposent, et une nouvelle demande son type."""

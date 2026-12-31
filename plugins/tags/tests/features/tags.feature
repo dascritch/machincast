@@ -16,7 +16,7 @@ Fonctionnalité: Les étiquettes dans la fiche d'un sonore
 
 		Exemples:
 			| binaire          | points                                               |
-			| Machin_interface | « interface.sound_card », « interface.context_menu » |
+			| Machin_interface | « interface.sound_card », « interface.context_menu », « interface.plugin_window » |
 			| Machin_player    | rien                                                 |
 
 	Scénario: Les étiquettes s'enregistrent avec la fiche, le type et l'étiquette nouveaux compris

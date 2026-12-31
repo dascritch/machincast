@@ -266,12 +266,14 @@ Une session à valider a sa limite de validation, une session valide sa limite e
 
 Les étiquettes que le programmateur musical pose aux sonores ([#385](https://github.com/dascritch/machincast/issues/385), migration `0021.tags`) : « rockabilly », « calme », « 120bpm »…
 Elles sont dans le schéma général, et non dans celui d'un plugin, parce que plusieurs fonctions s'en serviront.
-Aucun écran ne les montre encore : les tables sont là ([#1095](https://github.com/dascritch/machincast/issues/1095)), leurs usages viennent avec les autres tickets de [#385](https://github.com/dascritch/machincast/issues/385).
+Le plugin « Étiquettes » les pose et les gère ([§ 14.30](14-plugins/14.30-etiquettes.md)).
 
 | Table | Champ | Description |
 | --- | --- | --- |
 | `tag_types` | `id`, `name` | Un type d'étiquettes : « Genre », « Ambiance », « Tempo »… |
 | `tag_types` | `plugin` | Le plugin qui se sert de ces étiquettes, par le nom de son répertoire, « tags » par exemple ; vide si aucun ne s'en sert en particulier. |
+| `tag_types` | `exclusive` | Vrai si seul ce plugin change le type et ses étiquettes ([#1098](https://github.com/dascritch/machincast/issues/1098), migration `0025.tag-type-rules`) ; un `CHECK` demande alors un plugin. Faux par défaut. |
+| `tag_types` | `single` | Vrai si un sonore ne porte qu'une étiquette de ce type (même migration). Faux par défaut. |
 | `tags` | `id`, `name` | Une étiquette. |
 | `tags` | `tag_type_id` | Son type, obligatoire. |
 | `sound_tags` | `sound_id`, `tag_id` | Liaison. Un sonore porte plusieurs étiquettes, chacune une seule fois. |
@@ -280,6 +282,7 @@ Aucun écran ne les montre encore : les tables sont là ([#1095](https://github.
 Un nom est unique parmi les étiquettes d'un même type, et parmi les types, sans tenir compte des majuscules : « Calme » et « calme » sont la même étiquette.
 Supprimer une étiquette ou un sonore de la base retire leur liaison.
 Un type qui a encore des étiquettes ne se supprime pas.
+Ce sont les ports qui font suivre `exclusive` et `single`, et leur suite de contrat qui le vérifie : la base, elle, accepterait une seconde étiquette.
 
 ### `parameters`
 

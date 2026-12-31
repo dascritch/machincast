@@ -44,5 +44,20 @@ Un nom tapé mais pas ajouté refuse l'enregistrement, pour ne pas se perdre : l
 
 « Calme » et « calme » sont la même étiquette.
 
-Une étiquette retirée de son dernier sonore se propose encore.
+Une étiquette retirée de son dernier sonore se propose encore, jusqu'à ce qu'elle soit supprimée.
+
+## Gérer les types et les étiquettes
+
+Menu **Plugins → Étiquettes…** : la fenêtre montre chaque type, puis ses étiquettes, avec le nombre de sonores de chacune.
+Chaque changement s'enregistre aussitôt.
+
+- **Renommer** : double-cliquer sur un nom, ou le choisir puis cliquer sur **Renommer**, l'écrire, puis Entrée.
+	Le nom d'une autre étiquette du même type propose de **réunir** les deux : l'une disparaît, et ses sonores reçoivent l'autre.
+- **Supprimer…** : l'étiquette quitte tous ses sonores, après une confirmation qui dit combien la portent.
+	Un type se supprime une fois ses étiquettes supprimées.
+- **Une seule par sonore** : cochée pour un type, un sonore n'en porte qu'une étiquette, et en poser une autre la remplace.
+	Tant que des sonores en portent plusieurs, la fenêtre le refuse et dit combien.
+
+Un type grisé est réservé à un autre plugin, que dit son infobulle : ses étiquettes se lisent dans les fiches, mais seul ce plugin les change.
+
 Désactivé, le plugin ne montre plus les étiquettes ; elles reviennent telles quelles s'il est réactivé.

@@ -20,7 +20,7 @@ sys.path.insert(0, str(PLUGIN / "tests"))
 
 from machincast_tags.sound_tags_postgres import PostgresSoundTags  # noqa: E402
 from machincast_tags.sound_tags_repository import SelectionTagsRepository, SoundTagsRepository  # noqa: E402
-from machincast_tags.tag import Tag  # noqa: E402
+from machincast_tags.tag import Kind, Tag  # noqa: E402
 from tag_doubles import InMemorySoundTags  # noqa: E402
 
 from machincast.database import apply_migrations  # noqa: E402
@@ -37,7 +37,7 @@ class Maker(Protocol):
 
 	def add_sound(self) -> int: ...
 
-	def add_kind(self, name: str) -> None: ...
+	def add_kind(self, kind: Kind) -> None: ...
 
 
 @pytest.fixture(scope="module")
@@ -90,8 +90,14 @@ class Base:
 		assert row is not None
 		return int(row[0])
 
-	def add_kind(self, name: str) -> None:
-		self.connection.execute("INSERT INTO tag_types (name) VALUES (%s)", (name,))
+	def add_kind(self, kind: Kind) -> None:
+		"""Un type, ou ses nouvelles règles."""
+		self.connection.execute(
+			"INSERT INTO tag_types (name, single, plugin, exclusive) VALUES (%s, %s, nullif(%s, ''), %s)"
+			" ON CONFLICT (lower(name)) DO UPDATE"
+			" SET single = excluded.single, plugin = excluded.plugin, exclusive = excluded.exclusive",
+			(kind.name, kind.single, kind.owner, kind.owner != ""),
+		)
 
 
 @pytest.fixture
@@ -130,7 +136,7 @@ def test_les_etiquettes_d_un_sonore_s_ecrivent_avec_leurs_types(harness: Harness
 
 	assert repository.tags_of(sound) == [CALM, FESTIVE, POLKA]
 	assert repository.tags_of(other) == []
-	assert (repository.kinds(), repository.tags()) == (["Ambiance", "Genre"], [CALM, FESTIVE, POLKA])
+	assert (repository.kinds(), repository.tags()) == ([Kind("Ambiance"), Kind("Genre")], [CALM, FESTIVE, POLKA])
 
 
 def test_ecrire_remplace_celles_du_sonore_et_garde_le_vocabulaire(harness: Harness) -> None:
@@ -155,7 +161,7 @@ def test_un_nom_se_compare_sans_majuscules_et_garde_sa_premiere_ecriture(harness
 	repository.write(sound, [Tag("CALME", "ambiance"), Tag("Festif", "AMBIANCE")])
 
 	assert repository.tags_of(sound) == [CALM, Tag("Festif", "Ambiance")]
-	assert repository.kinds() == ["Ambiance"]
+	assert repository.kinds() == [Kind("Ambiance")]
 
 
 def test_la_meme_etiquette_deux_fois_ne_compte_qu_une(harness: Harness) -> None:
@@ -180,10 +186,10 @@ def test_deux_types_ont_chacun_leur_etiquette_du_meme_nom(harness: Harness) -> N
 
 def test_un_type_sans_etiquette_se_lit_aussi(harness: Harness) -> None:
 	repository, maker = harness
-	maker.add_kind("Tempo")
-	maker.add_kind("ambiance")
+	maker.add_kind(Kind("Tempo", single=True))
+	maker.add_kind(Kind("ambiance"))
 
-	assert (repository.kinds(), repository.tags()) == (["ambiance", "Tempo"], [])
+	assert (repository.kinds(), repository.tags()) == ([Kind("ambiance"), Kind("Tempo", single=True)], [])
 
 
 # ─── Plusieurs sonores à la fois ────────────────────────────
@@ -218,7 +224,7 @@ def test_ajouter_cree_l_etiquette_et_le_type_qui_manquent(harness: Harness) -> N
 
 	assert repository.add([sound], CALM_TEMPO) == 1
 
-	assert (repository.kinds(), repository.tags_of(sound)) == (["Tempo"], [CALM_TEMPO])
+	assert (repository.kinds(), repository.tags_of(sound)) == ([Kind("Tempo")], [CALM_TEMPO])
 
 
 def test_retirer_ne_touche_que_cette_etiquette_et_ces_sonores(harness: Harness) -> None:
@@ -232,6 +238,42 @@ def test_retirer_ne_touche_que_cette_etiquette_et_ces_sonores(harness: Harness) 
 
 	assert (repository.tags_of(first), repository.tags_of(other)) == ([CALM_TEMPO], [CALM, CALM_TEMPO])
 	assert repository.tags() == [CALM, CALM_TEMPO]
+
+
+# ─── Les règles d'un type (https://github.com/dascritch/machincast/issues/1098) ───
+
+
+def test_un_type_qui_n_accepte_qu_une_etiquette_garde_la_derniere(harness: Harness) -> None:
+	repository, maker = harness
+	maker.add_kind(Kind("Ambiance", single=True))
+	sound, other = maker.add_sound(), maker.add_sound()
+
+	repository.write(sound, [CALM, POLKA, FESTIVE])
+	repository.write(other, [CALM])
+	assert repository.tags_of(sound) == [FESTIVE, POLKA]
+
+	assert repository.add([sound, other], CALM) == 1
+	assert (repository.tags_of(sound), repository.tags_of(other)) == ([CALM, POLKA], [CALM])
+
+
+def test_un_type_reserve_a_un_plugin_se_lit_sans_changer(harness: Harness) -> None:
+	repository, maker = harness
+	sound, other = maker.add_sound(), maker.add_sound()
+	repository.write(sound, [CALM, POLKA])
+	maker.add_kind(Kind("Ambiance", owner="quotas"))
+
+	repository.write(sound, [])
+	assert repository.tags_of(sound) == [CALM]
+
+	repository.write(other, [CALM, POLKA])
+	assert repository.tags_of(other) == [POLKA]
+
+	assert repository.add([other], CALM) == 0
+	assert repository.add([other], Tag("planant", "Ambiance")) == 0
+	assert repository.remove([sound], CALM) == 0
+	assert repository.carried([sound, other]) == [(POLKA, 1)]
+	assert (repository.tags_of(sound), repository.tags()) == ([CALM], [CALM, POLKA])
+	assert repository.kinds() == [Kind("Ambiance", owner="quotas"), Kind("Genre")]
 
 
 # ─── Ce que seul PostgreSQL peut dire ───────────────────────
