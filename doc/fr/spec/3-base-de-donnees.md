@@ -39,6 +39,7 @@ Le schéma est géré par migrations **yoyo-migrations**, appliquées aux deux b
 | `audit_requested` | La prochaine indexation, même rapide, fait l'audit complet du sonore, silences compris, puis efface la marque ; posée depuis l'interface ([#114](https://github.com/dascritch/machincast/issues/114)). Faux par défaut. Un fichier introuvable garde la sienne. |
 | `edited_fields` | Liste des champs saisis à la main dans l'interface : nom de colonne (`artist`, `title`, `duration`…), ou `music_metadata.<clé>` pour une clé des métadonnées musicales (`music_metadata.year`). L'indexeur ne les modifie plus jamais. |
 | `indexed_at` | Date de la première indexation. |
+| `created_at` | Arrivée du sonore dans MachinCast, posée par la base, qu'il vienne de l'indexation, de l'interface ou d'un feed ([#1031](https://github.com/dascritch/machincast/issues/1031), migration `0027.sound-creation`). Un sonore d'avant cette colonne garde sa date d'indexation ; vide s'il n'en avait pas. |
 | `modified_at` | Horodatage de la dernière modification en base. |
 
 États d'un sonore ([#66](https://github.com/dascritch/machincast/issues/66)) :
@@ -310,7 +311,7 @@ Les jointures qui reviennent dans trois requêtes ou plus ([#780](https://github
 | Vue | Ce qu'elle donne | Champs |
 | --- | --- | --- |
 | `targets` | Ce qu'une action peut viser : séquences, banques, événements et feeds, supprimés compris. | `kind` (`sequence`, `bank`, `event` ou `feed`), `id`, `name`, `deleted_at` (vide pour un feed) |
-| `located_sounds` | Un sonore avec son adresse. | `id`, `type`, `state`, `artist`, `title`, `duration`, `audit_requested`, `deleted_at`, `location` ; `stream`, l'URL directe d'un stream, ou celle du feed qu'il suit ; `address`, son fichier, sinon `stream` |
+| `located_sounds` | Un sonore avec son adresse. | `id`, `type`, `state`, `artist`, `title`, `duration`, `audit_requested`, `deleted_at`, `location` ; `stream`, l'URL directe d'un stream, ou celle du feed qu'il suit ; `address`, son fichier, sinon `stream` ; `created_at`, `plays` |
 | `indexed_directories` | Les répertoires des banques qui ne sont pas supprimées. | `directory`, `scanned_at`, `bank_id`, `bank` |
 | `unfolded_items` | La liste d'un événement, ses séquences dépliées ; une séquence vide garde sa ligne, sans banque ni sonore. | `event_id`, `position`, `sequence_id`, `sequence_position`, `bank_id`, `sound_id` |
 | `named_plays` | Un passage de `airplay` avec le nom de ce qui l'a fait jouer. | ceux du passage ; `named_event_id`, l'événement qui lui prête son nom, sinon le sien ; `event`, `event_priority`, `sequence`, `bank` ; `public_name`, le premier nom public parmi l'événement, la séquence et la banque ; `event_hides`, `sequence_hides`, `bank_hides`, leur masquage |

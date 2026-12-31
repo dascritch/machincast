@@ -73,7 +73,7 @@ LAYOUT = Layout(
 	titles=(_("Type"), _("Internal name"), _("Public name"), _("Status")),
 	sorts=(Column.CATEGORY, Column.NAME, Column.PUBLIC_NAME, Column.STATE),
 	row=_row,
-)
+).with_optional()
 
 
 class SearchField(QWidget):
@@ -135,7 +135,7 @@ class SearchScreen(QWidget):
 		self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
 		self.table.verticalHeader().hide()
 		self.table.horizontalHeader().setStretchLastSection(True)
-		self.columns = Columns(self.table, "recherche")
+		self.columns = Columns(self.table, "recherche", LAYOUT.hidden())
 		self.columns.line_menu = self.line_menu
 		show_in(self.columns, self.model)
 		clipboard.shortcuts(self.table, self.copy)

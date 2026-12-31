@@ -41,6 +41,12 @@ Tous les tableaux de l'interface se règlent de la même façon : les listes, la
 - **Largeur** : les colonnes s'ajustent à leur contenu à chaque lecture du tableau. Pour en élargir ou en rétrécir une, glisser la bordure droite de son titre ; dès lors, le tableau garde les largeurs choisies, et ne s'ajuste plus de lui-même.
 - **Ordre** : glisser le titre d'une colonne la déplace.
 - **Colonnes montrées** : un clic droit sur les titres ouvre le menu des colonnes. Chaque case montre ou cache sa colonne ; la dernière colonne montrée ne se cache pas.
+- **Colonnes cachées au départ** : la liste des sonores et la recherche en ont trois, à cocher dans ce menu.
+	- **Date de création** : l'arrivée du sonore dans MachinCast, pas la date de son fichier.
+	- **Banques** : les banques qui le contiennent.
+	- **Nombre de diffusions** : depuis son arrivée, même celles que l'airplay ne montre plus.
+
+	Un clic sur leur titre trie, par exemple pour trouver les sonores jamais diffusés. Le filtre et la recherche ne regardent pas dans ces trois colonnes.
 - **Rétablir les colonnes**, en bas de ce menu, revient à l'ordre et aux colonnes d'origine, ajustées au contenu ; le tri du tableau reste.
 - **Hauteur** : dans une fiche, les préférences ou la fenêtre d'un plugin, tirer vers le bas le petit trait sous un tableau l'agrandit, et la page défile d'autant. Un double-clic sur ce trait rend la hauteur d'origine. Un tableau montre toujours au moins 5 lignes, sauf celui de l'onglet Antenne sur un petit écran.
 - **Exporter ce tableau…** : un clic droit dans le tableau, sur une ligne ou à côté, propose en dernier d'enregistrer le tableau en CSV, pour un tableur, ou en classeur LibreOffice ou Excel avec le plugin [Tableurs LibreOffice et Excel](../../../plugins/spreadsheets/doc/tableurs.md). Le fichier se choisit dans le sélecteur ; il reçoit l'extension du format s'il ne l'a pas. Il contient le tableau tel qu'il est affiché : les colonnes montrées, dans leur ordre, et les lignes que garde le filtre, dans l'ordre du tri. La barre d'état dit où il est enregistré.

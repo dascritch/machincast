@@ -9,7 +9,7 @@ tests.doubles.search.
 import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from enum import Enum, auto
 from typing import Protocol
 
@@ -46,6 +46,11 @@ class Column(Enum):
 	"""Les jours, dans l'ordre de la semaine, puis ce qu'en dit un plugin."""
 	NEXT_BROADCAST = auto()
 	STREAMS = auto()
+	CREATED = auto()
+	"""La création d'un sonore, ses banques et ses diffusions (https://github.com/dascritch/machincast/issues/1031) :
+	un élément qui n'en a pas reste à la fin."""
+	BANKS = auto()
+	PLAYS = auto()
 
 
 @dataclass(frozen=True)
@@ -93,6 +98,12 @@ class Found:
 	audit_requested: bool = False
 	columns: tuple[str, ...] = ()
 	"""Les colonnes des plugins ; aucune si rien n'y est."""
+	created_at: datetime | None = None
+	"""L'arrivée d'un sonore dans MachinCast ; None pour un autre élément, ou si elle n'est pas connue."""
+	banks: str = ""
+	"""Les banques d'un sonore, par leur nom interne : « Jour, Nuit »."""
+	plays: int | None = None
+	"""Les diffusions d'un sonore depuis toujours ; None pour un autre élément."""
 
 
 @dataclass(frozen=True)

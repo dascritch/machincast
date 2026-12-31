@@ -758,6 +758,26 @@ def converted_plays(context: Context, datatable: list[list[str]]) -> None:
 	assert found == datatable
 
 
+@then("les sonores ont les dates :")
+def dated_sounds(context: Context, datatable: list[list[str]]) -> None:
+	found = [datatable[0]]
+	for location, created_at, modified_at in context.connection.execute(
+		"SELECT location, created_at, modified_at FROM sounds ORDER BY location"
+	).fetchall():
+		found.append([str(location), _minute(created_at), _minute(modified_at)])
+	assert found == datatable
+
+
+@then(parsers.parse("le sonore « {location} » est créé à l'instant"))
+def just_created(context: Context, location: str) -> None:
+	line = context.connection.execute(
+		"SELECT created_at BETWEEN clock_timestamp() - interval '1 min' AND clock_timestamp() FROM sounds"
+		" WHERE location = %s",
+		(location,),
+	).fetchone()
+	assert line == (True,)
+
+
 @then("les sonores ont les diffusions :")
 def counted_plays(context: Context, datatable: list[list[str]]) -> None:
 	found = [datatable[0]]

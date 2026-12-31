@@ -331,7 +331,7 @@ SOUNDS = Source(
 		(_("State"), Column.STATE),
 		(_("Duration"), Column.DURATION),
 		(_("Location"), Column.ADDRESS),
-	),
+	).with_optional(),
 	lambda n: counted("{count} sound", "{count} sounds", n),
 	_("sounds"),
 	_("no sound"),
@@ -466,7 +466,7 @@ class List(QWidget):
 		header = self.table.horizontalHeader()
 		if view is None:
 			view = f"liste-{view_name(source.views)}"
-		self.columns = Columns(self.table, view)
+		self.columns = Columns(self.table, view, self.model.layout.hidden())
 		show_in(self.columns, self.model)
 		# Un clic sur un titre de colonne trie la liste ; avant, elle garde l'ordre de son genre (queries.search.NATURAL).
 		self.table.setSortingEnabled(True)

@@ -503,17 +503,13 @@ def found_in_tab(interface: Context) -> None:
 
 
 def lines(interface: Context) -> list[dict[str, str]]:
-	"""Les lignes affichées, après filtre et tri, par titre de colonne."""
+	"""Les lignes affichées, après filtre et tri, par titre de colonne montrée."""
 	model = list_(interface).table.model()
-	titles = []
-	for column in range(model.columnCount()):
-		titles.append(str(model.headerData(column, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole)))
+	columns = list_(interface).columns
+	places = {title: columns.titles().index(title) for title in columns.shown_list()}
 	lines = []
 	for row in range(model.rowCount()):
-		column_dict = {}
-		for column, title in enumerate(titles):
-			column_dict[title] = str((model.index(row, column).data()) or (""))
-		lines.append(column_dict)
+		lines.append({title: str((model.index(row, place).data()) or ("")) for title, place in places.items()})
 	return lines
 
 

@@ -133,7 +133,8 @@ def header(view: QAbstractItemView) -> QHeaderView:
 class Columns(QObject):
 	"""Les colonnes d'une vue : ajustées, déplaçables, à montrer ou cacher, gardées dans les réglages du compte."""
 
-	def __init__(self, view: QAbstractItemView, name: str) -> None:
+	def __init__(self, view: QAbstractItemView, name: str, hidden: Iterable[int] = ()) -> None:
+		"""hidden : les colonnes cachées à l'origine."""
 		super().__init__(view)
 		self.view = view
 		self.name = name
@@ -166,6 +167,8 @@ class Columns(QObject):
 		self.header.setSectionsMovable(True)
 		self.header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 		self.header.customContextMenuRequested.connect(self._show_menu)
+		for column in hidden:
+			self.header.setSectionHidden(column, True)
 		self._origin = QByteArray(self.header.saveState())
 		self.restore()
 		self.header.sectionMoved.connect(lambda *_: self.save())

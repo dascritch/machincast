@@ -42,7 +42,7 @@ def _named(rank: int, category: str, table: str) -> str:
 	return (
 		f"SELECT {rank} AS rank, '{category}' AS category, id, internal_name AS name, public_name, NULL AS problem,"
 		f" NULL AS state, false AS audit_requested, concat_ws({BREAK}, internal_name, public_name) AS shown,"
-		f" NULL::text[] AS codes FROM {table} WHERE deleted_at IS NULL"
+		f" NULL::text[] AS codes, NULL::timestamptz AS created_at, NULL::integer AS plays FROM {table} WHERE deleted_at IS NULL"
 	)
 
 
@@ -62,7 +62,7 @@ deux-points."""
 SOUNDS = (
 	f"{SOUND}, artist, title, type::text AS type, duration, address, n.columns, concat_ws({BREAK}, artist, title, address,"
 	f" CASE WHEN translate(query.text, '0123456789:', '') = '' THEN {DURATION} END, {ADDED}) AS shown,"
-	" ARRAY['type ' || type, 'state ' || state || ' ' || audit_requested] AS codes"
+	" ARRAY['type ' || type, 'state ' || state || ' ' || audit_requested] AS codes, created_at, plays"
 	" FROM located_sounds l CROSS JOIN query LEFT JOIN notes n ON n.id = l.id WHERE deleted_at IS NULL"
 )
 BANKS = (
@@ -122,7 +122,7 @@ ELEMENTS = {
 			_named(1, "event", "events"),
 			_named(2, "sequence", "sequences"),
 			_named(3, "bank", "banks"),
-			f"{SOUND}, concat_ws({BREAK}, artist, title) AS shown, NULL::text[] AS codes"
+			f"{SOUND}, concat_ws({BREAK}, artist, title) AS shown, NULL::text[] AS codes, created_at, plays"
 			" FROM located_sounds l WHERE deleted_at IS NULL",
 		]
 	),
@@ -136,10 +136,10 @@ ELEMENTS = {
 (https://github.com/dascritch/machincast/issues/267)."""
 
 COLUMNS = {
-	None: "rank, category, id, name, public_name, problem, state, audit_requested, shown, codes",
+	None: "rank, category, id, name, public_name, problem, state, audit_requested, shown, codes, created_at, plays",
 	"sound": (
 		"rank, category, id, name, public_name, problem, state, audit_requested, artist, title, type, duration, address,"
-		" columns, shown, codes"
+		" columns, shown, codes, created_at, plays"
 	),
 	"bank": "category, id, name, public_name, problem, mode, no_repeat, directory, refused, columns, shown, codes",
 	"sequence": "category, id, name, public_name, problem, columns, shown, codes",
@@ -151,10 +151,20 @@ COLUMNS = {
 }
 """Les colonnes de chaque genre, dans l'ordre de ELEMENTS, lues par _found et page_after : une liste explicite, jamais `*`
 (https://github.com/dascritch/machincast/issues/1176)."""
+BANKS_OF = (
+	"(SELECT string_agg(b.internal_name, ', ' ORDER BY lower(b.internal_name), b.id) FROM bank_sounds x"
+	" JOIN banks b ON b.id = x.bank_id"
+	" WHERE found.category = 'sound' AND x.sound_id = found.id AND b.deleted_at IS NULL)"
+)
+"""Les banques d'un sonore trouvé (https://github.com/dascritch/machincast/issues/1031) : lues pour les seules lignes d'une page, ou
+pour toutes quand elles la trient."""
 COMMON = "category, id AS identifier, name, public_name, problem"
+OF_SOUND = f"created_at, {BANKS_OF} AS banks, plays"
 FIELDS = {
-	None: f"{COMMON}, state, audit_requested",
-	"sound": f"{COMMON}, columns, state, audit_requested, artist, title, type AS sound_type, duration, address",
+	None: f"{COMMON}, state, audit_requested, {OF_SOUND}",
+	"sound": (
+		f"{COMMON}, columns, state, audit_requested, artist, title, type AS sound_type, duration, address, {OF_SOUND}"
+	),
 	"bank": f"{COMMON}, columns, mode, no_repeat, directory, refused",
 	"sequence": f"{COMMON}, columns",
 	"event": f"{COMMON}, columns, priority, start_text AS start, end_text AS end, recurrence, next_broadcast",
@@ -212,6 +222,9 @@ SORTS = {
 	Column.RECURRENCE: "NULLIF(recurrence_key, '') COLLATE \"C\" {direction} NULLS LAST",
 	Column.NEXT_BROADCAST: "NULLIF(next_key, '') COLLATE \"C\" {direction} NULLS LAST",
 	Column.STREAMS: "streams {direction}",
+	Column.CREATED: "created_at {direction} NULLS LAST",
+	Column.BANKS: f"lower({BANKS_OF}) {{direction}} NULLS LAST",
+	Column.PLAYS: "plays {direction} NULLS LAST",
 }
 """Le tri de chaque colonne. Parmi les sonores, un fichier pas encore mesuré vient après les durées connues, et un stream,
 sans fin, en dernier (https://github.com/dascritch/machincast/issues/302)."""
@@ -285,7 +298,7 @@ def page_after(
 		.execute(
 			f"{_found(criteria)}, ordered AS (SELECT {COLUMNS[criteria.category]}, row_number() OVER (ORDER BY {_order(criteria)}) AS place"
 			f" FROM found CROSS JOIN query) SELECT {FIELDS[criteria.category]}, total, anomalies"
-			f" FROM ordered CROSS JOIN {COUNTS}"
+			f" FROM ordered AS found CROSS JOIN {COUNTS}"
 			" WHERE place > COALESCE((SELECT place FROM ordered WHERE category = %s AND id = %s), %s)"
 			" ORDER BY place LIMIT %s",
 			[*values, after.category, after.identifier, after.read, limit],
