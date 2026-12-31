@@ -50,7 +50,7 @@ Le ticket [#848](https://github.com/dascritch/machincast/issues/848) laisse la c
 - Leurs tests partent de `tests.conftest`. Depuis l'épopée [#907](https://github.com/dascritch/machincast/issues/907), leurs règles se jouent sur un dépôt en mémoire (`*_rules.feature`) ; seuls le plugin dans MachinCast et la suite de contrat demandent une vraie base. Les tests des plugins virtuels (`api`, `feed`, `simulation`, `web_space`) y restent. Certains ajoutent le `src/` d'un autre plugin au `sys.path` (`rerun` charge `alternation` et `push`).
 - Le script `tests/integration_ci/lancer.sh` joue leurs tests dossier par dossier, dans le groupe `plugins`.
 
-Le [plan de travail](plan-de-travail-refactorisation.md) précise qu'aucun service PostgreSQL n'entre dans les jobs des PR. Le groupe `plugins` ne joue que dans la suite complète, déclenchée à la main, qui installe PostgreSQL dans son conteneur (`tests/integration_ci/preparer.sh`). Des tests des plugins, seules les suites de contrat (`plugins/*/tests/contrat/`) jouent dans un job des PR, avec Testcontainers.
+Le [plan de travail](plan-de-travail-refactorisation.md) précise qu'aucun service PostgreSQL n'entre dans les jobs des PR. Le job Plugins modifiés fait exception ([#1278](https://github.com/dascritch/machincast/issues/1278)) : il joue tous les tests des plugins qu'une PR modifie, dans le conteneur de la suite complète, qui installe PostgreSQL (`tests/integration_ci/preparer.sh`). Pour les autres plugins, seules les suites de contrat (`plugins/*/tests/contrat/`) jouent dans un job des PR, avec Testcontainers.
 
 ### 4. Les plugins virtuels
 
@@ -165,7 +165,7 @@ Critère d'acceptation : le compteur A0 des charges du lecteur ne compte plus qu
 
 #### A6 : job CI des tests sans base des plugins
 
-- Les tests de plugins ne jouent aujourd'hui que dans la suite complète (groupe `plugins` de `tests/integration_ci/lancer.sh`, déclenchée à la main). Aucun ne joue dans les jobs des PR.
+- Les tests des plugins qu'une PR modifie jouent dans son job Plugins modifiés ([#1278](https://github.com/dascritch/machincast/issues/1278)) ; tous jouent dans la suite complète, déclenchée à la main (groupe `plugins` de `tests/integration_ci/lancer.sh`).
 - Un job « Plugins (règles et contrats) » joue `plugins/*/tests/regles/` sans PostgreSQL, et `plugins/*/tests/contrat/` avec Testcontainers, comme le job « Contrat ».
 - Il dépend de la garde `changements`, comme les autres jobs des PR.
 - `tests/integration_ci/test_ci_reports.py` connaît le nouveau job.

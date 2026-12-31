@@ -14,13 +14,17 @@ sorties du job (`$GITHUB_OUTPUT`). Les portées :
 - `qualite` : tout fichier Python du dépôt, que ruff, mypy et les règles d'architecture lisent, et la référence de ces
   règles.
 
+Une ligne de plus, `plugins=<noms>`, nomme les plugins que la PR modifie, séparés par des espaces : le job `plugins` joue
+tous leurs tests, et eux seuls (https://github.com/dascritch/machincast/issues/1278). Vide, il est sauté.
+
 Chaque job dépend aussi de son workflow, de `pyproject.toml`, de `constraints.txt` et de ce module. Aucun fichier
-modifié, ou un lancement hors PR, fait tourner tous les jobs.
+modifié, ou un lancement hors PR, fait tourner tous les jobs, sauf `plugins`, dont la suite complète joue les tests.
 """
 
 import argparse
 import ast
 import functools
+import re
 import subprocess
 from collections.abc import Callable, Iterable
 from pathlib import Path, PurePosixPath
@@ -44,6 +48,8 @@ PLUGIN_CONTRACTS = "plugins/*/tests/contrat"
 """Les suites de contrat des plugins, que joue le job « contrat »."""
 PLUGIN_PARTS = ("src", "migrations", "tests")
 """Ce qui, dans un plugin, change ce que vérifie sa suite de contrat."""
+PLUGIN_FILE = re.compile(r"plugins/([a-z0-9_]+)/(?!doc/)(?!.*\.md$).+")
+"""Un fichier de plugin, sauf sa documentation. Son nom, que le workflow passe à bash, n'a que ces caractères."""
 
 
 def _entries(job: str, root: Path) -> tuple[str, ...]:
@@ -181,6 +187,12 @@ def concerned_jobs(paths: Iterable[str], root: Path = ROOT) -> dict[str, bool]:
 	return result
 
 
+def changed_plugins(paths: Iterable[str], root: Path = ROOT) -> list[str]:
+	"""Les plugins modifiés qui ont des tests, dans l'ordre alphabétique ; un plugin supprimé n'en a plus."""
+	names = {found[1] for path in paths if (found := PLUGIN_FILE.fullmatch(path)) is not None}
+	return sorted(name for name in names if (root / "plugins" / name / "tests").is_dir())
+
+
 def changed_paths(base: str, head: str) -> list[str]:
 	"""Les fichiers modifiés entre la base de la PR et sa tête, depuis leur ancêtre commun."""
 	result = subprocess.run(
@@ -199,6 +211,7 @@ def main() -> None:
 	if (arguments.base is not None) and (arguments.head is not None):
 		paths = changed_paths(arguments.base, arguments.head)
 	lines = [f"{job}={str(run).lower()}" for job, run in concerned_jobs(paths).items()]
+	lines.append(f"plugins={' '.join(changed_plugins(paths))}")
 	print("\n".join(lines))
 	if arguments.github_output is not None:
 		with arguments.github_output.open("a", encoding="utf-8") as output:

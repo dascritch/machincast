@@ -60,7 +60,7 @@ class Asked:
 
 
 def _identifier(database: Connection, query: str, *parameters: object) -> int:
-	row = database.execute(query, parameters).fetchone()  # type: ignore[arg-type]
+	row = database.execute(query, parameters).fetchone()
 	assert row is not None
 	return int(str(row[0]))
 

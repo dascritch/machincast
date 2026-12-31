@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from harness.code_changes import changed_paths, concerned_jobs, imported_files
+from harness.code_changes import changed_paths, changed_plugins, concerned_jobs, imported_files
 
 JOBS = {"decodage", "contrat", "metriques", "qualite"}
 
@@ -80,6 +80,32 @@ def test_un_plugin_sans_contrat_ne_rejoue_que_la_qualite() -> None:
 def test_un_plugin_qui_a_un_contrat_le_rejoue(path: str, jobs: set[str]) -> None:
 	"""https://github.com/dascritch/machincast/issues/913"""
 	assert _running(path) == jobs
+
+
+@pytest.mark.parametrize(
+	("paths", "plugins"),
+	[
+		(["plugins/push/src/machincast_push/worker.py"], ["push"]),
+		(["plugins/push/tests/features/push.feature", "plugins/push/manifest.json"], ["push"]),
+		(["plugins/rerun/migrations/rerun.0001.rerun.sql", "plugins/push/src/x.py"], ["push", "rerun"]),
+		(["plugins/push/doc/push.md", "plugins/push/README.md"], []),
+		(["plugins/README.md", "src/machincast/clock.py"], []),
+		(["plugins/disparu/src/x.py"], []),
+		([], []),
+	],
+)
+def test_les_plugins_modifies_se_nomment(paths: list[str], plugins: list[str]) -> None:
+	"""https://github.com/dascritch/machincast/issues/1278 : un plugin supprimé, ou dont seule la documentation change, n'a
+	rien à rejouer."""
+	assert changed_plugins(paths) == plugins
+
+
+def test_un_nom_de_plugin_ne_porte_pas_de_commande(tmp_path: Path) -> None:
+	"""Le workflow passe ces noms à bash : une PR venue d'un fork peut nommer un dossier comme elle veut."""
+	for name in ("$(id)", "a b", "sain"):
+		(tmp_path / "plugins" / name / "tests").mkdir(parents=True)
+	paths = [f"plugins/{name}/src/x.py" for name in ("$(id)", "a b", "sain")]
+	assert changed_plugins(paths, tmp_path) == ["sain"]
 
 
 def test_un_fichier_non_python_des_sources_rejoue_les_tests() -> None:

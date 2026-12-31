@@ -3,7 +3,8 @@
 # durees.md. Chaque module tourne dans son processus : un plantage de Qt ou de GStreamer reste limité à son module.
 # Chaque module écrit son rapport JUnit XML dans rapports/, que le workflow publie
 # (https://github.com/dascritch/machincast/issues/846).
-# Usage : lancer.sh 1|2|3|4|plugins|wrapper
+# Usage : lancer.sh 1|2|3|4|wrapper
+#         lancer.sh plugins [<nom>…]   sans nom, tous les plugins
 set -uo pipefail
 
 GROUPES=4
@@ -38,7 +39,13 @@ pytest_module() {
 
 case "${groupe}" in
 	plugins)
-		for dossier in plugins/*/tests; do
+		dossiers=(plugins/*/tests)
+		if (($# > 1)); then
+			dossiers=("${@:2}")
+			dossiers=("${dossiers[@]/#/plugins/}")
+			dossiers=("${dossiers[@]/%//tests}")
+		fi
+		for dossier in "${dossiers[@]}"; do
 			pytest_module "${dossier}"
 		done
 		;;
