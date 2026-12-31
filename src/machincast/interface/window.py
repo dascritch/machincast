@@ -1217,6 +1217,7 @@ class MainWindow(QMainWindow):
 			)
 			transitions = TransitionScreen(ports, self.audio)
 			transitions.listening.connect(self.transition_heard)
+			transitions.opened_card.connect(partial(self._open_card, "sound"))
 			self.preview_shown.connect(transitions.halt)
 			self.audio_changed.connect(transitions.change_audio)
 			self.tab_manager.add_tab(transitions, _("Transitions"))

@@ -95,7 +95,7 @@ def untick(interface: Context, side: str) -> None:
 def set_duration(interface: Context, side: str, value: str) -> None:
 	box = side_of(interface, side)
 	box.auto.setChecked(False)
-	box.put_duration(seconds(value))
+	box.exact_duration.put(seconds(value))
 
 
 @when(

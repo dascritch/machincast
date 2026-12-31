@@ -20,7 +20,7 @@ from machincast.interface.wave_tint import WaveTint
 HEIGHT = 110
 """Points de la piste en hauteur."""
 OUTSIDE_OPACITY = 40
-"""Opacité, sur 255, du voile posé hors du fichier, avant son début ou après sa fin."""
+"""Opacité, sur 255, du voile posé sur ce que l'antenne ne joue pas."""
 
 
 @dataclass(frozen=True)
@@ -29,6 +29,8 @@ class View:
 
 	start: float = 0.0
 	end: float = 1.0
+	played: tuple[float, float] = (0.0, 1.0)
+	"""Ce que l'antenne en joue."""
 
 
 def _drawn(
@@ -89,14 +91,14 @@ class Lane(Timeline):
 		return self._draw(self.excerpt, self.view, size, self.devicePixelRatioF(), colour.rgba(), self.tint)
 
 	def _draw_areas(self, painter: QPainter, colour: QColor) -> None:
-		"""Un voile couvre ce qui n'est pas dans le fichier, avant et après lui."""
+		"""Un voile couvre ce qui ne se joue pas : hors du fichier, et ses silences retirés."""
 		veil = QColor(colour)
 		veil.setAlpha(OUTSIDE_OPACITY)
-		start, end = self.seconds_to_x(0), self.seconds_to_x(self.extent())
-		shown, file = QPainterPath(), QPainterPath()
+		start, end = map(self.seconds_to_x, self.view.played)
+		shown, played = QPainterPath(), QPainterPath()
 		shown.addRect(self.rect())
-		file.addRect(start, 0, end - start, self.height())
-		painter.fillPath(shown.subtracted(file), veil)
+		played.addRect(start, 0, end - start, self.height())
+		painter.fillPath(shown.subtracted(played), veil)
 		super()._draw_areas(painter, colour)
 
 	def awaited(self) -> int | None:

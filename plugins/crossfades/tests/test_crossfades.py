@@ -7,6 +7,8 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
 import psycopg
 import pytest
@@ -15,16 +17,20 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QPushButton
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-from tests.database_fixtures import configuration_test
+from tests.database_fixtures import configuration_test, sample_database_parameters
 from tests.interface_steps import Context, choose_in_menu, named_menu, tab_title, window
 from tests.stream import SOUND_FILES
 
 from machincast import plugins
 from machincast.configuration import Plugins
-from machincast.interface import columns, dialogs
+from machincast.database import Role, open_connection
+from machincast.interface import columns, dialogs, preferences
 from machincast.interface.plugins_page import Offered, PluginWindow
 from machincast.interface.tab_manager import ACTIVE_TAB_KEY, TAB_KEY
+from machincast.interface.timeline import Plan
 from machincast.interface.transitions import TransitionScreen
+from machincast.player.broadcast_types import read_parameters
+from machincast.player.rundown import Choice
 from machincast.plugins.manifest import read
 from machincast.shared.protocol import player_pb2 as contract
 
@@ -133,10 +139,61 @@ def plays_on(screen: TransitionScreen, device: str) -> None:
 	assert (screen.player.active(), screen.player.device) == (True, device)
 
 
-@when("ce sonore est choisi pour l'entrant de l'onglet Enchaînements")
-def chosen(interface: Context, sound: int, screen: TransitionScreen) -> None:
+@when(parsers.re(r"ce sonore est choisi pour (?P<side>le sortant|l'entrant) de l'onglet Enchaînements"))
+def chosen(interface: Context, sound: int, screen: TransitionScreen, side: str) -> None:
 	interface.chosen_sounds = [sound]
-	screen.incoming.choose.click()
+	{"le sortant": screen.outgoing, "l'entrant": screen.incoming}[side].choose.click()
+
+
+@when("la fiche de l'entrant est demandée")
+def card_asked(screen: TransitionScreen) -> None:
+	screen.incoming.card.click()
+
+
+@given(parsers.parse("ce sonore dure {duration:d} secondes, dont {silence} seconde de silence détecté à la fin"))
+def measured(empty_database: Connection, sound: int, duration: int, silence: str) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET duration = make_interval(secs => %s), detected_end = make_interval(secs => %s) WHERE id = %s",
+		(duration, float(silence.replace(",", ".")), sound),
+	)
+
+
+@when(
+	parsers.parse(
+		"ses réglages changent : lecture {playback}, silences {silences}, position {position}, fondu {duration}"
+	)
+)
+def tried(screen: TransitionScreen, playback: str, silences: str, position: str, duration: str) -> None:
+	fields = screen.outgoing.fields
+	if playback != "inchangée":
+		cut = float(playback.removeprefix("à ").removesuffix(" s").replace(",", "."))
+		screen.outgoing.lane.dropped_slider.emit("end", cut)
+	fields.silences.setChecked(silences == "retirés")
+	if position != "inchangée":
+		fields.side.position.setCurrentIndex(fields.side.position.findText(position))
+	if duration != "inchangé":
+		fields.side.duration.setValue(round(float(duration.replace(",", ".")) * 10))
+
+
+@when("ils sont enregistrés pour ce sonore", target_fixture="tried_plan")
+def saved(screen: TransitionScreen) -> Plan:
+	"""Ce que la piste montrait avant l'enregistrement."""
+	shown = screen.outgoing.plan
+	screen.outgoing.fields.menu.actions()[0].trigger()
+	return shown
+
+
+@then("Machin player coupe la lecture et place le fondu là où la piste les montrait")
+def played_the_same(sound: int, screen: TransitionScreen, tried_plan: Plan) -> None:
+	shown = tried_plan.placement()
+	# read_parameters ne lit du choix que le sonore et sa banque.
+	choice = cast(Choice, SimpleNamespace(sound=sound, bank=None))
+	with open_connection(*sample_database_parameters(), Role.PLAYBACK) as connection:
+		on_air = read_parameters(connection, choice, preferences.crossfades())
+	assert (on_air.duration, on_air.offset) == (shown.duration, shown.offset)
+	assert (on_air.start_crossfade, on_air.end_crossfade) == (shown.entry_fade, shown.output_fade)
+	assert (on_air.departure_volume, on_air.arrival_volume) == (shown.departure, shown.arrival)
+	assert screen.outgoing.plan.placement() == shown
 
 
 @when(

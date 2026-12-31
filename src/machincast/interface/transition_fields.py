@@ -3,13 +3,15 @@
 
 Les commandes (Fields) sont celles du tableau « Paramètres fins de lecture » de la pré-écoute
 (machincast.interface.fine_settings), pour le seul côté qui sert à l'enchaînement : la fin du sortant, le début de l'entrant.
-Un réglage changé s'essaie aussitôt. Il ne s'enregistre que sur demande, pour une cible (Target) : le sonore, une de ses
-banques, ou tous les sonores, par défaut.
+Un réglage changé s'essaie aussitôt, comme l'antenne le jouerait : couper la lecture fait jouer le sonore sans ses silences,
+et une position donne au fondu son point, sans quoi elle n'en tiendrait pas compte. Il ne s'enregistre que sur demande, pour
+une cible (Target) : le sonore, une de ses banques, ou tous les sonores, par défaut.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import timedelta
+from functools import partial
 from typing import Any, Protocol
 
 from PySide6.QtCore import Signal
@@ -19,12 +21,23 @@ from machincast.configuration import Crossfades
 from machincast.i18n import _, counted
 from machincast.interface import dialogs, preferences
 from machincast.interface.banks_repository import BanksRepository
-from machincast.interface.fine_settings import ROWS, Chosen, Side, as_stored, chosen_plan, save_differences
+from machincast.interface.card import rank_of
+from machincast.interface.fine_settings import (
+	POSITION_CHOICES,
+	ROWS,
+	Chosen,
+	Side,
+	as_stored,
+	chosen_plan,
+	save_differences,
+)
 from machincast.interface.fine_settings_repository import Edge, FineSettingsRepository, StoredSettings
 from machincast.interface.timeline import Plan, seconds
 
 EDGES: dict[bool, Edge] = {True: "start", False: "end"}
 """Le côté du sonore, dans les noms des réglages, selon que son début ou sa fin s'enchaîne."""
+INSIDE = {"start": "starts", "end": "ends"}
+"""La position qui place le fondu dans la lecture, de chaque côté."""
 CROSSFADES = {True: _("start crossfade"), False: _("end crossfade")}
 RULES = {"sound": "default"}
 """Une banque qui gardait les crossfades de ses sonores en donne désormais un à ceux qui n'en ont pas ; une autre garde sa
@@ -37,6 +50,8 @@ QUESTIONS = {
 	),
 }
 BY_DEFAULT = _("Set the default {crossfade} to {seconds}? {sounds} The broadcast takes it from the next sound on.")
+OF_SOUND = {True: "", False: _("Each sound has its own: it is changed with “Settings of the sound”")}
+"""L'infobulle de ce que ni une banque, ni les réglages par défaut n'ont, selon que les réglages montrés sont ceux du sonore."""
 INCLUDING = {True: _(", including this one"), False: ""}
 
 
@@ -47,7 +62,7 @@ class Fields(QWidget):
 
 	def __init__(self, parent: QWidget, *, entry: bool) -> None:
 		super().__init__(parent)
-		self.side = Side(entry=entry)
+		self.side = Side(entry=entry, decimals=2)
 		self.edge = EDGES[entry]
 		self.silences = QCheckBox(_("Play without the detected silences"), self)
 		self.save = QPushButton(_("Save for…"), self)
@@ -63,17 +78,61 @@ class Fields(QWidget):
 			arrangement.addRow(text, controls)
 		arrangement.addRow(self.silences)
 		arrangement.addRow(buttons)
+		self.side.silence.valueChanged.connect(partial(self._react, self._cut))
+		self.side.position.currentIndexChanged.connect(partial(self._react, self._anchor))
+		self.silences.toggled.connect(partial(self._react, self._loosen))
+		self.side.duration.valueChanged.connect(partial(self._react, lambda: self.side.auto.setChecked(False)))
 		self.side.follow(self._edit)
 		self.silences.toggled.connect(self._edit)
 
+	def _react(self, act: Callable[[], None], _value: object) -> None:
+		"""Ce qu'entraîne une commande changée par l'utilisateur, pas par ce que l'onglet montre."""
+		if not self.signalsBlocked():
+			act()
+
+	def _cut(self) -> None:
+		"""La lecture se coupe à sa borne : les silences ne se jouent plus, et le fondu, dont aucune position n'est choisie, se
+		place dans la lecture."""
+		self.silences.setChecked(True)
+		self.side.attach()
+		if self.side.position.currentData() is None:
+			self.side.position.setCurrentIndex(rank_of(POSITION_CHOICES, INSIDE[self.edge]))
+
+	def _anchor(self) -> None:
+		"""Quand les silences se jouent, l'antenne ne tient compte d'une position choisie qu'autour d'un point propre."""
+		self.side.anchored = (self.side.position.currentData() is not None) and (not self.silences.isChecked())
+
+	def _loosen(self) -> None:
+		"""Jouer les silences, ou ne plus les jouer : le fondu suit de nouveau le bord de la lecture."""
+		self.side.anchored = False
+
+	def slide(self, name: str, position: float) -> None:
+		"""Un curseur de la piste, posé à cette position du fichier."""
+		self.side.put_slider(name, position, self.stored.duration.total_seconds(), preferences.crossfades())
+		if name == self.edge:
+			self._cut()
+
+	def _enable(self) -> None:
+		"""Le fade décoché grise ses réglages ; en auto, ils restent réglables. La lecture, le point et la position ne se règlent
+		qu'avec les réglages du sonore, seul à les avoir."""
+		side, fading = self.side, self.side.fade.isChecked()
+		side.auto.setEnabled(fading)
+		side.duration.setEnabled(fading)
+		side.point.setEnabled((fading) and (self.own))
+		side.position.setEnabled((fading) and (self.own))
+		for control in (side.silence, self.silences):
+			control.setEnabled(self.own)
+
 	def _edit(self) -> None:
-		self.side.enable()
+		self._enable()
 		self.edited.emit()
 
 	def fill(self, stored: StoredSettings, plan: Plan, *, own: bool) -> None:
 		"""Montre ce plan de ce sonore, sans le dire changé. own : il ne vient que des réglages du sonore ; un crossfade qu'il
 		ne règle pas est alors en auto."""
-		self.stored = stored
+		self.stored, self.own = stored, own
+		for control in (self.side.silence, self.side.point, self.side.position, self.silences):
+			control.setToolTip(OF_SOUND[own])
 		self.blockSignals(True)
 		self.side.fill(
 			getattr(stored, f"detected_{self.edge}"),
@@ -82,7 +141,7 @@ class Fields(QWidget):
 			auto=(own) and (self.crossfade() is None),
 		)
 		self.silences.setChecked(plan.removed_silences)
-		self.side.enable()
+		self._enable()
 		self.blockSignals(False)
 
 	def crossfade(self) -> timedelta | None:
@@ -101,7 +160,13 @@ class Fields(QWidget):
 		return replace(as_stored(self.stored), **shown, points=self.side.own(), silence_detection=silences)
 
 	def plan(self, defects: Crossfades) -> Plan:
-		return chosen_plan(self.stored, self.chosen(), defects)
+		"""Ce que l'antenne en ferait ; un fondu en auto montre la durée qu'elle retient."""
+		plan = chosen_plan(self.stored, self.chosen(), defects)
+		if self.side.auto.isChecked():
+			self.blockSignals(True)
+			self.side.exact_duration.put(getattr(plan, f"{self.edge}_crossfade"))
+			self.blockSignals(False)
+		return plan
 
 
 @dataclass(frozen=True)

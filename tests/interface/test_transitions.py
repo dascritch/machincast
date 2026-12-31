@@ -41,6 +41,8 @@ scenarios("transitions.feature")
 BANK = 7
 FILE = StoredSource(False, None, None, None, None, None, None, None, False, None, None, True)
 SIDE = r"(?P<side>du sortant|de l'entrant)"
+PRECISION = 0.02
+"""Secondes : le centième des commandes, et l'épaisseur d'un point de la piste."""
 
 
 def seconds(text: str) -> timedelta:
@@ -64,7 +66,12 @@ class SavedSettings:
 			raise Unreachable(self.error)
 		self.written.append((sound, {**columns, **points}))
 		own = self.plans[(sound, None)]
-		self.plans[(sound, None)] = replace(own, **columns, properties={**own.properties, **points})
+		self.plans[(sound, None)] = replace(
+			own,
+			**columns,
+			properties=dict(filter(lambda item: item[1] is not None, {**own.properties, **points}.items())),
+			edited_fields=(*own.edited_fields, *columns),
+		)
 
 	def measure_silences_again(self, sound: int) -> None:
 		raise NotImplementedError
@@ -94,6 +101,8 @@ class Bench:
 	"""Ce que rend la fenêtre du choix."""
 	halted: list[bool] = field(default_factory=list)
 	"""Les demandes d'arrêt de la fenêtre de pré-écoute."""
+	cards: list[int] = field(default_factory=list)
+	"""Les fiches demandées."""
 	messages: list[str] = field(default_factory=list)
 	"""Les fenêtres d'information."""
 	opened: TransitionScreen | None = None
@@ -235,6 +244,12 @@ def silences(bench: Bench, title: str, start: str, end: str) -> None:
 	)
 
 
+@given(parsers.parse("l'indexeur a mesuré {silence} secondes de silence à la fin de « {title} »"))
+def measured_silence(bench: Bench, silence: str, title: str) -> None:
+	key = (bench.identifiers[title], None)
+	bench.plans.plans[key] = replace(bench.plans.plans[key], detected_end=seconds(silence), silence_detection=True)
+
+
 @given(parsers.parse("{count:d} fichiers ne règlent pas leur crossfade de début"))
 def unset(bench: Bench, count: int) -> None:
 	bench.saved.without["start"] = count
@@ -261,6 +276,7 @@ def opened(bench: Bench) -> None:
 	)
 	bench.opened = TransitionScreen(ports, Audio(output="pipewire", device=None, preview="enceintes"))
 	bench.opened.listening.connect(lambda: bench.halted.append(True))
+	bench.opened.opened_card.connect(bench.cards.append)
 	bench.qtbot.addWidget(bench.opened)
 	bench.opened.show()
 
@@ -275,13 +291,6 @@ def choice(bench: Bench, title: str, side: str) -> None:
 def abandoned(bench: Bench) -> None:
 	bench.chosen = []
 	bench.screen.outgoing.choose.click()
-
-
-@when(parsers.re(rf"le bouton « (?P<text>[^»]+) » {SIDE} est cliqué"))
-def button(bench: Bench, text: str, side: str) -> None:
-	bench.settle()
-	(found,) = [one for one in bench.track(side).tones if one.text() == text]
-	found.click()
 
 
 @when(parsers.re(rf"les réglages « (?P<name>.+) » {SIDE} sont choisis"))
@@ -324,9 +333,37 @@ def tuned(bench: Bench, side: str, fade: str) -> None:
 	bench.track(side).fields.side.duration.setValue(round(seconds(fade).total_seconds() * 10))
 
 
-@when(parsers.re(rf"le fondu {SIDE} est décoché"))
-def without_fade(bench: Bench, side: str) -> None:
-	bench.track(side).fields.side.fade.click()
+@when(parsers.re(rf"la lecture sans les silences {SIDE} est (?P<state>cochée|décochée)"))
+def silences_ticked(bench: Bench, side: str, state: str) -> None:
+	bench.track(side).fields.silences.setChecked(state == "cochée")
+
+
+@when(parsers.re(rf"le fondu {SIDE} est remis en auto"))
+def back_to_automatic(bench: Bench, side: str) -> None:
+	bench.track(side).fields.side.auto.click()
+
+
+@when(parsers.re(rf"la position du fondu {SIDE} est « (?P<text>[^»]+) »"))
+def fade_position(bench: Bench, side: str, text: str) -> None:
+	position = bench.track(side).fields.side.position
+	position.setCurrentIndex(position.findText(text))
+
+
+@when(parsers.re(rf"la lecture {SIDE} est réglée à (?P<value>[\d,]+) secondes"))
+def playback_bound(bench: Bench, side: str, value: str) -> None:
+	bench.track(side).fields.side.silence.setValue(seconds(value).total_seconds())
+
+
+@when("la fiche du sortant est demandée")
+def card_clicked(bench: Bench) -> None:
+	bench.screen.outgoing.card.click()
+
+
+@when(parsers.re(rf"le fondu {SIDE} est (?P<state>coché|décoché)"))
+def fade_ticked(bench: Bench, side: str, state: str) -> None:
+	fade = bench.track(side).fields.side.fade
+	if fade.isChecked() != (state == "coché"):
+		fade.click()
 
 
 @when(parsers.re(rf"les réglages enregistrés {SIDE} sont repris"))
@@ -336,10 +373,26 @@ def reverted(bench: Bench, side: str) -> None:
 
 @when(parsers.re(rf"le curseur du fondu {SIDE} est glissé à (?P<position>\d+) secondes"))
 def slid(bench: Bench, side: str, position: str) -> None:
-	"""Par la souris, de sa place à cet instant de la piste."""
+	_slide(bench, side, "fade_out", float(position))
+
+
+@when(parsers.re(rf"la borne {SIDE} est glissée à (?P<position>[\d,]+) secondes?"))
+def slid_bound(bench: Bench, side: str, position: str) -> None:
+	_slide(bench, side, bench.track(side).fields.edge, seconds(position).total_seconds())
+
+
+@when(parsers.re(rf"la borne {SIDE} est posée à (?P<position>[\d,]+) secondes"))
+def dropped_bound(bench: Bench, side: str, position: str) -> None:
+	"""À cette position exacte, que la souris ne vise qu'à un point près."""
+	track = bench.track(side)
+	track.lane.dropped_slider.emit(track.fields.edge, seconds(position).total_seconds())
+
+
+def _slide(bench: Bench, side: str, name: str, position: float) -> None:
+	"""Par la souris, de la place du curseur à cet instant de la piste."""
 	bench.settle()
 	lane = bench.track(side).lane
-	points = [QPoint(round(lane.seconds_to_x(at)), 50) for at in (lane.sliders["fade_out"], float(position))]
+	points = [QPoint(round(lane.seconds_to_x(at)), 50) for at in (lane.sliders[name], position)]
 	bench.qtbot.mousePress(lane, Qt.MouseButton.LeftButton, pos=points[0])
 	bench.qtbot.mouseMove(lane, points[1])
 	bench.qtbot.mouseRelease(lane, Qt.MouseButton.LeftButton, pos=points[1])
@@ -448,12 +501,93 @@ def nothing_saved(bench: Bench) -> None:
 	assert (bench.saved.written, bench.questions) == ([], [])
 
 
-@then(parsers.re(rf"le fondu {SIDE} va de (?P<start>\d+) à (?P<end>\d+) secondes"))
+@then(parsers.re(rf"le fondu {SIDE} va de (?P<start>[\d,]+) à (?P<end>[\d,]+) secondes"))
 def placed_fade(bench: Bench, side: str, start: str, end: str) -> None:
-	"""À un dixième près : la précision des commandes, et d'un point de la piste."""
 	_entry, output = bench.track(side).plan.fades()
-	assert output == pytest.approx((float(start), float(end)), abs=0.1)
-	assert bench.track(side).lane.sliders["fade_out"] == pytest.approx(float(start), abs=0.1)
+	expected = seconds(start).total_seconds(), seconds(end).total_seconds()
+	assert output == pytest.approx(expected, abs=PRECISION)
+	assert bench.track(side).lane.sliders["fade_out"] == pytest.approx(expected[0], abs=PRECISION)
+
+
+@then(parsers.re(rf"la borne {SIDE} est (?P<exactly>exactement )?à (?P<position>[\d,]+) secondes?"))
+def bound_at(bench: Bench, side: str, exactly: str | None, position: str) -> None:
+	track = bench.track(side)
+	found, expected = track.lane.sliders[track.fields.edge], seconds(position).total_seconds()
+	assert found == pytest.approx(expected, abs={True: 1e-6, False: PRECISION}[exactly is not None])
+
+
+@then(parsers.re(rf"la lecture {SIDE} (?P<state>se règle|est grisée, et dit que seul le sonore l'a)\s*$"))
+def playback_set(bench: Bench, side: str, state: str) -> None:
+	"""Avec elle, tout ce que seul le sonore peut garder ; la durée du fondu se règle toujours."""
+	fields = bench.track(side).fields
+	for control in (fields.side.silence, fields.silences, fields.side.point, fields.side.position):
+		assert control.isEnabled() is (state == "se règle")
+		assert ("Réglages du sonore" in control.toolTip()) is (state != "se règle")
+	assert fields.side.duration.isEnabled()
+
+
+@then(parsers.re(r"(?P<side>le sortant|l'entrant) se joue sans ses silences"))
+def plays_without_silences(bench: Bench, side: str) -> None:
+	assert bench.track(side).fields.silences.isChecked()
+
+
+@then("le sortant se joue jusqu'à sa borne, et se voile après elle")
+def veiled(bench: Bench) -> None:
+	"""La borne est celle de ce qui s'écoute, pas seulement du dessin."""
+	lane, played = bench.screen.outgoing.lane, bench.screen.played.outgoing
+	bound = lane.sliders["end"]
+	assert played.origin + played.end == pytest.approx(bound)
+	bench.settle()
+	columns = [round(lane.seconds_to_x(bound + at)) for at in (-0.2, 0.2)]
+	veiled = lane.grab().toImage()
+	lane.frame(replace(lane.view, played=(lane.view.start, lane.view.end)))
+	bare = lane.grab().toImage()
+	darkened = [bare.pixelColor(x, 2).lightness() - veiled.pixelColor(x, 2).lightness() for x in columns]
+	assert darkened[0] == 0 < darkened[1]
+
+
+@then("chaque bloc contient le titre du sonore, sa fiche, son choix et celui de ses réglages, puis ses commandes")
+def parts_of_block(bench: Bench) -> None:
+	screen = bench.screen
+	for block, track in ((screen.ending, screen.outgoing), (screen.starting, screen.incoming)):
+		parts = (track.name, track.choose, track.fields)
+		assert all(block.isAncestorOf(part) for part in (*parts, track.card, track.settings))
+		heights = [part.mapTo(block, part.rect().topLeft()).y() for part in parts]
+		assert heights == sorted(heights)
+
+
+@then("chaque piste ne montre que sa frise")
+def bare_tracks(bench: Bench) -> None:
+	for track in (bench.screen.outgoing, bench.screen.incoming):
+		assert track.lane.geometry() == track.rect()
+
+
+@then("l'onglet ne parle plus de la place du fondu")
+def nothing_shortened(bench: Bench) -> None:
+	assert "où se jouer" not in bench.screen.message.text()
+
+
+@then(parsers.re(rf"le fondu {SIDE} est en auto"))
+def automatic_fade(bench: Bench, side: str) -> None:
+	assert bench.track(side).fields.side.auto.isChecked()
+
+
+@then(parsers.re(rf"le fondu {SIDE} est réglé à la main, à (?P<shown>[\d,]+ s)"))
+def own_fade(bench: Bench, side: str, shown: str) -> None:
+	controls = bench.track(side).fields.side
+	assert (controls.auto.isChecked(), controls.shown.text()) == (False, shown)
+
+
+@then(parsers.re(r"le bouton de la fiche du sortant est actif, et celui de l'entrant inactif"))
+def card_buttons(bench: Bench) -> None:
+	buttons = bench.screen.outgoing.card, bench.screen.incoming.card
+	assert [button.isEnabled() for button in buttons] == [True, False]
+	assert not buttons[0].icon().isNull()
+
+
+@then(parsers.parse("la fiche de « {title} » s'ouvre"))
+def card_asked(bench: Bench, title: str) -> None:
+	assert bench.cards == [bench.identifiers[title]]
 
 
 @then(parsers.re(rf"les curseurs {SIDE} sont « (?P<names>[^»]+) »"))

@@ -108,12 +108,8 @@ def as_stored(stored: StoredSettings) -> Chosen:
 	)
 
 
-def _seconds(value: object) -> float:
-	"""Les secondes d'une durée, au dixième : la précision des cellules du tableau, qui n'a pas à changer ce qu'il ne
-	touche pas."""
-	if isinstance(value, timedelta):
-		return round(value.total_seconds(), 1)
-	return 0.0
+def _seconds(value: timedelta | None) -> float:
+	return ((value) or (timedelta(0))).total_seconds()
 
 
 def chosen_plan(stored: StoredSettings, chosen: Chosen, defects: Crossfades) -> Plan:
@@ -141,23 +137,12 @@ def save_differences(repository: FineSettingsRepository, sound: int, stored: Sto
 	"""Écrit les réglages changés, sans rien écrire s'il n'y en a pas (faux) : les colonnes modifiées s'ajoutent aux champs
 	que l'indexeur ne change plus ; les points et les positions sont des propriétés du sonore."""
 	known = as_stored(stored)
-	columns = {
-		name: getattr(chosen, name)
-		for name in COLUMNS
-		if _to_tenths(getattr(chosen, name)) != _to_tenths(getattr(known, name))
-	}
+	columns = {name: getattr(chosen, name) for name in COLUMNS if getattr(chosen, name) != getattr(known, name)}
 	points = {key: value for key, value in chosen.points.items() if stored.properties.get(key) != value}
 	changed = bool((columns) or (points))
 	if changed:
 		repository.save(sound, columns, points)
 	return changed
-
-
-def _to_tenths(value: object) -> object:
-	"""Une durée se compare au dixième ; nulle, elle diffère d'une durée non réglée (None)."""
-	if isinstance(value, timedelta):
-		return _seconds(value)
-	return value
 
 
 def _line(controls: Sequence[QWidget]) -> QHBoxLayout:
@@ -167,14 +152,39 @@ def _line(controls: Sequence[QWidget]) -> QHBoxLayout:
 	return line
 
 
+class Exact:
+	"""La valeur d'une commande qui l'arrondit : exacte, tant que ce qu'elle montre n'a pas changé. Un réglage auquel on ne
+	touche pas garde ainsi les bornes que l'indexeur a mesurées (https://github.com/dascritch/machincast/issues/1283)."""
+
+	def __init__(self, shown: Callable[[], float], show: Callable[[float], None]) -> None:
+		self._shown, self._show = shown, show
+		self._exact = 0.0
+		self._read: float | None = None
+		"""Ce que la commande montre de la valeur exacte ; None pendant qu'elle la reçoit, et le signale."""
+
+	def put(self, seconds: float) -> None:
+		self._exact, self._read = seconds, None
+		self._show(seconds)
+		self._read = self._shown()
+
+	def value(self) -> float:
+		if self._read in (None, self._shown()):
+			return self._exact
+		return self._shown()
+
+
 class Side:
 	"""Les commandes d'un côté, début (fade-in) ou fin (fade-out), et les clés de ses propriétés."""
 
-	def __init__(self, *, entry: bool) -> None:
+	def __init__(self, *, entry: bool, decimals: int = 1) -> None:
+		"""decimals : la précision de la lecture et du point, en décimales de seconde ; les flèches des commandes vont dix fois
+		plus vite."""
 		self.entry = entry
 		self.point_key, self.position_key, prefix, name = SIDE_TEXTS[entry]
 		self.automatic = 0.0
-		"""Le point sans réglage propre : le silence détecté de ce côté."""
+		"""Le point sans réglage propre : le silence de ce côté."""
+		self.anchored = False
+		"""Le point est propre au sonore, même égal à ce silence."""
 		self.silence = QDoubleSpinBox()
 		self.fade = QCheckBox(name)
 		self.auto = QCheckBox(_("Auto"))
@@ -184,12 +194,16 @@ class Side:
 		self.shown = QLabel()
 		for box in (self.silence, self.point):
 			box.setLocale(display.NUMBERS)
-			box.setDecimals(1)
+			box.setDecimals(decimals)
+			box.setSingleStep(10 ** (1 - decimals))
 			box.setRange(0.0, 36000.0)
 			box.setSuffix(_(" s"))
 			box.setPrefix(prefix)
 		for option, text in POSITION_CHOICES:
 			self.position.addItem(text, option)
+		self.exact_silence = Exact(self.silence.value, self.silence.setValue)
+		self.exact_point = Exact(self.point.value, self.point.setValue)
+		self.exact_duration = Exact(lambda: self.duration.value() / TENTHS, self._put_duration)
 		self.duration.valueChanged.connect(self._show_duration)
 		# Un clic, jamais l'affichage de ce que la base règle (https://github.com/dascritch/machincast/issues/1222).
 		self.fade.clicked.connect(lambda: self.auto.setChecked(False))
@@ -214,10 +228,16 @@ class Side:
 	def fill(self, silence: timedelta | None, properties: Mapping[str, Any], fade: float, *, auto: bool) -> None:
 		"""Les commandes montrent ces réglages d'un sonore ; fade : le crossfade retenu, en secondes."""
 		self.automatic = _seconds(silence)
-		self.silence.setValue(self.automatic)
-		self.point.setValue(float(properties.get(self.point_key, self.automatic)))
+		self.exact_silence.put(self.automatic)
+		self.anchored = self.point_key in properties
+		self.exact_point.put(float(properties.get(self.point_key, self.automatic)))
 		self.position.setCurrentIndex(rank_of(POSITION_CHOICES, properties.get(self.position_key)))
 		self.show_fade(fade, auto=auto)
+
+	def attach(self) -> None:
+		"""Le fondu se place par rapport à la lecture, sans point propre."""
+		self.automatic, self.anchored = self.exact_silence.value(), False
+		self.exact_point.put(self.automatic)
 
 	def put_slider(self, name: str, position: float, duration: float, defects: Crossfades) -> None:
 		"""Un curseur glissé sur la frise d'un fichier de cette durée : le début joué se compte depuis le début du fichier,
@@ -233,7 +253,7 @@ class Side:
 	def _show_duration(self, value: int) -> None:
 		self.shown.setText(_("{seconds} s").format(seconds=decimal(f"{value / TENTHS:.1f}")))
 
-	def put_duration(self, seconds: float) -> None:
+	def _put_duration(self, seconds: float) -> None:
 		"""Le curseur va jusqu'au maximum des paramètres du service, comme dans la fiche du sonore, et s'allonge pour un
 		fondu enregistré plus long (https://github.com/dascritch/machincast/issues/1019)."""
 		tenths = round(seconds * TENTHS)
@@ -245,11 +265,11 @@ class Side:
 		"""Le fade retenu, et s'il l'est sans être réglé à la main."""
 		self.fade.setChecked(seconds > 0)
 		self.auto.setChecked(auto)
-		self.put_duration(seconds)
+		self.exact_duration.put(seconds)
 
 	def seconds(self) -> float:
 		"""La durée du fade, réglée par le curseur."""
-		return self.duration.value() / TENTHS
+		return self.exact_duration.value()
 
 	def controls(self) -> list[QWidget]:
 		"""Ce que le fade décoché désactive, et le fade auto coché aussi, hors la case auto elle-même."""
@@ -264,14 +284,14 @@ class Side:
 
 	def own(self) -> dict[str, object]:
 		"""Les propriétés propres de ce côté, son point et sa position ; une valeur None retire la clé."""
-		point = None
-		if self.point.value() != self.automatic:
-			point = self.point.value()
+		point: float | None = self.exact_point.value()
+		if (point == self.automatic) and (not self.anchored):
+			point = None
 		return {self.point_key: point, self.position_key: self.position.currentData()}
 
 	def played(self) -> timedelta | None:
 		"""Le silence de ce côté, hors de la partie jouée ; None sans silence."""
-		return _silence(self.silence.value())
+		return _silence(self.exact_silence.value())
 
 	def crossfade(self) -> timedelta | None:
 		"""Le crossfade de ce côté : non réglé (None) en auto, même quand celui retenu est nul
@@ -473,7 +493,7 @@ class FineSettings(QWidget):
 
 	def _auto_points(self) -> None:
 		for side in self.sides:
-			side.point.setValue(side.automatic)
+			side.attach()
 
 	def _default_positions(self) -> None:
 		for side in self.sides:

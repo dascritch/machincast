@@ -36,10 +36,10 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Quand les deux sonores sont permutés
 		Alors les pistes sont grises
 
-	Scénario: Un son de référence remplace un sonore
-		Quand le sonore « Fin de bobine » est choisi pour le sortant
-		Et le bouton « 1 kHz » du sortant est cliqué
-		Alors le sortant est « Son à 1000 Hz » et l'entrant « Son à 1000 Hz »
+	Scénario: Le titre d'un sonore, sa fiche et son choix sont dans son bloc, et rien n'encombre les pistes
+		https://github.com/dascritch/machincast/issues/1283
+		Alors chaque bloc contient le titre du sonore, sa fiche, son choix et celui de ses réglages, puis ses commandes
+		Et chaque piste ne montre que sa frise
 
 	Scénario: Un sonore s'essaie avec ses réglages, ceux de chacune de ses banques, et ceux par défaut
 		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
@@ -62,7 +62,7 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 
 		Étant donné que « Départ lancé » se joue sans ses silences, et n'en a pas au début
 		Quand le sonore « Départ lancé » est choisi pour l'entrant
-		Alors l'onglet dit « le crossfade de début du sonore entrant tombe avant le début de son fichier. »
+		Alors l'onglet dit « le crossfade de début du sonore entrant tombe avant le début de sa lecture. »
 
 	Scénario: Un stream ne s'enchaîne pas
 		Étant donné le stream « Direct studio »
@@ -149,7 +149,7 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 
 	Scénario: Un autre réglage arrête l'écoute, qui ne le suivrait pas
 		Quand l'enchaînement est écouté
-		Et le bouton « 1 kHz » du sortant est cliqué
+		Et la durée du fondu du sortant est réglée à 1 seconde
 		Alors la lecture est arrêtée
 
 	Scénario: Un fichier illisible le dit, et l'enchaînement ne s'écoute pas
@@ -218,16 +218,182 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Alors le fondu du sortant va de 54 à 58 secondes
 		Et rien n'est enregistré
 
-	Scénario: Le curseur d'un fondu en auto reprend sa place
-		Quand le sonore « Départ lancé » est choisi pour le sortant
-		Et le curseur du fondu du sortant est glissé à 35 secondes
-		Alors le fondu du sortant va de 37 à 40 secondes
+	# ─── Le point de coupure (https://github.com/dascritch/machincast/issues/1283) ───
+
+	Plan du scénario: La borne de la lecture se montre là où l'antenne coupe, le reste est voilé
+		Étant donné que « Fin de bobine » a 1 seconde de silence au début et 5 secondes à la fin
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le fondu du sortant est <fondu>
+		Et la lecture sans les silences du sortant est <silences>
+		Et le fondu de l'entrant est décoché
+		Alors la borne du sortant est à <fin> secondes
+		Et le sortant se joue jusqu'à sa borne, et se voile après elle
+
+		Exemples:
+			| fondu    | silences | fin |
+			| coché    | cochée   | 59  |
+			| décoché  | cochée   | 55  |
+			| coché    | décochée | 60  |
+
+	Scénario: La borne du sortant se glisse, la lecture s'y coupe net, et le fondu finit avec elle
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Alors la borne du sortant est à 60 secondes
+		Quand la borne du sortant est glissée à 57,25 secondes
+		Alors la borne du sortant est à 57,25 secondes
+		Et le sortant se joue sans ses silences
+		Et le fondu du sortant va de 53,25 à 57,25 secondes
+		Et l'onglet dit « Les deux sonores se superposent pendant »
 		Et rien n'est enregistré
+
+	Scénario: Le début de l'entrant se glisse de même
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Alors la borne de l'entrant est à 0 seconde
+		Quand la borne de l'entrant est glissée à 1,5 seconde
+		Alors la borne de l'entrant est à 1,5 seconde
+		Et l'entrant se joue sans ses silences
+		Et l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
+
+	Plan du scénario: La borne se montre toujours, et ne se règle qu'avec les réglages du sonore
+		Le début et la fin de la lecture n'appartiennent qu'au sonore : une banque ou les réglages par défaut n'en ont pas.
+
+		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « <réglages> » de l'entrant sont choisis
+		Et la borne de l'entrant est glissée à 1,5 seconde
+		Alors la borne de l'entrant est à <borne> seconde
+		Et la lecture de l'entrant <se règle>
+
+		Exemples:
+			| réglages                            | borne | se règle                                    |
+			| Réglages du sonore                  | 1,5   | se règle                                    |
+			| Réglages de la banque « Jingles »   | 0     | est grisée, et dit que seul le sonore l'a   |
+			| Réglages par défaut                 | 0     | est grisée, et dit que seul le sonore l'a   |
+
+	Scénario: Un son de référence montre ses bornes, sans les laisser régler
+		Quand la borne du sortant est glissée à 29 secondes
+		Alors la borne du sortant est à 30 secondes
+		Et la lecture du sortant est grisée, et dit que seul le sonore l'a
+
+	Scénario: La borne glissée sur le silence que l'indexeur a détecté y coupe aussi
+		Étant donné que « Fin de bobine » a 1 seconde de silence au début et 5 secondes à la fin
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la lecture sans les silences du sortant est décochée
+		Et la borne du sortant est posée à 55 secondes
+		Alors la borne du sortant est à 55 secondes
+		Et le fondu du sortant va de 51 à 55 secondes
+
+	Scénario: Le dernier curseur glissé l'emporte
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et le curseur du fondu du sortant est glissé à 52 secondes
+		Alors la borne du sortant est à 56 secondes
+		Quand la borne du sortant est glissée à 58 secondes
+		Alors la borne du sortant est à 58 secondes
+		Et le fondu du sortant va de 54 à 58 secondes
+
+	Scénario: Changer « Lecture » coupe aussi, au centième de seconde
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la lecture du sortant est réglée à 2,35 secondes
+		Alors la borne du sortant est à 57,65 secondes
+		Et le sortant se joue sans ses silences
+
+	Scénario: Décocher « sans les silences » rend tout le fichier, même après avoir déplacé la borne
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la borne du sortant est glissée à 57,25 secondes
+		Et la lecture sans les silences du sortant est décochée
+		Alors la borne du sortant est à 60 secondes
+		Quand la lecture sans les silences du sortant est cochée
+		Alors la borne du sortant est à 57,25 secondes
+
+	Scénario: Une borne à laquelle on ne touche pas reste exacte
+		Étant donné que l'indexeur a mesuré 2,347 secondes de silence à la fin de « Fin de bobine »
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la durée du fondu du sortant est réglée à 1 seconde
+		Alors la borne du sortant est exactement à 58,653 secondes
+		Quand les réglages du sortant sont enregistrés pour « Ce sonore »
+		Alors « Fin de bobine » a été enregistré avec « crossfade_end = 1,0 s »
+
+	Scénario: Enregistrée, la borne reste où elle a été mise
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la borne du sortant est glissée à 57,25 secondes
+		Et les réglages du sortant sont enregistrés pour « Ce sonore »
+		Alors la borne du sortant est à 57,25 secondes
+		Et le fondu du sortant va de 53,25 à 57,25 secondes
+
+	# ─── La position du fondu, et le fondu en auto ─────────────
+
+	Plan du scénario: Le fondu se place par rapport à son point, que le sonore joue ses silences ou non
+		Étant donné que « Fin de bobine » a 1 seconde de silence au début et 5 secondes à la fin
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la lecture sans les silences du sortant est <silences>
+		Et la position du fondu du sortant est « <position> »
+		Alors le fondu du sortant va de <début> à <fin> secondes
+		Et la borne du sortant est à <fin> secondes
+
+		Exemples:
+			| silences | position                   | début | fin |
+			| cochée   | commence                   | 55    | 59  |
+			| cochée   | est en cours               | 53    | 57  |
+			| cochée   | se termine                 | 51    | 55  |
+			| décochée | commence                   | 55    | 59  |
+			| décochée | est en cours               | 53    | 57  |
+			| décochée | se termine                 | 51    | 55  |
+			| décochée | Selon les réglages globaux | 56    | 60  |
+
+	Scénario: Une position choisie reste, même si la borne se déplace
+		Étant donné que « Fin de bobine » a 1 seconde de silence au début et 5 secondes à la fin
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et la position du fondu du sortant est « commence »
+		Et la borne du sortant est glissée à 57 secondes
+		Alors la borne du sortant est à 57 secondes
+		Et l'onglet dit « le crossfade de fin du sonore sortant tombe après la fin de sa lecture »
+
+	Plan du scénario: Un fondu que le silence raccourcit le dit, et ce qui lui rendrait sa durée
+		Par défaut, le fondu de sortie commence à la fin détectée : il se joue dans le silence, et n'y dure pas plus que lui.
+
+		Étant donné que l'indexeur a mesuré <silence> secondes de silence à la fin de « Fin de bobine »
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Alors l'onglet dit « Le fade-out du sonore sortant n'a que <entendu> où se jouer : sa position « se termine » lui en donnerait 4,00 s. »
+		Quand la position du fondu du sortant est « se termine »
+		Alors l'onglet ne parle plus de la place du fondu
+		Et l'onglet dit « Les deux sonores se superposent pendant 2,00 s. »
+
+		Exemples:
+			| silence | entendu |
+			| 0       | 0,00 s  |
+			| 0,3     | 0,30 s  |
+
+	Scénario: Un fondu en auto se place, et garde la durée de la banque ou des paramètres du service
+		Quand le sonore « Départ lancé » est choisi pour le sortant
+		Alors le fondu du sortant est en auto
+		Quand le curseur du fondu du sortant est glissé à 35 secondes
+		Alors le fondu du sortant va de 35 à 38 secondes
+		Et le fondu du sortant est en auto
+		Quand la position du fondu du sortant est « se termine »
+		Alors le fondu du sortant va de 32 à 35 secondes
+		Et le fondu du sortant est en auto
+
+	Scénario: Changer la durée d'un fondu en auto le règle à la main, le remettre en auto la rend
+		Quand le sonore « Départ lancé » est choisi pour le sortant
+		Et la durée du fondu du sortant est réglée à 2 secondes
+		Alors le fondu du sortant est réglé à la main, à 2,0 s
+		Et le fondu du sortant va de 38 à 40 secondes
+		Quand le fondu du sortant est remis en auto
+		Alors le fondu du sortant est en auto
+		Et le fondu du sortant va de 37 à 40 secondes
+
+	# ─── La fiche ──────────────────────────────────────────────
+
+	Scénario: Chaque piste ouvre la fiche de son sonore
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Alors le bouton de la fiche du sortant est actif, et celui de l'entrant inactif
+		Quand la fiche du sortant est demandée
+		Alors la fiche de « Fin de bobine » s'ouvre
 
 	Scénario: Seuls les curseurs de l'enchaînement se montrent
 		Étant donné que « Départ lancé » a 1 seconde de silence au début et 2 secondes à la fin
 		Quand le sonore « Départ lancé » est choisi pour l'entrant
 		Alors les curseurs de l'entrant sont « fade_in, start »
+		Et les curseurs du sortant sont « end, fade_out »
 
 	Scénario: Relire l'onglet garde un réglage en cours
 		Quand le sonore « Fin de bobine » est choisi pour le sortant

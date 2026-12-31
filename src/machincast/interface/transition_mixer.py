@@ -8,7 +8,7 @@ des fondus. Un clic dessus le rappelle.
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QGridLayout, QGroupBox, QLabel, QSlider, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QGroupBox, QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget
 
 from machincast.i18n import _, decimal
 from machincast.interface import dialogs
@@ -41,16 +41,30 @@ def starting(played: float) -> str:
 	return _("started {duration} ago").format(duration=tenths(played))
 
 
-class Side(QGroupBox):
-	"""Un des deux sonores : son titre, où il en est, et ses réglages."""
+def _line(first: QWidget, last: QWidget, stretched: QWidget) -> QHBoxLayout:
+	line = QHBoxLayout()
+	line.addWidget(first)
+	line.addWidget(last)
+	line.setStretchFactor(stretched, 1)
+	return line
 
-	def __init__(self, heading: str, fields: QWidget, parent: QWidget) -> None:
+
+class Side(QGroupBox):
+	"""Un des deux sonores : son titre et sa fiche, ce qui le choisit, où il en est, et ses réglages."""
+
+	def __init__(
+		self,
+		heading: str,
+		title: tuple[QWidget, QWidget],
+		choices: tuple[QWidget, QWidget],
+		fields: QWidget,
+		parent: QWidget,
+	) -> None:
 		super().__init__(heading, parent)
-		self.name = QLabel(self)
-		self.name.setWordWrap(True)
 		self.time = QLabel(self)
 		arrangement = QVBoxLayout(self)
-		arrangement.addWidget(self.name)
+		arrangement.addLayout(_line(*title, stretched=title[0]))
+		arrangement.addLayout(_line(*choices, stretched=choices[1]))
 		arrangement.addWidget(self.time)
 		arrangement.addWidget(fields)
 		arrangement.addStretch(1)

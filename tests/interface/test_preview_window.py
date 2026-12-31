@@ -126,7 +126,7 @@ def reachable(bench: Bench) -> None:
 @when(parsers.parse("je règle le fondu de fin à {seconds:d} s, puis je quitte le tableau"))
 def set_fade(preview: PreviewWindow, seconds: int) -> None:
 	_start, end = preview.fine.sides
-	end.put_duration(seconds)
+	end.exact_duration.put(seconds)
 	preview.fine.save_changes()
 
 

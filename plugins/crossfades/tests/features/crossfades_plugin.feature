@@ -87,6 +87,35 @@ Fonctionnalité: Le plugin virtuel « crossfades » : essayer un enchaînement
 		Et ce sonore est choisi pour l'entrant de l'onglet Enchaînements
 		Alors l'entrant propose « Réglages du sonore », « Réglages de la banque « Jingles » », « Réglages par défaut »
 
+	Scénario: La fiche d'un sonore s'ouvre depuis sa piste
+		https://github.com/dascritch/machincast/issues/1283
+		Étant donné que le plugin « crossfades » est activé
+		Et le fichier « sain.flac » en base
+		Quand la fenêtre de l'interface s'ouvre
+		Et ce sonore est choisi pour l'entrant de l'onglet Enchaînements
+		Et la fiche de l'entrant est demandée
+		Alors l'onglet « Sonore : sain.flac », unique, est au premier plan
+
+	Plan du scénario: Enregistré, un réglage se joue à l'antenne comme l'onglet l'a montré
+		https://github.com/dascritch/machincast/issues/1283
+		Étant donné que le plugin « crossfades » est activé
+		Et le fichier « sain.flac » en base
+		Et ce sonore dure 60 secondes, dont 0,347 seconde de silence détecté à la fin
+		Quand la fenêtre de l'interface s'ouvre
+		Et ce sonore est choisi pour le sortant de l'onglet Enchaînements
+		Et ses réglages changent : lecture <lecture>, silences <silences>, position <position>, fondu <fondu>
+		Et ils sont enregistrés pour ce sonore
+		Alors Machin player coupe la lecture et place le fondu là où la piste les montrait
+
+		Exemples:
+			| lecture    | silences | position     | fondu     |
+			| inchangée  | retirés  | inchangée    | inchangé  |
+			| inchangée  | retirés  | se termine   | inchangé  |
+			| inchangée  | joués    | est en cours | 2         |
+			| à 57,25 s  | retirés  | inchangée    | inchangé  |
+			| à 57,25 s  | retirés  | est en cours | 4         |
+			| à 57,25 s  | joués    | commence     | 1,5       |
+
 	Scénario: Un crossfade par défaut se change sans administrateur ni redémarrage, et la diffusion le prend en marche
 		Étant donné que le plugin « crossfades » est activé
 		Quand la fenêtre de l'interface s'ouvre
