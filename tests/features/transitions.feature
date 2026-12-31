@@ -98,7 +98,7 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Et l'enchaînement est écouté
 		Et la lecture en est à <lecture> secondes
 		Alors les faders sont à <sortant> % et <entrant> %, et le cross-fader à <cross> %
-		Et la mixette dit « <fin> » du sortant et « <début> » de l'entrant
+		Et une pilule dit « <fin> » à droite du sortant et « <début> » à gauche de l'entrant, hors de ce qui se joue
 
 		Exemples:
 			| lecture | sortant | entrant | cross | fin            | début             |
@@ -253,7 +253,7 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Et l'entrant se joue sans ses silences
 		Et l'onglet dit « Les deux sonores se superposent pendant 1,00 s. »
 
-	Plan du scénario: La borne se montre toujours, et ne se règle qu'avec les réglages du sonore
+	Plan du scénario: La borne se montre toujours, et ne se glisse qu'avec les réglages du sonore
 		Le début et la fin de la lecture n'appartiennent qu'au sonore : une banque ou les réglages par défaut n'en ont pas.
 
 		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
@@ -261,18 +261,31 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Et les réglages « <réglages> » de l'entrant sont choisis
 		Et la borne de l'entrant est glissée à 1,5 seconde
 		Alors la borne de l'entrant est à <borne> seconde
-		Et la lecture de l'entrant <se règle>
 
 		Exemples:
-			| réglages                            | borne | se règle                                    |
-			| Réglages du sonore                  | 1,5   | se règle                                    |
-			| Réglages de la banque « Jingles »   | 0     | est grisée, et dit que seul le sonore l'a   |
-			| Réglages par défaut                 | 0     | est grisée, et dit que seul le sonore l'a   |
+			| réglages                          | borne |
+			| Réglages du sonore                | 1,5   |
+			| Réglages de la banque « Jingles » | 0     |
+			| Réglages par défaut               | 0     |
 
 	Scénario: Un son de référence montre ses bornes, sans les laisser régler
 		Quand la borne du sortant est glissée à 29 secondes
 		Alors la borne du sortant est à 30 secondes
-		Et la lecture du sortant est grisée, et dit que seul le sonore l'a
+
+	Plan du scénario: Un bloc ne montre que les réglages qui valent pour ce qui est choisi
+		https://github.com/dascritch/machincast/issues/1291
+
+		Étant donné que la banque « Jingles » impose à « Départ lancé » un crossfade de début de 3 secondes
+		Quand le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « Réglages par défaut » de l'entrant sont choisis
+		Et les réglages « <réglages> » de l'entrant sont choisis
+		Alors le bloc de l'entrant ne montre que « <montrés> »
+
+		Exemples:
+			| réglages                          | montrés                                                                                                            |
+			| Réglages du sonore                | Lecture, Fade, Auto, Point de fade, Position du fade, Durées de fade, Toujours jouer sans les silences en début et en fin |
+			| Réglages de la banque « Jingles » | Fade, Durées de fade                                                                                               |
+			| Réglages par défaut               | Fade, Durées de fade, Recul du fade                                                                                |
 
 	Scénario: La borne glissée sur le silence que l'indexeur a détecté y coupe aussi
 		Étant donné que « Fin de bobine » a 1 seconde de silence au début et 5 secondes à la fin
@@ -387,7 +400,7 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Étant donné que l'indexeur a mesuré 0,3 secondes de silence à la fin de « Fin de bobine »
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
 		Et les réglages « Réglages par défaut » du sortant sont choisis
-		Alors le recul du sortant est « jamais », et se règle
+		Alors le recul du sortant est « jamais »
 		Et le fondu du sortant va de 59,7 à 60 secondes
 		Quand le recul du sortant passe à « toujours »
 		Alors le fondu du sortant va de 57 à 60 secondes
@@ -397,16 +410,11 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 	Scénario: Essayé d'un côté, le recul vaut aussi de l'autre, et s'oublie des deux
 		Quand le sonore « Départ lancé » est choisi pour l'entrant
 		Et le recul du sortant passe à « toujours »
-		Alors le recul de l'entrant est « toujours », et dit qu'il est commun à tous les sonores
+		Alors le recul de l'entrant est « toujours »
 		Et les réglages enregistrés du sortant et de l'entrant peuvent se reprendre
 		Quand les réglages enregistrés du sortant sont repris
-		Alors le recul de l'entrant est « jamais », et dit qu'il est commun à tous les sonores
+		Alors le recul de l'entrant est « jamais »
 		Et aucun réglage n'est à reprendre
-
-	Scénario: Avec les réglages du sonore, le recul se montre sans se régler
-		Étant donné que les fondus reculent « sauf édition manuelle » par défaut
-		Quand le sonore « Fin de bobine » est choisi pour le sortant
-		Alors le recul du sortant est « sauf édition manuelle », et dit qu'il est commun à tous les sonores
 
 	Scénario: Enregistré par défaut, le recul vaut pour les deux sonores, et la question le dit
 		Étant donné que 812 fichiers ne règlent pas leur crossfade de début
@@ -414,7 +422,7 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Et les réglages de l'entrant sont enregistrés pour « Par défaut », et confirmés
 		Alors la question dit « Le recul des fades passe à « toujours », pour tous les sonores joués sans leurs silences. »
 		Et les fondus reculent « toujours » par défaut
-		Et le recul du sortant est « toujours », et se règle
+		Et le recul du sortant est « toujours »
 
 	Scénario: Sans changer le recul, la question n'en parle pas
 		Quand la durée du fondu de l'entrant est réglée à 1 seconde
@@ -470,6 +478,17 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 	Scénario: Les réglages du sonore ne montrent pas les seuils globaux
 		Quand le sonore « Fin de bobine » est choisi pour le sortant
 		Alors la piste du sortant ne montre aucun seuil
+
+	Scénario: Un long nom de banque ou un long titre ne déplace pas les blocs
+		https://github.com/dascritch/machincast/issues/1291
+
+		Étant donné que la banque « Sélection de la rédaction pour les longues soirées d'hiver et les dimanches pluvieux » impose à « Départ lancé » un crossfade de début de 3 secondes
+		Et « Départ lancé » s'appelle « Le train de nuit qui ne s'arrêtait dans aucune des gares de la ligne, version longue »
+		Quand les blocs sont côte à côte
+		Et le sonore « Départ lancé » est choisi pour l'entrant
+		Et les réglages « Réglages de la banque « Sélection de la rédaction pour les longues soirées d'hiver et les dimanches pluvieux » » de l'entrant sont choisis
+		Alors les blocs restent côte à côte, de la même largeur
+		Et le choix des réglages de l'entrant s'abrège, et donne son texte entier dans sa liste
 
 	# ─── La fiche ──────────────────────────────────────────────
 

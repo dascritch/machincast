@@ -15,7 +15,7 @@ from functools import partial
 from typing import Any, Protocol
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QMenu, QPushButton, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QMenu, QPushButton, QSizePolicy, QWidget
 
 from machincast.configuration import Crossfades
 from machincast.i18n import _, counted
@@ -53,21 +53,15 @@ QUESTIONS = {
 BY_DEFAULT = _(
 	"Set the default {crossfade} to {seconds}? {sounds}{recede} The broadcast takes it from the next sound on."
 )
-OF_ALL = {
-	True: _(
-		"A fade that falls in a silence shorter than itself moves back into the sound to keep its duration. Manual "
-		"editing: the playback, the fade point or the fade position is set by hand for this sound."
-	),
-	False: _("Common to all the sounds: it is changed with “Default settings”"),
-}
-"""L'infobulle du recul des fondus, selon que les réglages montrés sont ceux par défaut."""
+RECEDE_TOOLTIP = _(
+	"A fade that falls in a silence shorter than itself moves back into the sound to keep its duration. Manual "
+	"editing: the playback, the fade point or the fade position is set by hand for this sound."
+)
 RECEDED = {
 	True: _(" The fades of all the sounds played without their silences move back into the sound: {rule}."),
 	False: "",
 }
 """Ce que la question dit du recul, selon qu'il change."""
-OF_SOUND = {True: "", False: _("Each sound has its own: it is changed with “Settings of the sound”")}
-"""L'infobulle de ce que ni une banque, ni les réglages par défaut n'ont, selon que les réglages montrés sont ceux du sonore."""
 INCLUDING = {True: _(", including this one"), False: ""}
 
 
@@ -91,13 +85,16 @@ class Fields(QWidget):
 		buttons = QHBoxLayout()
 		buttons.addWidget(self.save)
 		buttons.addWidget(self.revert)
-		arrangement = QFormLayout(self)
-		arrangement.setContentsMargins(0, 0, 0, 0)
+		self.rows = QFormLayout(self)
+		self.rows.setContentsMargins(0, 0, 0, 0)
 		for text, controls in zip(ROWS, self.side.parts(), strict=True):
-			arrangement.addRow(text, controls)
-		arrangement.addRow(_("Fade moved back"), self.recede)
-		arrangement.addRow(self.silences)
-		arrangement.addRow(buttons)
+			self.rows.addRow(text, controls)
+		self.rows.addRow(_("Fade moved back"), self.recede)
+		self.rows.addRow(self.silences)
+		self.rows.addRow(buttons)
+		# Une liste ou un nombre n'a que la largeur de ses textes.
+		for control in (self.side.silence, self.side.point, self.side.position, self.recede):
+			control.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 		self.side.silence.valueChanged.connect(partial(self._react, self._cut))
 		self.side.position.currentIndexChanged.connect(partial(self._react, self._anchor))
 		self.silences.toggled.connect(partial(self._react, self._loosen))
@@ -134,16 +131,18 @@ class Fields(QWidget):
 			self._cut()
 
 	def _enable(self) -> None:
-		"""Le fade décoché grise ses réglages ; en auto, ils restent réglables. La lecture, le point et la position ne se règlent
-		qu'avec les réglages du sonore, seul à les avoir."""
-		side, fading = self.side, self.side.fade.isChecked()
-		side.auto.setEnabled(fading)
-		side.duration.setEnabled(fading)
-		side.point.setEnabled((fading) and (self.own))
-		side.position.setEnabled((fading) and (self.own))
-		for control in (side.silence, self.silences):
-			control.setEnabled(self.own)
-		self.recede.setEnabled(self.by_default)
+		"""Le fade décoché grise ses réglages ; en auto, ils restent réglables."""
+		for control in (self.side.auto, *self.side.controls()):
+			control.setEnabled(self.side.fade.isChecked())
+
+	def _show_rows(self) -> None:
+		"""Seulement les réglages que garde ce qui est choisi, dans l'ordre des lignes : la lecture, le point, la position et les
+		silences n'appartiennent qu'au sonore, et le recul est commun à tous
+		(https://github.com/dascritch/machincast/issues/1291)."""
+		own = self.own
+		for row, kept in enumerate((own, True, own, own, True, self.by_default, own)):
+			self.rows.setRowVisible(row, kept)
+		self.side.auto.setVisible(own)
 
 	def _edit(self) -> None:
 		self._enable()
@@ -154,9 +153,7 @@ class Fields(QWidget):
 		règle pas est en auto ; par défaut, ses fondus n'ont ni point ni position propres."""
 		self.stored = stored
 		self.own, self.by_default = isinstance(target, SoundTarget), isinstance(target, DefaultTarget)
-		for control in (self.side.silence, self.side.point, self.side.position, self.silences):
-			control.setToolTip(OF_SOUND[self.own])
-		self.recede.setToolTip(OF_ALL[self.by_default])
+		self._show_rows()
 		self.blockSignals(True)
 		self.side.fill(
 			getattr(stored, f"detected_{self.edge}"),

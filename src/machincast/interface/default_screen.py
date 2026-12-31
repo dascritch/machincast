@@ -89,7 +89,7 @@ from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
 from machincast.interface.stream_trial import StreamTrial, trial_result
 from machincast.interface.timeline import Plan, Timeline, WaveShape, plan_of
-from machincast.interface.transition_cues import Cue, cue
+from machincast.interface.transition_cues import NO_CUE, STREAM, Cue, cue
 from machincast.interface.ui.default_screen import Ui_DefaultScreen
 from machincast.interface.vu_meter import VuMeter
 from machincast.plugins.repository import Unreachable
@@ -1168,12 +1168,13 @@ def line_items(model: QAbstractItemModel, row: int) -> dict[str, int]:
 	return {category: int(identifier) for category, identifier, _name in filter(None, items)}
 
 
-def line_cue(model: QAbstractItemModel, row: int) -> Cue | None:
-	"""Le sonore d'une ligne, et la banque dont il sort ; None sans ligne, ou pour un sonore supprimé depuis."""
+def line_cue(model: QAbstractItemModel, row: int) -> Cue:
+	"""Le sonore d'une ligne, et la banque dont il sort."""
 	items = line_items(model, row)
 	if "sound" not in items:
-		return None
-	return Cue(items["sound"], items.get("bank"), stream=model.index(row, 0).data(LOCATION)[1])
+		return NO_CUE
+	_location, stream = model.index(row, 0).data(LOCATION)
+	return Cue(items["sound"], items.get("bank"), STREAM * stream)
 
 
 def _nothing(_menu: QMenu) -> None:

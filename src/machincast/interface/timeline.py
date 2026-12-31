@@ -964,9 +964,13 @@ class Timeline(QWidget):
 		"""La largeur et la hauteur de la légende, ses morceaux mis bout à bout."""
 		return cartouche.text_size(self.legend, self.font())
 
+	def legend_area(self) -> QRectF:
+		"""Où la légende se centre : toute la frise."""
+		return QRectF(self.rect())
+
 	def legend_background(self) -> QRectF | None:
-		"""Le fond de la légende, centré sur la frise : le texte, avec une marge ; None sans légende."""
-		return cartouche.background(self.legend, self.font(), QRectF(self.rect()))
+		"""Le fond de la légende, centré dans sa zone : le texte, avec une marge ; None sans légende."""
+		return cartouche.background(self.legend, self.font(), self.legend_area())
 
 	def remark(self) -> str:
 		"""Ce que la frise dit en clair : « Forme d'onde indisponible : … », ou rien."""
@@ -1131,7 +1135,7 @@ class Timeline(QWidget):
 				painter.setPen(palette.color(group, QPalette.ColorRole.Text))
 				painter.drawText(place, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, remark)
 			if background is not None:
-				cartouche.paint(painter, self.legend, self.font(), QRectF(self.rect()), palette)
+				cartouche.paint(painter, self.legend, self.font(), self.legend_area(), palette)
 			painter.setPen(QPen(palette.color(group, QPalette.ColorRole.Mid), 1))
 			painter.setBrush(Qt.BrushStyle.NoBrush)
 			painter.drawRect(frame)

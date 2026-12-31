@@ -3,7 +3,8 @@
 Le poste donne leurs noms aux périphériques, et celui d'un contrôleur de carte mère passe 90 caractères : une QComboBox
 s'élargit pour son nom le plus long, et la page avec elle. Celle-ci prend la place qu'on lui laisse. Un nom trop long y
 est abrégé en son milieu, car les sorties d'une même carte ne se distinguent que par leur fin ; il se lit en entier dans
-l'infobulle et dans la liste dépliée.
+l'infobulle et dans la liste dépliée. Elle sert aussi à d'autres longs noms, comme celui d'une banque dont l'onglet
+« Enchaînements » essaie les réglages (https://github.com/dascritch/machincast/issues/1291).
 """
 
 from PySide6.QtCore import QEvent, Qt
