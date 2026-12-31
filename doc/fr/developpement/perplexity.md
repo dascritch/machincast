@@ -46,6 +46,14 @@ L'option `--publish` écrit le rapport Markdown dans `perplexity.md`, à la raci
 Si la PR existe, le rapport y est publié en commentaire ; un rapport déjà publié est mis à jour, repéré par sa balise `<!-- perplexity-du-code -->`, au lieu d'empiler les commentaires.
 Sans PR ouverte, rien n'est envoyé : la commande dit seulement où se trouve le rapport local.
 
+Le commentaire est limité à 65000 caractères par GitHub : un rapport plus long est tronqué, avec une note qui renvoie au fichier local complet.
+`--republish` republie le dernier rapport sans refaire les calculs, le modèle n'est ni chargé ni téléchargé :
+
+```bash
+python3 -m harness.perplexity --republish
+```
+
+
 Le modèle par défaut est `Qwen/Qwen2.5-Coder-0.5B`, téléchargé au premier lancement. Le modèle se choisit dans sa version de base, sans instruction : la perplexité se mesure sur du texte brut. L'outil est générique : tout chemin de fichiers ou de répertoires Python convient, y compris hors du dépôt.
 
 ## Ce que le rapport donne

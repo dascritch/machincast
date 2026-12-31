@@ -260,6 +260,38 @@ def publish(run: Callable[[list[str]], str], repo: str, branch: str, body: str) 
 	return PublishResult.POSTED
 
 
+# GitHub refuse un commentaire de plus de 65536 caractères : le rapport complet reste dans perplexity.md.
+MAX_COMMENT = 65000
+
+
+def fit_comment(markdown: str, limit: int = MAX_COMMENT) -> str:
+	"""Le rapport, tronqué aux lignes du tableau qui entrent dans la limite d'un commentaire GitHub."""
+	if len(markdown) <= limit:
+		return markdown
+	lines = markdown.splitlines()
+	kept: list[str] = []
+	index = 0
+	for line in lines:
+		kept.append(line)
+		index += 1
+		if line.startswith("| ---"):
+			break
+	total = len("\n".join(kept)) + 1
+	rows = lines[index:]
+	dropped = 0
+	for row in rows:
+		if total + len(row) + 200 > limit:
+			dropped += 1
+		else:
+			kept.append(row)
+			total += len(row) + 1
+	kept.append("")
+	kept.append(
+		f"*Rapport tronqué : {dropped} lignes de plus dans `perplexity.md`, à la racine de la copie de travail.*"
+	)
+	return "\n".join(kept) + "\n"
+
+
 def current_branch() -> str:
 	completed = subprocess.run(
 		["git", "branch", "--show-current"], capture_output=True, text=True, check=True, timeout=10
@@ -285,7 +317,7 @@ def main() -> int:
 	parser = argparse.ArgumentParser(
 		description="La perplexité du code Python, mesurée par un modèle de langage local."
 	)
-	parser.add_argument("paths", nargs="+", help="fichiers ou répertoires Python")
+	parser.add_argument("paths", nargs="*", help="fichiers ou répertoires Python")
 	parser.add_argument("--model", default=DEFAULT_MODEL, help="modèle HuggingFace local ou à télécharger")
 	parser.add_argument("--format", choices=["md", "csv", "json"], default="md", help="format du rapport")
 	parser.add_argument("--output", help="fichier du rapport ; la sortie standard sans lui")
@@ -294,7 +326,18 @@ def main() -> int:
 		action="store_true",
 		help="publie le rapport Markdown en commentaire de la PR de la branche courante",
 	)
+	parser.add_argument(
+		"--republish",
+		action="store_true",
+		help="republie le dernier rapport, perplexity.md, sans refaire les calculs",
+	)
 	args = parser.parse_args()
+
+	if args.republish:
+		_republish_report()
+		return 0
+	if not args.paths:
+		parser.error("donner au moins un chemin, ou --republish")
 
 	scorer = hugging_face_scorer(args.model)
 	reports = []
@@ -327,7 +370,25 @@ def _publish_report(rendered: str) -> None:
 	"""Écrit `perplexity.md` à la racine de la copie de travail, ignoré par git, et le publie si une PR est ouverte."""
 	report_path = Path("perplexity.md")
 	report_path.write_text(rendered, encoding="utf-8")
-	result = publish(gh_run, upstream_remote(), current_branch(), rendered)
+	_publish_text(fit_comment(rendered), report_path)
+
+
+def _republish_report() -> None:
+	"""Republie le dernier rapport sans refaire les calculs : le modèle n'est ni chargé ni téléchargé."""
+	report_path = Path("perplexity.md")
+	if not report_path.exists():
+		print("Pas de rapport local : lancer d'abord la mesure avec --publish.")
+		raise SystemExit(1)
+	_publish_text(fit_comment(report_path.read_text(encoding="utf-8")), report_path)
+
+
+def _publish_text(body: str, report_path: Path) -> None:
+	"""La publication elle-même ; un échec de l'API laisse le rapport local et le dit."""
+	try:
+		result = publish(gh_run, upstream_remote(), current_branch(), body)
+	except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+		print(f"La publication a échoué ({error}) : le rapport reste dans {report_path.resolve()}")
+		return
 	if result == PublishResult.NO_PR:
 		print(f"Pas de PR ouverte pour la branche courante : le rapport reste dans {report_path.resolve()}")
 	else:

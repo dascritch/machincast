@@ -185,3 +185,24 @@ def test_publish_updates_an_existing_comment() -> None:
 	result = publish(run, "dascritch/machincast", "dev/1274-perplexity", "# rapport\n<!-- perplexity-du-code -->")
 	assert result == PublishResult.UPDATED
 	assert len(patches) == 1
+
+
+def test_fit_comment_keeps_a_small_report_unchanged() -> None:
+	from harness.perplexity import fit_comment
+
+	report = "<!-- perplexity-du-code -->\n# Titre\n\n| 4.0 | 10 | a | b | 1 |\n"
+	assert fit_comment(report) == report
+
+
+def test_fit_comment_truncates_a_long_report_and_says_where_the_full_file_is() -> None:
+	from harness.perplexity import fit_comment
+
+	header = "<!-- perplexity-du-code -->\n# Titre\n\n| p | t | f | s | l |\n| --- | --- | --- | --- | --- |\n"
+	rows = "".join(f"| {i}.0 | 10 | `f{i}` | `s` | 1 |\n" for i in range(2000))
+	report = header + rows
+	fitted = fit_comment(report)
+	assert len(fitted) < len(report)
+	assert len(fitted) <= 65000
+	assert "perplexity.md" in fitted
+	assert "| 0.0 |" in fitted
+	assert "| 1999.0 |" not in fitted
