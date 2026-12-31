@@ -14,6 +14,7 @@ import logging
 import sys
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, nullcontext
+from datetime import timedelta
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
@@ -29,6 +30,7 @@ from PySide6.QtWidgets import (
 	QListWidget,
 	QMenu,
 	QPushButton,
+	QSpinBox,
 	QTableView,
 	QTableWidget,
 	QToolButton,
@@ -36,7 +38,8 @@ from PySide6.QtWidgets import (
 	QWidget,
 )
 
-from machincast.clock import FixedClock
+from machincast import created_files
+from machincast.clock import FixedClock, SystemClock
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
 from machincast.i18n import _
@@ -73,6 +76,7 @@ toute une fiche sans défiler."""
 CAPTURES = {
 	"alternation": ("screen-rotation", "screen-slot"),
 	"api": ("screen-accounts",),
+	"backup_reminder": ("screen-delays", "screen-reminder"),
 	"bank_as_an_emoji": ("screen-name",),
 	"breaking_feed": ("screen-menu", "screen-window"),
 	"calendar": ("screen-export",),
@@ -295,7 +299,20 @@ class Studio:
 		assert framed(window, zone).save(str(path), "PNG"), path
 		log.info(f"capture : {path}")
 
+	def exported(self, database: int, parameters: int) -> None:
+		"""Les derniers exports de la démonstration, d'il y a ce nombre de jours : le bandeau du plugin « backup_reminder »
+		ne se montre que sur ses captures."""
+		now = SystemClock().now()
+		names = []
+		for days, extension in ((database, "sql"), (parameters, "toml")):
+			names.append(f"/sauvegardes/machincast-{now - timedelta(days=days):%Y-%m-%dT%H-%M-%S}.{extension}\n")
+		created_files.use(self.configuration)
+		assert created_files.LIST is not None
+		created_files.LIST.write_text("".join(names), encoding="utf-8")
+		self.window.plugin_banners.refresh()
+
 	def show(self) -> None:
+		self.exported(0, 0)
 		self.window.resize(*SIZE)
 		self.window.show()
 		screenshots.wait(lambda: self.window.home.ui.playback_state.text() == _("Broadcasting"))
@@ -366,6 +383,17 @@ class Studio:
 		zone.setBottom(last_item(self.window, users))
 		self.take("api", "screen-accounts", self.window, zone)
 		screenshots._close_tab(self.window)
+
+	def backup_reminder(self) -> None:
+		self.exported(34, 41)
+		screenshots.pause(0.2)
+		self.take("backup_reminder", "screen-reminder", self.window, around(self.window, self.window.plugin_banners))
+		with self.settings("backup_reminder") as window:
+			delays = (self.child(window, QSpinBox, "first"), self.child(window, QSpinBox, "later"))
+			group = delays[0].parentWidget()
+			assert group is not None
+			self.take("backup_reminder", "screen-delays", window, around(window, *self.labelled(group, delays)))
+		self.exported(0, 0)
 
 	def bank_as_an_emoji(self) -> None:
 		with self.card("bank", self.demonstration.banks["nuit"]) as card:

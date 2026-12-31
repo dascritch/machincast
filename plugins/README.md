@@ -8,6 +8,7 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 
 - [alternation](alternation/README.md): the shows in alternation, which share the same slot, one per week of the month ([#609](https://github.com/dascritch/machincast/issues/609)).
 - [api](api/README.md): the intranet and its API, the « API » tab of the accounts and the « Intranet » page of the service settings; without it, Machin webserver does not start; virtual plugin ([#374](https://github.com/dascritch/machincast/issues/374)).
+- [backup_reminder](backup_reminder/README.md): “Backup reminder”, a banner that reminds you to redo the exports of the database and of the parameters, and to copy the sounds off the computer ([#828](https://github.com/dascritch/machincast/issues/828)).
 - [bank_as_an_emoji](bank_as_an_emoji/README.md): an emoji at the start of the internal name of a bank, chosen in its card ([#505](https://github.com/dascritch/machincast/issues/505)).
 - [breaking_feed](breaking_feed/README.md): cut the antenna towards a feed at once, as a breaking event, until the next show, for some hours, or until the feed stops ([#473](https://github.com/dascritch/machincast/issues/473)).
 - [calendar](calendar/README.md): the schedule of the coming weeks, exported to print it, by week or by day, in PDF, HTML or CSV ([#662](https://github.com/dascritch/machincast/issues/662)).

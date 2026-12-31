@@ -61,6 +61,7 @@ Chacun a son guide :
 | [Étiquettes](../../../plugins/tags/doc/etiquettes.md) | Décrire les sonores avec ses propres mots : genre, ambiance, tempo. |
 | [Station ID régulier](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |
 | [Audit des rotations](../../../plugins/rotation_audit/doc/rotations.md) | Le temps entre deux passages d'un même titre de chaque banque, comparé à la rotation visée. |
+| [Rappel P.R.A.](../../../plugins/backup_reminder/doc/rappel-pra.md) | Un bandeau qui rappelle de refaire les exports de la base et des paramètres. |
 | [Un emoji pour une banque](../../../plugins/bank_as_an_emoji/doc/banque-emoji.md) | Un emoji au début du nom d'une banque. |
 | [Spectre coloré](../../../plugins/spectrum_wave/doc/arc-en-ciel.md) | La forme d'onde colorée par les fréquences du sonore. |
 

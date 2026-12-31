@@ -1,0 +1,19 @@
+{
+	"name": "backup_reminder",
+	"version": "0.1.0",
+	"description": "Reminds to export the database and the parameters, for a disaster recovery plan",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"requires": {
+		"tables": ["parameters"]
+	},
+	"l10n": {
+		"en": {
+			"name": "Backup reminder"
+		},
+		"fr": {
+			"name": "Rappel P.R.A.",
+			"description": "Rappelle d'exporter la base et les paramètres, pour un plan de reprise d'activité"
+		}
+	}
+}

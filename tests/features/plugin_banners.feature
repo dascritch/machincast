@@ -22,3 +22,14 @@ Fonctionnalité: Le bandeau des plugins, au-dessus des onglets
 		Et un plugin « second » qui répond au bandeau « Message du second »
 		Quand le bandeau des plugins se relit
 		Alors le bandeau montre « Message du second »
+
+	Scénario: Un message peut porter des boutons, et son clic relit le bandeau
+		https://github.com/dascritch/machincast/issues/828
+		Étant donné un plugin « rappel » qui répond au bandeau « Sauvegarde à refaire », avec le bouton « Plus tard » qui l'efface
+		Et un plugin « second » qui répond au bandeau « Message du second »
+		Quand le bandeau des plugins se relit
+		Alors le bandeau montre « Sauvegarde à refaire », « Message du second »
+		Et le bandeau garde le même bouton « Plus tard »
+		Quand je clique sur « Plus tard » dans le bandeau
+		Alors le bandeau montre « Message du second »
+		Et le bandeau n'a plus de bouton

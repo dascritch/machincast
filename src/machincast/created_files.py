@@ -105,20 +105,24 @@ def _rewrite(file: IO[str], lines: set[str]) -> None:
 	file.flush()
 
 
-def listed(path: Path, listing: Path | None = None) -> bool:
-	"""Le fichier est-il dans la liste ? Sans liste, tout est permis."""
+def paths(listing: Path | None = None) -> set[str]:
+	"""Les chemins de la liste ; aucun sans liste."""
 	listing = (listing) or (LIST)
-	if listing is None:
-		return True
-	if not listing.exists():
-		return False
+	if (listing is None) or (not listing.exists()):
+		return set()
 	with listing.open(encoding="utf-8") as file:
 		# Partagé : jamais lue pendant qu'un autre compte la réécrit, vidée puis remplie.
 		fcntl.flock(file, fcntl.LOCK_SH)
 		try:
-			return str(absolute(path)) in _lines(file)
+			return _lines(file)
 		finally:
 			fcntl.flock(file, fcntl.LOCK_UN)
+
+
+def listed(path: Path, listing: Path | None = None) -> bool:
+	"""Le fichier est-il dans la liste ? Sans liste, tout est permis."""
+	listing = (listing) or (LIST)
+	return (listing is None) or (str(absolute(path)) in paths(listing))
 
 
 def check(path: Path, listing: Path | None = None) -> None:

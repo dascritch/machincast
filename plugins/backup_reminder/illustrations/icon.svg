@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Une base de données et une cloche</title>
+	<rect width="100" height="100" rx="18" fill="#1b5e20"/>
+	<path fill="none" stroke="#ffffff" stroke-width="6" d="M16 28V70C16 76 26 81 40 81"/>
+	<path fill="none" stroke="#ffffff" stroke-width="6" d="M64 28V40"/>
+	<path fill="none" stroke="#ffffff" stroke-width="6" d="M16 49C16 55 26 60 40 60"/>
+	<ellipse cx="40" cy="28" rx="24" ry="11" fill="none" stroke="#ffffff" stroke-width="6"/>
+	<path fill="#ffd166" d="M66 46C54 46 53 58 52 68L47 76H85L80 68C79 58 78 46 66 46Z"/>
+	<circle cx="66" cy="82" r="6" fill="#ffd166"/>
+</svg>
