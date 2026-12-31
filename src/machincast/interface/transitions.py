@@ -33,10 +33,10 @@ from machincast.interface.fine_settings_repository import Edge
 from machincast.interface.preview import READING, play_icon, stop_icon
 from machincast.interface.preview_player import Player, Source
 from machincast.interface.timeline import Plan, seconds
-from machincast.interface.transition_fields import INSIDE, Fields, SoundTarget
-from machincast.interface.transition_lane import Lane, View
+from machincast.interface.transition_fields import INSIDE, DefaultTarget, Fields, SoundTarget
+from machincast.interface.transition_lane import Lane, Level, View, global_levels
 from machincast.interface.transition_mixer import Mixer, Side, ending, starting
-from machincast.interface.transition_pieces import Piece, Tone, TransitionPorts, read_piece, tone_piece
+from machincast.interface.transition_pieces import Piece, Setting, Tone, TransitionPorts, read_piece, tone_piece
 from machincast.interface.transition_rules import EMPTY, NO_MIX, RATE, Excerpt, Transition, Voice, mixed, transition
 from machincast.interface.wave_port import DecodingFailure
 from machincast.plugins.repository import Unreachable
@@ -164,9 +164,13 @@ class Track(QWidget):
 		self.settings.blockSignals(False)
 		self._settle()
 
+	def setting(self) -> Setting:
+		"""Les réglages choisis."""
+		return self.piece.settings[self.settings.currentIndex()]
+
 	def _settle(self) -> None:
 		"""Prend les réglages choisis, tels qu'enregistrés."""
-		setting = self.piece.settings[self.settings.currentIndex()]
+		setting = self.setting()
 		self.plan = setting.plan
 		own = isinstance(setting.target, SoundTarget)
 		self.fields.fill(self.piece.stored, self.plan, own=own)
@@ -322,9 +326,18 @@ class TransitionScreen(QWidget):
 		self.played = transition(first.placement(), second.placement(), (first.gain, second.gain))
 		begin, end = self._begin(), self.played.ends + self.after.value()
 		overlaps = self.played.overlaps
+		self.outgoing.lane.show_levels(self._levels(self.outgoing))
+		self.incoming.lane.show_levels(self._levels(self.incoming))
 		self.outgoing.show_part(self.played.outgoing, begin, end, fading=overlaps, decoder=self.decoder)
 		self.incoming.show_part(self.played.incoming, begin, end, fading=overlaps, decoder=self.decoder)
 		self.halt()
+
+	def _levels(self, track: Track) -> tuple[Level, ...]:
+		"""Les seuils des paramètres du service, montrés avec les réglages par défaut seulement."""
+		if not isinstance(track.setting().target, DefaultTarget):
+			return ()
+		peak_limit = preferences.crossfades().peak_limit
+		return global_levels(self.ports.silence_threshold(), peak_limit, track.piece.stored.properties)
 
 	def _show(self) -> None:
 		"""Montre où en sont les décodages et l'écoute, et la tête de lecture, commune aux deux pistes."""

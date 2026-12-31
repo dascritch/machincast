@@ -381,6 +381,38 @@ Fonctionnalité: L'onglet « Enchaînements » : voir et entendre un sonore en s
 		Alors le fondu du sortant est en auto
 		Et le fondu du sortant va de 37 à 40 secondes
 
+	# ─── Les seuils des réglages globaux (https://github.com/dascritch/machincast/issues/1285) ───
+
+	Plan du scénario: Avec les réglages par défaut, la piste montre les seuils sonores hors de la partie jouée
+		Étant donné un seuil de crête de -10 dB et un seuil de silence de -40 dB
+		Quand le sonore « Fin de bobine » est choisi pour <place>
+		Et les réglages « Réglages par défaut » <piste> sont choisis
+		Alors la piste <piste> montre le « Seuil de crête : -10 dB » à 0,316 de la pleine échelle
+		Et la piste <piste> montre le « Seuil de silence : -40 dB » à 0,010 de la pleine échelle
+		Et les barres <piste> ne se dessinent que <où>
+
+		Exemples:
+			| place      | piste       | où              |
+			| le sortant | du sortant  | après sa fin    |
+			| l'entrant  | de l'entrant | avant son début |
+
+	Scénario: Le seuil de crête est à la hauteur où ce sonore l'atteint, après le gain qui le normalise
+		Étant donné un seuil de crête de -10 dB et un seuil de silence de -40 dB
+		Et « Fin de bobine » est joué à -6 dB par la normalisation du niveau
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Et les réglages « Réglages par défaut » du sortant sont choisis
+		Alors la piste du sortant montre le « Seuil de crête : -10 dB » à 0,631 de la pleine échelle
+		Et la piste du sortant montre le « Seuil de silence : -40 dB » à 0,010 de la pleine échelle
+
+	Scénario: Un seuil changé dans les paramètres du service se montre aussitôt
+		Quand le seuil de crête passe à -20 dB, et le seuil de silence à -30 dB, dans les paramètres du service
+		Alors la piste du sortant montre le « Seuil de crête : -20 dB » à 0,100 de la pleine échelle
+		Et la piste du sortant montre le « Seuil de silence : -30 dB » à 0,032 de la pleine échelle
+
+	Scénario: Les réglages du sonore ne montrent pas les seuils globaux
+		Quand le sonore « Fin de bobine » est choisi pour le sortant
+		Alors la piste du sortant ne montre aucun seuil
+
 	# ─── La fiche ──────────────────────────────────────────────
 
 	Scénario: Chaque piste ouvre la fiche de son sonore

@@ -40,6 +40,8 @@ class TransitionPorts:
 	choose: ChooseElements
 	playback: PlaybackPort
 	excerpts: ExcerptPort
+	silence_threshold: Callable[[], float]
+	"""Le seuil de silence des paramètres du service, en dB crête."""
 
 
 @dataclass(frozen=True)

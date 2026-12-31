@@ -5,22 +5,33 @@ La frise (machincast.interface.timeline) montre tout le fichier, et mesure sa fo
 quelques secondes, le même temps que l'autre piste : sa forme d'onde vient du son décodé, au point près.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from functools import lru_cache
-from typing import cast
+from typing import Any, cast
 
-from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPalette, QPen
 from PySide6.QtWidgets import QWidget
 
+from machincast.i18n import _, decimal
 from machincast.interface import wave_tint
-from machincast.interface.timeline import Drawing, Timeline, draw_chunk
+from machincast.interface.timeline import BRACKET_COLOUR, Drawing, Timeline, draw_chunk
 from machincast.interface.transition_rules import EMPTY, Excerpt, measured, spectrum
 from machincast.interface.wave_tint import WaveTint
+from machincast.shared import crossfade_peak
 
 HEIGHT = 110
 """Points de la piste en hauteur."""
 OUTSIDE_OPACITY = 40
 """Opacité, sur 255, du voile posé sur ce que l'antenne ne joue pas."""
+
+
+LEVEL_WIDTH = 1.5
+LEVEL_MARGIN = 6
+"""Points autour du nom d'un seuil."""
+LEVEL_BACKGROUND = 200
+"""Opacité, sur 255, du fond de ce nom : il se lit sur la forme d'onde et les hachures."""
 
 
 @dataclass(frozen=True)
@@ -31,6 +42,29 @@ class View:
 	end: float = 1.0
 	played: tuple[float, float] = (0.0, 1.0)
 	"""Ce que l'antenne en joue."""
+
+
+@dataclass(frozen=True)
+class Level:
+	"""Un niveau sonore, à montrer à l'échelle de la forme d'onde."""
+
+	name: str
+	amplitude: float
+	"""De 0, le silence, à 1, la pleine échelle."""
+
+
+def _level(name: str, shown: float, reached: float) -> Level:
+	"""shown : le seuil, en dB ; reached : la crête du fichier qui l'atteint, en dB."""
+	return Level(name.format(level=decimal(f"{shown:g}")), min(1.0, 10 ** (reached / 20)))
+
+
+def global_levels(silence: float, peak_limit: float, properties: Mapping[str, Any]) -> tuple[Level, Level]:
+	"""Le seuil de crête, au-dessus duquel un fondu ne recouvre pas le sonore, et le seuil de silence, sous lequel son début
+	et sa fin ne se jouent pas (https://github.com/dascritch/machincast/issues/1285). Le premier est celui du sonore, s'il a
+	le sien, et se compte après son gain."""
+	limit = crossfade_peak.limit(properties, peak_limit)
+	peaks = _level(_("Peak limit: {level} dB"), limit, limit - crossfade_peak.gain(properties))
+	return peaks, _level(_("Silence threshold: {level} dB"), silence, silence)
 
 
 def _drawn(
@@ -67,6 +101,7 @@ class Lane(Timeline):
 		self.view = View()
 		self.excerpt = EMPTY
 		self.tint: WaveTint | None = None
+		self.levels: tuple[Level, ...] = ()
 		self._draw = lru_cache(maxsize=1)(_drawn)
 		"""Le dernier dessin, gardé tant que la tête de lecture seule se déplace."""
 		self.setMinimumHeight(HEIGHT)
@@ -78,6 +113,11 @@ class Lane(Timeline):
 	def show_excerpt(self, excerpt: Excerpt) -> None:
 		self.excerpt = excerpt
 		self.tint = wave_tint.asked()
+		self.update()
+
+	def show_levels(self, levels: tuple[Level, ...]) -> None:
+		"""Le premier porte son nom au-dessus de lui, le second au-dessous."""
+		self.levels = levels
 		self.update()
 
 	def x_to_seconds(self, x: float) -> float:
@@ -98,8 +138,36 @@ class Lane(Timeline):
 		shown, played = QPainterPath(), QPainterPath()
 		shown.addRect(self.rect())
 		played.addRect(start, 0, end - start, self.height())
-		painter.fillPath(shown.subtracted(played), veil)
+		outside = shown.subtracted(played)
+		painter.fillPath(outside, veil)
 		super()._draw_areas(painter, colour)
+		painter.save()
+		painter.setClipPath(outside)
+		for level, tint, side in zip(
+			self.levels, (self.palette().color(QPalette.ColorRole.Link), BRACKET_COLOUR), (-1, 1), strict=False
+		):
+			self._draw_level(painter, level, tint, side)
+		painter.restore()
+
+	def _draw_level(self, painter: QPainter, level: Level, colour: QColor, side: int) -> None:
+		"""Deux traits symétriques, comme la forme d'onde, et leur nom aux deux bords de la piste, au-dessus (side -1) ou
+		au-dessous (1) d'eux."""
+		middle = self.height() / 2
+		offset = level.amplitude * (middle - 2)
+		painter.setPen(QPen(colour, LEVEL_WIDTH))
+		painter.drawLine(QPointF(0, middle - offset), QPointF(self.width(), middle - offset))
+		painter.drawLine(QPointF(0, middle + offset), QPointF(self.width(), middle + offset))
+		metrics = painter.fontMetrics()
+		width, height = metrics.horizontalAdvance(level.name) + 2 * LEVEL_MARGIN, metrics.height()
+		top = max(1.0, middle + side * (offset + 1 + height / 2) - height / 2)
+		self._name_level(painter, level.name, QRectF(LEVEL_MARGIN, top, width, height))
+		self._name_level(painter, level.name, QRectF(self.width() - width - LEVEL_MARGIN, top, width, height))
+
+	def _name_level(self, painter: QPainter, name: str, place: QRectF) -> None:
+		background = self.palette().color(QPalette.ColorRole.Base)
+		background.setAlpha(LEVEL_BACKGROUND)
+		painter.fillRect(place, background)
+		painter.drawText(place, Qt.AlignmentFlag.AlignCenter, name)
 
 	def awaited(self) -> int | None:
 		"""Le quadrillage couvre la piste tant que son extrait se décode."""

@@ -11,7 +11,7 @@ The numbers refer to the image; **Help → Contextual help**, or <kbd>F1</kbd>, 
 2. **Incoming sound**<!-- incoming -->: the one that starts, on the same time, at the exact moment when the on-air output would start it. The red bracket is the start of the playback, the blue slider the end of the fade.
 3. **Choose a sound…**<!-- choose -->: takes a file in the list of the sounds, with its search. A stream cannot be tried: it has neither start nor end.
 4. **Card of the sound**<!-- card -->: opens it in another tab.
-5. **Settings**<!-- settings -->: the fades to try, those of the sound, those of each of the banks that contain it, or the default ones.
+5. **Settings**<!-- settings -->: the fades to try, those of the sound, those of each of the banks that contain it, or the default ones. With the default ones, the track also shows, next to the sound played, two thresholds of the service settings at the height of the waveform: the **silence threshold**, in red, below which the start and the end of a file are a silence, and the **peak limit**, in blue, above which a fade does not cover the sound.
 6. **Summary**<!-- message -->: how long the two sounds overlap, or why they are played end to end; and if a fade is shortened, what would give it its duration back.
 7. **Listen to the transition**<!-- listen -->: plays it on the pre-listen output, never on air, and stops the pre-listen window. The playhead moves on both tracks. This output is changed in the pre-listen window.
 8. **Before, after**<!-- before -->: from 2 to 5 seconds to listen to before the first fade, and after the last one.

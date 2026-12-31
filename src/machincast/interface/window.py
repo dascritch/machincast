@@ -1214,6 +1214,7 @@ class MainWindow(QMainWindow):
 				choose=self.ports.actions.choose,
 				playback=self.sound_ports.playback,
 				excerpts=self.sound_ports.excerpts,
+				silence_threshold=lambda: self.silence_threshold,
 			)
 			transitions = TransitionScreen(ports, self.audio)
 			transitions.listening.connect(self.transition_heard)
