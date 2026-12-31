@@ -7,6 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+import numpy
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
@@ -605,9 +606,9 @@ def drawn_outside(bench: Bench, side: str, where: str) -> None:
 	drawn = lane.grab().toImage()
 	lane.show_levels(())
 	bare = lane.grab().toImage()
-	columns = [
-		x for x in range(drawn.width()) if any(drawn.pixel(x, y) != bare.pixel(x, y) for y in range(drawn.height()))
-	]
+	size = (drawn.height(), drawn.width(), 4)
+	pixels, before = (numpy.frombuffer(image.constBits(), numpy.uint8).reshape(size) for image in (drawn, bare))
+	columns = numpy.flatnonzero((pixels != before).any(axis=(0, 2)))
 	bound = lane.seconds_to_x(lane.sliders[bench.track(side).fields.edge])
 	spans = {"après sa fin": (bound, drawn.width() - 1), "avant son début": (0, bound)}
 	assert (columns[0], columns[-1]) == pytest.approx(spans[where], abs=3)
