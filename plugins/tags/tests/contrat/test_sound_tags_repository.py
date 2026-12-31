@@ -1,6 +1,7 @@
-"""Suite de contrat du port des étiquettes d'un sonore (https://github.com/dascritch/machincast/issues/1096).
+"""Suite de contrat des ports des étiquettes : celui d'un sonore (https://github.com/dascritch/machincast/issues/1096), et
+celui de plusieurs à la fois (https://github.com/dascritch/machincast/issues/1097).
 
-La même suite se joue sur la doublure en mémoire et sur PostgresSoundTags, contre un vrai PostgreSQL lancé par
+La même suite se joue sur la doublure en mémoire et sur PostgresSoundTags, qui les réalisent tous deux, contre un vrai PostgreSQL lancé par
 Testcontainers, avec les migrations du cœur, au rôle de Machin interface. Un poste sans Docker ignore la moitié
 PostgreSQL, avec un message.
 """
@@ -18,7 +19,7 @@ sys.path.insert(0, str(PLUGIN / "src"))
 sys.path.insert(0, str(PLUGIN / "tests"))
 
 from machincast_tags.sound_tags_postgres import PostgresSoundTags  # noqa: E402
-from machincast_tags.sound_tags_repository import SoundTagsRepository  # noqa: E402
+from machincast_tags.sound_tags_repository import SelectionTagsRepository, SoundTagsRepository  # noqa: E402
 from machincast_tags.tag import Tag  # noqa: E402
 from tag_doubles import InMemorySoundTags  # noqa: E402
 
@@ -99,7 +100,11 @@ def base(connection: psycopg.Connection) -> Base:
 	return Base(connection)
 
 
-Harness = tuple[SoundTagsRepository, Maker]
+class Repository(SoundTagsRepository, SelectionTagsRepository, Protocol):
+	"""Les deux ports, que réalise le même dépôt."""
+
+
+Harness = tuple[Repository, Maker]
 
 
 @pytest.fixture(params=["memoire", "postgresql"])
@@ -181,6 +186,54 @@ def test_un_type_sans_etiquette_se_lit_aussi(harness: Harness) -> None:
 	assert (repository.kinds(), repository.tags()) == (["ambiance", "Tempo"], [])
 
 
+# ─── Plusieurs sonores à la fois ────────────────────────────
+
+
+def test_les_etiquettes_portees_se_comptent(harness: Harness) -> None:
+	repository, maker = harness
+	first, second, other = maker.add_sound(), maker.add_sound(), maker.add_sound()
+	repository.write(first, [POLKA, CALM])
+	repository.write(second, [CALM])
+	repository.write(other, [CALM, FESTIVE])
+
+	assert repository.carried([first, second]) == [(CALM, 2), (POLKA, 1)]
+	assert repository.carried([]) == []
+
+
+def test_ajouter_ne_compte_que_les_sonores_qui_ne_l_avaient_pas(harness: Harness) -> None:
+	repository, maker = harness
+	first, second, other = maker.add_sound(), maker.add_sound(), maker.add_sound()
+	repository.write(first, [CALM, POLKA])
+
+	assert repository.add([first, second], Tag("CALME", "ambiance")) == 1
+	assert repository.add([first, second], CALM) == 0
+
+	assert (repository.tags_of(first), repository.tags_of(second)) == ([CALM, POLKA], [CALM])
+	assert repository.tags_of(other) == []
+
+
+def test_ajouter_cree_l_etiquette_et_le_type_qui_manquent(harness: Harness) -> None:
+	repository, maker = harness
+	sound = maker.add_sound()
+
+	assert repository.add([sound], CALM_TEMPO) == 1
+
+	assert (repository.kinds(), repository.tags_of(sound)) == (["Tempo"], [CALM_TEMPO])
+
+
+def test_retirer_ne_touche_que_cette_etiquette_et_ces_sonores(harness: Harness) -> None:
+	repository, maker = harness
+	first, second, other = maker.add_sound(), maker.add_sound(), maker.add_sound()
+	for sound in (first, other):
+		repository.write(sound, [CALM, CALM_TEMPO])
+
+	assert repository.remove([first, second], CALM) == 1
+	assert repository.remove([first, second], CALM) == 0
+
+	assert (repository.tags_of(first), repository.tags_of(other)) == ([CALM_TEMPO], [CALM, CALM_TEMPO])
+	assert repository.tags() == [CALM, CALM_TEMPO]
+
+
 # ─── Ce que seul PostgreSQL peut dire ───────────────────────
 
 
@@ -204,6 +257,25 @@ def test_ecrire_ne_coute_pas_une_requete_par_etiquette(base: Base) -> None:
 	PostgresSoundTags(ten).write(base.add_sound(), [Tag(f"n{rank}", "Genre") for rank in range(10)])
 
 	assert one.queries == ten.queries
+
+
+def test_plusieurs_sonores_ne_coutent_pas_une_requete_chacun(base: Base) -> None:
+	one, many = Counted(base.connection), Counted(base.connection)
+	sounds = [base.add_sound() for _rank in range(10)]
+
+	for counted, chosen in ((one, sounds[:1]), (many, sounds)):
+		repository = PostgresSoundTags(counted)
+		repository.add(chosen, CALM)
+		repository.carried(chosen)
+		repository.remove(chosen, CALM)
+
+	assert one.queries == many.queries
+
+
+def test_un_sonore_efface_entre_temps_est_laisse(base: Base) -> None:
+	sound = base.add_sound()
+
+	assert PostgresSoundTags(base.connection).add([sound, 999_999], CALM) == 1
 
 
 def test_les_etiquettes_deja_posees_ne_sont_pas_reecrites(base: Base) -> None:

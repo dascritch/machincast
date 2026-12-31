@@ -12,14 +12,15 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLineEdit, QMenu, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLineEdit, QMenu, QTreeWidgetItem, QVBoxLayout, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
-from machincast.interface.bank_card import SOUND
+from machincast.interface.bank_card import SOUND, BankCard
 from machincast.interface.card import Card, CardSection
 from machincast.interface.lists import IDENTIFIER, EventNote, ListColumn
-from tests.interface_steps import Connection, Context, list_, open_tab, opened_card
+from machincast.interface.search import SearchScreen
+from tests.interface_steps import Connection, Context, found_in_tab, list_, open_tab, opened_card, window
 from tests.plugin_steps import Recorder
 
 scenarios("plugin_interface_points.feature")
@@ -126,6 +127,7 @@ def context_plugin(recorder: Recorder, entry: str) -> None:
 		action = data["menu"].addAction(entry)
 		exported = {"category": data["category"], "identifiers": data["identifiers"]}
 		action.triggered.connect(lambda: recorder.received.append(("export", exported)))
+		action.triggered.connect(lambda: data["announce"](f"Exporté : {len(data['identifiers'])}"))
 
 	plugins.active().points.subscribe("export", "interface.context_menu", add)
 
@@ -211,12 +213,57 @@ def right_click(interface: Context, entry: str, name: str, tab: str) -> None:
 	assert len(found) == 1, name
 	menu = opened.line_menu(found[0])
 	assert menu is not None
-	chosen = []
-	for action in menu.actions():
-		if action.text() == entry:
-			chosen.append(action)
-	(action,) = chosen
+	_trigger(menu, entry)
+
+
+def _trigger(menu: QMenu, entry: str) -> None:
+	(action,) = [action for action in menu.actions() if action.text() == entry]
 	action.trigger()
+
+
+def _bank_line(interface: Context, title: str) -> QTreeWidgetItem:
+	(line,) = opened_card(interface).ui.sounds.findItems(title, Qt.MatchFlag.MatchContains, 0)
+	return line
+
+
+@when("je choisis tous les sonores de la banque")
+def choose_every_sound(interface: Context) -> None:
+	opened_card(interface).ui.sounds.selectAll()
+
+
+@when(parsers.parse("je ne choisis que le sonore « {title} » de la banque"))
+def choose_one_sound(interface: Context, title: str) -> None:
+	opened_card(interface).ui.sounds.setCurrentItem(_bank_line(interface, title))
+
+
+@when(parsers.parse("je choisis « {entry} » au clic droit sur le sonore « {title} » de la banque"))
+def right_click_in_bank(interface: Context, entry: str, title: str) -> None:
+	card = opened_card(interface)
+	assert isinstance(card, BankCard)
+	_trigger(card.sound_menu(_bank_line(interface, title)), entry)
+
+
+@when(parsers.parse("je cherche « {text} » et choisis tous les résultats"))
+def search_and_choose(interface: Context, text: str) -> None:
+	window(interface)._open_search(text)
+	found_in_tab(interface)
+	_search(interface).table.selectAll()
+
+
+def _search(interface: Context) -> SearchScreen:
+	opened = window(interface).ui.tabs.currentWidget()
+	assert isinstance(opened, SearchScreen)
+	return opened
+
+
+@when(parsers.parse("je choisis « {entry} » au clic droit sur le résultat « {name} »"))
+def right_click_in_search(interface: Context, entry: str, name: str) -> None:
+	opened = _search(interface)
+	names = [shown.found.name for shown in opened.model.rows]
+	assert name in names, names
+	row = names.index(name)
+	place = opened.table.visualRect(opened.model.index(row, 0)).center()
+	_trigger(opened.line_menu(place), entry)
 
 
 @then(parsers.parse("la fiche a la section du plugin « remarque », au-dessus de ses boutons, qui montre « {text} »"))
@@ -302,3 +349,18 @@ def in_database(empty_database: Connection, name: str) -> None:
 @then(parsers.parse("le plugin a exporté la banque « {name} »"))
 def exported(empty_database: Connection, recorder: Recorder, name: str) -> None:
 	assert recorder.received == [("export", {"category": "bank", "identifiers": (_bank(empty_database, name),)})]
+
+
+def _sounds(database: Connection, titles: str) -> tuple[int, ...]:
+	found = []
+	for title in re.findall(r"« ([^»]+) »", titles):
+		((identifier,),) = database.execute("SELECT id FROM sounds WHERE title = %s", (title,)).fetchall()
+		found.append(int(str(identifier)))
+	return tuple(found)
+
+
+@then(parsers.re(r"le plugin a (?:aussi )?exporté les? sonores? (?P<titles>«.+»)"))
+def exported_sounds(empty_database: Connection, recorder: Recorder, titles: str) -> None:
+	point, data = recorder.received[-1]
+	assert (point, data["category"]) == ("export", "sound")
+	assert sorted(data["identifiers"]) == sorted(_sounds(empty_database, titles))

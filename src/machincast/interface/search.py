@@ -74,6 +74,10 @@ class SearchScreen(QWidget):
 	"""Ligne ouverte : genre, identifiant et nom de l'élément."""
 	insertion = Signal(str, int, str)
 	"""« Insérer après le sonore en cours » : genre, identifiant et nom de l'élément."""
+	opened_menu = Signal(QMenu, str, list, int)
+	"""Le menu du clic droit sur un résultat s'ouvre : le menu, le genre des éléments qu'il
+	vise, ces éléments (list[int]) et celui de la ligne cliquée. La fenêtre y laisse les plugins ajouter leurs entrées
+	(https://github.com/dascritch/machincast/issues/1097)."""
 
 	def __init__(self, repository: SearchRepository, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
@@ -182,15 +186,21 @@ class SearchScreen(QWidget):
 			clipboard.put(entries, text_list)
 
 	def line_menu(self, position: QPoint) -> QMenu:
-		"""« Copier » les résultats choisis, sur une ligne ou hors des lignes ; sur une séquence, une banque ou un
-		sonore, « Insérer après le sonore en cours »."""
+		"""« Copier » les résultats choisis, sur une ligne ou hors des lignes ; puis, sur une ligne, ses entrées."""
 		menu = QMenu(self.table)
 		menu.setToolTipsVisible(True)
 		clipboard.offer(menu, chosen=self.chosen() != [], copy=self.copy)
 		row = self.table.indexAt(position).row()
-		if (0 <= row < len(self.model.rows)) and (self.model.rows[row].found.category in INSERTABLE):
-			result = self.model.rows[row].found
-			menu.addSeparator()
+		if 0 <= row < len(self.model.rows):
+			self._line_entries(menu, row)
+		return menu
+
+	def _line_entries(self, menu: QMenu, row: int) -> None:
+		"""Sur une séquence, une banque ou un sonore, « Insérer après le sonore en cours » ; puis les entrées des plugins,
+		pour les résultats choisis du genre de la ligne cliquée, ou pour elle seule si elle n'en fait pas partie."""
+		result = self.model.rows[row].found
+		menu.addSeparator()
+		if result.category in INSERTABLE:
 			entry = menu.addAction(icons.icon("insert"), INSERT_AFTER)
 			on_air = self.on_air()
 			entry.setEnabled(on_air)
@@ -199,7 +209,11 @@ class SearchScreen(QWidget):
 			entry.triggered.connect(
 				lambda _ticked=False: self.insertion.emit(result.category, result.identifier, result.name)
 			)
-		return menu
+		chosen = [self.model.rows[rank].found for rank in self.chosen()]
+		if result not in chosen:
+			chosen = [result]
+		same = [found.identifier for found in chosen if found.category == result.category]
+		self.opened_menu.emit(menu, result.category, same, result.identifier)
 
 
 def _nothing_on_air() -> bool:

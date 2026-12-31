@@ -83,6 +83,40 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Quand la fenêtre de l'interface s'ouvre
 		Et je choisis « Exporter » au clic droit sur la ligne « Habillage » de l'onglet « Banques »
 		Alors le plugin a exporté la banque « Habillage »
+		Et la barre d'état annonce « Exporté : 1 »
+
+	Scénario: Un plugin ajoute son entrée au clic droit sur les sonores choisis d'une banque
+		https://github.com/dascritch/machincast/issues/1097 : les sonores choisis si la ligne cliquée en fait partie, d'elle
+		seule sinon.
+
+		Étant donné un plugin qui ajoute l'entrée « Exporter » au clic droit sur une ligne
+		Et les sonores :
+			| type | location    | artist | title   | state  | duration |
+			| file | virgule.mp3 | Radio  | Virgule | active | 5        |
+		Et la banque « Virgules », séquentielle, sans nom public, avec « Jingle », « Virgule »
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Virgules »
+		Et je choisis tous les sonores de la banque
+		Et je choisis « Exporter » au clic droit sur le sonore « Virgule » de la banque
+		Alors le plugin a exporté les sonores « Jingle », « Virgule »
+		Et la barre d'état annonce « Exporté : 2 »
+		Quand je ne choisis que le sonore « Jingle » de la banque
+		Et je choisis « Exporter » au clic droit sur le sonore « Virgule » de la banque
+		Alors le plugin a aussi exporté le sonore « Virgule »
+
+	Scénario: Un plugin ajoute son entrée au clic droit sur les résultats choisis d'une recherche
+		https://github.com/dascritch/machincast/issues/1097 : des résultats choisis, ceux du genre de la ligne cliquée.
+
+		Étant donné un plugin qui ajoute l'entrée « Exporter » au clic droit sur une ligne
+		Et les sonores :
+			| type | location     | artist | title      | state  | duration |
+			| file | jingle-2.mp3 | Radio  | Jingle bis | active | 5        |
+		Et la banque « Jingles », séquentielle, sans nom public, avec « Jingle »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je cherche « jingle » et choisis tous les résultats
+		Et je choisis « Exporter » au clic droit sur le résultat « Radio – Jingle bis »
+		Alors le plugin a exporté les sonores « Jingle », « Jingle bis »
+		Et la barre d'état annonce « Exporté : 2 »
 
 	Scénario: Un plugin ajoute sa colonne à une liste, à la fin, ses valeurs relues à chaque lecture
 		https://github.com/dascritch/machincast/issues/711 : le point « interface.list_columns », demandé à la construction

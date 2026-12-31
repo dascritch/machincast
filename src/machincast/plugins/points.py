@@ -99,8 +99,9 @@ CORE: dict[str, str] = {
 		"(https://github.com/dascritch/machincast/issues/703)"
 	),
 	"interface.context_menu": (
-		"asked by Machin interface when the context menu of a line of a list opens, with “menu”, “category”, "
-		"“identifiers” (the selection, or the clicked line), “clicked” and “parent”: the plugin adds its entries "
+		"asked by Machin interface when the context menu of a line opens, in a list, the sounds of a bank or a search, "
+		"with “menu”, “category”, “identifiers” (the selection, or the clicked line), “clicked”, “parent” and "
+		"“announce”, called with a text for the status bar: the plugin adds its entries "
 		"to the menu (https://github.com/dascritch/machincast/issues/591)"
 	),
 	"interface.table_formats": (

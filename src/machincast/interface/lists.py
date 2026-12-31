@@ -435,6 +435,10 @@ class List(QWidget):
 	"""« Dupliquer » choisi au clic droit sur une ligne : genre et identifiant de l'élément."""
 	requested_action = Signal(str, list)
 	"""Une action choisie au clic droit (machincast.interface.groups) : sa clé, et les éléments (list[int])."""
+	opened_menu = Signal(QMenu, str, list, int)
+	"""Le menu du clic droit sur une ligne s'ouvre : le menu, le genre des éléments qu'il
+	vise, ces éléments (list[int]) et celui de la ligne cliquée. La fenêtre y laisse les plugins ajouter leurs entrées
+	(https://github.com/dascritch/machincast/issues/1097)."""
 	requested_preview = Signal(int)
 	"""« Pré-écoute… » choisi au clic droit sur une ligne de la liste des sonores : le sonore de cette ligne
 	(https://github.com/dascritch/machincast/issues/226)."""
@@ -455,7 +459,6 @@ class List(QWidget):
 		colonnes des plugins, après celles de la liste. among : les seuls éléments de la liste ; None, tous."""
 		super().__init__(parent)
 		self.source = source
-		self.with_actions = actions
 		self.ui = Ui_List()
 		self.ui.setupUi(self)
 		self.model = FoundTable(searches, source.layout.with_added(added), self, among)
@@ -571,16 +574,9 @@ class List(QWidget):
 
 	def line_menu(self, index: QModelIndex) -> QMenu | None:
 		"""Le menu du clic droit sur cette ligne de la table : sur la sélection si elle en fait partie, sur elle seule
-		sinon ; aucun hors d'une ligne, ou pour une liste sans actions. « Dupliquer » ne vaut que pour un élément.
+		sinon ; aucun hors d'une ligne, ou sans rien à y proposer. « Dupliquer » ne vaut que pour un élément.
 		« Pré-écoute… », en tête, vaut pour la ligne cliquée seule, même dans une sélection."""
-		without_actions = (
-			(not self.duplicable)
-			and (self.grouped_actions == ())
-			and (not self.previewable)
-			and (self.item_menu is None)
-			and (not self._plugin_entries())
-		)
-		if (not index.isValid()) or (without_actions):
+		if not index.isValid():
 			return None
 		clicked = self._item(index.row())
 		items = self.selection()
@@ -597,24 +593,14 @@ class List(QWidget):
 			display.offer_preview(menu, clicked, self.requested_preview.emit)
 		if (self.item_menu is not None) and (self._in_item_menu_column(index)):
 			self.item_menu(menu, clicked, self._name(index.row()))
-		if self._plugin_entries():
-			data = {
-				"menu": menu,
-				"category": self.source.category,
-				"identifiers": list(items),
-				"clicked": clicked,
-				"parent": self,
-			}
-			plugins.active().points.collect(CONTEXT_MENU_POINT, data)
+		self.opened_menu.emit(menu, self.source.category, items, clicked)
+		if menu.actions() == []:
+			menu.deleteLater()
+			return None
 		return menu
 
 	def _in_item_menu_column(self, index: QModelIndex) -> bool:
 		return self.item_menu_column in (None, self.model.layout.sorts[index.column()])
-
-	def _plugin_entries(self) -> bool:
-		"""Des plugins ajoutent leurs entrées au clic droit d'une ligne, hors d'un choix d'éléments
-		(https://github.com/dascritch/machincast/issues/591)."""
-		return (self.with_actions) and (plugins.active().points.subscribers(CONTEXT_MENU_POINT) != [])
 
 	def _open(self, index: QModelIndex) -> None:
 		self.opened.emit(self.source.category, self._item(index.row()), self._name(index.row()))

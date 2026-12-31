@@ -14,7 +14,7 @@ from machincast.interface.sound_card import COLLAPSED_PANELS, SoundCard
 from machincast_tags.entry import TagEntry
 from machincast_tags.pills import Pills, described
 from machincast_tags.sound_tags_repository import SoundTagsRepository
-from machincast_tags.tag import Tag, Vocabulary, in_order
+from machincast_tags.tag import Tag, in_order
 from machincast_tags.texts import t
 
 GROUP = "tags_group"
@@ -29,6 +29,8 @@ class TagSection(CardSection):
 		self.setObjectName("tags")
 		self.repository = repository
 		self.tags: list[Tag] = []
+		self._known: tuple[int | None, list[Tag]] = (None, [])
+		"""Le sonore lu, et ses étiquettes telles que la base les avait."""
 		self.group = QGroupBox(t("Tags"), self)
 		self.group.setObjectName(GROUP)
 		self.pills = Pills(self.group)
@@ -47,19 +49,23 @@ class TagSection(CardSection):
 		self.entry.chosen.connect(self._add)
 
 	def read(self, identifier: int | None) -> None:
-		self.entry.propose(Vocabulary(frozenset(self.repository.kinds()), frozenset(self.repository.tags())))
+		self.entry.read(self.repository)
 		self._show([])
 		if identifier is not None:
 			self._show(in_order(self.repository.tags_of(identifier)))
+		self._known = (identifier, self.tags)
 
 	def write(self, identifier: int) -> None:
-		"""Un nom tapé, mais pas ajouté, serait perdu sans un mot : la fiche le dit."""
+		"""Un nom tapé, mais pas ajouté, serait perdu sans un mot : la fiche le dit. Des étiquettes que la fiche n'a pas
+		changées ne se réécrivent pas : elles ont pu changer ailleurs, pour plusieurs sonores à la fois
+		(https://github.com/dascritch/machincast/issues/1097)."""
 		if self.entry.text() != "":
 			raise Refusal(
 				t("The tag “{name}” is not added: Enter adds it, or clear it.").format(name=self.entry.text()),
 				self.entry.name,
 			)
-		self.repository.write(identifier, self.tags)
+		if (identifier, self.tags) != self._known:
+			self.repository.write(identifier, self.tags)
 
 	def _show(self, tags: list[Tag]) -> None:
 		self.tags = tags
