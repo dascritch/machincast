@@ -22,11 +22,11 @@ class PostgresFileGenres:
 
 	def taken(self, sound: int) -> str | None:
 		found = self._connection.execute(
-			"SELECT properties -> %s ->> 'genre' FROM sounds WHERE id = %s", (KEY, sound)
+			"SELECT max(properties -> %s ->> 'genre') FROM sounds WHERE id = %s", (KEY, sound)
 		).fetchone()
-		if (found is None) or (found[0] is None):
-			return None
-		return str(found[0])
+		assert found is not None
+		genre: str | None = found[0]
+		return genre
 
 	def take(self, sound: int, genre: str) -> None:
 		"""Un sonore effacé de la base entre-temps est laissé de côté."""

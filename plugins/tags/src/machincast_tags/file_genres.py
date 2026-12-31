@@ -6,7 +6,7 @@ plugin n'ouvre aucun fichier. La case de la fenêtre du plugin (machincast_tags.
 """
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from typing import Any
 
 from machincast.database import SHORT_TEXT_LENGTH
@@ -18,20 +18,16 @@ from machincast_tags.texts import t
 log = logging.getLogger(__name__)
 
 
-def detailed(open_genres: Opener[FileGenresRepository]) -> Callable[[Mapping[str, Any]], None]:
+def detailed(open_genres: Opener[FileGenresRepository], data: Mapping[str, Any]) -> None:
 	"""Dans le fil des plugins de Machin indexer : son dépôt, ouvert sur sa propre connexion."""
-
-	def read(data: Mapping[str, Any]) -> None:
-		genre = cleaned(str(data["metadata"].get("genre", "")))[:SHORT_TEXT_LENGTH]
-		if genre == "":
-			return
-		try:
-			with open_genres() as genres:
-				tag(genres, data["sound"], genre)
-		except Unreachable as error:
-			log.error(t("Tags: {error}").format(error=error))
-
-	return read
+	genre = cleaned(str(data["metadata"].get("genre", "")))[:SHORT_TEXT_LENGTH]
+	if genre == "":
+		return
+	try:
+		with open_genres() as genres:
+			tag(genres, data["sound"], genre)
+	except Unreachable as error:
+		log.error(t("Tags: {error}").format(error=error))
 
 
 def tag(genres: FileGenresRepository, sound: int, genre: str) -> None:

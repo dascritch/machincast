@@ -17,6 +17,8 @@ Dans Machin indexer, le genre écrit dans un fichier devient une étiquette, si 
 (machincast_tags.file_genres, https://github.com/dascritch/machincast/issues/1100).
 """
 
+from functools import partial
+
 from machincast.plugins import Plugin
 from machincast_tags import file_genres
 from machincast_tags.file_genres_postgres import PostgresFileGenres
@@ -27,7 +29,7 @@ from machincast_tags.vocabulary_postgres import PostgresVocabulary
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt."""
 	if plugin.context.executable == "Machin_indexer":
-		plugin.on("indexer.sound_detailed", file_genres.detailed(plugin.repository(PostgresFileGenres)))
+		plugin.on("indexer.sound_detailed", partial(file_genres.detailed, plugin.repository(PostgresFileGenres)))
 	if plugin.context.executable == "Machin_interface":
 		from machincast_tags.management import TagManager
 		from machincast_tags.search_field import TagSearchField

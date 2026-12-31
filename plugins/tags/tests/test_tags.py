@@ -653,7 +653,7 @@ def genres_ticked(context: Context, ticked: str) -> None:
 def _read(context: Context, name: str, metadata: dict[str, object]) -> None:
 	"""Ce que Machin indexer notifie aux plugins une fois le fichier lu."""
 	data = {"sound": context.sounds[name], "location": f"/sons/{name}.flac", "metadata": metadata}
-	file_genres.detailed(context.stored.opened)(data)
+	file_genres.detailed(context.stored.opened, data)
 
 
 @given(parsers.parse("Machin indexer a lu « {name} », de genre « {genre} »"))

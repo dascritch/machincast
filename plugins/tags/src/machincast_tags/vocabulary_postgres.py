@@ -45,22 +45,21 @@ class PostgresVocabulary:
 		return uses
 
 	def save_kind(self, name: str, kind: Kind) -> Result[None, KindRefusal]:
-		if (
-			self._count(
-				"SELECT count(*) FROM tag_types WHERE lower(name) = lower(%s) AND lower(name) <> lower(%s)",
-				kind.name,
-				name,
-			)
-			> 0
+		if self._value(
+			"SELECT EXISTS (SELECT 1 FROM tag_types WHERE lower(name) = lower(%s) AND lower(name) <> lower(%s))",
+			kind.name,
+			name,
 		):
 			return Err(NameTaken())
-		several = self._count(
-			"SELECT count(*) FROM (SELECT st.sound_id FROM sound_tags st JOIN tags t ON t.id = st.tag_id"
-			" JOIN tag_types k ON k.id = t.tag_type_id JOIN sounds s ON s.id = st.sound_id"
-			" WHERE %s AND lower(k.name) = lower(%s) AND s.deleted_at IS NULL"
-			" GROUP BY st.sound_id HAVING count(*) > 1) AS several",
-			kind.single,
-			name,
+		several = int(
+			self._value(
+				"SELECT count(*) FROM (SELECT st.sound_id FROM sound_tags st JOIN tags t ON t.id = st.tag_id"
+				" JOIN tag_types k ON k.id = t.tag_type_id JOIN sounds s ON s.id = st.sound_id"
+				" WHERE %s AND lower(k.name) = lower(%s) AND s.deleted_at IS NULL"
+				" GROUP BY st.sound_id HAVING count(*) > 1) AS several",
+				kind.single,
+				name,
+			)
 		)
 		if several > 0:
 			return Err(SeveralTags(several))
@@ -92,10 +91,7 @@ class PostgresVocabulary:
 		)
 
 	def file_genres_kind(self) -> str:
-		found = self._connection.execute(f"SELECT k.name FROM tag_types k WHERE {FILE_GENRES}").fetchone()
-		if found is None:
-			return ""
-		return str(found[0])
+		return str(self._value(f"SELECT coalesce(max(k.name), '') FROM tag_types k WHERE {FILE_GENRES}"))
 
 	def tag_file_genres(self, *, on: bool) -> None:
 		self._connection.execute(f"UPDATE tag_types k SET properties = k.properties - '{KEY}' WHERE {FILE_GENRES}")
@@ -107,7 +103,8 @@ class PostgresVocabulary:
 				(GENRE, KEY, Jsonb({"file_genres": True})),
 			)
 
-	def _count(self, query: str, *values: str | bool) -> int:
+	def _value(self, query: str, *values: str | bool) -> Any:
+		"""La seule valeur que rend cette requête."""
 		found = self._connection.execute(query, values).fetchone()
 		assert found is not None
-		return int(found[0])
+		return found[0]
