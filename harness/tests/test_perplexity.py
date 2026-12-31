@@ -76,6 +76,7 @@ def test_score_source_uses_the_scorer_on_each_segment() -> None:
 	scored = [segment for segment in report.segments if segment.perplexity is not None]
 	assert len(scored) > 0
 	for segment in scored:
+		assert segment.perplexity is not None
 		assert math.isclose(segment.perplexity, math.e)
 
 
@@ -238,3 +239,70 @@ def test_the_files_table_sorts_modules_by_decreasing_perplexity() -> None:
 	)
 	text = render_markdown([low, high])
 	assert text.index("high.py") < text.index("low.py")
+
+
+def test_parse_rows_reads_the_functions_table() -> None:
+	from harness.perplexity import parse_rows
+
+	markdown = "# T\n\n| perplexité | tokens | fichier | segment | ligne |\n| --- | --- | --- | --- | --- |\n| 42.7 | 37 | `src/x.py` | `C.f` | 50 |\n| 12.5 | 443 | `src/x.py` | `<module>` | 1 |\n"
+	rows = parse_rows(markdown)
+	assert len(rows) == 2
+	assert rows[0].path == "src/x.py"
+	assert rows[0].segment == "C.f"
+	assert rows[0].line == 50
+	assert rows[0].tokens == 37
+	assert rows[0].perplexity == 42.7
+
+
+def test_parse_rows_reads_the_files_table_of_the_new_format() -> None:
+	from harness.perplexity import parse_rows
+
+	markdown = "## Fichiers\n\n| perplexité | tokens | fichier |\n| --- | --- | --- |\n| 12.5 | 443 | `src/x.py` |\n"
+	rows = parse_rows(markdown)
+	assert len(rows) == 1
+	assert rows[0].segment == "<module>"
+
+
+def test_complexity_of_a_source_gives_cyclomatic_by_function() -> None:
+	from harness.perplexity import complexities_of
+
+	code = "def simple():\n\treturn 1\n\n\ndef branched(x):\n\tif x:\n\t\treturn 1\n\treturn 2\n"
+	complexities = complexities_of("x.py", code)
+	assert complexities.functions["simple"] == 1
+	assert complexities.functions["branched"] == 2
+
+
+def test_complexity_of_a_class_sums_the_cyclomatic_of_its_methods() -> None:
+	from harness.perplexity import complexities_of
+
+	code = "class C:\n\tdef a(self, x):\n\t\tif x:\n\t\t\treturn 1\n\t\treturn 2\n\n\tdef b(self, x):\n\t\tif x:\n\t\t\treturn 1\n\t\treturn 2\n"
+	complexities = complexities_of("x.py", code)
+	assert complexities.wmc["C"] == 4
+
+
+def test_complexity_total_of_the_module_sums_everything() -> None:
+	from harness.perplexity import complexities_of
+
+	code = "def branched(x):\n\tif x:\n\t\treturn 1\n\treturn 2\n\n\ndef simple():\n\treturn 1\n"
+	complexities = complexities_of("x.py", code)
+	assert complexities.total == 3
+
+
+def test_render_crossed_adds_the_complexity_column() -> None:
+	from harness.perplexity import ReportRow, complexities_of, render_crossed
+
+	row = ReportRow(path="x.py", segment="branched", line=1, tokens=30, perplexity=12.5)
+	code = "def branched(x):\n\tif x:\n\t\treturn 1\n\treturn 2\n"
+	rendered = render_crossed([row], {"x.py": complexities_of("x.py", code)})
+	assert "CC" in rendered
+	assert "| 12.5 | 30 | 2 |" in rendered
+
+
+def test_render_crossed_marks_the_wmc_of_a_class() -> None:
+	from harness.perplexity import ReportRow, complexities_of, render_crossed
+
+	row = ReportRow(path="x.py", segment="C", line=1, tokens=30, perplexity=12.5)
+	code = "class C:\n\tdef a(self, x):\n\t\tif x:\n\t\t\treturn 1\n\t\treturn 2\n"
+	rendered = render_crossed([row], {"x.py": complexities_of("x.py", code)})
+	assert "WMC" in rendered
+	assert "1" in rendered
