@@ -7935,6 +7935,17 @@ msgstr ""
 "diffusion le prend dès le sonore suivant."
 
 #: machincast/interface/transition_fields.py
+#: machincast/interface/ui/preferences.ui
+msgid ""
+"A fade that falls in a silence shorter than itself moves back into the "
+"sound to keep its duration. Manual editing: the playback, the fade point or "
+"the fade position is set by hand for this sound."
+msgstr ""
+"Un fade qui tombe dans un silence plus court que lui recule dans le son "
+"pour garder sa durée. Édition manuelle : la lecture, le point ou la "
+"position du fade est réglé à la main pour ce sonore."
+
+#: machincast/interface/transition_fields.py
 #, python-brace-format
 msgid ""
 "Set the {crossfade} to {seconds} for all the sounds of the bank “{name}”, "
@@ -7953,21 +7964,6 @@ msgstr ""
 "qui n'en ont pas ? Les autres gardent le leur{including}."
 
 #: machincast/interface/transition_fields.py
-#: machincast/interface/ui/preferences.ui
-msgid ""
-"A fade that falls in a silence shorter than itself moves back into the "
-"sound to keep its duration. Manual editing: the playback, the fade point or "
-"the fade position is set by hand for this sound."
-msgstr ""
-"Un fade qui tombe dans un silence plus court que lui recule dans le son "
-"pour garder sa durée. Édition manuelle : la lecture, le point ou la "
-"position du fade est réglé à la main pour ce sonore."
-
-#: machincast/interface/transition_fields.py
-msgid "Common to all the sounds: it is changed with “Default settings”"
-msgstr "Commun à tous les sonores : se change avec « Réglages par défaut »"
-
-#: machincast/interface/transition_fields.py
 #, python-brace-format
 msgid ""
 " The fades of all the sounds played without their silences move back into "
@@ -7975,10 +7971,6 @@ msgid ""
 msgstr ""
 " Le recul des fades passe à « {rule} », pour tous les sonores joués sans "
 "leurs silences."
-
-#: machincast/interface/transition_fields.py
-msgid "Each sound has its own: it is changed with “Settings of the sound”"
-msgstr "Propre à chaque sonore : se change avec « Réglages du sonore »"
 
 #: machincast/interface/transition_fields.py
 msgid ", including this one"

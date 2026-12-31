@@ -1,6 +1,7 @@
 """Scénarios de l'onglet « Enchaînements », sur les doublures de ses ports
 (https://github.com/dascritch/machincast/issues/1006)."""
 
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
@@ -9,9 +10,9 @@ from typing import Any
 
 import numpy
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 
@@ -281,6 +282,12 @@ def own_fade_out(bench: Bench, title: str, position: str, point: float) -> None:
 	_properties(bench, title, {"fade_out_position": position, "fade_out_point": point})
 
 
+@given(parsers.parse("« {title} » s'appelle « {name} »"))
+def renamed(bench: Bench, title: str, name: str) -> None:
+	sound = bench.identifiers[title]
+	bench.sounds.sounds[sound] = replace(bench.sounds.sounds[sound], title=name)
+
+
 @given(parsers.parse("un pic s'entend à {instant} secondes de la fin de « {title} »"))
 def peak(bench: Bench, title: str, instant: str) -> None:
 	_properties(bench, title, {"loudness": {"end_peaks": [-3.0], "end_from": seconds(instant).total_seconds()}})
@@ -383,6 +390,17 @@ def tuned(bench: Bench, side: str, fade: str) -> None:
 @when(parsers.re(rf"la lecture sans les silences {SIDE} est (?P<state>cochée|décochée)"))
 def silences_ticked(bench: Bench, side: str, state: str) -> None:
 	bench.track(side).fields.silences.setChecked(state == "cochée")
+
+
+@when("les blocs sont côte à côte", target_fixture="blocks")
+def side_by_side(bench: Bench) -> list[QRect]:
+	bench.screen.resize(1300, 700)
+	bench.qtbot.waitUntil(lambda: len({place.top() for place in _blocks(bench)}) == 1)
+	return _blocks(bench)
+
+
+def _blocks(bench: Bench) -> list[QRect]:
+	return [block.geometry() for block in (bench.screen.ending, bench.screen.mixer, bench.screen.starting)]
 
 
 @when(parsers.re(rf"le recul {SIDE} passe à « (?P<rule>[^»]+) »"))
@@ -569,14 +587,22 @@ def bound_at(bench: Bench, side: str, exactly: str | None, position: str) -> Non
 	assert found == pytest.approx(expected, abs={True: 1e-6, False: PRECISION}[exactly is not None])
 
 
-@then(parsers.re(rf"la lecture {SIDE} (?P<state>se règle|est grisée, et dit que seul le sonore l'a)\s*$"))
-def playback_set(bench: Bench, side: str, state: str) -> None:
-	"""Avec elle, tout ce que seul le sonore peut garder ; la durée du fondu se règle toujours."""
+@then(parsers.re(rf"le bloc {SIDE} ne montre que « (?P<names>[^»]+) »"))
+def shown_settings(bench: Bench, side: str, names: str) -> None:
 	fields = bench.track(side).fields
-	for control in (fields.side.silence, fields.silences, fields.side.point, fields.side.position):
-		assert control.isEnabled() is (state == "se règle")
-		assert ("Réglages du sonore" in control.toolTip()) is (state != "se règle")
-	assert fields.side.duration.isEnabled()
+	controls = {
+		"Lecture": fields.side.silence,
+		"Fade": fields.side.fade,
+		"Auto": fields.side.auto,
+		"Point de fade": fields.side.point,
+		"Position du fade": fields.side.position,
+		"Durées de fade": fields.side.duration,
+		"Recul du fade": fields.recede,
+		"Toujours jouer sans les silences en début et en fin": fields.silences,
+	}
+	assert [name for name, control in controls.items() if control.isVisibleTo(fields)] == names.split(", ")
+	labels = [label.text() for label in fields.findChildren(QLabel) if label.isVisibleTo(fields)]
+	assert set(labels) & controls.keys() == set(names.split(", ")) - {"Auto", fields.silences.text()}
 
 
 @then(parsers.re(r"(?P<side>le sortant|l'entrant) se joue sans ses silences"))
@@ -607,6 +633,22 @@ def parts_of_block(bench: Bench) -> None:
 		assert all(block.isAncestorOf(part) for part in (*parts, track.card, track.settings))
 		heights = [part.mapTo(block, part.rect().topLeft()).y() for part in parts]
 		assert heights == sorted(heights)
+
+
+@then("les blocs restent côte à côte, de la même largeur")
+def still_side_by_side(bench: Bench, blocks: list[QRect]) -> None:
+	QApplication.processEvents()
+	assert [(place.left(), place.top(), place.width()) for place in _blocks(bench)] == [
+		(place.left(), place.top(), place.width()) for place in blocks
+	]
+
+
+@then(parsers.re(rf"le choix des réglages {SIDE} s'abrège, et donne son texte entier dans sa liste"))
+def shortened_choice(bench: Bench, side: str) -> None:
+	box = bench.track(side).settings
+	box.showPopup()
+	assert box.view().width() >= box.fontMetrics().horizontalAdvance(box.currentText()) > box.width()
+	box.hidePopup()
 
 
 @then("chaque piste ne montre que sa frise")
@@ -641,15 +683,9 @@ def drawn_outside(bench: Bench, side: str, where: str) -> None:
 	assert (columns[0], columns[-1]) == pytest.approx(spans[where], abs=3)
 
 
-@then(
-	parsers.re(
-		rf"le recul {SIDE} est « (?P<rule>[^»]+) », et (?P<state>se règle|dit qu'il est commun à tous les sonores)$"
-	)
-)
-def recede_shown(bench: Bench, side: str, rule: str, state: str) -> None:
-	box = bench.track(side).fields.recede
-	assert (box.currentText(), box.isEnabled()) == (rule, state == "se règle")
-	assert ("Réglages par défaut" in box.toolTip()) is (state != "se règle")
+@then(parsers.re(rf"le recul {SIDE} est « (?P<rule>[^»]+) »"))
+def recede_shown(bench: Bench, side: str, rule: str) -> None:
+	assert bench.track(side).fields.recede.currentText() == rule
 
 
 @then(
@@ -799,9 +835,21 @@ def faders(bench: Bench, outgoing: int, incoming: int, cross: int) -> None:
 	assert [mixer.outgoing.value(), mixer.incoming.value(), mixer.cross.value()] == [outgoing, incoming, cross]
 
 
-@then(parsers.parse("la mixette dit « {end} » du sortant et « {start} » de l'entrant"))
-def times(bench: Bench, end: str, start: str) -> None:
-	assert (bench.screen.ending.time.text(), bench.screen.starting.time.text()) == (end, start)
+@then(
+	parsers.re(
+		r"une pilule dit « (?P<end>[^»]+) » à droite du sortant et « (?P<start>[^»]+) » à gauche de l'entrant, hors de ce"
+		r" qui se joue"
+	)
+)
+def pills(bench: Bench, end: str, start: str) -> None:
+	outgoing, incoming = bench.screen.outgoing.lane, bench.screen.incoming.lane
+	assert (outgoing.legend, incoming.legend) == (end, start)
+	first, second = outgoing.legend_background(), incoming.legend_background()
+	assert (first is not None) and (second is not None)
+	assert outgoing.seconds_to_x(outgoing.sliders["end"]) < first.left() < first.right() < outgoing.width()
+	assert 0 < second.left() < second.right() < incoming.seconds_to_x(incoming.sliders["start"])
+	counters = [run for run, font in outgoing.legend_runs() if font.family() != outgoing.font().family()]
+	assert counters == re.findall(r"[\d,]+", end)
 
 
 @then("les VU-mètres ne montrent rien")

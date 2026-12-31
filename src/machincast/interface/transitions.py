@@ -16,10 +16,10 @@ from typing import Any
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
-	QComboBox,
 	QHBoxLayout,
 	QLabel,
 	QPushButton,
+	QSizePolicy,
 	QSpinBox,
 	QToolButton,
 	QVBoxLayout,
@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from machincast.configuration import Audio
 from machincast.i18n import _
 from machincast.interface import display, icons, preferences, scrolling
+from machincast.interface.device_choice import DeviceChoice
 from machincast.interface.fine_settings_repository import Edge
 from machincast.interface.preview import READING, play_icon, stop_icon
 from machincast.interface.preview_player import Player, Source
@@ -51,6 +52,8 @@ AROUND = (2, 5)
 AROUND_AT_FIRST = 3
 MARGIN = 5.0
 """Secondes décodées de part et d'autre de ce que montre une piste : un petit changement de réglage n'attend pas."""
+SETTINGS_WIDTH = 320
+"""Points du choix des réglages, au plus : un long nom de banque s'y abrège."""
 HEADINGS = (_("Outgoing sound"), _("Incoming sound"))
 SEPARATE = _("The two sounds do not overlap, they are played end to end, at full volume: {reasons}.")
 OUTGOING_UNHEARD = {
@@ -143,6 +146,10 @@ class Track(QWidget):
 		super().__init__(parent)
 		self.name = QLabel(self)
 		self.name.setWordWrap(True)
+		# Un long titre passe à la ligne, sans élargir son bloc.
+		policy = self.name.sizePolicy()
+		policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
+		self.name.setSizePolicy(policy)
 		self.card = QToolButton(self)
 		self.card.setObjectName("card")
 		self.card.setIcon(icons.icon("sound"))
@@ -151,9 +158,9 @@ class Track(QWidget):
 		self.card.clicked.connect(lambda: self.opened_card.emit(self.piece.source))
 		self.choose = QPushButton(_("Choose a sound…"), self)
 		self.choose.setObjectName("choose")
-		self.settings = QComboBox(self)
+		self.settings = DeviceChoice(self)
 		self.settings.setObjectName("settings")
-		self.settings.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+		self.settings.setMaximumWidth(SETTINGS_WIDTH)
 		self.settings.setToolTip(
 			_("The fades to try: those the sound has on its own, through one of its banks, or by default")
 		)
@@ -162,7 +169,7 @@ class Track(QWidget):
 		self.fields.edited.connect(self._edit)
 		self.fields.revert.clicked.connect(self._settle)
 		self.fields.menu.triggered.connect(lambda action: self.saving.emit(action.data()))
-		self.lane = Lane(self)
+		self.lane = Lane(self, entry=entry)
 		# Pendant le glissement, la piste garde son cadre : le suivre déplacerait le temps sous la souris.
 		self.lane.dropped_slider.connect(self.fields.slide)
 		self.lane.dropped_slider.connect(self.changed)
@@ -279,7 +286,7 @@ class TransitionScreen(QWidget):
 		# Les noms que l'aide contextuelle de l'onglet cherche.
 		self.outgoing.lane.setObjectName("outgoing")
 		self.incoming.lane.setObjectName("incoming")
-		self.outgoing.fields.side.silence.setObjectName("fields")
+		self.outgoing.fields.side.duration.setObjectName("fields")
 		self.outgoing.fields.save.setObjectName("save")
 		self.outgoing.fields.revert.setObjectName("revert")
 		self.outgoing.lane.placed.connect(lambda position: self.play(position - self.played.outgoing.origin))
@@ -398,8 +405,8 @@ class TransitionScreen(QWidget):
 		self.outgoing.lane.put_head(heads[0])
 		self.incoming.lane.put_head(heads[1])
 		self.mixer.show_mix(self.played.faders(instant), mix.readings(instant - self._begin()))
-		self.ending.time.setText(ending(self.played.outgoing.end - instant))
-		self.starting.time.setText(starting(instant))
+		self.outgoing.lane.show_legend(ending(self.played.outgoing.end - instant))
+		self.incoming.lane.show_legend(starting(instant))
 
 	def put(self, outgoing: Cue, incoming: Cue) -> None:
 		"""Deux sonores de l'antenne, chacun avec les réglages de ce qui le fait jouer

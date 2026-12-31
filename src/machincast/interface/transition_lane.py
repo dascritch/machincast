@@ -15,7 +15,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPalette, QPen
 from PySide6.QtWidgets import QWidget
 
 from machincast.i18n import _, decimal
-from machincast.interface import wave_tint
+from machincast.interface import cartouche, wave_tint
 from machincast.interface.timeline import BRACKET_COLOUR, Drawing, Timeline, draw_chunk
 from machincast.interface.transition_rules import EMPTY, Excerpt, measured, spectrum
 from machincast.interface.wave_tint import WaveTint
@@ -27,6 +27,8 @@ OUTSIDE_OPACITY = 40
 """Opacité, sur 255, du voile posé sur ce que l'antenne ne joue pas."""
 
 
+LEGEND_GAP = 2.0
+"""Points entre la pilule du temps qui reste et les bords de la piste."""
 LEVEL_WIDTH = 1.5
 LEVEL_MARGIN = 6
 """Points autour du nom d'un seuil."""
@@ -96,8 +98,10 @@ def _drawn(
 
 
 class Lane(Timeline):
-	def __init__(self, parent: QWidget | None = None) -> None:
+	def __init__(self, parent: QWidget | None = None, *, entry: bool) -> None:
+		"""entry : le sonore entre, ce qui ne se joue pas est à gauche ; il sort, c'est à droite."""
 		super().__init__(parent)
+		self.entry = entry
 		self.view = View()
 		self.excerpt = EMPTY
 		self.tint: WaveTint | None = None
@@ -125,6 +129,13 @@ class Lane(Timeline):
 
 	def seconds_to_x(self, value: float) -> float:
 		return (value - self.view.start) / (self.view.end - self.view.start) * self.width()
+
+	def legend_area(self) -> QRectF:
+		"""Le temps qui reste, hors de la partie jouée : au bord de la piste, sous le nom des seuils."""
+		width, height = self.legend_size()
+		width, height = width + 2 * cartouche.MARGIN + 2, height + cartouche.MARGIN + 2
+		left = {True: LEGEND_GAP, False: self.width() - width - LEGEND_GAP}[self.entry]
+		return QRectF(left, self.height() - height - LEGEND_GAP, width, height)
 
 	def _shape_image(self, colour: QColor) -> QImage:
 		size = (max(1, self.width()), max(1, self.height()))
