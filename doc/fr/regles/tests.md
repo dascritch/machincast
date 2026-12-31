@@ -35,6 +35,9 @@ Les modules de `tests/` sont rangés par famille, et trois dossiers rassemblent 
 - `socle/test_documentation.py` : les règles d'écriture de la documentation ([`documentation.feature`](../../../tests/features/documentation.feature), [#1078](https://github.com/dascritch/machincast/issues/1078)), jouées par la CI à chaque PR (job `documentation` de [`metriques.yml`](../../../.github/workflows/metriques.yml)), avec les mêmes seules dépendances.
 	Le scénario qui lance `install.sh` et les binaires que cite `INSTALL.md` demande Qt et GStreamer : seule la suite complète le joue.
 - `interface/`, `lecture/`, `indexation/`, `intranet/`, `plugins/` et `socle/` : joués par la suite complète, lancée à la demande par déclenchement manuel de la CI, et sur un poste.
+- `plugins/<nom>/tests/`, dans le dossier de chaque plugin : tous ceux des plugins qu'une PR modifie, et eux seuls, sont joués par la CI à chaque push (job `plugins` de [`tests-ci.yml`](../../../.github/workflows/tests-ci.yml), [#1278](https://github.com/dascritch/machincast/issues/1278)), sous Ubuntu 26.04 avec PostgreSQL, Qt et GStreamer.
+	Le job est sauté quand la PR ne modifie aucun plugin, ou seulement sa documentation (`doc/`, `*.md`).
+	Une PR qui modifie seulement le cœur ne les joue pas : la suite complète les a tous.
 - `poste/` et `long/` : hors CI, sur un poste de développement.
 - `release/` : `pytest -m release`, à la release candidate.
 
@@ -42,7 +45,7 @@ Un module qui réclame une carte son, ou qui dure plus d'une minute, n'entre pas
 
 Chaque job de la CI publie un rapport des tests au format JUnit ([#846](https://github.com/dascritch/machincast/issues/846)).
 Sur la PR, un check « Rapport · <job> » donne le nombre de tests réussis, échoués et ignorés.
-Pour les jobs `regles`, `decodage` et `contrat`, il annote chaque test, par son titre, à son fichier et à sa ligne ; un test en échec y porte son message.
+Pour les jobs `regles`, `decodage`, `contrat` et `plugins`, il annote chaque test, par son titre, à son fichier et à sa ligne ; un test en échec y porte son message.
 La suite complète, des milliers de tests, n'annote que ses échecs.
 Le résumé du run, page Summary de GitHub Actions, liste chaque test, groupé par fichier, avec son résultat et sa durée.
 Pytest écrit pour cela le format `xunit1` (`-o junit_family=xunit1`) : son défaut, `xunit2`, perd le fichier et la ligne de chaque test.

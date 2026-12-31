@@ -2,7 +2,7 @@
 
 Les modules de test sont rangés par famille.
 Trois dossiers à part, `poste/`, `long/` et `release/`, rassemblent ceux que la CI ne joue pas.
-La CI joue `integration_ci/`, `contrat/`, `socle/test_code_rules.py` et `socle/test_documentation.py` à chaque push d'une PR, et la suite complète sur déclenchement manuel.
+La CI joue `integration_ci/`, `contrat/`, `socle/test_code_rules.py` et `socle/test_documentation.py` à chaque push d'une PR, tous les tests des plugins que la PR modifie (`plugins/<nom>/tests/`, [#1278](https://github.com/dascritch/machincast/issues/1278)), et la suite complète sur déclenchement manuel.
 Un dossier se lance seul par `pytest tests/<dossier>`.
 Chaque job de la CI publie un rapport JUnit sur la PR, un check « Rapport · <job> », et garde ses fichiers XML en artefact du run ([#846](https://github.com/dascritch/machincast/issues/846)).
 

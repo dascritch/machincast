@@ -102,6 +102,8 @@ Le harnais ne fait partie ni de `src/` ni des scénarios : il lit le code, il ne
 Les suites de contrat des ports du son se jouent dans les deux ([#1015](https://github.com/dascritch/machincast/issues/1015)) : le job Contrat, sans GStreamer, n'en joue que les doublures ; le job Décodage GStreamer joue aussi les adaptateurs.
 La portée du décodage comprend l'interface Qt : `tests/integration_ci/lecture/test_priority.py` importe `indexer/__main__.py`, qui importe `interface/__main__.py`.
 
+Le job Plugins modifiés joue tous les tests des plugins que la PR modifie, et eux seuls ([#1278](https://github.com/dascritch/machincast/issues/1278)) : la même garde donne leurs noms, `plugins=<noms>`, et il est sauté quand il n'y en a pas. Il a le poste de la suite complète, Ubuntu 26.04, PostgreSQL, Qt et GStreamer, dont il partage les étapes par des ancres YAML.
+
 Ces jobs ne lancent pas la suite complète des scénarios, qui demande PostgreSQL, Qt et GStreamer : elle reste dans `bin/Machin dev-test`, et dans `tests-ci.yml` à la demande.
 
 Le commentaire de qualité se lance à la main par `python -m harness.quality --output qualite.md` ; la commande sort en erreur dès qu'un contrôle trouve un problème.

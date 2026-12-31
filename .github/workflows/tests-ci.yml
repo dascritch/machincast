@@ -5,6 +5,8 @@ name: Tests CI
 # « Contrat de l'ordonnanceur » joue la suite de contrat du dépôt contre un PostgreSQL jetable (Testcontainers,
 # https://github.com/dascritch/machincast/issues/773). Le job « Règles du code » lit le code, sans l'exécuter, à chaque
 # PR (https://github.com/dascritch/machincast/issues/1017).
+# Le job « Plugins modifiés » joue tous les tests des plugins que la PR modifie, et eux seuls
+# (https://github.com/dascritch/machincast/issues/1278), sur le même poste que la suite.
 # La suite coûte des minutes d'exécuteur : elle ne se lance qu'à la main (workflow_dispatch). Elle tourne dans un
 # conteneur Ubuntu 26.04, la cible de MachinCast, répartie en groupes pour mesurer la durée de chacun.
 # Chaque job écrit un rapport JUnit XML par lancement de pytest ou de bats, dans rapports/, le publie sur la PR (un
@@ -34,6 +36,7 @@ jobs:
     outputs:
       decodage: ${{ steps.filtre.outputs.decodage }}
       contrat: ${{ steps.filtre.outputs.contrat }}
+      plugins: ${{ steps.filtre.outputs.plugins }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -201,6 +204,65 @@ jobs:
           path: rapports/
           if-no-files-found: ignore
 
+  plugins:
+    # Les tests d'un plugin demandent PostgreSQL, Qt et GStreamer : le job a le poste de la suite complète, dont il partage
+    # les étapes par des ancres YAML. Il est sauté quand la PR ne modifie aucun plugin.
+    name: Plugins modifiés
+    needs: changements
+    if: needs.changements.outputs.plugins != ''
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    timeout-minutes: 45
+    env: &environnement
+      DEBIAN_FRONTEND: noninteractive
+      LANG: C.UTF-8
+      TZ: Europe/Paris
+    steps:
+      - &paquets
+        name: Installer les paquets du système
+        run: |
+          apt-get update -y
+          apt-get install -y git sudo tzdata python3-venv python3-dev build-essential pkg-config \
+            libgirepository-2.0-dev libcairo2-dev gir1.2-gstreamer-1.0 gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-alsa gstreamer1.0-pulseaudio \
+            gstreamer1.0-pipewire pipewire pipewire-bin wireplumber libmagic1t64 postgresql bash-completion acl \
+            bats shellcheck desktop-file-utils nginx php-cli openssl libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libxkbfile1 \
+            libfontconfig1 libdbus-1-3 fonts-dejavu-core
+      - uses: actions/checkout@v7
+      - &poste
+        name: Préparer le compte, la base et le venv
+        run: bash tests/integration_ci/preparer.sh
+      - name: Lancer les tests des plugins modifiés
+        env:
+          PLUGINS: ${{ needs.changements.outputs.plugins }}
+        run: su dev -c "bash tests/integration_ci/lancer.sh plugins ${PLUGINS}"
+      - &durees
+        name: Publier les durées
+        if: always()
+        run: if [ -f durees.md ]; then cat durees.md >> "${GITHUB_STEP_SUMMARY}"; fi
+      - name: Publier le rapport des tests
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: rapports/*.xml
+          check_name: Rapport · Plugins modifiés
+          # Le check ne montre que des annotations : une par test, réussi compris, à son fichier et sa ligne.
+          annotate_notice: true
+          # Chaque test, réussi, ignoré ou en échec, une ligne par test, groupée par fichier.
+          detailed_summary: true
+          include_passed: true
+          include_skipped: true
+          group_suite: true
+          include_time_in_summary: true
+          check_title_template: "{{FILE_NAME}} | {{TEST_NAME}}"
+      - name: Garder les rapports des tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-plugins
+          path: rapports/
+          if-no-files-found: ignore
+
   suite:
     # Nom fixe : GitHub ajoute lui-même le groupe de la matrice, « Suite complète (1) »,
     # et affiche « Suite complète » quand le job est sauté.
@@ -213,28 +275,14 @@ jobs:
       fail-fast: false
       matrix:
         groupe: ["1", "2", "3", "4", plugins, wrapper]
-    env:
-      DEBIAN_FRONTEND: noninteractive
-      LANG: C.UTF-8
-      TZ: Europe/Paris
+    env: *environnement
     steps:
-      - name: Installer les paquets du système
-        run: |
-          apt-get update -y
-          apt-get install -y git sudo tzdata python3-venv python3-dev build-essential pkg-config \
-            libgirepository-2.0-dev libcairo2-dev gir1.2-gstreamer-1.0 gstreamer1.0-plugins-base \
-            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-alsa gstreamer1.0-pulseaudio \
-            gstreamer1.0-pipewire pipewire pipewire-bin wireplumber libmagic1t64 postgresql bash-completion acl \
-            bats shellcheck desktop-file-utils nginx php-cli openssl libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libxkbfile1 \
-            libfontconfig1 libdbus-1-3 fonts-dejavu-core
+      - *paquets
       - uses: actions/checkout@v7
-      - name: Préparer le compte, la base et le venv
-        run: bash tests/integration_ci/preparer.sh
+      - *poste
       - name: Lancer les tests
         run: su dev -c "bash tests/integration_ci/lancer.sh ${{ matrix.groupe }}"
-      - name: Publier les durées
-        if: always()
-        run: if [ -f durees.md ]; then cat durees.md >> "${GITHUB_STEP_SUMMARY}"; fi
+      - *durees
       - name: Publier le rapport des tests
         if: always()
         uses: mikepenz/action-junit-report@v6
