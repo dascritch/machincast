@@ -20,6 +20,10 @@ Le clic droit sur une séquence, une banque ou un sonore propose aussi « Insér
 (https://github.com/dascritch/machincast/issues/675) : comme le sous-menu « Insérer après ce sonore » du menu
 « Diffusion », la demande part à Machin player (signal insertion), et la barre d'état l'annonce ; l'entrée est inactive
 sans sonore à l'antenne (on_air), son infobulle le dit.
+
+Un plugin y ajoute un champ (SearchField, point « interface.search_fields »,
+https://github.com/dascritch/machincast/issues/1099), à côté du texte, qui restreint la recherche ; réglé, il suffit à
+chercher, même sans texte, et le titre de l'onglet le dit.
 """
 
 from collections.abc import Callable
@@ -27,6 +31,7 @@ from collections.abc import Callable
 from PySide6.QtCore import QModelIndex, QPoint, Qt, Signal
 from PySide6.QtWidgets import (
 	QAbstractItemView,
+	QHBoxLayout,
 	QLabel,
 	QLineEdit,
 	QMenu,
@@ -41,8 +46,10 @@ from machincast.interface.columns import Columns
 from machincast.interface.found_table import FoundTable, Layout, Row, show_in
 from machincast.interface.interruption import ON_AIR_NOTHING
 from machincast.interface.lists import STATES
-from machincast.interface.search_repository import Column, Found, SearchRepository
+from machincast.interface.search_repository import Column, Criteria, Found, SearchRepository
 
+SEARCH_FIELDS_POINT = "interface.search_fields"
+"""Le point des champs des plugins (machincast.plugins.points.CORE)."""
 MINIMUM = 2
 """Caractères à taper avant de chercher."""
 TYPES = {"event": _("Event"), "sequence": _("Sequence"), "bank": _("Bank"), "sound": _("Sound")}
@@ -69,6 +76,24 @@ LAYOUT = Layout(
 )
 
 
+class SearchField(QWidget):
+	"""Un champ qu'un plugin ajoute à l'onglet Recherche (https://github.com/dascritch/machincast/issues/1099)."""
+
+	changed = Signal()
+	"""Le champ a changé : la recherche se refait."""
+
+	def complete(self, criteria: Criteria) -> Criteria:
+		"""La recherche, restreinte par ce champ ; telle quelle s'il n'est pas réglé."""
+		return criteria
+
+	def said(self) -> str:
+		"""Ce que le titre de l'onglet dit de ce champ ; vide s'il n'est pas réglé."""
+		return ""
+
+	def reread(self) -> None:
+		"""L'onglet se relit : ce que le champ propose a pu changer."""
+
+
 class SearchScreen(QWidget):
 	opened = Signal(str, int, str)
 	"""Ligne ouverte : genre, identifiant et nom de l'élément."""
@@ -78,6 +103,9 @@ class SearchScreen(QWidget):
 	"""Le menu du clic droit sur un résultat s'ouvre : le menu, le genre des éléments qu'il
 	vise, ces éléments (list[int]) et celui de la ligne cliquée. La fenêtre y laisse les plugins ajouter leurs entrées
 	(https://github.com/dascritch/machincast/issues/1097)."""
+
+	retitled = Signal()
+	"""Ce qui est cherché a changé, et le titre de l'onglet avec."""
 
 	def __init__(self, repository: SearchRepository, parent: QWidget | None = None) -> None:
 		super().__init__(parent)
@@ -90,10 +118,15 @@ class SearchScreen(QWidget):
 		self.field.setToolTip(
 			_("Internal name and public name of the events, sequences and banks; artist and title of the sounds")
 		)
-		arrangement.addWidget(self.field)
+		self.fields: list[SearchField] = []
+		"""Ceux des plugins, à droite du texte."""
+		self.sought = QHBoxLayout()
+		self.sought.addWidget(self.field, 1)
+		arrangement.addLayout(self.sought)
 		self.count = QLabel(TOO_SHORT, self)
 		arrangement.addWidget(self.count)
 		self.model = FoundTable(repository, LAYOUT, self)
+		self.model.complete = self._completed
 		self.table = QTableView(self)
 		self.table.setModel(self.model)
 		self.table.setAlternatingRowColors(True)
@@ -110,14 +143,19 @@ class SearchScreen(QWidget):
 		# Un clic sur un titre de colonne trie les résultats ; avant, ils gardent leur ordre.
 		self.table.setSortingEnabled(True)
 		self.table.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
-		self.field.textChanged.connect(self.table.scrollToTop)
-		self.field.textChanged.connect(self._find)
+		self.field.textChanged.connect(self._sought)
 		self.model.changed.connect(self._say)
 		self.table.activated.connect(self._opened_line)
 
+	def add_field(self, field: SearchField) -> None:
+		self.fields.append(field)
+		self.sought.addWidget(field)
+		field.changed.connect(self._sought)
+
 	def title(self) -> str:
-		"""« Recherche » sans texte, « Recherche : jingle » avec."""
-		text = self.field.text().strip()
+		"""« Recherche » sans rien chercher, « Recherche : jingle » avec un texte, puis ce qu'en disent les champs des
+		plugins."""
+		text = ", ".join(filter(None, [self.field.text().strip(), *(field.said() for field in self.fields)]))
 		if text == "":
 			return TITLE
 		return TITLED.format(text=text)
@@ -133,16 +171,30 @@ class SearchScreen(QWidget):
 		self.field.selectAll()
 
 	def refresh(self) -> None:
-		"""Relance la recherche du texte tapé."""
-		self._find(self.field.text())
+		"""Relance la recherche du texte tapé ; ce que proposent les champs des plugins a pu changer, et le titre avec."""
+		for field in self.fields:
+			field.reread()
+		self._find()
+		self.retitled.emit()
 
 	def shut_down(self) -> None:
 		"""L'onglet se ferme : la base n'a plus à chercher pour lui."""
 		self.model.halt()
 
-	def _find(self, text: str) -> None:
-		sought = text.strip()
-		if len(sought) < MINIMUM:
+	def _sought(self) -> None:
+		self.table.scrollToTop()
+		self._find()
+		self.retitled.emit()
+
+	def _completed(self, criteria: Criteria) -> Criteria:
+		for field in self.fields:
+			criteria = field.complete(criteria)
+		return criteria
+
+	def _find(self) -> None:
+		"""Un texte trop court ne se cherche pas, sauf si le champ d'un plugin restreint déjà la recherche."""
+		sought = self.field.text().strip()
+		if (len(sought) < MINIMUM) and (self._completed(Criteria()) == Criteria()):
 			self.model.clear()
 			return
 		self.model.search(sought)

@@ -34,6 +34,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"Only the plugin “{plugin}” changes this type and its tags.": (
 			"Seul le plugin « {plugin} » change ce type et ses étiquettes."
 		),
+		"All the sounds, tagged or not": "Toutes les étiquettes",
+		"Without any tag": "Sans étiquette",
 		"The types of tags, and their tags. A double click renames; each change is saved at once.": (
 			"Les types d'étiquettes, et leurs étiquettes. Un double-clic renomme ; chaque changement s'enregistre aussitôt."
 		),

@@ -118,9 +118,12 @@ class PostgresSearch:
 
 	def _values(self, criteria: Criteria, notes: str) -> list[object]:
 		"""Les valeurs de queries.QUERY, puis de queries.NOTES."""
+		tag = None
+		if criteria.tagging is not None:
+			tag = criteria.tagging.tag
 		text = without_accents(criteria.text)
 		matched = [code for code, shown in self.shown.items() if text in shown]
-		return [text, searched(text), matched, self.ranked, _listed(criteria.among), self.zone, notes]
+		return [text, searched(text), matched, self.ranked, _listed(criteria.among), self.zone, tag, notes]
 
 	def page(
 		self, criteria: Criteria, limit: int | None, after: After | None, stop: threading.Event

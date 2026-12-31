@@ -66,6 +66,8 @@ class InMemorySearch:
 		self.days = list(days)
 		self.now = now
 		self.elements: list[Found] = []
+		self.tags: dict[int, set[int]] = {}
+		"""Les étiquettes de chaque sonore, par identifiant."""
 		self.error = ""
 		"""Ce que répond une base injoignable ; vide, elle répond."""
 		self.free = threading.Event()
@@ -75,6 +77,9 @@ class InMemorySearch:
 		self.asked: list[Criteria] = []
 		self.ongoing, self.most = 0, 0
 		"""Les recherches en cours, et le plus qu'il y en a eu en même temps."""
+
+	def tag(self, sound: int, tag: int) -> None:
+		self.tags.setdefault(sound, set()).add(tag)
 
 	def remove(self, category: str, identifier: int) -> None:
 		self.elements = [
@@ -107,7 +112,8 @@ class InMemorySearch:
 
 	def _page(self, criteria: Criteria, limit: int | None, after: After | None) -> FoundPage:
 		sought = [found for found in self.elements if self._offered(criteria, found)]
-		found_list = self._sorted(criteria, [found for found in sought if self._matches(criteria, found)])
+		matching = [found for found in sought if (self._matches(criteria, found)) and (self._tagged(criteria, found))]
+		found_list = self._sorted(criteria, matching)
 		start = 0
 		if after is not None:
 			start = after.read
@@ -129,6 +135,14 @@ class InMemorySearch:
 		return (found.category == criteria.category) and (
 			(criteria.among is None) or (found.identifier in criteria.among)
 		)
+
+	def _tagged(self, criteria: Criteria, found: Found) -> bool:
+		if criteria.tagging is None:
+			return True
+		tags = self.tags.get(found.identifier, set())
+		if criteria.tagging.tag is None:
+			return (found.category == "sound") and (tags == set())
+		return (found.category == "sound") and (criteria.tagging.tag in tags)
 
 	def _shown(self, criteria: Criteria, found: Found) -> Found:
 		"""L'onglet Recherche ne reçoit d'un élément que ses noms et son état."""

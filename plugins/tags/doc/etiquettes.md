@@ -33,6 +33,18 @@ Ces deux actions s'enregistrent aussitôt, sans passer par une fiche.
 Dans une recherche, elles valent pour les seuls sonores parmi les résultats choisis.
 Dans une banque, un fichier qui vient d'y être déposé ne peut recevoir d'étiquette qu'une fois la banque enregistrée.
 
+## Chercher par étiquette
+
+L'onglet Recherche (Ctrl+F) a une liste à droite du texte :
+
+- une étiquette ne montre que les sonores qui la portent ;
+- **Sans étiquette** montre ceux qui n'en ont aucune, pour finir d'étiqueter une discothèque.
+
+Le texte tapé restreint encore ; il n'est pas nécessaire.
+Choisir ensuite les sonores trouvés pour les copier dans une banque, ou leur ajouter une étiquette d'un clic droit.
+
+Une recherche rouverte reprend son texte, pas son étiquette.
+
 ## Créer une étiquette
 
 Un nom que rien ne propose est nouveau : la fiche demande son type.

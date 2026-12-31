@@ -9,17 +9,19 @@ lues.
 import json
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLineEdit, QMenu, QTreeWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QLineEdit, QMenu, QTreeWidgetItem, QVBoxLayout, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
 from machincast.interface.bank_card import SOUND, BankCard
 from machincast.interface.card import Card, CardSection
 from machincast.interface.lists import IDENTIFIER, EventNote, ListColumn
-from machincast.interface.search import SearchScreen
+from machincast.interface.search import SEARCH_FIELDS_POINT, SearchField, SearchScreen
+from machincast.interface.search_repository import Criteria, Tagging
 from tests.interface_steps import Connection, Context, found_in_tab, list_, open_tab, opened_card, window
 from tests.plugin_steps import Recorder
 
@@ -349,6 +351,103 @@ def in_database(empty_database: Connection, name: str) -> None:
 @then(parsers.parse("le plugin a exporté la banque « {name} »"))
 def exported(empty_database: Connection, recorder: Recorder, name: str) -> None:
 	assert recorder.received == [("export", {"category": "bank", "identifiers": (_bank(empty_database, name),)})]
+
+
+# ─── Le champ d'un plugin dans la recherche (https://github.com/dascritch/machincast/issues/1099) ───
+
+
+class Untagged(SearchField):
+	"""Une case : les sonores sans aucune étiquette."""
+
+	def __init__(self, parent: QWidget) -> None:
+		super().__init__(parent)
+		self.box = QCheckBox("sans étiquette", self)
+		QVBoxLayout(self).addWidget(self.box)
+		self.box.toggled.connect(self.changed)
+
+	def complete(self, criteria: Criteria) -> Criteria:
+		if self.box.isChecked():
+			return replace(criteria, tagging=Tagging(None))
+		return criteria
+
+	def said(self) -> str:
+		if self.box.isChecked():
+			return self.box.text()
+		return ""
+
+
+@given("un plugin qui ajoute à la recherche le champ « sans étiquette »")
+def field_plugin() -> None:
+	plugins.active().points.subscribe("cases", SEARCH_FIELDS_POINT, lambda data: Untagged(data["parent"]))
+
+
+@given(parsers.parse("un plugin qui répond « {answer} » à « {point} »"))
+def answering_plugin(answer: str, point: str) -> None:
+	plugins.active().points.subscribe("bavard", point, lambda _data: answer)
+
+
+@given(parsers.parse("le sonore « {title} » porte une étiquette"))
+def tagged_sound(empty_database: Connection, title: str) -> None:
+	empty_database.execute("INSERT INTO tag_types (name) VALUES ('Ambiance')")
+	empty_database.execute("INSERT INTO tags (tag_type_id, name) SELECT id, 'festif' FROM tag_types")
+	empty_database.execute(
+		"INSERT INTO sound_tags (sound_id, tag_id) SELECT s.id, t.id FROM sounds s CROSS JOIN tags t WHERE s.title = %s",
+		(title,),
+	)
+
+
+@when("j'ouvre une recherche")
+def open_search(interface: Context) -> None:
+	window(interface)._open_search()
+
+
+def _field(interface: Context) -> Untagged:
+	(found,) = _search(interface).fields
+	assert isinstance(found, Untagged)
+	return found
+
+
+@when(parsers.re("je (?P<done>coche|décoche) le champ du plugin"))
+def tick_field(interface: Context, done: str) -> None:
+	_field(interface).box.setChecked(done == "coche")
+
+
+@when(parsers.parse("je tape « {text} » dans la recherche"))
+def type_search(interface: Context, text: str) -> None:
+	_search(interface).field.setText(text)
+
+
+@then("la recherche demande au moins 2 caractères")
+def asks_text(interface: Context) -> None:
+	assert _search(interface).count.text() == "Tapez au moins 2 caractères."
+
+
+@then(parsers.parse("la recherche trouve « {name} »"))
+def finds(interface: Context, name: str) -> None:
+	found_in_tab(interface)
+	assert [row.found.name for row in _search(interface).model.rows] == [name]
+
+
+@then("la recherche ne trouve rien")
+def finds_nothing(interface: Context) -> None:
+	found_in_tab(interface)
+	assert _search(interface).count.text() == "aucun résultat"
+
+
+@then(parsers.parse("l'onglet s'appelle « {title} »"))
+def titled(interface: Context, title: str) -> None:
+	tabs = window(interface).ui.tabs
+	assert tabs.tabText(tabs.currentIndex()) == title
+
+
+@then("la recherche n'a que son champ de texte")
+def text_only(interface: Context) -> None:
+	assert _search(interface).fields == []
+
+
+@then(parsers.re(r"(?P<count>\d+) onglets? de recherche (est ouvert|sont ouverts)"))
+def searches_open(interface: Context, count: str) -> None:
+	assert len(window(interface)._screens(SearchScreen)) == int(count)
 
 
 def _sounds(database: Connection, titles: str) -> tuple[int, ...]:

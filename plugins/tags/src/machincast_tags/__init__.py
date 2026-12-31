@@ -9,7 +9,9 @@ servent. Le plugin les montre et les change, dans Machin interface :
 - les entrées du clic droit sur des sonores choisis (machincast_tags.selection,
   https://github.com/dascritch/machincast/issues/1097) ;
 - la fenêtre du plugin, menu « Plugins », où les types et les étiquettes se renomment, se réunissent et se suppriment
-  (machincast_tags.management, https://github.com/dascritch/machincast/issues/1098).
+  (machincast_tags.management, https://github.com/dascritch/machincast/issues/1098) ;
+- le champ de l'onglet Recherche, qui cherche les sonores d'une étiquette, ou sans aucune (machincast_tags.search_field,
+  https://github.com/dascritch/machincast/issues/1099).
 """
 
 from machincast.plugins import Plugin
@@ -24,9 +26,11 @@ def register(plugin: Plugin) -> None:
 	open_tags = plugin.repository(PostgresSoundTags)
 	if plugin.context.executable == "Machin_interface":
 		from machincast_tags.management import TagManager
+		from machincast_tags.search_field import TagSearchField
 		from machincast_tags.section import TagSection
 		from machincast_tags.selection import offer
 
 		plugin.on("interface.sound_card", lambda data: TagSection(data["repository"], data["parent"], data.get("card")))
 		plugin.on("interface.context_menu", lambda data: offer(open_tags, data))
 		plugin.on("interface.plugin_window", lambda data: TagManager(open_vocabulary, data.get("parent")))
+		plugin.on("interface.search_fields", lambda data: TagSearchField(open_tags, data["parent"]))

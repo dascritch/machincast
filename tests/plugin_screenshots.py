@@ -44,6 +44,7 @@ from machincast.interface.calendar import Calendar
 from machincast.interface.card import Card, CardSection
 from machincast.interface.plugin_presentation import HEIGHT
 from machincast.interface.plugins_page import PluginWindow
+from machincast.interface.search import SearchScreen
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.table_formats import CSV, offered
 from machincast.interface.timeline import Timeline
@@ -98,7 +99,7 @@ CAPTURES = {
 	"spectrum_wave": ("screen-wave",),
 	"spreadsheets": ("screen-formats",),
 	"streaming": ("screen-destinations",),
-	"tags": ("screen-sound", "screen-vocabulary"),
+	"tags": ("screen-sound", "screen-tag-search", "screen-vocabulary"),
 	"timely_station_id": ("screen-event", "screen-settings"),
 }
 """Les captures de chaque plugin qui change l'interface graphique, dans l'ordre de la galerie, celui de leurs noms."""
@@ -577,6 +578,14 @@ class Studio:
 			group.setMaximumWidth(WIDTH)
 			screenshots.pause(0.2)
 			self.take("tags", "screen-sound", self.window, around(self.window, group))
+		self.window._open_search("")
+		search = self.window.ui.tabs.currentWidget()
+		assert isinstance(search, SearchScreen)
+		choice = self.child(search, QComboBox, "searched_tag")
+		choice.setCurrentIndex(2)
+		screenshots.searched()
+		self.take("tags", "screen-tag-search", self.window, rows(self.window, search.table, 1, search.field, choice))
+		screenshots._close_tab(self.window)
 		with self.settings("tags") as window:
 			tree = self.child(window, QTreeWidget, "vocabulary")
 			last = tree.visualItemRect(tree.topLevelItem(2).child(0))

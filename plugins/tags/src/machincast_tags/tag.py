@@ -2,7 +2,7 @@
 base : un nom se compare sans majuscules, comme en base."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Self
 
 from machincast.interface.folding import without_accents
@@ -13,6 +13,8 @@ class Tag:
 	name: str
 	kind: str
 	"""Son type : « Ambiance », « Genre », « Tempo »…"""
+	identifier: int | None = field(default=None, compare=False)
+	"""Celui de la base, pour la recherche (https://github.com/dascritch/machincast/issues/1099) ; None, pas encore créée."""
 
 	@property
 	def proposed(self) -> str:

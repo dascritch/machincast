@@ -110,6 +110,11 @@ CORE: dict[str, str] = {
 		"extension, and the function that writes a machincast.plugins.tables.Table; a plugin with several formats "
 		"subscribes once for each (https://github.com/dascritch/machincast/issues/391)"
 	),
+	"interface.search_fields": (
+		"asked by Machin interface when a search tab opens, with “parent”: the plugin answers a "
+		"machincast.interface.search.SearchField, shown next to the searched text, which narrows the search "
+		"(https://github.com/dascritch/machincast/issues/1099)"
+	),
 	"interface.wave_tint": (
 		"asked by Machin interface each time it builds the waveform of a file, without data: the plugin answers a "
 		"machincast.interface.wave_tint.WaveTint, the frequency bands in Hz whose level the waveform measures by FFT, "

@@ -70,11 +70,11 @@ def connection(server: tuple[str, int]) -> Iterator[psycopg.Connection]:
 class InMemory(InMemorySoundTags):
 	def __init__(self) -> None:
 		super().__init__()
-		self._last = 0
+		self._last_sound = 0
 
 	def add_sound(self) -> int:
-		self._last += 1
-		return self._last
+		self._last_sound += 1
+		return self._last_sound
 
 
 class Base:
@@ -182,6 +182,20 @@ def test_deux_types_ont_chacun_leur_etiquette_du_meme_nom(harness: Harness) -> N
 
 	repository.write(sound, [CALM_TEMPO])
 	assert repository.tags_of(sound) == [CALM_TEMPO]
+
+
+def test_chaque_etiquette_a_son_identifiant_qui_reste(harness: Harness) -> None:
+	"""https://github.com/dascritch/machincast/issues/1099 : la recherche désigne une étiquette par lui."""
+	repository, maker = harness
+	repository.write(maker.add_sound(), [CALM, POLKA])
+	before = {tag.name: tag.identifier for tag in repository.tags()}
+
+	repository.write(maker.add_sound(), [CALM, FESTIVE])
+
+	after = {tag.name: tag.identifier for tag in repository.tags()}
+	assert None not in after.values()
+	assert len(set(after.values())) == 3
+	assert {name: after[name] for name in before} == before
 
 
 def test_un_type_sans_etiquette_se_lit_aussi(harness: Harness) -> None:
