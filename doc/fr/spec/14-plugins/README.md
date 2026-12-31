@@ -34,3 +34,4 @@ Guide du développeur : [Écrire un plugin](../../developpement/plugins.md).
 - [14.27 Les autres modes d'envoi du push](14.27-modes-denvoi.md)
 - [14.28 Les tableurs LibreOffice et Excel](14.28-tableurs.md)
 - [14.29 Le plugin virtuel « crossfades »](14.29-enchainements.md)
+- [14.30 Les étiquettes](14.30-etiquettes.md)

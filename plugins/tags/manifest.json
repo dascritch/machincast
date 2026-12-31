@@ -1,0 +1,19 @@
+{
+	"name": "tags",
+	"version": "0.1.0",
+	"description": "Tags on the sounds, in your own words, by type: mood, genre, tempo",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"requires": {
+		"tables": ["tag_types", "tags", "sound_tags"]
+	},
+	"l10n": {
+		"en": {
+			"name": "Tags"
+		},
+		"fr": {
+			"name": "Étiquettes",
+			"description": "Des étiquettes sur les sonores, avec ses propres mots, par type : ambiance, genre, tempo"
+		}
+	}
+}

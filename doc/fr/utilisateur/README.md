@@ -58,6 +58,7 @@ Chacun a son guide :
 | [Signal pour Push](../../../plugins/push_signal/doc/signal.md) | Un mode d'envoi de Push : un message Signal, par une passerelle. |
 | [Cartouchier](../../../plugins/cartwall/doc/cartouchier.md) | Des boutons tactiles, dans l'intranet, qui agissent sur l'antenne. |
 | [Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md) | Le niveau des sonores ramené à une même sonie. |
+| [Étiquettes](../../../plugins/tags/doc/etiquettes.md) | Décrire les sonores avec ses propres mots : genre, ambiance, tempo. |
 | [Station ID régulier](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |
 | [Audit des rotations](../../../plugins/rotation_audit/doc/rotations.md) | Le temps entre deux passages d'un même titre de chaque banque, comparé à la rotation visée. |
 | [Un emoji pour une banque](../../../plugins/bank_as_an_emoji/doc/banque-emoji.md) | Un emoji au début du nom d'une banque. |

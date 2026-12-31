@@ -34,5 +34,6 @@ Pour en écrire un : [doc/fr/developpement/plugins.md](../doc/fr/developpement/p
 - [rotation_audit](rotation_audit/README.md) : l'audit des rotations, le temps estimé entre deux passages d'un même titre de chaque banque, comparé à la rotation visée, signalé dans la fiche de la banque ([#433](https://github.com/dascritch/machincast/issues/433)).
 - [spreadsheets](spreadsheets/README.md) : les exports de tableau en classeurs LibreOffice et Excel, avec les colonnes et les couleurs des autres plugins ([#391](https://github.com/dascritch/machincast/issues/391)).
 - [streaming](streaming/README.md) : la diffusion de l'antenne en stream vers des relais Icecast, en MP3, Ogg Vorbis ou AAC, avec le texte public de chaque sonore pour titre ([#386](https://github.com/dascritch/machincast/issues/386)).
+- [tags](tags/README.md) : des étiquettes sur les sonores, avec ses propres mots, par type : ambiance, genre, tempo ([#385](https://github.com/dascritch/machincast/issues/385)).
 - [timely_station_id](timely_station_id/README.md) : un station ID environ tous les quarts d'heure, quelle que soit la durée des morceaux ([#460](https://github.com/dascritch/machincast/issues/460)).
 - [web_space](web_space/README.md) : les pages de l'espace web privatif (accueil, calendrier, documentation) ; plugin virtuel ([#374](https://github.com/dascritch/machincast/issues/374)).
