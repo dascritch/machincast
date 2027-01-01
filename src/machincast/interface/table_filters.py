@@ -106,7 +106,10 @@ class TableFilters(QObject):
 		self.put(tuple(kept for kept in self.filters if kept != filter_))
 
 	def offer(self, menu: QMenu, index: QModelIndex) -> None:
-		"""Les filtres de cette cellule, dans le menu de sa ligne, après son premier groupe d'entrées."""
+		"""Les filtres de cette cellule, dans le menu de sa ligne, après son premier groupe d'entrées ; rien hors d'une
+		ligne."""
+		if not index.isValid():
+			return
 		offered = [self._entry(menu, *entry) for entry in chain.from_iterable(map(entries, self.read(index)))]
 		if offered == []:
 			return

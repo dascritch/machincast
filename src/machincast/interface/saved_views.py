@@ -107,7 +107,7 @@ class TableViews:
 		if (self._sorts()) and (header.sortIndicatorSection() >= 0):
 			sorted_by = self.columns.titles()[header.sortIndicatorSection()]
 		descending = header.sortIndicatorOrder() == Qt.SortOrder.DescendingOrder
-		return SavedView(self.table, "", filters, self.field.text(), sorted_by, (sorted_by != "") and (descending))
+		return SavedView(self.table, "", filters, self.field.text(), sorted_by, descending)
 
 	def _sorts(self) -> bool:
 		"""Ce tableau se trie d'un clic sur un titre."""
@@ -125,11 +125,11 @@ class TableViews:
 
 	def _save(self, kept: SavedViews, views: Sequence[SavedView], view: SavedView) -> None:
 		name = _asked(self.field, _("Save this view"), NAMED, _("Cancel the saving"), self.last, _("Save the view"))
-		same = [old for old in views if old.name == name]
-		if (name == "") or ((same != []) and (not _replaces(self.field, name))):
+		keys = {old.name: old.key for old in views}
+		if (name == "") or ((name in keys) and (not _replaces(self.field, name))):
 			return
 		self.last = name
-		kept.save(replace(view, name=name, key=next((old.key for old in same), "")))
+		kept.save(replace(view, name=name, key=keys.get(name, "")))
 
 
 def _asked(parent: QWidget, title: str, question: str, cancel: str, proposed: str, accept: str) -> str:

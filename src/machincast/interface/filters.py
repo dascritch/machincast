@@ -38,6 +38,8 @@ class Filter:
 	"""La valeur telle qu'elle se lit, quand elle n'est pas son propre texte : le nom d'un dossier."""
 
 
+PLAY = ("artist", "title", "event", "sequence", "bank")
+"""Les colonnes d'un passage que filtre leur valeur même."""
 HIDDEN = Filter("hidden", "yes")
 """Les sonores dont l'artiste et le titre sont masqués au public."""
 
@@ -73,6 +75,12 @@ class Sieve:
 		if filter_.operator in OF_SOUNDS:
 			return values["sound"] in self.sounds[filter_]
 		return COMPARED[filter_.operator](str((values[filter_.column]) or ("")), filter_.value)
+
+
+def of_play(values: Mapping[str, object]) -> dict[str, list[Filter]]:
+	"""Ce que filtre chaque cellule d'un passage, par clé de colonne ; son nom public diffusé, qu'il soit masqué."""
+	cells = {column: [Filter(column, str((values[column]) or ("")))] for column in PLAY}
+	return {**cells, "public": [HIDDEN]}
 
 
 def directory(location: str | None) -> list[Filter]:

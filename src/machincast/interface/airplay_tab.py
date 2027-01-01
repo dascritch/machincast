@@ -63,7 +63,7 @@ from machincast.interface.default_screen import (
 	line_menu,
 )
 from machincast.interface.export_airplay import in_tables, written
-from machincast.interface.filters import HIDDEN, Filter, Sieve
+from machincast.interface.filters import Filter, Sieve, of_play
 from machincast.interface.plays_repository import DisplayedPlay, PlaysRepository
 from machincast.interface.plays_table import PlaysTable
 from machincast.interface.search_repository import SearchRepository
@@ -78,8 +78,6 @@ HOURS_AT_MOST = 24 * 31
 """Le plus grand nombre d'heures que l'onglet propose : un mois."""
 HOUR_SETTING = "onglet-airplay/heures"
 """Dans les réglages des vues du compte : le nombre d'heures montré."""
-FILTERED = ("artist", "title", "event", "sequence", "bank")
-"""Les colonnes que filtre leur valeur même."""
 MOMENT = "yyyy-MM-dd HH:mm"
 """L'affichage des deux moments des archives, ISO 8601 (https://github.com/dascritch/machincast/issues/629)."""
 
@@ -255,12 +253,8 @@ class AirplayScreen(QWidget):
 	def _cell_filters(self, index: QModelIndex) -> list[Filter]:
 		"""Ce que filtrerait une cellule : son artiste, son titre, son événement, sa séquence, sa banque, ou, pour son nom
 		public, qu'il soit masqué."""
-		if not index.isValid():
-			return []
-		values = self.model.line(index.row()).values
 		key, _title = self.COLUMNS[index.column()]
-		cells = {column: [Filter(column, str((values[column]) or ("")))] for column in FILTERED}
-		return {**cells, "public": [HIDDEN]}.get(key, [])
+		return of_play(self.model.line(index.row()).values).get(key, [])
 
 	def _count(self) -> None:
 		"""Combien de passages l'onglet montre ; avec un filtre, sur combien."""

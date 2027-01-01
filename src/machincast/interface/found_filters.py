@@ -34,9 +34,7 @@ CODED = ("category", "type", "state", "mode", "priority")
 
 
 def cell_filters(model: FoundTable, index: QModelIndex) -> list[Filter]:
-	"""Ce que filtrerait cette cellule ; rien hors d'une ligne."""
-	if not index.isValid():
-		return []
+	"""Ce que filtrerait cette cellule."""
 	found = model.rows[index.row()].found
 	offered = CELLS.get(model.layout.sorts[index.column()], lambda _found: [])(found)
 	return [_told(filter_, str(index.data())) for filter_ in offered]

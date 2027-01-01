@@ -49,7 +49,7 @@ from machincast.i18n import _, counted, ngettext
 from machincast.interface import answering_sounds, dialogs, kinds, scrolling
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
-from machincast.interface.filters import HIDDEN, Filter, directory
+from machincast.interface.filters import Filter, directory, of_play
 from machincast.interface.progress import ProgressFrame
 from machincast.interface.reading import read_or
 from machincast.interface.search_repository import SearchRepository
@@ -82,8 +82,6 @@ COLUMNS = (
 FIELDS = ("start", "end", "artist", "title", "location", "event", "sequence", "bank")
 """Les colonnes du CSV de la simulation montrées dans la table, dans l'ordre de COLONNES, avant le nom public diffusé,
 que la table déduit de l'artiste et du titre."""
-FILTERED = ("artist", "title", "event", "sequence", "bank")
-"""Les colonnes que filtre leur valeur même."""
 FORMATS = {
 	_("CSV spreadsheet (*.csv)"): ".csv",
 	_("PLS playlist (*.pls)"): ".pls",
@@ -379,12 +377,9 @@ class SimulationScreen(QWidget):
 	def _cell_filters(self, index: QModelIndex) -> list[Filter]:
 		"""Ce que filtrerait une cellule : son artiste, son titre, son dossier, son événement, sa séquence, sa banque, ou,
 		pour son nom public, qu'il soit masqué."""
-		if not index.isValid():
-			return []
 		row = self.plays.row(index)
 		key = (*FIELDS, "public")[index.column()]
-		cells = {column: [Filter(column, row[column])] for column in FILTERED}
-		return {**cells, "location": directory(row["location"]), "public": [HIDDEN]}.get(key, [])
+		return {**of_play(row), "location": directory(row["location"])}.get(key, [])
 
 	def lines(self) -> list[list[str]]:
 		"""Les lignes montrées."""

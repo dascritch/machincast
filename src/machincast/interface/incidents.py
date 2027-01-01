@@ -200,9 +200,9 @@ def _link(identifier: int | None, name: str | None) -> QStandardItem:
 
 def _filtering(cell: QStandardItem, column: str, value: str | None) -> QStandardItem:
 	"""La cellule, et ce qu'elle filtre : la valeur du log, qui se lit par le texte de la cellule."""
-	cell.setData(Filter(column, (value) or (""), label=cell.text()), FILTER)
+	cell.setData([Filter(column, (value) or (""), label=cell.text())], FILTER)
 	return cell
 
 
 def _cell_filters(index: QModelIndex) -> list[Filter]:
-	return [found for found in [index.data(FILTER)] if found is not None]
+	return (index.data(FILTER)) or ([])

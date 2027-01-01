@@ -255,9 +255,9 @@ FILTERED = {
 
 def _found(criteria: Criteria) -> str:
 	"""Le début des deux requêtes : les valeurs, puis ce qui répond aux critères, gardé pour ne le chercher qu'une fois.
-	Sans texte, tous les sonores répondent, et les garder coûterait plus que de les relire."""
+	Sans texte ni filtre, tous les sonores répondent, et les garder coûterait plus que de les relire."""
 	kept = "MATERIALIZED"
-	if (criteria.category == "sound") and (criteria.text == ""):
+	if (criteria.category, criteria.text, criteria.filters) == ("sound", "", ()):
 		kept = "NOT MATERIALIZED"
 	return (
 		f"WITH query AS ({QUERY}), notes AS ({NOTES}), found AS {kept} (SELECT {COLUMNS[criteria.category]}"

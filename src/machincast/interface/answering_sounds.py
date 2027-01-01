@@ -17,8 +17,7 @@ log = logging.getLogger(__name__)
 def sieve(searches: SearchRepository, filters: tuple[Filter, ...], sounds: Iterable[int | None]) -> Sieve:
 	"""Les filtres, et ce que la base en dit pour ces sonores ; elle n'est pas lue si aucun filtre ne la demande."""
 	among = sorted({sound for sound in sounds if sound is not None})
-	asked = [filter_ for filter_ in filters if filter_.operator in OF_SOUNDS]
-	return Sieve(filters, {filter_: _answering(searches, filter_, among) for filter_ in asked})
+	return Sieve(filters, {one: _answering(searches, one, among) for one in filters if one.operator in OF_SOUNDS})
 
 
 def _answering(searches: SearchRepository, filter_: Filter, among: Sequence[int]) -> frozenset[int]:
