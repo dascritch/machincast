@@ -8,10 +8,12 @@ class ColoursRepository(Protocol):
 		"""La couleur « #rrggbb » de chaque banque qui en a une, par son nom interne ; aucune banque supprimée."""
 		...
 
-	def colour(self, bank: int) -> str | None: ...
+	def colour(self, bank: int) -> str:
+		"""La couleur de cette banque ; vide si elle n'en a pas."""
+		...
 
-	def write_colour(self, bank: int, colour: str | None) -> None:
-		"""La couleur de cette banque ; None la retire."""
+	def write_colour(self, bank: int, colour: str) -> None:
+		"""La couleur de cette banque ; vide, elle la retire."""
 		...
 
 	def on_timeline(self) -> bool:

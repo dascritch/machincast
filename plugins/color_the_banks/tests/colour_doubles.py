@@ -27,12 +27,12 @@ class InMemoryColours:
 	def colours(self) -> dict[str, str]:
 		return {self.names[bank]: colour for bank, colour in self._colours.items() if bank in self.names}
 
-	def colour(self, bank: int) -> str | None:
-		return self._colours.get(bank)
+	def colour(self, bank: int) -> str:
+		return self._colours.get(bank, "")
 
-	def write_colour(self, bank: int, colour: str | None) -> None:
+	def write_colour(self, bank: int, colour: str) -> None:
 		self._colours.pop(bank, None)
-		if colour is not None:
+		if colour != "":
 			self._colours[bank] = colour
 
 	def on_timeline(self) -> bool:

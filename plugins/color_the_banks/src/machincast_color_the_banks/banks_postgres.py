@@ -7,6 +7,7 @@ paramètre de la table parameters du cœur, que l'interface écrit sans droit d'
 from typing import Any
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from machincast.shared import parameters
 
@@ -30,23 +31,19 @@ class PostgresColours:
 		).fetchall()
 		return dict(found)
 
-	def colour(self, bank: int) -> str | None:
+	def colour(self, bank: int) -> str:
 		found = self._connection.execute(
-			"SELECT properties -> %s ->> 'colour' FROM banks WHERE id = %s", (KEY, bank)
+			"SELECT coalesce(max(properties -> %s ->> 'colour'), '') FROM banks WHERE id = %s", (KEY, bank)
 		).fetchone()
-		if found is None:
-			return None
-		colour: str | None = found[0]
+		assert found is not None
+		colour: str = found[0]
 		return colour
 
-	def write_colour(self, bank: int, colour: str | None) -> None:
-		self._connection.execute("UPDATE banks SET properties = properties - %s WHERE id = %s", (KEY, bank))
-		if colour is not None:
-			self._connection.execute(
-				"UPDATE banks SET properties = properties"
-				" || jsonb_build_object(%s::text, jsonb_build_object('colour', %s::text)) WHERE id = %s",
-				(KEY, colour, bank),
-			)
+	def write_colour(self, bank: int, colour: str) -> None:
+		own = {False: {}, True: {KEY: {"colour": colour}}}[colour != ""]
+		self._connection.execute(
+			"UPDATE banks SET properties = (properties - %s) || %s WHERE id = %s", (KEY, Jsonb(own), bank)
+		)
 
 	def on_timeline(self) -> bool:
 		found = parameters.read(self._connection, KEY, TIMELINE, None)

@@ -62,13 +62,13 @@ class ColourSection(CardSection):
 		form.insertRow(row + 1, caption, field)
 
 	def read(self, identifier: int | None) -> None:
-		found = None
+		colour = ""
 		if identifier is not None:
-			found = self.repository.colour(identifier)
-		self._show((found) or (""))
+			colour = self.repository.colour(identifier)
+		self._show(colour)
 
 	def write(self, identifier: int) -> None:
-		self.repository.write_colour(identifier, (self.colour) or (None))
+		self.repository.write_colour(identifier, self.colour)
 		self.written()
 
 	def _show(self, colour: str) -> None:

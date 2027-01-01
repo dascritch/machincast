@@ -84,7 +84,7 @@ def harness(request: pytest.FixtureRequest) -> Harness:
 def test_la_couleur_d_une_banque_se_relit_et_se_retire(harness: Harness) -> None:
 	repository, add, _delete = harness
 	jingles, discs = add("Jingles"), add("Disques")
-	assert (repository.colours(), repository.colour(jingles)) == ({}, None)
+	assert (repository.colours(), repository.colour(jingles)) == ({}, "")
 
 	repository.write_colour(jingles, "#2040c0")
 	repository.write_colour(discs, "#ffffff")
@@ -92,8 +92,8 @@ def test_la_couleur_d_une_banque_se_relit_et_se_retire(harness: Harness) -> None
 	assert repository.colours() == {"Jingles": "#2040c0", "Disques": "#80c020"}
 	assert repository.colour(jingles) == "#2040c0"
 
-	repository.write_colour(jingles, None)
-	assert (repository.colours(), repository.colour(jingles)) == ({"Disques": "#80c020"}, None)
+	repository.write_colour(jingles, "")
+	assert (repository.colours(), repository.colour(jingles)) == ({"Disques": "#80c020"}, "")
 
 
 def test_une_banque_supprimee_ne_donne_plus_sa_couleur_a_son_nom(harness: Harness) -> None:
@@ -110,7 +110,7 @@ def test_une_banque_supprimee_ne_donne_plus_sa_couleur_a_son_nom(harness: Harnes
 def test_une_banque_inconnue_n_a_pas_de_couleur(harness: Harness) -> None:
 	repository, _add, _delete = harness
 
-	assert repository.colour(999_999) is None
+	assert repository.colour(999_999) == ""
 
 
 def test_la_frise_se_colore_si_on_le_demande(harness: Harness) -> None:
@@ -134,6 +134,6 @@ def test_les_proprietes_des_autres_plugins_restent(connection: psycopg.Connectio
 	repository = PostgresColours(connection)
 
 	repository.write_colour(found[0], "#2040c0")
-	repository.write_colour(found[0], None)
+	repository.write_colour(found[0], "")
 
 	assert connection.execute("SELECT properties FROM banks").fetchall() == [({"autre": 1},)]

@@ -471,10 +471,10 @@ class Studio:
 			table.setColumnHidden(column, True)
 		self.take("color_the_banks", "screen-airplay", self.window, rows(self.window, table, 6))
 		screenshots._close_tab(self.window)
-		self.coloured({banks[bank]: None for bank in colours})
+		self.coloured({banks[bank]: "" for bank in colours})
 		section.written()
 
-	def coloured(self, colours: Mapping[int, str | None]) -> None:
+	def coloured(self, colours: Mapping[int, str]) -> None:
 		from machincast_color_the_banks.banks_postgres import PostgresColours
 
 		with self.connection.transaction():

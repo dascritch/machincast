@@ -32,7 +32,8 @@ class ColouredCells(QStyledItemDelegate):
 
 	def initStyleOption(self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex) -> None:
 		super().initStyleOption(option, index)
-		colour = _bank_colour(index)
+		# La couleur de la banque, même pour un délégué qui en donne une autre à l'export, comme celle d'un événement.
+		colour = ColouredCells.colour(self, index)
 		if colour is not None:
 			option.backgroundBrush = QBrush(QColor(colour))
 			option.palette.setColor(QPalette.ColorRole.Text, QColor(readable_text(colour)))
@@ -40,7 +41,10 @@ class ColouredCells(QStyledItemDelegate):
 	def colour(self, index: QModelIndex | QPersistentModelIndex) -> str | None:
 		"""La couleur « #rrggbb » qu'il donne à cette cellule, et qu'un export du tableau garde
 		(https://github.com/dascritch/machincast/issues/391) : ici, celle d'une banque."""
-		return _bank_colour(index)
+		bank = index.data(BANK)
+		if bank is None:
+			return None
+		return bank_colour(bank)
 
 
 class RowHover(ColouredCells):
@@ -54,13 +58,6 @@ class RowHover(ColouredCells):
 		mouse = viewport.mapFromGlobal(QCursor.pos())
 		if (viewport.underMouse()) and (table.rowAt(mouse.y()) == index.row()):
 			option.state |= QStyle.StateFlag.State_MouseOver
-
-
-def _bank_colour(index: QModelIndex | QPersistentModelIndex) -> str | None:
-	bank = index.data(BANK)
-	if bank is None:
-		return None
-	return bank_colour(bank)
 
 
 def install(view: QAbstractItemView) -> None:
