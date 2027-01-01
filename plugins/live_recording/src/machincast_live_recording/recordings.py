@@ -46,16 +46,11 @@ class Settings:
 
 	def encoder(self) -> str:
 		"""La description GStreamer de l'encodeur."""
-		if self.extension == FLAC:
-			return "flacenc"
 		return encoder(self.extension, self.rate)
 
 	def hourly_size(self) -> int:
 		"""La taille estimée d'une heure, en octets."""
-		rate = self.rate
-		if self.extension == FLAC:
-			rate = FLAC_RATE
-		return estimated_size(timedelta(hours=1), rate)
+		return estimated_size(timedelta(hours=1), {FLAC: FLAC_RATE}.get(self.extension, self.rate))
 
 
 def settings_from(public: Mapping[str, Any]) -> Settings:

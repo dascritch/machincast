@@ -45,9 +45,7 @@ class LiveSource:
 	def __init__(self, address: str, audio: Audio) -> None:
 		Gst.init(None)
 		device = input_device(address)
-		self.sampling = STREAM_SAMPLING
-		if device is not None:
-			self.sampling = INPUT_SAMPLING
+		self.sampling = {True: STREAM_SAMPLING, False: INPUT_SAMPLING}[device is None]
 		decoded = Gst.parse_bin_from_description(
 			f"audioconvert ! audioresample ! {raw(self.sampling)}"
 			f" ! queue leaky=downstream max-size-buffers=0 max-size-bytes=0 max-size-time={KEPT * Gst.SECOND}"
