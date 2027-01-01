@@ -2,8 +2,6 @@
 
 Simuler l'antenne et la programmation sur une période temporelle : l'onglet « Simulation » ([#374](https://github.com/dascritch/machincast/issues/374)).
 
-C'est un plugin virtuel : il n'a pas de code, la fonction reste dans le cœur et le plugin ne fait que l'offrir ou la masquer ([Écrire un plugin](../../doc/fr/developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur)).
-
 - Guide d'utilisation : [doc/simulation.md](doc/simulation.md).
 
 ## Activer

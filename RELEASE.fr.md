@@ -40,7 +40,7 @@ Une version d'affinage de l'antenne : les fondus se corrigent et se montrent, le
 - **Diffusion en stream** : une autre fenêtre d'ajout de stream, une URL de sortie, un test de la diffusion, un son qui ne hache plus quand Machin player est chargé, et un tiret qui n'arrive plus en `&#8211;` chez les auditeurs d'un flux MP3 ([#797](https://github.com/dascritch/machincast/issues/797), [#811](https://github.com/dascritch/machincast/issues/811), [#813](https://github.com/dascritch/machincast/issues/813), [#822](https://github.com/dascritch/machincast/issues/822)).
 - **Push** : l'implant PHP vérifie son numéro de version, et un reparamétrage est pris par Machin player sans redémarrage ([#781](https://github.com/dascritch/machincast/issues/781), [#788](https://github.com/dascritch/machincast/issues/788)).
 - **Simulation** : des résultats plus rapides à construire, une période d'une heure par défaut, et l'artiste et le titre toujours renseignés, même masqués pour le public ([#878](https://github.com/dascritch/machincast/issues/878), [#879](https://github.com/dascritch/machincast/issues/879)).
-- **Plugins virtuels** : les fonctions natives, comme les feeds, se désactivent comme des plugins ([#374](https://github.com/dascritch/machincast/issues/374)).
+- **Fonctions au choix** : celles qui ne servent pas à votre radio, comme les feeds ou la simulation, se masquent dans l'onglet « Plugins » ([#374](https://github.com/dascritch/machincast/issues/374)).
 
 ### Interface
 

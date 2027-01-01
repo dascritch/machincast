@@ -2,8 +2,6 @@
 
 Utiliser un ou des flux externes (streams, entrées de cartes son) comme source sonore : l'onglet « Feeds » et leur fiche ([#374](https://github.com/dascritch/machincast/issues/374)).
 
-C'est un plugin virtuel : il n'a pas de code, la fonction reste dans le cœur et le plugin ne fait que l'offrir ou la masquer ([Écrire un plugin](../../doc/fr/developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur)).
-
 - Guide d'utilisation : [doc/feed.md](doc/feed.md).
 
 ## Activer

@@ -2,8 +2,6 @@
 
 Use one or several external feeds (streams, sound card inputs) as a sound source: the « Feeds » tab and their card ([#374](https://github.com/dascritch/machincast/issues/374)).
 
-It is a virtual plugin: it has no code, the function stays in the core and the plugin only offers or hides it ([Writing a plugin](../../doc/en/developpement/plugins.md)).
-
 - User guide: [doc/feed.md](doc/feed.en.md).
 
 ## Enabling

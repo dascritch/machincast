@@ -40,7 +40,7 @@ A release that polishes the broadcast: fades are fixed and shown, waveforms no l
 - **Stream broadcast**: another window to add a stream, an output URL, a test of the broadcast, a sound that no longer chops when Machin player is loaded, and a dash that no longer arrives as `&#8211;` for the listeners of an MP3 stream ([#797](https://github.com/dascritch/machincast/issues/797), [#811](https://github.com/dascritch/machincast/issues/811), [#813](https://github.com/dascritch/machincast/issues/813), [#822](https://github.com/dascritch/machincast/issues/822)).
 - **Push**: the PHP implant checks its version number, and a new setting is taken by Machin player without restarting ([#781](https://github.com/dascritch/machincast/issues/781), [#788](https://github.com/dascritch/machincast/issues/788)).
 - **Simulation**: faster results, a period of one hour by default, and the artist and the title always filled, even when hidden from the public ([#878](https://github.com/dascritch/machincast/issues/878), [#879](https://github.com/dascritch/machincast/issues/879)).
-- **Virtual plugins**: the native functions, such as feeds, are turned off like plugins ([#374](https://github.com/dascritch/machincast/issues/374)).
+- **Optional functions**: those your station does not use, such as the feeds or the simulation, are hidden in the « Plugins » tab ([#374](https://github.com/dascritch/machincast/issues/374)).
 
 ### Interface
 

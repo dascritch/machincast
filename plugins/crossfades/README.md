@@ -2,8 +2,6 @@
 
 Voir, entendre et régler comment un sonore en suit un autre à l'antenne : l'onglet « Enchaînements » ([#1006](https://github.com/dascritch/machincast/issues/1006)).
 
-C'est un plugin virtuel : il n'a pas de code, la fonction reste dans le cœur et le plugin ne fait que l'offrir ou la masquer ([Écrire un plugin](../../doc/fr/developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur)).
-
 - Guide d'utilisation : [doc/enchainements.md](doc/enchainements.md).
 
 ## Activer

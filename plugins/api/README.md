@@ -2,8 +2,6 @@
 
 Ouvrir une API et un espace web privatif : l'onglet « API » des comptes et la page « Intranet » des paramètres du service ([#374](https://github.com/dascritch/machincast/issues/374)).
 
-C'est un plugin virtuel : il n'a pas de code, la fonction reste dans le cœur, et le plugin l'ouvre ou la ferme ([Écrire un plugin](../../doc/fr/developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur)).
-
 - Guide d'utilisation : [doc/api.md](doc/api.md).
 
 ## Activer
