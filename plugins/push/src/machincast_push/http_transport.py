@@ -5,6 +5,7 @@ première réponse qui n'est pas 2xx arrête la tentative. Chaque demande attend
 """
 
 import base64
+import http.client
 import urllib.error
 import urllib.request
 from collections.abc import Mapping, Sequence
@@ -124,7 +125,7 @@ def post(
 			content = answer.read(LONGEST_ANSWER)
 	except urllib.error.HTTPError as error:
 		return Outcome(success=False, status=error.code, reason=_refusal(url, error), body=error.read(LONGEST_ANSWER))
-	except (urllib.error.URLError, OSError, ValueError) as error:
+	except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as error:
 		return Outcome(success=False, reason=str(getattr(error, "reason", error)))
 	return Outcome(success=200 <= status < 300, status=status, reason=f"HTTP {status}", answer=received, body=content)
 

@@ -207,6 +207,15 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et je clique sur « Tester la destination »
 		Alors le résultat dit bientôt « “site”: Non envoyé : machincast_test.json: HTTP 301 → »
 
+	Scénario: « Tester la destination » dit l'échec d'un serveur qui ne parle pas HTTP
+		https://github.com/dascritch/machincast/issues/395 : l'envoi s'arrêtait, et la destination n'envoyait plus rien.
+
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la destination « site », à l'adresse du serveur HTTP « /site/{filename} »
+		Et le serveur répond « 220 smtp.radio.example », qui n'est pas de l'HTTP
+		Et je clique sur « Tester la destination »
+		Alors le résultat dit bientôt « “site”: Non envoyé : machincast_test.json: 220 smtp.radio.example »
+
 	# ─── Machin cast ──────────────────────────────────────
 
 	Scénario: Un changement de titre envoie les documents de chaque publication active à ses destinations, sauf ceux qui n'ont pas changé
