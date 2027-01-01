@@ -1,20 +1,27 @@
-"""La couleur d'un événement, qu'un plugin peut donner (https://github.com/dascritch/machincast/issues/635).
+"""La couleur d'un événement ou d'une banque, qu'un plugin peut donner (https://github.com/dascritch/machincast/issues/635,
+https://github.com/dascritch/machincast/issues/1312).
 
 Le point du cœur « grid.event_colour » est demandé, avec « event », l'identifiant de l'événement, ou None pour la
 couleur d'une priorité, et « priority », sa priorité, ou None quand l'appelant ne la connaît pas : un tableau d'airplay
 n'a que l'événement. Le plugin répond une couleur « #rrggbb », ou None pour laisser celle du cœur ; la première
 couleur valide l'emporte. Le calendrier de l'interface, celui de l'intranet et les tableaux d'airplay la lisent.
 
+« interface.bank_colour » est demandé de même, avec « bank », le nom interne de la banque, le seul que tous les tableaux ont,
+et « timeline », vrai pour la frise d'un sonore de l'onglet Antenne, et non pour une cellule.
+
 readable_text donne le texte, noir ou blanc, le plus contrasté sur une couleur de fond, selon le contraste de WCAG 2
 (https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio).
 """
 
 import re
+from collections.abc import Mapping
 
 from machincast import plugins
 
 EVENT_COLOUR = "grid.event_colour"
 """Le point d'extension de la couleur d'un événement (machincast.plugins.points.CORE)."""
+BANK_COLOUR = "interface.bank_colour"
+"""Celui de la couleur d'une banque."""
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 BLACK = "#000000"
 WHITE = "#ffffff"
@@ -22,7 +29,17 @@ WHITE = "#ffffff"
 
 def event_colour(event: int | None, priority: str | None) -> str | None:
 	"""La couleur que donne un plugin à l'événement, ou à la priorité sans événement ; None sans plugin qui réponde."""
-	for _plugin, answer in plugins.active().points.collect(EVENT_COLOUR, {"event": event, "priority": priority}):
+	return _asked(EVENT_COLOUR, {"event": event, "priority": priority})
+
+
+def bank_colour(bank: str, *, timeline: bool = False) -> str | None:
+	"""La couleur que donne un plugin à la cellule d'une banque, ou à la frise de ses sonores ; None sans plugin qui
+	réponde."""
+	return _asked(BANK_COLOUR, {"bank": bank, "timeline": timeline})
+
+
+def _asked(point: str, data: Mapping[str, object]) -> str | None:
+	for _plugin, answer in plugins.active().points.collect(point, data):
 		if (isinstance(answer, str)) and (HEX.fullmatch(answer) is not None):
 			return answer.lower()
 	return None

@@ -25,6 +25,7 @@ from machincast.interface.columns import Columns
 from machincast.interface.filters import Filter
 from machincast.interface.folding import without_accents
 from machincast.interface.incidents_repository import IncidentsRepository, LogEntry
+from machincast.interface.row_hover import banked
 from machincast.interface.table_filters import TableFilters
 from machincast.interface.ui.incidents import Ui_IncidentScreen
 from machincast.plugins.repository import Unreachable
@@ -157,7 +158,7 @@ class IncidentScreen(QWidget):
 			_filtering(QStandardItem(logged(entry.kind)), "kind", entry.kind),
 			_filtering(QStandardItem(logged(entry.message)), "message", entry.message),
 			_link(sound, display.sound_name(*names)),
-			_filtering(_link(*entry.bank), "bank", entry.bank.name),
+			banked(_filtering(_link(*entry.bank), "bank", entry.bank.name), entry.bank.name),
 			_filtering(_link(*entry.event), "event", entry.event.name),
 		]
 

@@ -22,6 +22,7 @@ from machincast.i18n import _
 from machincast.interface import display, preferences
 from machincast.interface.columns import Columns
 from machincast.interface.filters import Filter
+from machincast.interface.row_hover import BANK
 from machincast.interface.search_job import Answer, SearchJob
 from machincast.interface.search_repository import After, Column, Criteria, Found, FoundPage, SearchRepository
 from machincast.shared.result import Err, Ok
@@ -180,8 +181,16 @@ class FoundTable(QAbstractTableModel):
 			return row.cells[index.column()]
 		if role == Qt.ItemDataRole.ToolTipRole:
 			return (row.tooltip) or (None)
+		if role == BANK:
+			return self._bank(row, index.column())
 		if index.column() == 0:
 			return row.first.get(role)
+		return None
+
+	def _bank(self, row: Row, column: int) -> str | None:
+		"""La banque que dit cette cellule : celle qui est trouvée, ou la seule d'un sonore."""
+		if self.layout.sorts[column] in {"bank": (Column.NAME,), "sound": (Column.BANKS,)}.get(row.found.category, ()):
+			return row.cells[column]
 		return None
 
 	def longest(self, column: int) -> list[int]:

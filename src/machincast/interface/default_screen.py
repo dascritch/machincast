@@ -84,7 +84,7 @@ from machincast.interface.empty_screen import ANTENNA, EmptyScreen
 from machincast.interface.monitor import Monitor, port_name
 from machincast.interface.on_air_ports import OnAirPorts
 from machincast.interface.plays_repository import DisplayedPlay
-from machincast.interface.row_hover import RowHover
+from machincast.interface.row_hover import RowHover, banked
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, DisplayedSound, PlaybackState, StateClient
 from machincast.interface.stream_trial import StreamTrial, trial_result
@@ -93,7 +93,7 @@ from machincast.interface.transition_cues import NO_CUE, STREAM, Cue, cue
 from machincast.interface.ui.default_screen import Ui_DefaultScreen
 from machincast.interface.vu_meter import VuMeter
 from machincast.plugins.repository import Unreachable
-from machincast.shared.colours import event_colour, readable_text
+from machincast.shared.colours import bank_colour, event_colour, readable_text
 
 log = logging.getLogger(__name__)
 
@@ -724,6 +724,7 @@ class DefaultScreen(QWidget):
 		if timeline.shape is not shape:
 			timeline.show_shape(shape)
 		timeline.show_sliders(sliders)
+		timeline.show_tone(bank_colour((sound.bank) or (""), timeline=True))
 		# Le sonore entrant d'un crossfade, à droite, a sa tête de lecture dès qu'il joue
 		# (https://github.com/dascritch/machincast/issues/955) ; un sonore annoncé n'a pas de position.
 		head = sound.position
@@ -1098,11 +1099,12 @@ class DefaultScreen(QWidget):
 		for column, item in items.items():
 			cells[column].setData(item, ITEM)
 		cells[0].setData(location, LOCATION)
+		banked(cells[BANK_COLUMN], texts[BANK_COLUMN])
 		self.sounds_model.appendRow(cells)
 
 
-EVENT_COLUMN = 5
-"""La colonne de l'événement, dans les tableaux d'airplay (AIRPLAY_COLUMNS)."""
+EVENT_COLUMN, BANK_COLUMN = 5, 7
+"""Les colonnes de l'événement et de la banque, dans les tableaux d'airplay (AIRPLAY_COLUMNS)."""
 STRIPE = 4
 """La largeur, en pixels, du trait de la couleur d'un événement dans sa cellule
 (https://github.com/dascritch/machincast/issues/635)."""
@@ -1123,7 +1125,7 @@ class EventStripe(RowHover):
 	(https://github.com/dascritch/machincast/issues/635)."""
 
 	def colour(self, index: QModelIndex | QPersistentModelIndex) -> str | None:
-		return stripe_colour(index)
+		return (stripe_colour(index)) or (super().colour(index))
 
 	def paint(
 		self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex

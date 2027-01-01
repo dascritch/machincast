@@ -342,7 +342,7 @@ class Columns(QObject):
 		"""Son texte, et la couleur que lui donne son délégué, comme celle d'une émission."""
 		delegate = self.view.itemDelegate()
 		colour = None
-		if isinstance(delegate, row_hover.RowHover):
+		if isinstance(delegate, row_hover.ColouredCells):
 			colour = delegate.colour(index)
 		return Cell(str((index.data()) or ("")), colour)
 

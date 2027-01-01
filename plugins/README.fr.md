@@ -13,6 +13,7 @@ Pour en écrire un : [doc/fr/developpement/plugins.md](../doc/fr/developpement/p
 - [breaking_feed](breaking_feed/README.md) : couper aussitôt l'antenne vers un feed, en imprévu, jusqu'à la prochaine émission, pendant quelques heures, ou jusqu'à la coupure du feed ([#473](https://github.com/dascritch/machincast/issues/473)).
 - [calendar](calendar/README.md) : le planning des semaines à venir, exporté pour l'imprimer, par semaine ou par jour, en PDF, HTML ou CSV ([#662](https://github.com/dascritch/machincast/issues/662)).
 - [cartwall](cartwall/README.md) : le cartouchier, des boutons tactiles dans Machin webserver qui agissent sur l'antenne ([#512](https://github.com/dascritch/machincast/issues/512)).
+- [color_the_banks](color_the_banks/README.md) : « Banques colorées », une couleur par banque, dans les tableaux de l'interface et sur la frise de l'onglet Antenne ([#1312](https://github.com/dascritch/machincast/issues/1312)).
 - [color_the_shows](color_the_shows/README.md) : les couleurs des émissions par genre, ou par priorité, dans les calendriers et les tableaux d'airplay ([#628](https://github.com/dascritch/machincast/issues/628)).
 - [crossfades](crossfades/README.md) : « Ajustements du mixage », l'onglet « Enchaînements », pour voir, entendre et régler comment un sonore en suit un autre à l'antenne ([#1006](https://github.com/dascritch/machincast/issues/1006)).
 - [feed](feed/README.md) : l'onglet « Feeds » et leur fiche, pour utiliser des flux externes comme source sonore ([#374](https://github.com/dascritch/machincast/issues/374)).
