@@ -1985,6 +1985,11 @@ msgstr "airplay illisible : {error}"
 msgid "Export impossible: {error}"
 msgstr "Export impossible : {error}"
 
+#: machincast/interface/answering_sounds.py
+#, python-brace-format
+msgid "unreadable sounds: {error}"
+msgstr "sonores illisibles : {error}"
+
 #: machincast/interface/api_tab.py
 #: machincast/interface/bank_card.py
 #: machincast/interface/groups.py
@@ -5531,6 +5536,22 @@ msgid "Except message: {value}"
 msgstr "Sauf message : {value}"
 
 #: machincast/interface/filter_words.py
+msgid "Only the sounds hidden from the public"
+msgstr "Seulement les sonores masqués au public"
+
+#: machincast/interface/filter_words.py
+msgid "Hide the sounds hidden from the public"
+msgstr "Cacher les sonores masqués au public"
+
+#: machincast/interface/filter_words.py
+msgid "Hidden from the public"
+msgstr "Masqué au public"
+
+#: machincast/interface/filter_words.py
+msgid "Except hidden from the public"
+msgstr "Sauf masqué au public"
+
+#: machincast/interface/filter_words.py
 msgid "Only those without a public name"
 msgstr "Seulement ceux sans nom public"
 
@@ -5545,6 +5566,59 @@ msgstr "Sans nom public"
 #: machincast/interface/filter_words.py
 msgid "With a public name"
 msgstr "Avec nom public"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except {value}"
+msgstr "Sauf {value}"
+
+#: machincast/interface/filter_words.py
+msgid "Without any tag"
+msgstr "Sans étiquette"
+
+#: machincast/interface/filter_words.py
+msgid "With a tag"
+msgstr "Avec étiquette"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Played more than {value} times"
+msgstr "Diffusé plus de {value} fois"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except played more than {value} times"
+msgstr "Sauf diffusé plus de {value} fois"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Played fewer than {value} times"
+msgstr "Diffusé moins de {value} fois"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except played fewer than {value} times"
+msgstr "Sauf diffusé moins de {value} fois"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Created after {value}"
+msgstr "Créé après le {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except created after {value}"
+msgstr "Sauf créé après le {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Created before {value}"
+msgstr "Créé avant le {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except created before {value}"
+msgstr "Sauf créé avant le {value}"
 
 #: machincast/interface/fine_settings.py
 msgid "Playback"
@@ -6749,6 +6823,7 @@ msgid "fallback not local"
 msgstr "secours non local"
 
 #: machincast/interface/lists.py
+#: machincast/interface/simulation.py
 msgid "sounds"
 msgstr "sonores"
 
@@ -8151,6 +8226,81 @@ msgstr "la carte ne s'ouvre pas."
 msgid "the sound is no longer in the database"
 msgstr "le sonore n'est plus en base"
 
+#: machincast/interface/sound_criteria.py
+msgid "Number of plays…"
+msgstr "Nombre de diffusions…"
+
+#: machincast/interface/sound_criteria.py
+msgid "Filter by number of plays"
+msgstr "Filtrer par nombre de diffusions"
+
+#: machincast/interface/sound_criteria.py
+msgid "the sounds played"
+msgstr "les sonores diffusés"
+
+#: machincast/interface/sound_criteria.py
+msgid "times"
+msgstr "fois"
+
+#: machincast/interface/sound_criteria.py
+msgid "Creation date…"
+msgstr "Date de création…"
+
+#: machincast/interface/sound_criteria.py
+msgid "Filter by creation date"
+msgstr "Filtrer par date de création"
+
+#: machincast/interface/sound_criteria.py
+msgid "the sounds created"
+msgstr "les sonores créés"
+
+#: machincast/interface/sound_criteria.py
+msgid "more than"
+msgstr "plus de"
+
+#: machincast/interface/sound_criteria.py
+msgid "fewer than"
+msgstr "moins de"
+
+#: machincast/interface/sound_criteria.py
+msgctxt "day"
+msgid "after"
+msgstr "après le"
+
+#: machincast/interface/sound_criteria.py
+msgctxt "day"
+msgid "before"
+msgstr "avant le"
+
+#: machincast/interface/sound_criteria.py
+msgid "Only or hide"
+msgstr "Seulement ou cacher"
+
+#: machincast/interface/sound_criteria.py
+msgid "Comparison"
+msgstr "Comparaison"
+
+#: machincast/interface/sound_criteria.py
+msgid "Add the filter"
+msgstr "Ajouter le filtre"
+
+#: machincast/interface/sound_criteria.py
+msgid "Cancel this filter"
+msgstr "Annuler ce filtre"
+
+#: machincast/interface/sound_criteria.py
+msgid "Only"
+msgstr "Seulement"
+
+#: machincast/interface/sound_criteria.py
+msgid "Hide"
+msgstr "Cacher"
+
+#: machincast/interface/sound_criteria.py
+#, python-brace-format
+msgid "plugin “{plugin}”: a criterion on the sounds is expected"
+msgstr "plugin « {plugin} » : un critère sur les sonores est attendu"
+
 #: machincast/interface/state.py
 msgid "a next event has a start"
 msgstr "un événement suivant a un début"
@@ -9337,11 +9487,6 @@ msgstr "Fiche fermée, son élément n'est plus en base : « {title} »."
 #, python-brace-format
 msgid "plugin “{plugin}”: a menu or an action is expected"
 msgstr "plugin « {plugin} » : un menu ou une action est attendu"
-
-#: machincast/interface/window.py
-#, python-brace-format
-msgid "plugin “{plugin}”: a search field is expected"
-msgstr "plugin « {plugin} » : un champ de recherche est attendu"
 
 #: machincast/interface/window.py
 #, python-brace-format

@@ -18,6 +18,7 @@ from machincast.interface.default_screen import EVENT_COLUMN, ITEM, LOCATION, pl
 from machincast.interface.filters import Sieve
 from machincast.interface.folding import without_accents
 from machincast.interface.plays_repository import DisplayedPlay
+from machincast.shared.play_documents import YES_NO
 
 
 class PlayLine:
@@ -47,6 +48,8 @@ class PlayLine:
 			"event": play.event,
 			"sequence": play.sequence,
 			"bank": play.bank,
+			"hidden": YES_NO[play.hidden],
+			"sound": play.id_sound,
 		}
 
 
@@ -90,13 +93,18 @@ class PlaysTable(QAbstractTableModel):
 		"""Le nombre de passages lus, filtre compris."""
 		return len(self._lines)
 
+	def plays(self) -> list[DisplayedPlay]:
+		"""Tous les passages lus, filtrés ou non."""
+		return [line.play for line in self._lines]
+
 	def events(self) -> dict[str, int]:
 		"""L'identifiant de chaque événement des passages lus, par son nom : un export en garde la couleur."""
 		items = [play_items(line.play).get(EVENT_COLUMN) for line in self._lines]
 		return {name: identifier for _category, identifier, name in filter(None, items)}
 
-	def show(self, plays: list[DisplayedPlay], *, dated: bool) -> None:
-		"""Montre ces passages, à la place des précédents, sous le filtre et dans l'ordre en cours."""
+	def show(self, plays: list[DisplayedPlay], sieve: Sieve, *, dated: bool) -> None:
+		"""Montre ces passages, à la place des précédents, sous le texte et dans l'ordre en cours."""
+		self._sieve = sieve
 		self._lines = [PlayLine(play, dated=dated) for play in plays]
 		self.sort(self._column, self._order)
 

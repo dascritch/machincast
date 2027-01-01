@@ -5,7 +5,7 @@ Un filtre montre seulement (keeps), ou cache, les lignes dont une colonne répon
 qui répondent à tous ses filtres. Les textes sont dans machincast.interface.filter_words.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Container, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -15,6 +15,15 @@ class Operator(StrEnum):
 	"""La valeur même ; vide, rien n'est renseigné."""
 	INSIDE = "inside"
 	"""Un dossier, et ceux qu'il contient."""
+	MORE = "more"
+	"""Plus que ce nombre, ou après ce jour."""
+	LESS = "less"
+	CARRIES = "carries"
+	"""Un sonore porte cette étiquette, par son identifiant ; vide, il n'en porte aucune."""
+
+
+OF_SOUNDS = (Operator.MORE, Operator.LESS, Operator.CARRIES)
+"""Ce qui se demande du sonore lui-même, et non de ce que montre sa ligne : seule la base y répond."""
 
 
 @dataclass(frozen=True)
@@ -29,13 +38,18 @@ class Filter:
 	"""La valeur telle qu'elle se lit, quand elle n'est pas son propre texte : le nom d'un dossier."""
 
 
+HIDDEN = Filter("hidden", "yes")
+"""Les sonores dont l'artiste et le titre sont masqués au public."""
+
+
 def added(filters: tuple[Filter, ...], new: Filter) -> tuple[Filter, ...]:
 	"""Les filtres, avec celui-ci en dernier. Il remplace son contraire, et un « seulement » remplace celui de la même
-	colonne : une ligne n'y a qu'une valeur."""
+	colonne : une ligne n'y a qu'une valeur. Un sonore, lui, porte plusieurs étiquettes."""
+	single = new.operator != Operator.CARRIES
 
 	def replaced(old: Filter) -> bool:
 		same = (old.column, old.operator) == (new.column, new.operator)
-		return (same) and ((old.value == new.value) or ((old.keeps) and (new.keeps)))
+		return (same) and ((old.value == new.value) or ((single) and (old.keeps) and (new.keeps)))
 
 	return (*(old for old in filters if not replaced(old)), new)
 
@@ -48,14 +62,17 @@ class Sieve:
 	"""Les filtres d'un tableau dont toutes les lignes sont en mémoire."""
 
 	filters: tuple[Filter, ...] = ()
+	sounds: Mapping[Filter, Container[object]] = field(default_factory=dict)
+	"""Les sonores qui répondent à chaque filtre de OF_SOUNDS, par leur identifiant."""
 
 	def keeps(self, values: Mapping[str, object]) -> bool:
-		"""values : ce que vaut la ligne, par clé de colonne ; None, rien."""
-		return all(_answers(filter_, values) == filter_.keeps for filter_ in self.filters)
+		"""values : ce que vaut la ligne, par clé de colonne ; None, rien. « sound » est l'identifiant de son sonore."""
+		return all(self._answers(filter_, values) == filter_.keeps for filter_ in self.filters)
 
-
-def _answers(filter_: Filter, values: Mapping[str, object]) -> bool:
-	return COMPARED[filter_.operator](str((values[filter_.column]) or ("")), filter_.value)
+	def _answers(self, filter_: Filter, values: Mapping[str, object]) -> bool:
+		if filter_.operator in OF_SOUNDS:
+			return values["sound"] in self.sounds[filter_]
+		return COMPARED[filter_.operator](str((values[filter_.column]) or ("")), filter_.value)
 
 
 def directory(location: str | None) -> list[Filter]:

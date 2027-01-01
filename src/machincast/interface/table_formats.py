@@ -10,11 +10,12 @@ from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QWidget
 
 from machincast import created_files
 from machincast.i18n import _
+from machincast.interface.inherited import inherited
 from machincast.interface.plugin_questions import AskPlugins
 from machincast.plugins.points import FAILURES
 from machincast.plugins.tables import POINT, Table, TableFormat
@@ -59,13 +60,10 @@ def _guarded(plugin: str, format_: TableFormat) -> Callable[[Table], bytes]:
 
 def offered(widget: QWidget) -> dict[str, TableFormat]:
 	"""Les formats des plugins, pour un export de cet écran ; aucun hors de la fenêtre principale."""
-	above: QWidget | None = widget
-	while above is not None:
-		formats = above.findChild(TableFormats, options=Qt.FindChildOption.FindDirectChildrenOnly)
-		if isinstance(formats, TableFormats):
-			return formats.offered()
-		above = above.parentWidget()
-	return {}
+	formats = inherited(widget, TableFormats)
+	if formats is None:
+		return {}
+	return formats.offered()
 
 
 def with_extension(path: Path, extension: str) -> Path:

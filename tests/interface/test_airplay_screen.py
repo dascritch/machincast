@@ -11,9 +11,11 @@ from pytestqt.qtbot import QtBot
 from machincast.clock import FixedClock
 from machincast.interface import dialogs
 from machincast.interface.airplay_tab import AirplayScreen
+from machincast.interface.lists import WORDS
 from machincast.interface.plays_repository import DisplayedPlay
 from tests.airplay_steps import a
 from tests.doubles.plays import InMemoryPlays
+from tests.doubles.search import InMemorySearch
 from tests.interface_steps import NAME
 
 scenarios("airplay_screen.feature")
@@ -52,7 +54,7 @@ def screen(
 	now: str,
 ) -> AirplayScreen:
 	repository.displayed = [_play(first, a(first_hour)), _play(second, a(second_hour))]
-	opened = AirplayScreen(repository, FixedClock(a(now)))
+	opened = AirplayScreen(repository, InMemorySearch(WORDS), FixedClock(a(now)))
 	opened.announces.connect(announced.append)
 	qtbot.addWidget(opened)
 	return opened

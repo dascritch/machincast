@@ -19,6 +19,7 @@ from machincast.database import Role, open_connection
 from machincast.interface import calendar
 from machincast.interface.calendar_postgres import calendar_ports
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, _upcoming_items, stripe_colour
+from machincast.interface.lists import WORDS
 from machincast.interface.simulated_events_postgres import PostgresSimulatedEvents
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.state import DisplayedSound
@@ -28,6 +29,7 @@ from machincast.shared.grid_postgres import PostgresGrid, current_grid
 from machincast.webserver import calendar as intranet_calendar
 from machincast.webserver import hour_grid
 from tests.database_fixtures import sample_database_parameters
+from tests.doubles.search import InMemorySearch
 from tests.interface_steps import Connection
 
 scenarios("event_colours.feature")
@@ -211,7 +213,7 @@ def _csv_of(tmp_path: Path, events: list[str]) -> Path:
 	target_fixture="simulated",
 )
 def simulate(empty_database: Connection, qtbot: Any, tmp_path: Path, first: str, second: str) -> SimulationScreen:
-	shown = SimulationScreen(_clock(), None, PostgresSimulatedEvents(empty_database))
+	shown = SimulationScreen(_clock(), None, PostgresSimulatedEvents(empty_database), InMemorySearch(WORDS))
 	qtbot.addWidget(shown)
 	shown._read(_csv_of(tmp_path, [first, second]))
 	return shown

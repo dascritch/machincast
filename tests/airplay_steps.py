@@ -109,6 +109,11 @@ def plays(empty_database: Connection, datatable: list[list[str]]) -> None:
 		)
 
 
+@given(parsers.parse("le masquage de la banque « {name} »"))
+def hidden_bank(empty_database: Connection, name: str) -> None:
+	empty_database.execute("UPDATE banks SET hide_metadata = true WHERE internal_name = %s", (name,))
+
+
 @given("le masquage de tous les sonores et de tous les événements")
 def hide(empty_database: Connection) -> None:
 	empty_database.execute("UPDATE sounds SET hide_metadata = true")

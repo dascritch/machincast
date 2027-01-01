@@ -22,6 +22,7 @@ from machincast.clock import FixedClock
 from machincast.interface import columns, dialogs
 from machincast.interface.airplay_tab import AirplayScreen
 from machincast.interface.columns import Columns
+from machincast.interface.lists import WORDS
 from machincast.interface.plays_repository import DisplayedPlay
 from machincast.interface.row_hover import RowHover
 from machincast.interface.table_formats import TableFormats
@@ -30,6 +31,7 @@ from machincast.plugins.tables import POINT, Cell, Table, TableFormat
 from machincast.shared.colours import EVENT_COLOUR
 from tests.airplay_steps import hour
 from tests.doubles.plays import InMemoryPlays
+from tests.doubles.search import InMemorySearch
 from tests.interface_steps import NAME
 
 scenarios("table_formats.feature")
@@ -174,7 +176,9 @@ def airplay(export: Export, title: str, event: str, day: str, start: str, second
 			begun, begun + lasted, lasted, True, None, title, None, event, (None, None, None, None), None, None, hidings
 		)
 	]
-	screen = AirplayScreen(repository, FixedClock(begun + timedelta(hours=1)), parent=export.window)
+	screen = AirplayScreen(
+		repository, InMemorySearch(WORDS), FixedClock(begun + timedelta(hours=1)), parent=export.window
+	)
 	export.window.setCentralWidget(screen)
 	screen.refresh()
 	export.screen = screen

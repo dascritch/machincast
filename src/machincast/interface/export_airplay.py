@@ -24,8 +24,9 @@ from machincast import templating
 from machincast.configuration import Metadata
 from machincast.i18n import _
 from machincast.interface.table_formats import CSV
-from machincast.player.outputs import YES_NO, Line, artist_and_title, public_text
+from machincast.player.outputs import Line, artist_and_title, public_text
 from machincast.plugins.tables import Cell, Table, TableFormat
+from machincast.shared.play_documents import YES_NO
 
 COLUMNS = (
 	"start",

@@ -19,13 +19,12 @@ from machincast.interface.search_repository import After, Column, Criteria
 Connection = psycopg.Connection[TupleRow]
 
 QUERY = (
-	"SELECT bound.text, bound.pattern, bound.matched, bound.ranked, bound.among, bound.zone, bound.tag"
-	" FROM (VALUES (%s::text, %s::text, %s::text[], %s::text[], %s::bigint[], %s::text, %s::bigint))"
-	" AS bound(text, pattern, matched, ranked, among, zone, tag)"
+	"SELECT bound.text, bound.pattern, bound.matched, bound.ranked, bound.among, bound.zone"
+	" FROM (VALUES (%s::text, %s::text, %s::text[], %s::text[], %s::bigint[], %s::text))"
+	" AS bound(text, pattern, matched, ranked, among, zone)"
 )
 """Le texte cherché, sans accents, et son expression régulière ; les codes dont un texte montré le contient ; tous les
-codes, dans l'ordre de leur texte montré ; les seuls éléments où chercher ; le fuseau horaire du poste ; l'étiquette que
-portent les sonores cherchés."""
+codes, dans l'ordre de leur texte montré ; les seuls éléments où chercher ; le fuseau horaire du poste."""
 NOTES = (
 	"SELECT notes.id, notes.recurrence, notes.recurrence_key, notes.next_broadcast, notes.next_key,"
 	" notes.replaces_items, notes.columns FROM jsonb_to_recordset(%s::jsonb) AS notes(id bigint, recurrence text,"
@@ -246,18 +245,12 @@ FILTERED = {
 	"public_name": "COALESCE(public_name, '')",
 	"mode": "mode",
 	"priority": "priority::text",
+	"plays": "plays",
+	"created": "(created_at AT TIME ZONE zone)::date",
+	"tag": "CASE WHEN category = 'sound' THEN id END",
 }
 """Ce que compare chaque filtre (https://github.com/dascritch/machincast/issues/827), sur les colonnes de ELEMENTS. Un
 élément qui n'est pas un sonore n'est pas un sonore sans artiste."""
-
-
-def _tagged(criteria: Criteria) -> str:
-	"""Le critère de l'étiquette (https://github.com/dascritch/machincast/issues/1099), sur les colonnes de ELEMENTS."""
-	if criteria.tagging is None:
-		return ""
-	if criteria.tagging.tag is None:
-		return " AND category = 'sound' AND NOT EXISTS (SELECT 1 FROM sound_tags x WHERE x.sound_id = elements.id)"
-	return " AND category = 'sound' AND id IN (SELECT x.sound_id FROM sound_tags x WHERE x.tag_id = (SELECT tag FROM query))"
 
 
 def _found(criteria: Criteria) -> str:
@@ -269,7 +262,7 @@ def _found(criteria: Criteria) -> str:
 	return (
 		f"WITH query AS ({QUERY}), notes AS ({NOTES}), found AS {kept} (SELECT {COLUMNS[criteria.category]}"
 		f" FROM ({ELEMENTS[criteria.category]}) elements CROSS JOIN query WHERE (among IS NULL OR id = ANY(among))"
-		f" AND (text = '' OR shown ~ pattern OR codes && matched){_tagged(criteria)}"
+		f" AND (text = '' OR shown ~ pattern OR codes && matched)"
 		f"{conditions(criteria.filters, FILTERED)})"
 	)
 

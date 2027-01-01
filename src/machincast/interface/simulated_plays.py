@@ -28,6 +28,8 @@ class SimulatedPlays(FilterWithoutAccents):
 		super().__init__(parent)
 		self.rows: list[Row] = []
 		"""Tous les passages, un par ligne du tableau."""
+		self.sounds: Mapping[str, int] = {}
+		"""L'identifiant de leurs sonores, par emplacement."""
 		self._sieve = Sieve()
 
 	def sift(self, text: str, sieve: Sieve) -> None:
@@ -35,7 +37,9 @@ class SimulatedPlays(FilterWithoutAccents):
 		self.apply_filter(text)
 
 	def filterAcceptsRow(self, row: int, parent: QModelIndex | QPersistentModelIndex) -> bool:
-		return (self._sieve.keeps(self.rows[row])) and (super().filterAcceptsRow(row, parent))
+		play = self.rows[row]
+		values = {**play, "sound": self.sounds.get(play["location"])}
+		return (self._sieve.keeps(values)) and (super().filterAcceptsRow(row, parent))
 
 	def row(self, index: QModelIndex) -> Row:
 		return self.rows[self.mapToSource(index).row()]

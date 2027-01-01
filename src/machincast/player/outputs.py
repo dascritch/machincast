@@ -51,7 +51,7 @@ from machincast.i18n import N_, _, logged
 from machincast.player import queries
 from machincast.player.saving import Play, record
 from machincast.protection import check_writing
-from machincast.shared.play_documents import Entry, pls
+from machincast.shared.play_documents import YES_NO, Entry, pls
 from machincast.shared.public_text import shown_text
 
 log = logging.getLogger(__name__)
@@ -76,11 +76,10 @@ CSV_COLUMNS = (
 )
 """L'en-tête du CSV de l'airplay et de la simulation : un format de données, en anglais, qui ne dépend pas de la langue
 (https://github.com/dascritch/machincast/issues/367)."""
-SIMULATION_COLUMNS = (*CSV_COLUMNS, "public_text")
+SIMULATION_COLUMNS = (*CSV_COLUMNS, "public_text", "hidden")
 """Le CSV de la simulation ajoute le texte que la page publique montre, masquage appliqué : l'artiste et le titre, eux,
-restent toujours les vrais, une information interne (https://github.com/dascritch/machincast/issues/878)."""
-YES_NO = {True: "yes", False: "no"}
-"""Les valeurs de without_incident dans les CSV."""
+restent toujours les vrais, une information interne (https://github.com/dascritch/machincast/issues/878) ; puis s'il les
+masque (https://github.com/dascritch/machincast/issues/827)."""
 INACCESSIBLE_OUTPUT = N_("inaccessible output")
 
 
@@ -272,9 +271,10 @@ def playlist(lines: list[Line]) -> str:
 	return pls(entries)
 
 
-def csv_line(line: Line, public_text: str | None = None) -> str:
+def csv_line(line: Line, *added: str) -> str:
 	"""La ligne CSV d'un passage, séparée par des points-virgules et finie par un retour à la ligne de Windows ; la
-	simulation y ajoute le texte public (https://github.com/dascritch/machincast/issues/878)."""
+	simulation y ajoute le texte public (https://github.com/dascritch/machincast/issues/878), et s'il en masque l'artiste et
+	le titre (https://github.com/dascritch/machincast/issues/827)."""
 	buffer = io.StringIO()
 	if line.without_incident is None:
 		without_incident = ""
@@ -291,9 +291,8 @@ def csv_line(line: Line, public_text: str | None = None) -> str:
 		(line.sequence) or (""),
 		(line.bank) or (""),
 		without_incident,
+		*added,
 	]
-	if public_text is not None:
-		cells.append(public_text)
 	csv.writer(buffer, delimiter=";", lineterminator="\r\n").writerow(cells)
 	return buffer.getvalue()
 

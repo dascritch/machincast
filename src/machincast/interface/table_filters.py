@@ -9,6 +9,7 @@ changent (changed) : ils s'ajoutent à son texte.
 """
 
 from collections.abc import Callable, Sequence
+from functools import partial
 from itertools import chain
 
 from PySide6.QtCore import QModelIndex, QObject, QPoint, Qt, Signal
@@ -16,7 +17,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QLineEdit, QMenu, QPushButton, QWidget
 
 from machincast.i18n import _
-from machincast.interface import icons
+from machincast.interface import icons, sound_criteria
 from machincast.interface.columns import Columns
 from machincast.interface.filter_words import entries, in_full, said
 from machincast.interface.filters import Filter, added
@@ -69,13 +70,13 @@ class TableFilters(QObject):
 		sounds: bool = True,
 	) -> None:
 		"""field : le champ « Filtrer… ». read : ce que filtrerait la cellule à cet index, aucun filtre si elle n'en
-		offre pas. sounds : le tableau montre des sonores, l'entonnoir offre ce qui les distingue."""
+		offre pas. sounds : le tableau montre des sonores, l'entonnoir offre ce qui les distingue
+		(machincast.interface.sound_criteria)."""
 		super().__init__(parent)
 		self.filters: tuple[Filter, ...] = ()
 		self.field = field
 		self.read = read
-		self.criteria: Sequence[Filter] = {True: [WITHOUT_TITLE], False: []}[sounds]
-		"""Ce qu'offre l'entonnoir, d'un clic."""
+		self.sounds = sounds
 		self.bar = FilterBar(parent)
 		self.bar.hide()
 		self.bar.removed.connect(self._remove)
@@ -113,12 +114,25 @@ class TableFilters(QObject):
 	def menu(self) -> QMenu:
 		"""Celui de l'entonnoir."""
 		menu = QMenu(self.field)
-		menu.addActions([self._entry(menu, *entries(criterion)[0]) for criterion in self.criteria])
+		if self.sounds:
+			self._offer_criteria(menu)
 		menu.addSeparator()
 		remove = menu.addAction(REMOVE_ALL)
 		remove.setEnabled(self.filters != ())
 		remove.triggered.connect(self.clear)
 		return menu
+
+	def _offer_criteria(self, menu: QMenu) -> None:
+		menu.addSection(FUNNEL)
+		for criterion in sound_criteria.offered(self.field):
+			menu.addAction(criterion.entry).triggered.connect(partial(self._ask, criterion))
+		menu.addAction(self._entry(menu, *entries(WITHOUT_TITLE)[0]))
+
+	def _ask(self, criterion: sound_criteria.Criterion) -> None:
+		"""La fenêtre qui règle ce critère, puis son filtre."""
+		dialog = sound_criteria.CriterionDialog(criterion, self.field)
+		dialog.accepted.connect(lambda: self.add(dialog.chosen()))
+		dialog.open()
 
 	def _entry(self, menu: QMenu, text: str, filter_: Filter) -> QAction:
 		entry = QAction(text, menu)

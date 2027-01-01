@@ -13,7 +13,7 @@ from machincast.interface.plays_repository import DisplayedPlay
 from machincast.interface.queries import airplay as queries
 from machincast.interface.transaction_postgres import transaction
 from machincast.player.outputs import Line, read_plays
-from machincast.shared.public_text import shown_text
+from machincast.shared.public_text import hides, shown_text
 
 
 def read_airplay(
@@ -33,7 +33,8 @@ def read_airplay(
 		start, end, duration, without_incident, artist, title, event, sequence, bank, *cited = line
 		public_text = shown_text(artist, title, cited[-8:-4], cited[-4:], metadata)
 		play = DisplayedPlay(start, end, duration, artist, title, event, sequence, bank, without_incident, *cited[:-8])
-		plays.append(replace(play, public_text=public_text))
+		hidden = hides(cited[-4:], default=metadata.hide)
+		plays.append(replace(play, public_text=public_text, hidden=hidden))
 	return plays
 
 

@@ -285,6 +285,30 @@ Fonctionnalité: Onglet Airplay, réglable et exportable
 			| a     | 2        | « Café à minuit », « Le journal » |
 			| cafe  | 1        | « Café à minuit »                 |
 
+	Scénario: Un critère de l'entonnoir se demande au sonore de chaque passage
+		Étant donné « Café à minuit » est créé le « 2026-10-01 08:30:00 » et diffusé 60 fois
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Nombre de diffusions… » dans l'entonnoir du tableau
+		Et je règle le critère sur « Seulement », « plus de », « 50 »
+		Alors les filtres posés sur le tableau sont « Diffusé plus de 50 fois »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit »
+		Quand je choisis « Nombre de diffusions… » dans l'entonnoir du tableau
+		Et je règle le critère sur « Cacher », « plus de », « 50 »
+		Alors les filtres posés sur le tableau sont « Sauf diffusé plus de 50 fois »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Spot », « Le journal »
+
+	Scénario: Les passages masqués au public se montrent seuls, ou se cachent, depuis leur nom public
+		Étant donné le masquage de la banque « Spots »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Seulement les sonores masqués au public » au clic droit sur la cellule « Les Gaufres – Café à minuit » du tableau
+		Alors les filtres posés sur le tableau sont « Masqué au public »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Spot »
+		Quand je choisis « Cacher les sonores masqués au public » au clic droit sur la cellule « Radio de test » du tableau
+		Alors les filtres posés sur le tableau sont « Sauf masqué au public »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Le journal »
+
 	# ─── Archives : entre deux moments du passé (https://github.com/dascritch/machincast/issues/629) ───
 
 	Scénario: « Aujourd'hui », coché au départ, montre les dernières heures ; décoché, deux moments à la place du nombre d'heures

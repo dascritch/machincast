@@ -143,7 +143,32 @@ WORDS: Mapping[str, Words] = {
 		_("Message: {value}"),
 		_("Except message: {value}"),
 	),
+	"hidden": Words(
+		_("Only the sounds hidden from the public"),
+		_("Hide the sounds hidden from the public"),
+		_("Hidden from the public"),
+		_("Except hidden from the public"),
+	),
+	"tag": Words(
+		pill="{value}",
+		pill_hidden=_("Except {value}"),
+		pill_empty=_("Without any tag"),
+		pill_filled=_("With a tag"),
+	),
+	"plays more": Words(
+		pill=_("Played more than {value} times"), pill_hidden=_("Except played more than {value} times")
+	),
+	"plays less": Words(
+		pill=_("Played fewer than {value} times"), pill_hidden=_("Except played fewer than {value} times")
+	),
+	"created more": Words(pill=_("Created after {value}"), pill_hidden=_("Except created after {value}")),
+	"created less": Words(pill=_("Created before {value}"), pill_hidden=_("Except created before {value}")),
 }
+"""Les textes de chaque colonne ; d'une comparaison, ceux de la colonne et de l'opérateur."""
+
+
+def _words(filter_: Filter) -> Words:
+	return WORDS.get(f"{filter_.column} {filter_.operator}", WORDS.get(filter_.column, Words()))
 
 
 def _value(filter_: Filter) -> str:
@@ -152,7 +177,7 @@ def _value(filter_: Filter) -> str:
 
 def said(filter_: Filter) -> str:
 	"""Ce que dit sa pilule : « Banque : Pubs », « Sauf banque : Pubs », « Sans artiste »."""
-	return WORDS[filter_.column].said(filter_).format(value=_value(filter_))
+	return _words(filter_).said(filter_).format(value=_value(filter_))
 
 
 def in_full(filter_: Filter) -> str:
@@ -167,7 +192,7 @@ def entries(cell: Filter) -> list[tuple[str, Filter]]:
 	offered = [cell, replace(cell, keeps=False), empty]
 	if cell.value == "":
 		offered = [empty, replace(empty, keeps=False)]
-	words = WORDS[cell.column]
+	words = _words(cell)
 	return [(_entry(words, filter_), filter_) for filter_ in offered if words.entry(filter_) != ""]
 
 

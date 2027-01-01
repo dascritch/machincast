@@ -32,7 +32,6 @@ from machincast.interface.search_repository import (
 	FoundSound,
 	Note,
 	SearchRepository,
-	Tagging,
 )
 from machincast.shared.result import Err, Ok
 from tests.doubles.search import InMemorySearch
@@ -572,6 +571,35 @@ def test_un_element_qui_n_est_pas_un_sonore_n_a_ni_creation_ni_banques_ni_diffus
 
 @pytest.mark.parametrize("category", [None, "sound"])
 @pytest.mark.parametrize(
+	("filters", "expected"),
+	[
+		((Filter("plays", "2", operator=Operator.MORE),), ["Un"]),
+		((Filter("plays", "2", operator=Operator.LESS),), ["Trois"]),
+		((Filter("plays", "2", keeps=False, operator=Operator.LESS),), ["Deux", "Un"]),
+		((Filter("plays", "9", operator=Operator.LESS), Filter("plays", "1", operator=Operator.MORE)), ["Deux"]),
+		((Filter("created", "2026-10-01", operator=Operator.MORE),), ["Deux"]),
+		((Filter("created", "2026-10-02", operator=Operator.LESS),), ["Un"]),
+		((Filter("created", "2026-10-02", keeps=False, operator=Operator.LESS),), ["Deux", "Trois"]),
+	],
+)
+def test_les_diffusions_et_la_creation_d_un_sonore_le_filtrent(
+	described: Harness, category: str | None, filters: tuple[Filter, ...], expected: list[str]
+) -> None:
+	"""https://github.com/dascritch/machincast/issues/827 : ni après ni avant ce jour, qui n'en est pas. Un sonore sans
+	date de création ne répond à aucun."""
+	page = described.page(Criteria("aube", category, filters=filters))
+
+	assert sorted(name.removeprefix("Aube – ") for name in _names(page)) == expected
+
+
+def test_un_element_qui_n_est_pas_un_sonore_ne_repond_a_aucun_filtre_de_sonore(described: Harness) -> None:
+	few = Filter("plays", "5", operator=Operator.LESS)
+	assert "jour" not in _names(described.page(Criteria(filters=(few,))))
+	assert "jour" in _names(described.page(Criteria(filters=(replace(few, keeps=False),))))
+
+
+@pytest.mark.parametrize("category", [None, "sound"])
+@pytest.mark.parametrize(
 	("column", "ascending", "descending"),
 	[
 		(Column.CREATED, ["Un", "Deux", "Trois"], ["Deux", "Un", "Trois"]),
@@ -779,7 +807,11 @@ def test_une_liste_se_filtre_par_ses_colonnes(
 	assert (sorted(_names(page)), page.overall) == (expected, len(LISTED[category]))
 
 
-# ─── Les étiquettes (https://github.com/dascritch/machincast/issues/1099) ───
+# ─── Les filtres d'un sonore (https://github.com/dascritch/machincast/issues/827) ───
+
+
+def _carrying(tag: str, *, keeps: bool = True) -> Filter:
+	return Filter("tag", tag, keeps, Operator.CARRIES)
 
 
 def _tagged(harness: Harness) -> None:
@@ -788,31 +820,32 @@ def _tagged(harness: Harness) -> None:
 		harness.tag(tagged, tag)
 
 
-def test_une_etiquette_ne_trouve_que_ses_sonores(harness: Harness) -> None:
+@pytest.mark.parametrize(
+	("text", "filters", "expected"),
+	[
+		("", (_carrying("7"),), ["Aube – Matin clair", "Zed – Café noir"]),
+		("", (_carrying("7"), _carrying("8")), ["Zed – Café noir"]),
+		("", (_carrying("7"), _carrying("8", keeps=False)), ["Aube – Matin clair"]),
+		("", (_carrying(""),), ["Aube – Avril", "Direct"]),
+		("café", (_carrying("7"),), ["Zed – Café noir"]),
+		("café", (_carrying("7", keeps=False),), ["Café du matin", "Matinale", "Générique du café", "Tubes"]),
+		("café", (_carrying("9"),), []),
+	],
+)
+def test_une_etiquette_ne_trouve_que_ses_sonores(
+	harness: Harness, text: str, filters: tuple[Filter, ...], expected: list[str]
+) -> None:
+	"""https://github.com/dascritch/machincast/issues/1099 ; une banque n'est pas un sonore sans étiquette."""
 	_tagged(harness)
 
-	page = harness.page(Criteria(tagging=Tagging(7)))
+	page = harness.page(Criteria(text, filters=filters))
 
-	assert (_names(page), page.total, page.anomalies) == (["Aube – Matin clair", "Zed – Café noir"], 2, 1)
-
-
-def test_le_texte_et_l_etiquette_se_cherchent_ensemble(harness: Harness) -> None:
-	_tagged(harness)
-
-	assert _names(harness.page(Criteria("café", tagging=Tagging(7)))) == ["Zed – Café noir"]
-	assert _names(harness.page(Criteria("café", "sound", tagging=Tagging(8)))) == ["Zed – Café noir"]
-	assert _names(harness.page(Criteria("café", tagging=Tagging(9)))) == []
-
-
-def test_les_sonores_sans_aucune_etiquette_se_trouvent(harness: Harness) -> None:
-	_tagged(harness)
-
-	assert _identifiers(harness.page(Criteria(tagging=Tagging(None)))) == [2, STREAM.identifier]
+	assert (sorted(_names(page)), page.total) == (sorted(expected), len(expected))
 
 
 def test_les_pages_d_une_etiquette_se_suivent(harness: Harness) -> None:
 	_tagged(harness)
-	criteria = Criteria(tagging=Tagging(8), sort=Column.NAME, descending=True)
+	criteria = Criteria(filters=(_carrying("8"),), sort=Column.NAME, descending=True)
 
 	first = harness.page(criteria, 1)
 	last = first.results[-1]

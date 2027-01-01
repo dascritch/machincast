@@ -119,12 +119,9 @@ class PostgresSearch:
 
 	def _values(self, criteria: Criteria, notes: str) -> list[object]:
 		"""Les valeurs de queries.QUERY, de queries.NOTES, puis des filtres."""
-		tag = None
-		if criteria.tagging is not None:
-			tag = criteria.tagging.tag
 		text = without_accents(criteria.text)
 		matched = [code for code, shown in self.shown.items() if text in shown]
-		asked = [text, searched(text), matched, self.ranked, _listed(criteria.among), self.zone, tag, notes]
+		asked = [text, searched(text), matched, self.ranked, _listed(criteria.among), self.zone, notes]
 		return [*asked, *filter_values(criteria.filters)]
 
 	def page(

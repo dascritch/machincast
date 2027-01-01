@@ -5,7 +5,18 @@ from collections.abc import Mapping, Sequence
 
 from machincast.interface.filters import Filter, Operator
 
-CONDITIONS = {Operator.IS: "{column} = %s", Operator.INSIDE: "starts_with({column}, %s)"}
+CARRIED = (
+	"SELECT x.sound_id, x.tag_id::text FROM sound_tags x"
+	" UNION ALL SELECT s.id, '' FROM sounds s WHERE NOT EXISTS (SELECT 1 FROM sound_tags x WHERE x.sound_id = s.id)"
+)
+"""Chaque sonore et chacune de ses étiquettes ; une étiquette vide s'il n'en a aucune."""
+CONDITIONS = {
+	Operator.IS: "{column} = %s",
+	Operator.INSIDE: "starts_with({column}, %s)",
+	Operator.MORE: "{column} > %s",
+	Operator.LESS: "{column} < %s",
+	Operator.CARRIES: f"({{column}}, %s) IN ({CARRIED})",
+}
 KEPT = {True: "IS TRUE", False: "IS NOT TRUE"}
 """Cacher ce qui répond garde aussi les lignes où la colonne n'a pas d'objet, NULL."""
 

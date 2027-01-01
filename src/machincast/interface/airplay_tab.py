@@ -53,7 +53,7 @@ from PySide6.QtWidgets import (
 from machincast.clock import Clock
 from machincast.configuration import Metadata
 from machincast.i18n import _, counted, ngettext
-from machincast.interface import columns, dialogs, kinds, preferences
+from machincast.interface import answering_sounds, columns, dialogs, kinds, preferences
 from machincast.interface.airplay import HOURS, WITHOUT_METADATA
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import (
@@ -63,9 +63,10 @@ from machincast.interface.default_screen import (
 	line_menu,
 )
 from machincast.interface.export_airplay import in_tables, written
-from machincast.interface.filters import Filter, Sieve
-from machincast.interface.plays_repository import PlaysRepository
+from machincast.interface.filters import HIDDEN, Filter, Sieve
+from machincast.interface.plays_repository import DisplayedPlay, PlaysRepository
 from machincast.interface.plays_table import PlaysTable
+from machincast.interface.search_repository import SearchRepository
 from machincast.interface.table_filters import TableFilters
 from machincast.interface.table_formats import offered, save, with_extension
 from machincast.plugins.repository import Unreachable
@@ -77,6 +78,8 @@ HOURS_AT_MOST = 24 * 31
 """Le plus grand nombre d'heures que l'onglet propose : un mois."""
 HOUR_SETTING = "onglet-airplay/heures"
 """Dans les réglages des vues du compte : le nombre d'heures montré."""
+FILTERED = ("artist", "title", "event", "sequence", "bank")
+"""Les colonnes que filtre leur valeur même."""
 MOMENT = "yyyy-MM-dd HH:mm"
 """L'affichage des deux moments des archives, ISO 8601 (https://github.com/dascritch/machincast/issues/629)."""
 
@@ -102,13 +105,16 @@ class AirplayScreen(QWidget):
 	def __init__(
 		self,
 		repository: PlaysRepository,
+		searches: SearchRepository,
 		clock: Clock,
 		metadata: Metadata = WITHOUT_METADATA,
 		parent: QWidget | None = None,
 	) -> None:
-		"""metadonnees : le masquage et le texte public de la configuration, pour le texte public des exports."""
+		"""searches : pour les filtres sur les sonores (machincast.interface.answering_sounds). metadata : le masquage et
+		le texte public de la configuration, pour le texte public des exports."""
 		super().__init__(parent)
 		self.repository = repository
+		self.searches = searches
 		self.clock = clock
 		self.metadata = metadata
 		self.hours = QSpinBox(self)
@@ -230,7 +236,7 @@ class AirplayScreen(QWidget):
 		except Unreachable as error:
 			log.error(_("unreadable airplay: {error}").format(error=error))
 			return
-		self.model.show(plays, dated=until is not None)
+		self.model.show(plays, self._sieve(plays), dated=until is not None)
 		self._count()
 
 	def follow(self) -> None:
@@ -240,16 +246,21 @@ class AirplayScreen(QWidget):
 			self.refresh()
 
 	def _apply_filter(self) -> None:
-		self.model.apply_filter(self.filter_.text(), Sieve(self.filters.filters))
+		self.model.apply_filter(self.filter_.text(), self._sieve(self.model.plays()))
 		self._count()
 
+	def _sieve(self, plays: list[DisplayedPlay]) -> Sieve:
+		return answering_sounds.sieve(self.searches, self.filters.filters, [play.id_sound for play in plays])
+
 	def _cell_filters(self, index: QModelIndex) -> list[Filter]:
-		"""Ce que filtrerait une cellule : son artiste, son titre, son événement, sa séquence ou sa banque."""
+		"""Ce que filtrerait une cellule : son artiste, son titre, son événement, sa séquence, sa banque, ou, pour son nom
+		public, qu'il soit masqué."""
 		if not index.isValid():
 			return []
 		values = self.model.line(index.row()).values
 		key, _title = self.COLUMNS[index.column()]
-		return [Filter(column, str((values[column]) or (""))) for column in values if column == key]
+		cells = {column: [Filter(column, str((values[column]) or ("")))] for column in FILTERED}
+		return {**cells, "public": [HIDDEN]}.get(key, [])
 
 	def _count(self) -> None:
 		"""Combien de passages l'onglet montre ; avec un filtre, sur combien."""

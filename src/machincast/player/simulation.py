@@ -53,13 +53,16 @@ from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
 from machincast.shared.grid import Event, next_change
 from machincast.shared.log_levels import LEVELS
-from machincast.shared.play_documents import simulation_page
+from machincast.shared.play_documents import YES_NO, simulation_page
+from machincast.shared.public_text import hides
 from machincast.shared.queries import sounds_format
 
 log = logging.getLogger(__name__)
 
 Connection = psycopg.Connection[TupleRow]
 
+SHOWN = Metadata(hide=False, public_text="")
+"""Sans configuration, rien n'est masqué."""
 WAITING_IN_DEAD_AIR = timedelta(minutes=1)
 """Pendant un blanc, la simulation réessaie à cet intervalle : un sonore peut redevenir jouable."""
 
@@ -450,10 +453,9 @@ def simulate(
 			progress(clock.now())
 		broadcast.halt()
 		lines = history.lines(connection)
-	hidden_list = []
-	for line in lines:
-		hidden_list.append(hide(line, (metadata) or (Metadata(hide=False, public_text=""))))
-	files = export(hidden_list, history.log, directory, (name) or (default_name(start, end)), start, end, lines)
+	files = export(
+		lines, history.log, directory, (name) or (default_name(start, end)), start, end, (metadata) or (SHOWN)
+	)
 	return Result(lines, history.log, files)
 
 
@@ -491,11 +493,11 @@ def export(
 	name: str,
 	start: datetime,
 	end: datetime,
-	internal: list[Line] | None = None,
+	metadata: Metadata = SHOWN,
 ) -> tuple[Path, Path, Path]:
-	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé. `lines` est ce
-	que la page publique montre (masquage appliqué), pour le .pls et le .html ; le CSV, interne, garde l'artiste et le
-	titre réels de `internal` (https://github.com/dascritch/machincast/issues/878) et y ajoute le texte public."""
+	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé. Le .pls et le .html
+	montrent ce que montre la page publique, masquage de metadata appliqué ; le CSV, interne, garde l'artiste et le titre
+	réels (https://github.com/dascritch/machincast/issues/878), et y ajoute le texte public."""
 	directory.mkdir(parents=True, exist_ok=True)
 	extension_list = []
 	for extension in (".csv", ".pls", ".html"):
@@ -506,10 +508,12 @@ def export(
 		created_files.check(path)
 	with csv_path.open("w", encoding="utf-8-sig", newline="") as file:
 		file.write(";".join(SIMULATION_COLUMNS) + "\r\n")
-		for real, shown in zip((internal) or (lines), lines, strict=True):
-			file.write(csv_line(real, " – ".join(part for part in (shown.artist, shown.title) if part)))
-	pls_path.write_text(playlist(list(reversed(lines))), encoding="utf-8")
-	page = simulation_page([_cells(line) for line in lines], _anomalies(log), start, end)
+		for line in lines:
+			hidden = hides(line.hidings, default=metadata.hide)
+			file.write(csv_line(line, public_text(line, metadata), YES_NO[hidden]))
+	shown = [hide(line, metadata) for line in lines]
+	pls_path.write_text(playlist(list(reversed(shown))), encoding="utf-8")
+	page = simulation_page([_cells(line) for line in shown], _anomalies(log), start, end)
 	html_path.write_text(page, encoding="utf-8")
 	created_files.record(extension_list)
 	return csv_path, pls_path, html_path

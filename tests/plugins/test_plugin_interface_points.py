@@ -9,19 +9,19 @@ lues.
 import json
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import replace
 from typing import Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QCheckBox, QLineEdit, QMenu, QTreeWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QLineEdit, QMenu, QTreeWidgetItem, QVBoxLayout, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from machincast import plugins
 from machincast.interface.bank_card import SOUND, BankCard
 from machincast.interface.card import Card, CardSection
+from machincast.interface.filters import Operator
 from machincast.interface.lists import IDENTIFIER, EventNote, ListColumn
-from machincast.interface.search import SEARCH_FIELDS_POINT, SearchField, SearchScreen
-from machincast.interface.search_repository import Criteria, Tagging
+from machincast.interface.search import SearchScreen
+from machincast.interface.sound_criteria import POINT, Criterion, Field
 from tests.interface_steps import Connection, Context, found_in_tab, list_, open_tab, opened_card, window
 from tests.plugin_steps import Recorder
 
@@ -353,32 +353,21 @@ def exported(empty_database: Connection, recorder: Recorder, name: str) -> None:
 	assert recorder.received == [("export", {"category": "bank", "identifiers": (_bank(empty_database, name),)})]
 
 
-# ─── Le champ d'un plugin dans la recherche (https://github.com/dascritch/machincast/issues/1099) ───
+# ─── Le critère d'un plugin dans l'entonnoir (https://github.com/dascritch/machincast/issues/827) ───
 
 
-class Untagged(SearchField):
-	"""Une case : les sonores sans aucune étiquette."""
-
-	def __init__(self, parent: QWidget) -> None:
-		super().__init__(parent)
-		self.box = QCheckBox("sans étiquette", self)
-		QVBoxLayout(self).addWidget(self.box)
-		self.box.toggled.connect(self.changed)
-
-	def complete(self, criteria: Criteria) -> Criteria:
-		if self.box.isChecked():
-			return replace(criteria, tagging=Tagging(None))
-		return criteria
-
-	def said(self) -> str:
-		if self.box.isChecked():
-			return self.box.text()
-		return ""
+def _tag_choice() -> Field:
+	choice = QComboBox()
+	choice.addItem("sans étiquette")
+	return choice, lambda: ("", "")
 
 
-@given("un plugin qui ajoute à la recherche le champ « sans étiquette »")
-def field_plugin() -> None:
-	plugins.active().points.subscribe("cases", SEARCH_FIELDS_POINT, lambda data: Untagged(data["parent"]))
+@given("un plugin qui ajoute à l'entonnoir le critère « Étiquette… »")
+def criterion_plugin() -> None:
+	criterion = Criterion(
+		"tag", "Étiquette…", "Filtrer par étiquette", "les sonores", {"": Operator.CARRIES}, _tag_choice
+	)
+	plugins.active().points.subscribe("cases", POINT, lambda _data: criterion)
 
 
 @given(parsers.parse("un plugin qui répond « {answer} » à « {point} »"))
@@ -399,17 +388,6 @@ def tagged_sound(empty_database: Connection, title: str) -> None:
 @when("j'ouvre une recherche")
 def open_search(interface: Context) -> None:
 	window(interface)._open_search()
-
-
-def _field(interface: Context) -> Untagged:
-	(found,) = _search(interface).fields
-	assert isinstance(found, Untagged)
-	return found
-
-
-@when(parsers.re("je (?P<done>coche|décoche) le champ du plugin"))
-def tick_field(interface: Context, done: str) -> None:
-	_field(interface).box.setChecked(done == "coche")
 
 
 @when(parsers.parse("je tape « {text} » dans la recherche"))
@@ -438,11 +416,6 @@ def finds_nothing(interface: Context) -> None:
 def titled(interface: Context, title: str) -> None:
 	tabs = window(interface).ui.tabs
 	assert tabs.tabText(tabs.currentIndex()) == title
-
-
-@then("la recherche n'a que son champ de texte")
-def text_only(interface: Context) -> None:
-	assert _search(interface).fields == []
 
 
 @then(parsers.re(r"(?P<count>\d+) onglets? de recherche (est ouvert|sont ouverts)"))

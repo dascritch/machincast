@@ -5,17 +5,23 @@ Chargé comme greffon pytest par tests/conftest.py.
 """
 
 import re
+from datetime import datetime
 from itertools import product, starmap
 from typing import Any
 
-from PySide6.QtCore import QModelIndex
-from PySide6.QtWidgets import QMenu
-from pytest_bdd import parsers, then, when
+import psycopg
+from psycopg.rows import TupleRow
+from PySide6.QtCore import QDate, QModelIndex, Qt
+from PySide6.QtWidgets import QComboBox, QDateEdit, QDialogButtonBox, QMenu, QSpinBox, QWidget
+from pytest_bdd import given, parsers, then, when
 
 from machincast.interface.columns import of_widget
 from machincast.interface.pills import Pill
+from machincast.interface.sound_criteria import CriterionDialog
 from machincast.interface.table_filters import TableFilters
 from tests.interface_steps import Context, found_in_tab, window
+
+Connection = psycopg.Connection[TupleRow]
 
 
 def _filters(interface: Context) -> TableFilters:
@@ -65,6 +71,14 @@ def _pill(interface: Context, text: str) -> Pill:
 	return found
 
 
+@given(parsers.parse("« {title} » est créé le « {instant} » et diffusé {count:d} fois"))
+def old_sound(empty_database: Connection, title: str, instant: str, count: int) -> None:
+	empty_database.execute(
+		"UPDATE sounds SET created_at = %s, plays = %s WHERE title = %s",
+		(datetime.fromisoformat(instant).astimezone(), count, title),
+	)
+
+
 @then(parsers.re(r"le clic droit sur la cellule « (?P<cell>[^»]+) » du tableau propose (?P<entries>« .+ »)$"))
 def cell_offers(interface: Context, cell: str, entries: str) -> None:
 	assert _texts(_cell_menu(interface, cell)) == _entries(entries)
@@ -109,3 +123,53 @@ def no_filter(interface: Context) -> None:
 @then(parsers.re(r"l'entonnoir du tableau propose (?P<entries>« .+ »)$"))
 def funnel_offers(interface: Context, entries: str) -> None:
 	assert _texts(_filters(interface).menu()) == _entries(entries)
+
+
+# ─── La fenêtre d'un critère ───────────────────────────────
+
+
+def _criterion(interface: Context) -> CriterionDialog:
+	(found,) = [dialog for dialog in _filters(interface).field.findChildren(CriterionDialog) if dialog.isVisible()]
+	return found
+
+
+def _fill(field: QWidget, text: str) -> None:
+	"""Un nombre, un jour, ou l'un des choix."""
+	if isinstance(field, QSpinBox):
+		field.setValue(int(text))
+	if isinstance(field, QDateEdit):
+		field.setDate(QDate.fromString(text, Qt.DateFormat.ISODate))
+	if isinstance(field, QComboBox):
+		field.setCurrentText(text)
+
+
+@then(parsers.re(r"la fenêtre du critère dit « (?P<sentence>[^»]+) », et propose (?P<buttons>« .+ »)$"))
+def criterion_says(interface: Context, sentence: str, buttons: str) -> None:
+	dialog = _criterion(interface)
+	parts = [
+		dialog.keeps.currentText(),
+		dialog.criterion.before,
+		dialog.operator.currentText(),
+		dialog.field.property("text"),
+		dialog.criterion.after,
+	]
+	assert " ".join(filter(None, parts)) == sentence
+	assert [button.text() for button in dialog.findChildren(QDialogButtonBox)[0].buttons()] == _entries(buttons)
+
+
+@when(parsers.re(r"je règle le critère sur (?P<choices>« .+ »)$"))
+def set_criterion(interface: Context, choices: str) -> None:
+	"""« Seulement » ou « Cacher », la comparaison s'il y en a plusieurs, puis la valeur."""
+	dialog = _criterion(interface)
+	keeps, *comparison, value = _entries(choices)
+	dialog.keeps.setCurrentText(keeps)
+	for text in comparison:
+		dialog.operator.setCurrentText(text)
+	_fill(dialog.field, value)
+	dialog.accept()
+	found_in_tab(interface)
+
+
+@when("j'annule le critère")
+def cancel_criterion(interface: Context) -> None:
+	_criterion(interface).reject()

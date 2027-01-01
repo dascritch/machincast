@@ -10,8 +10,8 @@ servent. Le plugin les montre et les change, dans Machin interface :
   https://github.com/dascritch/machincast/issues/1097) ;
 - la fenêtre du plugin, menu « Plugins », où les types et les étiquettes se renomment, se réunissent et se suppriment
   (machincast_tags.management, https://github.com/dascritch/machincast/issues/1098) ;
-- le champ de l'onglet Recherche, qui cherche les sonores d'une étiquette, ou sans aucune (machincast_tags.search_field,
-  https://github.com/dascritch/machincast/issues/1099).
+- le critère de l'entonnoir des tableaux, qui filtre les sonores d'une étiquette, ou sans aucune
+  (machincast_tags.criterion, https://github.com/dascritch/machincast/issues/1099, https://github.com/dascritch/machincast/issues/827).
 
 Dans Machin indexer, le genre écrit dans un fichier devient une étiquette, si l'option est cochée dans la fenêtre du plugin
 (machincast_tags.file_genres, https://github.com/dascritch/machincast/issues/1100).
@@ -31,8 +31,8 @@ def register(plugin: Plugin) -> None:
 	if plugin.context.executable == "Machin_indexer":
 		plugin.on("indexer.sound_detailed", partial(file_genres.detailed, plugin.repository(PostgresFileGenres)))
 	if plugin.context.executable == "Machin_interface":
+		from machincast_tags.criterion import criterion
 		from machincast_tags.management import TagManager
-		from machincast_tags.search_field import TagSearchField
 		from machincast_tags.section import TagSection
 		from machincast_tags.selection import offer
 
@@ -42,4 +42,4 @@ def register(plugin: Plugin) -> None:
 		plugin.on("interface.sound_card", lambda data: TagSection(data["repository"], data["parent"], data.get("card")))
 		plugin.on("interface.context_menu", lambda data: offer(open_tags, data))
 		plugin.on("interface.plugin_window", lambda data: TagManager(open_vocabulary, data.get("parent")))
-		plugin.on("interface.search_fields", lambda data: TagSearchField(open_tags, data["parent"]))
+		plugin.on("interface.sound_criteria", lambda _data: criterion(open_tags))

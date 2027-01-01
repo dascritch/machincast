@@ -46,12 +46,13 @@ from PySide6.QtWidgets import (
 
 from machincast.clock import Clock
 from machincast.i18n import _, counted, ngettext
-from machincast.interface import dialogs, kinds, scrolling
+from machincast.interface import answering_sounds, dialogs, kinds, scrolling
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
-from machincast.interface.filters import Filter, Sieve, directory
+from machincast.interface.filters import HIDDEN, Filter, directory
 from machincast.interface.progress import ProgressFrame
 from machincast.interface.reading import read_or
+from machincast.interface.search_repository import SearchRepository
 from machincast.interface.simulated_events_repository import SimulatedEventsRepository
 from machincast.interface.simulated_plays import SimulatedPlays
 from machincast.interface.table_filters import TableFilters
@@ -150,13 +151,16 @@ class SimulationScreen(QWidget):
 		clock: Clock,
 		configuration: Path | None,
 		repository: SimulatedEventsRepository,
+		searches: SearchRepository,
 		parent: QWidget | None = None,
 	) -> None:
 		"""repository : pour retrouver l'événement de chaque passage et lui donner sa couleur, si un plugin en donne
-		une (https://github.com/dascritch/machincast/issues/858)."""
+		une (https://github.com/dascritch/machincast/issues/858), et son sonore. searches : pour les filtres sur les
+		sonores (machincast.interface.answering_sounds)."""
 		super().__init__(parent)
 		self.configuration = configuration
 		self.repository = repository
+		self.searches = searches
 		self.temporary = Path(tempfile.mkdtemp(prefix="machincast-simulation-"))
 		"""Répertoire des sorties de la simulation, effacé à la fermeture de l'onglet."""
 		self.process: QProcess | None = None
@@ -357,10 +361,14 @@ class SimulationScreen(QWidget):
 				if identifier is not None:
 					field_list[EVENT_COLUMN].setData(("event", identifier, line["event"]), ITEM)
 				self.model.appendRow(field_list)
+		locations = {row["location"] for row in self.plays.rows}
+		self.plays.sounds = read_or({}, partial(self.repository.sounds_by_location, sorted(locations)), _("sounds"))
+		self._sift()
 		return self.model.rowCount()
 
 	def _sift(self) -> None:
-		self.plays.sift(self.filter_.text(), Sieve(self.filters.filters))
+		sieve = answering_sounds.sieve(self.searches, self.filters.filters, self.plays.sounds.values())
+		self.plays.sift(self.filter_.text(), sieve)
 		self._count()
 
 	def _count(self) -> None:
@@ -369,13 +377,14 @@ class SimulationScreen(QWidget):
 			self.count.setText(report(self.model.rowCount(), self.anomalies.count(), self.plays.rowCount()))
 
 	def _cell_filters(self, index: QModelIndex) -> list[Filter]:
-		"""Ce que filtrerait une cellule : son artiste, son titre, son dossier, son événement, sa séquence ou sa banque."""
+		"""Ce que filtrerait une cellule : son artiste, son titre, son dossier, son événement, sa séquence, sa banque, ou,
+		pour son nom public, qu'il soit masqué."""
 		if not index.isValid():
 			return []
 		row = self.plays.row(index)
-		key = (*FIELDS, "")[index.column()]
+		key = (*FIELDS, "public")[index.column()]
 		cells = {column: [Filter(column, row[column])] for column in FILTERED}
-		return {**cells, "location": directory(row["location"])}.get(key, [])
+		return {**cells, "location": directory(row["location"]), "public": [HIDDEN]}.get(key, [])
 
 	def lines(self) -> list[list[str]]:
 		"""Les lignes montrées."""

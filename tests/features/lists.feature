@@ -955,6 +955,39 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 			| Aube   | Jingle | file | active | 5        | /srv/jingle.flac  |
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
-		Alors l'entonnoir du tableau propose « Seulement les sonores sans titre », « Retirer tous les filtres »
+		Alors l'entonnoir du tableau propose « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Retirer tous les filtres »
 		Quand j'ouvre l'onglet « Banques »
 		Alors l'entonnoir du tableau propose « Retirer tous les filtres »
+
+	Plan du scénario: La liste des sonores se filtre par leurs diffusions et leur création, d'une phrase
+		Étant donné les sonores :
+			| artist      | title         | type | state  | duration | location               |
+			| Les Gaufres | Café à minuit | file | active | 214      | /srv/musique/cafe.flac |
+			| Aube        | Matin clair   | file | active | 3725     | /srv/musique/matin.flac |
+		Et « Café à minuit » est créé le « 2026-10-01 08:30:00 » et diffusé 60 fois
+		Et « Matin clair » est créé le « 2026-09-01 08:30:00 » et diffusé 2 fois
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « <entrée> » dans l'entonnoir du tableau
+		Et je règle le critère sur <choix>
+		Alors les filtres posés sur le tableau sont « <pilule> »
+		Et la colonne « Titre » de la liste montre « <titre> »
+
+		Exemples:
+			| entrée                | choix                                       | pilule                          | titre         |
+			| Nombre de diffusions… | « Seulement », « plus de », « 50 »          | Diffusé plus de 50 fois         | Café à minuit |
+			| Nombre de diffusions… | « Seulement », « moins de », « 50 »         | Diffusé moins de 50 fois        | Matin clair   |
+			| Nombre de diffusions… | « Cacher », « plus de », « 50 »             | Sauf diffusé plus de 50 fois    | Matin clair   |
+			| Date de création…     | « Seulement », « après le », « 2026-09-15 » | Créé après le 2026-09-15        | Café à minuit |
+			| Date de création…     | « Cacher », « avant le », « 2026-09-15 »    | Sauf créé avant le 2026-09-15   | Café à minuit |
+
+	Scénario: La fenêtre d'un critère propose une valeur, et s'annule sans rien filtrer
+		Étant donné les sonores :
+			| artist | title  | type | state  | duration | location         |
+			| Aube   | Jingle | file | active | 5        | /srv/jingle.flac |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « Nombre de diffusions… » dans l'entonnoir du tableau
+		Alors la fenêtre du critère dit « Seulement les sonores diffusés plus de 50 fois », et propose « Ajouter le filtre », « Annuler ce filtre »
+		Quand j'annule le critère
+		Alors aucun filtre n'est posé sur le tableau

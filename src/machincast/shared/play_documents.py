@@ -7,6 +7,9 @@ from datetime import datetime
 from machincast import templating
 from machincast.i18n import _
 
+YES_NO = {True: "yes", False: "no"}
+"""Les valeurs d'un oui ou non dans les CSV."""
+
 type Entry = tuple[str, str, int]
 """L'emplacement, l'artiste et le titre, et la durée en secondes, -1 si elle n'est pas connue."""
 
