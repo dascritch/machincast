@@ -31,8 +31,7 @@ Pour écrire dans deux canaux, créer deux webhooks, et une destination pour cha
 
 Le nom et l'image qui signent les messages sont ceux de l'application, dans Slack.
 
-Pour être prévenu d'un incident, suivre [Être prévenu d'un incident](../../push/doc/push.md#être-prévenu-dun-incident), avec cette destination.
-Le message n'a pas d'objet : n'ajouter que le document **Incidents, le texte du message**.
+Pour y être [prévenu d'un incident](../../push/doc/push.md#être-prévenu-dun-incident), cocher quand, dans l'onglet **Alertes** de Push.
 
 ## Ce qui part
 

@@ -1,11 +1,12 @@
 """Les modes d'envoi que des plugins ajoutent à « push », doublures en mémoire du port machincast_push.api.Transport :
 le pigeon voyageur (https://github.com/dascritch/machincast/issues/1138), aux champs faits à la main ; le tiroir, qui garde
-les documents ; le crieur, qui publie des messages (https://github.com/dascritch/machincast/issues/1152)."""
+les documents ; le crieur, qui publie des messages (https://github.com/dascritch/machincast/issues/1152) ; le postier, qui écrit à une
+personne."""
 
 from collections.abc import Sequence
 from typing import Any
 
-from machincast_push.api import Destination, Message, Outcome, Refused, Rendered, Social, Transport
+from machincast_push.api import Destination, Message, Messenger, Outcome, Refused, Rendered, Social, Transport
 from machincast_push.api_panel import Editor, Field, FormPanel, NotePanel, Panel, gap_field
 from PySide6.QtWidgets import QLineEdit
 
@@ -108,3 +109,18 @@ class Crier(Social):
 			Field("password", "Mot de passe", secret=True),
 		)
 		return FormPanel(editor, self.name, fields)
+
+
+class Postman(Messenger):
+	"""Un mode qui écrit à une personne."""
+
+	name = "postier"
+
+	def label(self) -> str:
+		return "Courrier"
+
+	def send(self, destination: Destination, message: Message) -> str:
+		return "distribué"
+
+	def panel(self, editor: Editor) -> Panel:
+		return FormPanel(editor, self.name, (Field("street", "Rue"),))

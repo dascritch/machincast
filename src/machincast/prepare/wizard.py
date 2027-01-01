@@ -154,6 +154,12 @@ class OptionsPage(QWizardPage):
 		self.boxes = {key: QCheckBox(_(text), self) for key, text in OPTIONS.items()}
 		for box in self.boxes.values():
 			layout.addWidget(box)
+		self.hint = QLabel(
+			_("The addresses are given when Machin interface is first launched, in the “Alerts” tab of Push."), self
+		)
+		self.hint.setObjectName("alerts_hint")
+		self.hint.setWordWrap(True)
+		layout.addWidget(self.hint)
 
 	def initializePage(self) -> None:
 		wizard = self.wizard()

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from machincast.plugins.points import Points
 from machincast_push.http_transport import Http
+from machincast_push.messages import Messenger, Social
 from machincast_push.model import Destination
 from machincast_push.rendering import Rendered
 from machincast_push.texts import t
@@ -51,6 +52,11 @@ class Transports:
 		answers = self.points.collect(POINT)
 		others = {answer.name: answer for _plugin, answer in answers if isinstance(answer, Transport)}
 		return {Http.name: Http(), **others}
+
+	def channels(self) -> dict[str, Transport]:
+		"""Les modes qui écrivent à une personne ou à une équipe, et non en public."""
+		found = self.offered().items()
+		return {name: one for name, one in found if (isinstance(one, Messenger)) and (not isinstance(one, Social))}
 
 	def of(self, destination: Destination) -> Transport:
 		return self.offered().get(destination.transport, Missing(destination.transport))

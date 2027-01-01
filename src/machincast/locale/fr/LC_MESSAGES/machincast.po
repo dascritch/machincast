@@ -11158,6 +11158,18 @@ msgstr ""
 "d'heure"
 
 #: machincast/prepare/scenarios.py
+msgid "Be warned of a broadcast incident by e-mail"
+msgstr "Être prévenu d'un incident de diffusion par e-mail"
+
+#: machincast/prepare/scenarios.py
+msgid "Be warned of a broadcast incident by Signal"
+msgstr "Être prévenu d'un incident de diffusion par Signal"
+
+#: machincast/prepare/scenarios.py
+msgid "Be warned of a broadcast incident in a Slack channel"
+msgstr "Être prévenu d'un incident de diffusion dans un canal Slack"
+
+#: machincast/prepare/scenarios.py
 msgid "Music night rotation"
 msgstr "Musique rotation de nuit"
 
@@ -11286,6 +11298,14 @@ msgstr "Cas d'usage"
 #: machincast/prepare/wizard.py
 msgid "Options of the use case"
 msgstr "Options du cas d'usage"
+
+#: machincast/prepare/wizard.py
+msgid ""
+"The addresses are given when Machin interface is first launched, in the "
+"“Alerts” tab of Push."
+msgstr ""
+"Les adresses se donnent au premier lancement de Machin interface, dans "
+"l'onglet « Alertes » de Push."
 
 #: machincast/prepare/wizard.py
 msgid "Address of each feed"

@@ -2,9 +2,11 @@
 
 Nos partenaires affichent ce que diffuse la radio : le prestataire du RDS sur les postes FM et DAB+, un site, une application.
 Le plugin « Push » leur envoie, à chaque changement d'événement ou de titre, les documents que l'on écrit soi-même, XML, JSON, HTML ou texte, et des fichiers du poste, comme l'image de l'émission en cours.
-Il publie aussi la grille des émissions, en calendrier ou en tableau HTML, à chaque changement de la grille, et prévient par e-mail ou par Signal d'un [incident à l'antenne](#être-prévenu-dun-incident), ou en envoie le [bilan chaque jour](#recevoir-le-bilan-du-jour).
+Il publie aussi la grille des émissions, en calendrier ou en tableau HTML, à chaque changement de la grille, et prévient par e-mail, par Signal ou dans Slack d'un [incident à l'antenne](#être-prévenu-dun-incident), ou en envoie le [bilan chaque jour](#recevoir-le-bilan-du-jour).
 
-Menu **Plugins**, **Push**. Deux onglets, deux notions, à régler dans cet ordre ; dans chacun, le formulaire n'apparaît qu'une fois une destination ou une publication créée, ou choisie dans la liste :
+Menu **Plugins**, **Push**.
+L'onglet **Alertes** suffit pour [être prévenu d'un incident](#être-prévenu-dun-incident).
+Les deux autres portent deux notions, à régler dans cet ordre ; dans chacun, le formulaire n'apparaît qu'une fois une destination ou une publication créée, ou choisie dans la liste :
 
 - une **destination** dit où et comment envoyer : une adresse chez un partenaire, par exemple ;
 - une **publication** dit quoi envoyer, et quand : ses documents, son déclencheur, et les destinations qui les reçoivent.
@@ -92,21 +94,44 @@ Un template qui ne rend rien ne publie rien : `{% if event(0).name != "Nuit" %}�
 ## Être prévenu d'un incident
 
 MachinCast peut écrire à la direction d'antenne dès qu'un incident est noté : un blanc, un plantage, une lecture bloquée, un envoi refusé.
+Tout se règle dans l'onglet **Alertes**, le premier de la fenêtre.
 
-1. Une destination qui envoie des messages : [E-mail pour Push](../../push_email/doc/e-mail.md), [Signal pour Push](../../push_signal/doc/signal.md) ou [Slack pour Push](../../push_slack/doc/slack.md), par exemple.
-2. **➕ Nouvelle publication…**, `alerte`, au déclencheur **À chaque incident**, cochée vers cette destination.
-	**Au plus un envoi toutes les** règle l'intervalle entre deux messages, 5 minutes par défaut : les incidents d'entre-temps partent ensemble, dans le suivant.
-3. **➕ Ajouter un document…**, **Incidents, le texte du message**, et, pour un e-mail, **Incidents, l'objet de l'e-mail** ; retirer `onair.xml`, le document d'exemple.
-4. **Tester l'envoi** envoie deux incidents d'exemple, puis **Enregistrer**.
+![L'onglet Alertes : trois contacts, et quand les prévenir](../illustrations/screen-alerts.png)
+
+1. **➕ Nouveau contact**, puis son canal : e-mail, Signal ou Slack, selon les plugins activés, [E-mail pour Push](../../push_email/doc/e-mail.md), [Signal pour Push](../../push_signal/doc/signal.md) ou [Slack pour Push](../../push_slack/doc/slack.md).
+	Lui donner un nom, comme « Astreinte » : l'onglet **Destinations** s'ouvre, pour son adresse.
+2. **Enregistrer** ramène aux alertes, où cocher quand le prévenir :
+	- **Début** : dès qu'un incident est noté ;
+	- **Fin** : quand tout est rentré dans l'ordre, ce qui évite un déplacement pour rien ;
+	- **Bilan quotidien** : chaque jour, ce qui s'est passé depuis la veille.
+3. **Tester le contact** lui envoie un petit message d'essai.
+
+Une coche est enregistrée aussitôt.
+Un réseau social n'est pas proposé : un incident n'a pas à être public.
 
 À l'usage :
 
 - le premier message part 10 à 20 secondes après l'incident, avec ceux qui l'ont suivi aussitôt ;
-- seuls les incidents partent, pas les alertes ni les informations de l'onglet des incidents, ni la [fin d'un incident](#être-prévenu-de-la-fin-dun-incident) ;
+- seuls les incidents partent, pas les alertes ni les informations de l'onglet des incidents, ni la [fin d'un incident](#la-fin-dun-incident), qui a sa coche ;
 - **rien n'est perdu** : un message refusé, ou la diffusion redémarrée, et ses incidents partent avec les suivants, sans jamais répéter ceux qui sont arrivés ;
-- une publication toute neuve ne raconte pas les incidents d'avant elle, et un incident de plus d'un jour ne part plus ;
+- un contact tout juste coché ne reçoit pas les incidents d'avant, et un incident de plus d'un jour ne part plus ;
 - les messages partent même quand Machin player est arrêté, tant que le service des envois tourne.
 	Un poste éteint, ou sans réseau, ne peut prévenir personne : l'incident part à son retour.
+
+### La fin d'un incident
+
+Deux incidents ont une fin : un blanc entendu à l'antenne, quand le son revient, et un flux tombé, quand il reprend.
+Le message en donne la durée.
+Un plantage ou un fichier illisible n'en ont pas : rien ne part.
+
+### Changer le texte ou l'en-tête
+
+Une colonne est une publication, que la première coche crée dans l'onglet **Publications** : `alerte`, `fin` et `bilan`.
+Leurs documents se modifient comme les autres : `subject.txt` est l'objet de l'e-mail, l'autre le texte du message.
+**Au plus un envoi toutes les** y règle l'intervalle entre deux messages, 5 minutes par défaut : les incidents d'entre-temps partent ensemble, dans le suivant.
+
+Pour un texte différent selon le contact, créer une autre publication, au déclencheur **À chaque incident** ou **À la fin d'un incident**.
+Les modèles de **➕ Ajouter un document…** donnent l'objet et le texte.
 
 ⚠ Un incident peut citer un emplacement de fichier ou une adresse : ne pas cocher une destination publique, comme Mastodon ou Bluesky.
 
@@ -117,23 +142,11 @@ MachinCast peut écrire à la direction d'antenne dès qu'un incident est noté 
 | `incident.kind`, `incident.message` | Sa nature et son texte, comme dans l'onglet des incidents. |
 | `incident.level` | « incident » ou « alerte » ; la fin d'un blanc est une « info ». |
 
-## Être prévenu de la fin d'un incident
-
-Un second message dit que tout est rentré dans l'ordre, et évite un déplacement pour rien.
-Il se règle comme le premier, dans une publication à part, `fin`, au déclencheur **À la fin d'un incident**, avec **Incidents, le texte du message**, et, pour un e-mail, **Fin d'un incident, l'objet de l'e-mail**.
-
-Deux incidents ont une fin : un blanc entendu à l'antenne, quand le son revient, et un flux tombé, quand il reprend.
-Le message en donne la durée.
-Un plantage ou un fichier illisible n'en ont pas : rien ne part.
-
 ## Recevoir le bilan du jour
 
-Chaque jour, MachinCast peut envoyer la liste des incidents, avec leur fin, et des alertes des dernières 24 heures.
+Chaque jour, MachinCast peut envoyer la liste des incidents, avec leur fin, et des alertes des dernières 24 heures : cocher **Bilan quotidien** dans l'onglet **Alertes**.
 
-1. **➕ Nouvelle publication…**, `bilan`, au déclencheur **Chaque jour, le bilan des incidents**, cochée vers une destination qui envoie des messages.
-2. **➕ Ajouter un document…**, **Bilan des incidents, l'objet de l'e-mail**, puis **Bilan des incidents, le texte du message** ; retirer `onair.xml`, le document d'exemple.
-3. **Envoyer aussi un jour sans incident ni alerte**, décochée par défaut : cochée, le message dit « rien à signaler », et son absence dit que quelque chose ne va pas.
-4. **Tester l'envoi**, puis **Enregistrer**.
+Dans sa publication, `bilan`, **Envoyer aussi un jour sans incident ni alerte** est décochée par défaut : cochée, le message dit « rien à signaler », et son absence dit que quelque chose ne va pas.
 
 Le bilan part à l'heure de la tâche quotidienne, 10:00 par défaut, réglée dans **Fichier → Paramètres du service…** ; elle vaut au redémarrage de la diffusion.
 Le poste éteint à cette heure, il part à son retour ; refusé par la destination, il repart 5 minutes plus tard.

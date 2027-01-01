@@ -33,7 +33,7 @@ from machincast.clock import SystemClock
 from machincast.plugins import Plugin
 from machincast.plugins.repository import Opener, Unreachable
 from machincast.shared import cast_orders
-from machincast_push import antenna
+from machincast_push import alerts, antenna
 from machincast_push.log_watch import LogWatch
 from machincast_push.orders import Orders
 from machincast_push.push_postgres import PostgresPush
@@ -111,8 +111,15 @@ def register(plugin: Plugin) -> None:
 		configuration = plugin.context.configuration
 		ask = functools.partial(cast_orders.ask, configuration.player.state_socket, plugin.manifest.name)
 
-		def open_window(data: Any) -> object:
+		def open_window(data: Any) -> window.PushWindow:
 			return window.PushWindow(configuration, open_push, transports, ask, data.get("parent"))
 
+		def launched(data: Any) -> None:
+			"""Qui a demandé à Machin prepare d'être prévenu donne les adresses au lancement de l'interface
+			(https://github.com/dascritch/machincast/issues/395)."""
+			if alerts.awaited(plugin.context.settings, open_push):
+				window.alone(open_window(data), data.get("parent")).open()
+
+		plugin.on("interface.launched", launched)
 		plugin.on("interface.plugin_window", open_window)
 		plugin.on("interface.plugin_notice", lambda data: notice(open_push, transports))

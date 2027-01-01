@@ -31,8 +31,7 @@ To write in two channels, create two webhooks, and a destination for each.
 
 The name and the picture that sign the messages are those of the application, in Slack.
 
-To be warned of an incident, create a publication with the trigger **At each incident**, ticked towards this destination.
-The message has no subject: only add the document **Incidents, the text of the message**.
+To be warned of an incident there, tick when, in the **Alerts** tab of Push.
 
 ## What is sent
 

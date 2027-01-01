@@ -53,8 +53,8 @@ from machincast.shared.grid import DAY_NAMES
 from machincast_push import antenna, charsets, examples, model, orders, rendering
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.pushing import narrowed
+from machincast_push.sharing import Shared, said
 from machincast_push.texts import t
-from machincast_push.window import Shared, said
 
 DEFAULT_DOCUMENT = examples.EXAMPLES[0].document
 TRIGGER_LABELS = (
@@ -307,6 +307,15 @@ class PublicationsTab(QWidget):
 		except (Unreachable, parameters.WrongSecretKey) as error:
 			self.shared.tell(t("The publications cannot be read: {error}").format(error=error))
 		self._fill_destinations(shown.destinations)
+
+	def take(self, publication: Publication) -> None:
+		"""Une publication que l'onglet « Alertes » a enregistrée : ses destinations changent ici aussi, et ce qu'on y modifiait
+		reste."""
+		if publication.name not in self.stored:
+			self.publication_list.addItem(publication.name)
+		self.stored[publication.name] = publication
+		if publication.name == self.current_name():
+			self._fill_destinations(publication.destinations)
 
 	def choose(self, name: str) -> None:
 		found = self.publication_list.findItems(name, Qt.MatchFlag.MatchExactly)

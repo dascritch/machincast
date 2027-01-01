@@ -35,9 +35,9 @@ from machincast.shared import parameters
 from machincast_push import model, orders
 from machincast_push.model import Destination
 from machincast_push.panel import Panel
+from machincast_push.sharing import Shared, said
 from machincast_push.texts import t
 from machincast_push.transport import Transport
-from machincast_push.window import Shared, said
 
 
 class DestinationsTab(QWidget):
@@ -58,7 +58,7 @@ class DestinationsTab(QWidget):
 		self.destination_list.currentItemChanged.connect(self._item_chosen)
 		new = QPushButton(intents.label(intents.ADD, t("New destination…")), self)
 		new.setObjectName("new_destination")
-		new.clicked.connect(self._ask_name)
+		new.clicked.connect(lambda: self.ask_name())
 		delete = QPushButton(intents.label(intents.DELETE, t("Delete")), self)
 		delete.setObjectName("delete_destination")
 		delete.clicked.connect(self.delete_current)
@@ -223,23 +223,24 @@ class DestinationsTab(QWidget):
 			return ""
 		return str(item.data(Qt.ItemDataRole.UserRole))
 
-	def _ask_name(self) -> None:
+	def ask_name(self, transport: str = model.DEFAULT_TRANSPORT) -> bool:
+		"""Demande le nom d'une nouvelle destination, à ce mode d'envoi ; faux si la création est abandonnée."""
 		label = dialogs.ask_text(
 			self,
 			t("New destination"),
 			t("Name of the destination, to find it again, for instance “site web”:"),
 			t("Cancel the creation"),
 		)
-		if label is not None:
-			self.create_destination(label.strip())
+		if (label is None) or (label.strip() == ""):
+			return False
+		self.create_destination(label.strip(), transport)
+		return True
 
-	def create_destination(self, label: str) -> None:
+	def create_destination(self, label: str, transport: str = model.DEFAULT_TRANSPORT) -> None:
 		"""Une nouvelle destination, à enregistrer : le nom que l'équipe lui donne, « site web » ; sa clé en base en est
 		tirée, site_web."""
-		if label == "":
-			return
 		name = model.slug(label, self.stored)
-		self.stored[name] = Destination(name=name, label=label)
+		self.stored[name] = Destination(name=name, label=label, transport=transport)
 		self._add_item(self.stored[name])
 		self.choose(name)
 		self.save_button.setEnabled(True)

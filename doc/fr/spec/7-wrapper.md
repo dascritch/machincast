@@ -31,8 +31,10 @@ Machin -h | --help | --binaries
 	Seuls l'identifiant station et la rotation lourde demandent un répertoire ; les deux autres banques se remplissent plus tard.
 	Le fil « Fil musical » enchaîne la rotation type de [#119](https://github.com/dascritch/machincast/issues/119) : identifiant station, lourde, moyenne, lourde, basse.
 	Une page d'options précède les répertoires : le fil de nuit, de 22 h 30 à 6 h 30 tous les jours, avec sa propre banque « Musique rotation de nuit » (décochée par défaut), et le station ID régulier (coché par défaut) : sans lui, le plugin `timely_station_id` n'est pas activé ; avec lui, `machincast.toml` a `[plugins.timely_station_id] bank` sur la banque des identifiants, et le fil musical, comme le fil de nuit, a le station ID régulier.
+	La page d'options de ces deux scénarios et de la syndication propose aussi d'être prévenu d'un incident de diffusion par e-mail, par Signal ou dans un canal Slack ([#395](https://github.com/dascritch/machincast/issues/395)), décochés : un canal coché active `push` et son plugin, `push_email`, `push_signal` ou `push_slack`, et écrit `[plugins.push] alerts = true`.
+	Les adresses et les secrets se donnent au lancement de Machin interface ([§ 14.14](14-plugins/14.14-push.md)) : l'assistant ne peut ni chiffrer un secret en base, ni essayer un envoi.
 	La « Syndication de radio ou modulation d'émetteur » active `feed`, `loudness_normalization`, `public_title` et `timely_station_id`.
-	Une page des feeds demande l'adresse de chacun, avec son protocole (`http://`…).
+	Après la page d'options, une page des feeds demande l'adresse de chacun, avec son protocole (`http://`…).
 	Elle crée trois événements : le fil musical « Flux antenne », dont le seul élément est le stream du premier feed ; l'événement de secours « Flux secours perte du premier flux », avec le stream du second feed ; l'événement de secours « Musiques secours perte du second flux », avec la banque « Musique » et le station ID régulier.
 	Chaque événement désigne le suivant comme secours quand un stream de sa liste est perdu (`stream_fallback_event`).
 	Ses banques « Musique » et « Identifiant station » (sans répétition, de 2 secondes à 1 minute) sont normalisées à −23 LUFS, crête à −1 dBFS, silences retirés, et demandent leur répertoire.

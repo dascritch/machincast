@@ -16,6 +16,7 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QRegion
@@ -89,7 +90,7 @@ CAPTURES = {
 	"metadata": ("screen-event", "screen-fields"),
 	"php_implant": ("screen-implant",),
 	"public_title": ("screen-event",),
-	"push": ("screen-destination",),
+	"push": ("screen-alerts", "screen-destination"),
 	"push_bluesky": ("screen-destination",),
 	"push_email": ("screen-destination",),
 	"push_filesystem": ("screen-destination",),
@@ -124,8 +125,14 @@ SENDING_MODES: dict[str, tuple[str, dict[str, str]]] = {
 """Les modes d'envoi que des plugins ajoutent à « push » : le nom du mode, et des champs à montrer, avec leur contenu
 (https://github.com/dascritch/machincast/issues/1152)."""
 
+CONTACTS = (("Astreinte", "push_signal"), ("Canal technique", "push_slack"), ("Direction d'antenne", "push_email"))
+"""Les contacts de l'onglet « Alertes » de « push », et le plugin qui leur écrit."""
+
 
 ENGLISH = {
+	"Astreinte": "On-call technician",
+	"Canal technique": "Technical channel",
+	"Direction d'antenne": "Station management",
 	"presentation": "about",
 	"Une matinale musicale et locale": "A musical and local morning show",
 	"https://radio-exemple.test": "https://example-radio.test",
@@ -494,8 +501,7 @@ class Studio:
 
 	def php_implant(self) -> None:
 		with self.settings("push") as window:
-			tab = self.child(window, QWidget, "destinations")
-			tab.create_destination(local("Site web"))
+			tab = self.destinations(window)
 			mode = self.child(tab, QComboBox, "transport")
 			mode.setCurrentIndex(mode.findData("implant"))
 			url = self.child(tab, QLineEdit, "url")
@@ -505,12 +511,18 @@ class Studio:
 			zone = around(window, *self.labelled(tab, [mode, url]), button)
 			self.take("php_implant", "screen-implant", window, zone)
 
+	def destinations(self, window: PluginWindow) -> Any:
+		"""L'onglet « Destinations » de « push », sur une nouvelle destination."""
+		push: Any = self.child(window, QWidget, "push")
+		push.tabs.setCurrentWidget(push.destinations)
+		push.destinations.create_destination(local("Site web"))
+		return push.destinations
+
 	def sending_mode(self, plugin: str) -> None:
 		"""Une destination de « push » au mode d'envoi de ce plugin, et quelques-uns de ses champs."""
 		mode, values = SENDING_MODES[plugin]
 		with self.settings("push") as window:
-			tab = self.child(window, QWidget, "destinations")
-			tab.create_destination(local("Site web"))
+			tab = self.destinations(window)
 			box = self.child(tab, QComboBox, "transport")
 			box.setCurrentIndex(box.findData(mode))
 			shown: list[QWidget] = [box]
@@ -529,10 +541,30 @@ class Studio:
 			zone = around(self.window, *self.labelled(card, shown), width=WIDTH)
 			self.take("public_title", "screen-event", self.window, zone)
 
-	def push(self) -> None:
+	def alerts(self) -> None:
+		"""L'onglet « Alertes » de « push » : trois contacts, et quand les prévenir."""
+		from machincast_push.model import Destination
+
 		with self.settings("push") as window:
-			tab = self.child(window, QWidget, "destinations")
-			tab.create_destination(local("Site web"))
+			push: Any = self.child(window, QWidget, "push")
+			with push.shared.open_push() as repository:
+				for label, plugin in CONTACTS:
+					mode = SENDING_MODES[plugin][0]
+					repository.save_destination(Destination(mode, label=local(label), transport=mode), {}, None)
+			push.alerts.reload()
+			table = push.alerts.table
+			for row, column in ((0, 2), (0, 3), (1, 2), (1, 3), (2, 2), (2, 4)):
+				table.item(row, column).setCheckState(Qt.CheckState.Checked)
+			table.setFixedHeight(table.horizontalHeader().height() + 3 * table.rowHeight(0) + 4)
+			table.clearSelection()
+			screenshots.pause(0.2)
+			shown = [self.child(window, QWidget, name) for name in ("alerts_hint", "alerts_table", "new_contact")]
+			self.take("push", "screen-alerts", window, around(window, *shown))
+
+	def push(self) -> None:
+		self.alerts()
+		with self.settings("push") as window:
+			tab = self.destinations(window)
 			url = self.child(tab, QLineEdit, "url")
 			url.setText(local("https://radio-exemple.test/antenne"))
 			screenshots.pause(0.2)
