@@ -1,0 +1,1 @@
+MachinCast : {{ incidents() | map(attribute='kind') | unique | join(', ') }}

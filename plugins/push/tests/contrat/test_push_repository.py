@@ -19,7 +19,7 @@ sys.path.insert(0, str(PLUGIN / "src"))
 sys.path.insert(0, str(PLUGIN / "tests"))
 
 from machincast_push import http_transport, model  # noqa: E402
-from machincast_push.model import Destination, Document, Publication  # noqa: E402
+from machincast_push.model import DAILY, Destination, Document, Lines, Publication  # noqa: E402
 from machincast_push.push_postgres import PostgresPush  # noqa: E402
 from machincast_push.push_repository import MOST_INCIDENTS, LogEntry, Masks, PushRepository, References  # noqa: E402
 from push_doubles import MINUTE, Base, InMemoryPush, Play, Scene  # noqa: E402
@@ -33,7 +33,7 @@ POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""
 DATABASE = "contrat"
 KEY = "une-cle-de-chiffrement-de-32-caracteres"
-INCIDENTS = ("incident",)
+INCIDENTS = Lines(("incident",))
 SEVEN = datetime(2026, 12, 1, 7, tzinfo=UTC)
 SHOW = Event(0, "Matinale", Priority.SHOW, SEVEN, SEVEN + timedelta(hours=2), frozenset({1}), NEVER)
 SITE = Destination(
@@ -347,8 +347,24 @@ def test_les_incidents_se_lisent_apres_une_ligne_entre_deux_instants(harness: Ha
 	]
 	found = repository.incidents(INCIDENTS, first, SEVEN + MINUTE, SEVEN + timedelta(days=1))
 	assert ([entry.identifier for entry in found], repository.last_logged()) == ([second, third], third)
-	found = repository.incidents(("incident", "warning"), first - 1, SEVEN, SEVEN)
+	found = repository.incidents(Lines(("incident", "warning")), first - 1, SEVEN, SEVEN)
 	assert [(entry.identifier, entry.level) for entry in found] == [(first, "incident"), (warning, "warning")]
+
+
+def test_la_fin_d_un_incident_se_lit_a_part_quel_que_soit_son_niveau(harness: Harness) -> None:
+	repository, scene = harness
+	before = repository.last_logged()
+	start = scene.add_log("incident", "dropped stream", "tombé", SEVEN)
+	resumed = scene.add_log("incident", "stream resumption", "repris", SEVEN)
+	back = scene.add_log("info", "sound back on the antenna", "revenu", SEVEN)
+	scene.add_log("info", "start", "une information", SEVEN)
+
+	def read(lines: Lines) -> list[int]:
+		return [entry.identifier for entry in repository.incidents(lines, before, SEVEN, SEVEN)]
+
+	assert read(INCIDENTS) == [start]
+	assert read(Lines(ends=True)) == [resumed, back]
+	assert read(Lines(("incident",), ends=True)) == [start, resumed, back]
 
 
 def test_un_envoi_a_un_nombre_d_incidents_borne_les_plus_anciens_d_abord(harness: Harness) -> None:
@@ -372,6 +388,19 @@ def test_le_dernier_incident_recu_se_retient_par_destination_et_s_oublie_avec_la
 
 	repository.delete_publication("antenne")
 	assert (repository.told("antenne", "site"), repository.told("autre", "site")) == (None, 1)
+
+
+def test_un_declencheur_change_oublie_ce_qui_a_ete_recu(harness: Harness) -> None:
+	"""Un bilan retient une heure, un incident une ligne du log : l'un ne vaut pas pour l'autre."""
+	repository, _scene = harness
+	repository.save_publication(PUBLICATION)
+	repository.tell("antenne", "site", 3)
+
+	repository.save_publication(replace(PUBLICATION, gap=7))
+	assert repository.told("antenne", "site") == 3
+
+	repository.save_publication(replace(PUBLICATION, trigger=DAILY))
+	assert repository.told("antenne", "site") is None
 
 
 # ─── Ce que seul PostgreSQL peut dire ───────────────────────

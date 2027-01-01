@@ -20,12 +20,14 @@ from machincast.player.outputs import public_text
 from machincast.shared import week as first_day
 from machincast.shared.colours import event_colour, readable_text
 from machincast.shared.grid import Planned, Priority, plan
+from machincast.shared.log_ends import SOUND_BACK
 from machincast.shared.metadata import Values, event_metadata
 from machincast.shared.metadata import fields as metadata_fields
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.reading import given, local, reference, wall
 from machincast.shared.public_text import hides, shown_text
 from machincast.webserver import hour_grid
+from machincast_push.model import INCIDENT_END
 from machincast_push.push_repository import AirRepository, LogEntry, References
 from machincast_push.texts import t
 
@@ -205,8 +207,19 @@ def _text_colour(colour: str | None) -> str | None:
 	return readable_text(colour)
 
 
-def sample(now: datetime) -> Antenna:
-	"""Une antenne d'exemple, autour de l'heure donnée, pour essayer un template sans attendre l'antenne."""
+def _sample_log(trigger: str, now: datetime) -> tuple[LogEntry, ...]:
+	before = now - timedelta(minutes=1)
+	incidents = (
+		LogEntry(1, before - timedelta(minutes=1), "incident", "blocked playback", "/srv/café.flac"),
+		LogEntry(2, before, "incident", "push failed", "“site”: onair: HTTP 503"),
+	)
+	end = LogEntry(3, before, "info", SOUND_BACK, "the sound came back after 42 s of silence")
+	return {INCIDENT_END: (end,)}.get(trigger, incidents)
+
+
+def sample(now: datetime, trigger: str) -> Antenna:
+	"""Une antenne d'exemple, autour de l'heure donnée, pour essayer un template sans attendre l'antenne ni l'incident que
+	suit ce déclencheur."""
 	start = _hour(now, now.hour)
 	day = _hour(now, 0)
 	return Antenna(
@@ -258,10 +271,7 @@ def sample(now: datetime) -> Antenna:
 			),
 			-1: Item("Rita – Tango", artist="Rita", title="Tango", duration=180.0),
 		},
-		log=(
-			LogEntry(1, now - timedelta(minutes=2), "incident", "blocked playback", "/srv/café.flac"),
-			LogEntry(2, now - timedelta(minutes=1), "incident", "push failed", "“site”: onair: HTTP 503"),
-		),
+		log=_sample_log(trigger, now),
 	)
 
 

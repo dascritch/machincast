@@ -87,7 +87,7 @@ class Orders:
 	def _send(self, order: Mapping[str, Any]) -> dict[str, Any]:
 		"""Ce qu'a répondu chaque destination, et le texte de chaque document."""
 		publication = model.publication_from(Parameter(model.PUBLICATIONS, order["name"], order["public"], {}))
-		found, attempt = antenna.sample(self.pusher.clock.now()), self.transports.trial
+		found, attempt = antenna.sample(self.pusher.clock.now(), publication.trigger), self.transports.trial
 		if not order["sample"]:
 			attempt = self.transports.attempt
 			with self.pusher.open_push() as repository:

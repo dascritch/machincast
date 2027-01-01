@@ -11,7 +11,7 @@ from machincast_push import model
 from machincast_push.log_watch import LogWatch
 from machincast_push.model import Document
 from pigeon import Crier
-from push_steps import Context, pusher, save_parameter, stored_parameter, window
+from push_steps import Context, pusher, stored_parameter, window
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from conftest import PLUGIN
@@ -36,16 +36,15 @@ def watches() -> list[LogWatch]:
 	return []
 
 
-def _publication(context: Context, name: str, destinations: str, gap: int, template: str, *, enabled: bool) -> None:
-	publication = model.Publication(
-		name=name,
-		enabled=enabled,
-		trigger=model.INCIDENT,
-		destinations=tuple(destinations.strip("« »").split(" » et « ")),
-		documents=(Document("message.txt", template, content_type="text/plain"),),
-		gap=gap,
+ALERT = model.Publication(
+	name="", trigger=model.INCIDENT, documents=(Document("message.txt", LINES, content_type="text/plain"),)
+)
+
+
+def _save(context: Context, publication: model.Publication, destinations: str) -> None:
+	context.memory.save_publication(
+		dataclasses.replace(publication, destinations=tuple(destinations.strip("« »").split(" » et « ")))
 	)
-	save_parameter(context, model.PUBLICATIONS, name, model.publication_public(publication), {})
 
 
 @given(
@@ -55,7 +54,7 @@ def _publication(context: Context, name: str, destinations: str, gap: int, templ
 	)
 )
 def incident_publication(context: Context, name: str, destinations: str, gap: str) -> None:
-	_publication(context, name, destinations, int(gap), LINES, enabled=True)
+	_save(context, dataclasses.replace(ALERT, name=name, gap=int(gap)), destinations)
 
 
 @given(
@@ -64,12 +63,18 @@ def incident_publication(context: Context, name: str, destinations: str, gap: st
 	)
 )
 def templated_publication(context: Context, name: str, destination: str, template: str) -> None:
-	_publication(context, name, destination, 5, template, enabled=True)
+	document = dataclasses.replace(ALERT.documents[0], template=template)
+	_save(context, dataclasses.replace(ALERT, name=name, documents=(document,)), destination)
 
 
 @given(parsers.parse("la publication désactivée « {name} », vers « {destination} », à chaque incident"))
 def disabled_publication(context: Context, name: str, destination: str) -> None:
-	_publication(context, name, destination, 5, LINES, enabled=False)
+	_save(context, dataclasses.replace(ALERT, name=name, enabled=False), destination)
+
+
+@given(parsers.parse("la publication « {name} », vers « {destination} », à la fin d'un incident"))
+def end_publication(context: Context, name: str, destination: str) -> None:
+	_save(context, dataclasses.replace(ALERT, name=name, trigger=model.INCIDENT_END), destination)
 
 
 @given(
@@ -82,11 +87,10 @@ def daily_publication(context: Context, name: str, destination: str, empty: str 
 	publication = model.Publication(
 		name=name,
 		trigger=model.DAILY,
-		destinations=(destination,),
 		documents=(Document("message.txt", REPORT, content_type="text/plain"),),
 		empty=empty is not None,
 	)
-	save_parameter(context, model.PUBLICATIONS, name, model.publication_public(publication), {})
+	_save(context, publication, destination)
 
 
 @given("Machin cast surveille le log")

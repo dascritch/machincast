@@ -33,13 +33,29 @@ DEFAULT_TRANSPORT = "http"
 TOLD = "push_told-"
 """Le début de la portée où Machin cast retient, pour une publication d'incidents, « push_told-alerte », le dernier reçu par
 chaque destination (https://github.com/dascritch/machincast/issues/687), ou l'heure de son dernier bilan."""
-ON_AIR, GRID, INCIDENT, DAILY = "on_air", "grid", "incident", "daily_incidents"
-TRIGGERS = (ON_AIR, GRID, INCIDENT, DAILY)
+ON_AIR, GRID = "on_air", "grid"
+INCIDENT, INCIDENT_END, DAILY = "incident", "incident_end", "daily_incidents"
+TRIGGERS = (ON_AIR, GRID, INCIDENT, INCIDENT_END, DAILY)
 """Les déclencheurs : le changement d'événement ou de titre, celui de la grille, relue aussi chaque heure
 (https://github.com/dascritch/machincast/issues/303), un incident noté au log
-(https://github.com/dascritch/machincast/issues/687), ou l'heure du bilan quotidien des incidents
-(https://github.com/dascritch/machincast/issues/688)."""
-LOG_LEVELS = {INCIDENT: ("incident",), DAILY: ("incident", "warning")}
+(https://github.com/dascritch/machincast/issues/687), sa fin (https://github.com/dascritch/machincast/issues/395), ou l'heure
+du bilan quotidien des incidents (https://github.com/dascritch/machincast/issues/688)."""
+
+
+@dataclass(frozen=True)
+class Lines:
+	"""Des lignes du log : celles de ces niveaux, et, à part, celles qui disent la fin d'un incident
+	(machincast.shared.log_ends), de tout niveau."""
+
+	levels: tuple[str, ...] = ()
+	ends: bool = False
+
+
+FOLLOWED = {
+	INCIDENT: Lines(("incident",)),
+	INCIDENT_END: Lines(ends=True),
+	DAILY: Lines(("incident", "warning"), ends=True),
+}
 """Les lignes du log que dit chaque déclencheur qui le suit."""
 TEMPLATE, FILE = "template", "file"
 SOURCES = (TEMPLATE, FILE)

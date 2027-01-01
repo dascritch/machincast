@@ -102,7 +102,7 @@ MachinCast peut écrire à la direction d'antenne dès qu'un incident est noté 
 À l'usage :
 
 - le premier message part 10 à 20 secondes après l'incident, avec ceux qui l'ont suivi aussitôt ;
-- seuls les incidents partent, pas les alertes ni les informations de l'onglet des incidents ;
+- seuls les incidents partent, pas les alertes ni les informations de l'onglet des incidents, ni la [fin d'un incident](#être-prévenu-de-la-fin-dun-incident) ;
 - **rien n'est perdu** : un message refusé, ou la diffusion redémarrée, et ses incidents partent avec les suivants, sans jamais répéter ceux qui sont arrivés ;
 - une publication toute neuve ne raconte pas les incidents d'avant elle, et un incident de plus d'un jour ne part plus ;
 - les messages partent même quand Machin player est arrêté, tant que le service des envois tourne.
@@ -115,11 +115,20 @@ MachinCast peut écrire à la direction d'antenne dès qu'un incident est noté 
 | `incidents()` | Les incidents à dire, à parcourir : `{% for incident in incidents() %}…{% endfor %}` ; `{{ incidents() \| length }}`, leur nombre. |
 | `incident.at` | Quand il a été noté, à écrire avec un filtre : `hour`, `short_date`… |
 | `incident.kind`, `incident.message` | Sa nature et son texte, comme dans l'onglet des incidents. |
-| `incident.level` | « incident » ou « alerte ». |
+| `incident.level` | « incident » ou « alerte » ; la fin d'un blanc est une « info ». |
+
+## Être prévenu de la fin d'un incident
+
+Un second message dit que tout est rentré dans l'ordre, et évite un déplacement pour rien.
+Il se règle comme le premier, dans une publication à part, `fin`, au déclencheur **À la fin d'un incident**, avec **Incidents, le texte du message**, et, pour un e-mail, **Fin d'un incident, l'objet de l'e-mail**.
+
+Deux incidents ont une fin : un blanc entendu à l'antenne, quand le son revient, et un flux tombé, quand il reprend.
+Le message en donne la durée.
+Un plantage ou un fichier illisible n'en ont pas : rien ne part.
 
 ## Recevoir le bilan du jour
 
-Chaque jour, MachinCast peut envoyer la liste des incidents et des alertes des dernières 24 heures.
+Chaque jour, MachinCast peut envoyer la liste des incidents, avec leur fin, et des alertes des dernières 24 heures.
 
 1. **➕ Nouvelle publication…**, `bilan`, au déclencheur **Chaque jour, le bilan des incidents**, cochée vers une destination qui envoie des messages.
 2. **➕ Ajouter un document…**, **Bilan des incidents, l'objet de l'e-mail**, puis **Bilan des incidents, le texte du message** ; retirer `onair.xml`, le document d'exemple.

@@ -11,7 +11,7 @@ from typing import Any, Protocol
 
 import psycopg
 from machincast_push import model
-from machincast_push.model import Destination, Publication
+from machincast_push.model import Destination, Lines, Publication
 from machincast_push.push_repository import MOST_INCIDENTS, LogEntry, Masks, PushRepository, References
 from tests.doubles.grid import InMemoryGrid
 
@@ -20,6 +20,7 @@ from machincast.player.outputs import Line
 from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast.shared.grid import DAYS, Event, substitutions_of
+from machincast.shared.log_ends import ENDS
 from machincast.shared.parameters import MissingSecretKey, Parameter, WrongSecretKey, merged
 from machincast.shared.public_text import fixed_name
 from machincast.shared.queries import SOUNDS_FORMAT_PARAMETER
@@ -244,10 +245,11 @@ class InMemoryPush:
 				return (play.lender) or (play.references.event)
 		return None
 
-	def incidents(self, levels: Collection[str], after: int, since: datetime, until: datetime) -> list[LogEntry]:
+	def incidents(self, lines: Lines, after: int, since: datetime, until: datetime) -> list[LogEntry]:
 		found = []
 		for entry in self._log:
-			if (entry.level in levels) and (entry.identifier > after) and (since <= entry.at <= until):
+			wanted = {True: lines.ends, False: entry.level in lines.levels}[entry.kind in ENDS]
+			if (wanted) and (entry.identifier > after) and (since <= entry.at <= until):
 				found.append(entry)
 		return found[:MOST_INCIDENTS]
 
@@ -302,11 +304,16 @@ class InMemoryPush:
 		self._stored.pop((model.DESTINATIONS, name), None)
 
 	def save_publication(self, publication: Publication) -> None:
+		if self.publications().get(publication.name, publication).trigger != publication.trigger:
+			self._forget(publication.name)
 		public = json.dumps(model.publication_public(publication))
 		self._stored[(model.PUBLICATIONS, publication.name)] = _Stored(public)
 
 	def delete_publication(self, name: str) -> None:
 		self._stored.pop((model.PUBLICATIONS, name), None)
+		self._forget(name)
+
+	def _forget(self, name: str) -> None:
 		self._told = {key: last for key, last in self._told.items() if key[0] != name}
 
 	def note_incident(self, kind: str, message: str, instant: datetime) -> None:

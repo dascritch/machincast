@@ -13,7 +13,7 @@ from typing import Any, Protocol
 
 from machincast.player.outputs import Line
 from machincast.shared.grid import Event
-from machincast_push.model import Destination, Publication
+from machincast_push.model import Destination, Lines, Publication
 
 MOST_INCIDENTS = 200
 """Les incidents d'un seul envoi ; les suivants partent avec le prochain."""
@@ -77,8 +77,8 @@ class AirRepository(Protocol):
 		"""L'événement du passage en cours, sans fin ; None sans passage en cours."""
 		...
 
-	def incidents(self, levels: Collection[str], after: int, since: datetime, until: datetime) -> list[LogEntry]:
-		"""Les lignes du log de ces niveaux, après celle-ci, notées entre ces deux instants, dans leur ordre ;
+	def incidents(self, lines: Lines, after: int, since: datetime, until: datetime) -> list[LogEntry]:
+		"""Ces lignes du log, après celle-ci, notées entre ces deux instants, dans leur ordre ;
 		MOST_INCIDENTS au plus, les plus anciennes d'abord."""
 		...
 
@@ -112,7 +112,9 @@ class PushRepository(AirRepository, Protocol):
 
 	def delete_destination(self, name: str) -> None: ...
 
-	def save_publication(self, publication: Publication) -> None: ...
+	def save_publication(self, publication: Publication) -> None:
+		"""Un autre déclencheur oublie ce que ses destinations ont reçu : told ne retient pas la même chose pour tous."""
+		...
 
 	def delete_publication(self, name: str) -> None: ...
 
