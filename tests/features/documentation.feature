@@ -25,6 +25,11 @@ Fonctionnalité: Documentation d'installation et definition of done
 		Et les ancres citées par les documents de premier niveau et de doc/en mènent toutes à un titre du fichier visé
 		Et chaque document en anglais mène aux pages anglaises, jamais aux pages françaises de doc/fr ni des plugins
 
+	Scénario: Les pages publiques ne parlent pas des plugins virtuels
+		https://github.com/dascritch/machincast/issues/1309 : qu'un plugin ait du code ou non ne concerne que les développeurs,
+		qui le lisent dans leur guide, les règles et la spécification.
+		Alors aucune page publique ne parle d'un plugin virtuel
+
 	# ─── INSTALL.md ────────────────────────────────────────────
 
 	Plan du scénario: <readme> mène à <install>

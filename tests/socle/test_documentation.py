@@ -29,11 +29,25 @@ GRANT = re.compile(
 )
 # Options de createuser qui donneraient au compte des droits sur le serveur.
 PARTICULAR_RIGHTS = {"-d", "--createdb", "-r", "--createrole", "-s", "--superuser"}
+VIRTUAL_PLUGIN = re.compile(r"plugins?\b[^.\n]{0,10}\bvirtuel|\bvirtual\b[^.\n]{0,5}\bplugin", re.IGNORECASE)
 WRAPPERS = {"Machin", "bin/Machin", "/usr/local/bin/Machin", "/opt/machincast/bin/Machin"}
 
 
 def text(path: Path) -> str:
 	return path.read_text(encoding="utf-8")
+
+
+def public_pages() -> list[Path]:
+	"""Les pages que lit un utilisateur : les documents de premier niveau, les deux guides du site, et celles des
+	plugins."""
+	patterns = (
+		"*.md",
+		"doc/*/utilisateur/**/*.md",
+		"doc/*/administration/**/*.md",
+		"plugins/*.md",
+		"plugins/*/**/*.md",
+	)
+	return [page for pattern in patterns for page in sorted(ROOT.glob(pattern))]
 
 
 def commands(path: Path) -> list[list[str]]:
@@ -791,3 +805,8 @@ def specification_lines(limit: int) -> None:
 	for page in _specification():
 		faults.extend(_long_lines(page, limit))
 	assert not faults, faults
+
+
+@then("aucune page publique ne parle d'un plugin virtuel")
+def no_virtual_plugin() -> None:
+	assert [str(page.relative_to(ROOT)) for page in public_pages() if VIRTUAL_PLUGIN.search(text(page))] == []

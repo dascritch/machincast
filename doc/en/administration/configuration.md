@@ -142,8 +142,7 @@ enabled = ["cartwall"]
 
 Without editing the file, the “Plugins” tab of the “Broadcast service settings…” (menu “File”) lists each plugin, with its name and its version; unfolded, its description and, if it cannot be enabled, why, for instance its table missing until its `install.sh` has been run; its box enables or disables it, in `[plugins] enabled`, without touching the settings of the plugins ([#587](https://github.com/dascritch/machincast/issues/587)).
 The “Plugins” menu of the main window opens the window of each enabled plugin: its name, its version, its description and the settings it brings. A plugin reports there what asks for action in its window, after its name, with the warning icon: « Push… — PHP implant to generate again: site », for instance ([#781](https://github.com/dascritch/machincast/issues/781)).
-A « virtual » plugin brings no code: it offers or hides a function of MachinCast, to simplify the interface ([#374](https://github.com/dascritch/machincast/issues/374)). It is disabled as long as you do not tick it.
-The intranet and its API only open to the network with theirs, « API » and « Web space », even switched on ([#999](https://github.com/dascritch/machincast/issues/999)).
+The intranet and its API only open to the network with their plugins, « API » and « Web space », even switched on ([#999](https://github.com/dascritch/machincast/issues/999)).
 Ticking a plugin also ticks those it requires, and unticking one unticks those that require it ([#374](https://github.com/dascritch/machincast/issues/374)).
 Enabling takes effect when each program starts: restart the broadcast, the indexing, the interface and the intranet server.
 When the “Broadcast service settings…” are validated, the intranet, if switched on, restarts by itself when a plugin that concerns it is ticked or unticked ([#999](https://github.com/dascritch/machincast/issues/999)).

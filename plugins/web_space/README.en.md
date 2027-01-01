@@ -2,7 +2,6 @@
 
 Open a private web space: the intranet pages, home, calendar and documentation ([#374](https://github.com/dascritch/machincast/issues/374)).
 
-It is a virtual plugin: it has no code, the function stays in the core, and the plugin opens or closes it ([Writing a plugin](../../doc/en/developpement/plugins.md)).
 It requires the « api » plugin: ticking it also ticks « API ».
 
 - User guide: [doc/web-space.md](doc/web-space.en.md).

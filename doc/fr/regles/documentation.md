@@ -16,6 +16,9 @@ La documentation pour les humains va dans le guide de son public ([#128](https:/
 Une même fonction peut paraître dans deux guides, chacun pour son public : l'onglet Simulation dans le guide de l'antenne, `Machin player --simulation` dans le guide d'administration.
 Les scénarios de [`guide.feature`](../../../tests/features/guide.feature) échouent quand une option d'un programme manque au guide d'administration, ou un état d'un sonore, un verdict de vérification ou une clé de métadonnées au guide de l'antenne ([#74](https://github.com/dascritch/machincast/issues/74)) ; ceux de [`screenshots.feature`](../../../tests/features/screenshots.feature), quand une capture manque, ou n'est pas citée.
 
+Une page publique — les deux guides, les documents de premier niveau, les pages des plugins — ne parle pas des plugins virtuels : qu'un plugin ait du code ou non ne concerne que les développeurs ([#1309](https://github.com/dascritch/machincast/issues/1309)).
+Un scénario de [`documentation.feature`](../../../tests/features/documentation.feature) le vérifie.
+
 Avant la version 1, un guide décrit MachinCast tel qu'il est, et rien d'une ancienne version : ni ancien nom, ni ancien comportement, ni ancien plan des pages ([#1082](https://github.com/dascritch/machincast/issues/1082)).
 Ce qui change d'une version à l'autre va dans `RELEASE.fr.md` et dans les nouveautés de l'interface.
 Ce qu'`install.sh` fait à un poste existant reste documenté.

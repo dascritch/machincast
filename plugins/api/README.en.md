@@ -2,8 +2,6 @@
 
 Open an API and a private web space: the « API » tab of the accounts and the « Intranet » page of the service settings ([#374](https://github.com/dascritch/machincast/issues/374)).
 
-It is a virtual plugin: it has no code, the function stays in the core, and the plugin opens or closes it ([Writing a plugin](../../doc/en/developpement/plugins.md)).
-
 - User guide: [doc/api.md](doc/api.en.md).
 
 ## Enabling

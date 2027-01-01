@@ -2,7 +2,6 @@
 
 Ouvrir un espace web privatif : les pages de l'intranet, accueil, calendrier et documentation ([#374](https://github.com/dascritch/machincast/issues/374)).
 
-C'est un plugin virtuel : il n'a pas de code, la fonction reste dans le cœur, et le plugin l'ouvre ou la ferme ([Écrire un plugin](../../doc/fr/developpement/plugins.md#un-plugin-virtuel--une-fonction-du-cœur)).
 Il demande le plugin « api » : le cocher coche aussi « API ».
 
 - Guide d'utilisation : [doc/web-space.md](doc/web-space.md).

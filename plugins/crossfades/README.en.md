@@ -2,8 +2,6 @@
 
 See, hear and adjust how one sound follows another on air: the « Transitions » tab ([#1006](https://github.com/dascritch/machincast/issues/1006)).
 
-It is a virtual plugin: it has no code, the function stays in the core and the plugin only offers or hides it ([Writing a plugin](../../doc/en/developpement/plugins.md)).
-
 - User guide: [doc/enchainements.md](doc/enchainements.en.md).
 
 ## Enabling

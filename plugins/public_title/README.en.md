@@ -2,8 +2,6 @@
 
 Change the artist and title shown to the public according to the situation: the hiding choice and the public name ([#374](https://github.com/dascritch/machincast/issues/374)).
 
-It is a virtual plugin: it has no code, the function stays in the core and the plugin only offers or hides it ([Writing a plugin](../../doc/en/developpement/plugins.md)).
-
 - User guide: [doc/titrage-public.md](doc/titrage-public.en.md).
 
 ## Enabling
