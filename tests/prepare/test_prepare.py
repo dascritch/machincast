@@ -375,6 +375,14 @@ def ticks(state: State, key: str) -> None:
 	state.wizard.options_page.boxes[key].setChecked(True)
 
 
+@when(parsers.re(r"il coche les options (?P<keys>.+)"))
+def ticks_all(state: State, keys: str) -> None:
+	assert state.wizard is not None
+	_at_options_page(state.wizard)
+	for key in NAMES.findall(keys):
+		state.wizard.options_page.boxes[key].setChecked(True)
+
+
 @when(parsers.parse("il décoche l'option « {key} »"))
 def unticks(state: State, key: str) -> None:
 	assert state.wizard is not None
@@ -486,10 +494,44 @@ def _at_feeds_page(wizard: PrepareWizard) -> None:
 	assert wizard.currentPage() is wizard.feeds_page
 
 
-@then(parsers.parse("l'assistant passe de la page du scénario à celle des feeds, avec {rows:d} lignes"))
+@then("aucune option n'est cochée")
+def no_option(state: State) -> None:
+	assert state.wizard is not None
+	assert state.wizard.options_page.chosen() == ()
+
+
+@then(parsers.re(r"la page des options dit « (?P<text>.+) »$"))
+def options_hint(state: State, text: str) -> None:
+	assert state.wizard is not None
+	hint = state.wizard.options_page.hint
+	assert (hint.isHidden(), hint.text()) == (False, _(text))
+
+
+def _plugins_of(state: State) -> dict[str, object]:
+	assert state.file is not None
+	found: dict[str, object] = tomllib.loads(state.file.read_text(encoding="utf-8"))["plugins"]
+	return found
+
+
+@then(parsers.re(r"le fichier machincast.toml a parmi ses plugins (?P<names>.+)"))
+def toml_enables_too(state: State, names: str) -> None:
+	assert set(NAMES.findall(names)) <= set(_plugins_of(state)["enabled"])  # type: ignore[call-overload]
+
+
+@then("le fichier machincast.toml demande les alertes à Push")
+def toml_asks_alerts(state: State) -> None:
+	assert _plugins_of(state)["push"] == {"alerts": True}
+
+
+@then("le fichier machincast.toml ne parle pas de Push")
+def toml_without_push(state: State) -> None:
+	assert "push" not in str(_plugins_of(state))
+
+
+@then(parsers.parse("l'assistant passe de la page des options à celle des feeds, avec {rows:d} lignes"))
 def goes_to_feeds(state: State, rows: int) -> None:
 	assert state.wizard is not None
-	_at_scenario_page(state.wizard)
+	_at_options_page(state.wizard)
 	assert state.wizard.nextId() == state.wizard.pageIds()[4]
 	_at_feeds_page(state.wizard)
 	assert len(state.wizard.feeds_page.fields) == rows

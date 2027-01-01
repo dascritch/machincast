@@ -15,8 +15,15 @@ STATION_ID = "station_id"
 OPTIONS = {
 	NIGHT: N_("A different music thread at night, every day from 10:30 pm to 6:30 am, with its own bank of sounds"),
 	STATION_ID: N_("Insert the station identifiers automatically, about every quarter of an hour"),
+	"push_email": N_("Be warned of a broadcast incident by e-mail"),
+	"push_signal": N_("Be warned of a broadcast incident by Signal"),
+	"push_slack": N_("Be warned of a broadcast incident in a Slack channel"),
 }
 """Les questions que certains scénarios posent, par leur clé : un choix à cocher, qui change ce que l'assistant crée."""
+PUSH = "push"
+ALERTS = ("push_email", "push_signal", "push_slack")
+"""Les options qui préviennent d'un incident (https://github.com/dascritch/machincast/issues/395) : leur clé est le plugin du
+canal, un mode d'envoi du plugin PUSH."""
 TIMELY_STATION_ID = "timely_station_id"
 """Le plugin du station ID régulier : il joue la banque STATION_BANK, dans les événements qui le demandent."""
 BACKGROUND = "background_programming"
@@ -136,7 +143,7 @@ _RADIO_PLUGINS = (
 	TIMELY_STATION_ID,
 	"simulation",
 )
-_RADIO_OPTIONS = (NIGHT, STATION_ID)
+_RADIO_OPTIONS = (NIGHT, STATION_ID, *ALERTS)
 
 _MOOD, _TRY, _ANNOUNCEMENTS = N_("Musical mood"), N_("Music to try"), N_("Announcements")
 _VENUE_BANKS = (
@@ -205,6 +212,7 @@ SCENARIOS = (
 			Event(_BACKUP_FEED, (Feed(_BACKUP_FEED),), priority=FALLBACK, fallback=_BACKUP_MUSIC),
 			Event(_BACKUP_MUSIC, (_SYNDICATION_MUSIC,), priority=FALLBACK, station_id=True),
 		),
+		options=ALERTS,
 	),
 )
 """Les scénarios, dans l'ordre où l'assistant les propose ; le premier saute l'installation."""

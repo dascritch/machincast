@@ -29,7 +29,7 @@ Fonctionnalité: Le plugin « push » : les informations de l'antenne, poussées
 			| binaire          | points                                                                                          |
 			| Machin_cast      | « cast.start », « cast.stop », « cast.air_start », « cast.air_back », « cast.air_stop », « cast.event_start », « cast.sound_start », « cast.grid_reread », « cast.order » |
 			| Machin_player    |                                                                                                 |
-			| Machin_interface | « interface.plugin_window », « interface.plugin_notice »                                          |
+			| Machin_interface | « interface.launched », « interface.plugin_window », « interface.plugin_notice »                                          |
 
 	Scénario: Chargé dans Machin cast, le plugin envoie l'antenne de la base, et note au log une destination injoignable
 		Étant donné l'émission « Matinale », au nom public « La matinale », de 07:00 à 09:00

@@ -53,32 +53,23 @@ class Example:
 	document: Document
 
 
+def _message(filename: str, template: str) -> Document:
+	return Document(filename=filename, template=template, content_type="text/plain; charset=utf-8")
+
+
+SUBJECT_OF_INCIDENTS = _message("subject.txt", INCIDENTS_SUBJECT)
+TEXT_OF_INCIDENTS = _message("incidents.txt", INCIDENTS)
+SUBJECT_OF_END = _message("subject.txt", END_SUBJECT)
+SUBJECT_OF_REPORT = _message("subject.txt", REPORT_SUBJECT)
+TEXT_OF_REPORT = _message("bilan.txt", REPORT)
 EXAMPLES = (
 	Example("On air, in XML", Document(filename="onair.xml", template=ON_AIR_XML)),
-	Example(
-		"Show on air, in a message",
-		Document(filename="message.txt", template=MESSAGE, content_type="text/plain; charset=utf-8"),
-	),
-	Example(
-		"Incidents, the subject of the e-mail",
-		Document(filename="subject.txt", template=INCIDENTS_SUBJECT, content_type="text/plain; charset=utf-8"),
-	),
-	Example(
-		"Incidents, the text of the message",
-		Document(filename="incidents.txt", template=INCIDENTS, content_type="text/plain; charset=utf-8"),
-	),
-	Example(
-		"End of an incident, the subject of the e-mail",
-		Document(filename="subject.txt", template=END_SUBJECT, content_type="text/plain; charset=utf-8"),
-	),
-	Example(
-		"Report of the incidents, the subject of the e-mail",
-		Document(filename="subject.txt", template=REPORT_SUBJECT, content_type="text/plain; charset=utf-8"),
-	),
-	Example(
-		"Report of the incidents, the text of the message",
-		Document(filename="bilan.txt", template=REPORT, content_type="text/plain; charset=utf-8"),
-	),
+	Example("Show on air, in a message", _message("message.txt", MESSAGE)),
+	Example("Incidents, the subject of the e-mail", SUBJECT_OF_INCIDENTS),
+	Example("Incidents, the text of the message", TEXT_OF_INCIDENTS),
+	Example("End of an incident, the subject of the e-mail", SUBJECT_OF_END),
+	Example("Report of the incidents, the subject of the e-mail", SUBJECT_OF_REPORT),
+	Example("Report of the incidents, the text of the message", TEXT_OF_REPORT),
 	Example("Grid, in iCalendar", Document(filename="grille.ics", template=GRID_ICS, content_type="text/calendar")),
 	Example(
 		"Grid, in HTML",

@@ -7,7 +7,7 @@ import tomlkit
 
 from machincast import created_files
 from machincast.i18n import _
-from machincast.prepare.scenarios import STATION_BANK, STATION_ID, TIMELY_STATION_ID, Scenario
+from machincast.prepare.scenarios import ALERTS, PUSH, STATION_BANK, STATION_ID, TIMELY_STATION_ID, Scenario
 
 
 @dataclass(frozen=True)
@@ -38,21 +38,30 @@ def _table(document: tomlkit.TOMLDocument, name: str) -> tomlkit.items.Table:
 	return section
 
 
+def alerting(choices: Choices) -> list[str]:
+	"""Les plugins qui préviennent d'un incident : Push, et celui de chaque canal coché ; aucun sans canal."""
+	channels = [name for name in ALERTS if name in choices.options]
+	if channels == []:
+		return []
+	return [PUSH, *channels]
+
+
 def selected(choices: Choices) -> list[str]:
 	"""Les plugins du scénario, le station ID régulier seulement si l'installateur l'a voulu quand le scénario le
-	demande, puis ceux que l'installateur ajoute."""
+	demande, ceux qui préviennent d'un incident, puis ceux que l'installateur ajoute."""
 	asked = STATION_ID in choices.scenario.options
 	chosen = [
 		name
 		for name in choices.scenario.plugins
 		if (name != TIMELY_STATION_ID) or (not asked) or (STATION_ID in choices.options)
 	]
-	return [*chosen, *choices.extra_plugins]
+	return [*chosen, *alerting(choices), *choices.extra_plugins]
 
 
 def write(path: Path, choices: Choices, enabled: tuple[str, ...]) -> None:
 	"""service.language, metadata.public_text, et plugins.enabled : ceux déjà activés, puis ceux que le scénario
-	présélectionne ; audio.output, audio.device et audio.preview, s'ils sont choisis ; avec le station ID régulier, la banque de ses identifiants, [plugins.timely_station_id] ; le
+	présélectionne ; audio.output, audio.device et audio.preview, s'ils sont choisis ; avec le station ID régulier, la banque de ses identifiants, [plugins.timely_station_id] ;
+	avec un canal où prévenir d'un incident, [plugins.push] alerts ; le
 	reste du fichier reste tel quel, commentaires compris."""
 	document = tomlkit.parse(path.read_text(encoding="utf-8"))
 	_table(document, "service")["language"] = choices.language
@@ -66,6 +75,9 @@ def write(path: Path, choices: Choices, enabled: tuple[str, ...]) -> None:
 		section = tomlkit.table()
 		section["bank"] = _(STATION_BANK)
 		plugins[TIMELY_STATION_ID] = section
+	if alerting(choices) != []:
+		# Push demande alors les adresses au lancement de l'interface (machincast_push.alerts.awaited).
+		_table(document, "plugins").setdefault(PUSH, tomlkit.table())["alerts"] = True
 	audio = _table(document, "audio")
 	for key, value in (("output", choices.output), ("device", choices.on_air), ("preview", choices.preview)):
 		if value is not None:

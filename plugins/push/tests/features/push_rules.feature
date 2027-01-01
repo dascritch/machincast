@@ -774,9 +774,9 @@ Fonctionnalité: Les règles du plugin « push », sans base
 		Et je choisis la destination « rds_fm »
 		Alors le bouton « Enregistrer » de la destination est grisé
 
-	Scénario: Les destinations viennent d'abord, les publications ensuite
+	Scénario: Les alertes viennent d'abord, puis les destinations, puis les publications
 		Quand la fenêtre du plugin s'ouvre
-		Alors les onglets de la fenêtre sont « Destinations », « Publications »
+		Alors les onglets de la fenêtre sont « Alertes », « Destinations », « Publications »
 
 	Plan du scénario: Rien ne se règle avant d'avoir créé ou choisi une destination, ou une publication
 		Quand la fenêtre du plugin s'ouvre

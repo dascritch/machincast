@@ -115,6 +115,26 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"At each change of event or title": "À chaque changement d'événement ou de titre",
 		"At each change of the grid, and every hour": "À chaque changement de la grille, et chaque heure",
 		"At each incident": "À chaque incident",
+		"Alerts": "Alertes",
+		"Contact": "Contact",
+		"By": "Par",
+		"Start": "Début",
+		"End": "Fin",
+		"Daily report": "Bilan quotidien",
+		"alert": "alerte",
+		"end": "fin",
+		"report": "bilan",
+		"New contact": "Nouveau contact",
+		"Edit the contact…": "Modifier le contact…",
+		"Test the contact": "Tester le contact",
+		"Add the contacts to warn of a broadcast incident, then tick when: a tick is saved at once.": (
+			"Ajouter les contacts à prévenir d'un incident de diffusion, puis cocher quand : une coche s'enregistre aussitôt."
+		),
+		"To warn someone, enable a plugin that sends messages, such as E-mail for Push, Signal for Push or Slack for Push:"
+		" File → Broadcast service settings…, “Plugins” tab.": (
+			"Pour prévenir quelqu'un, activer un plugin qui envoie des messages, comme E-mail pour Push, Signal pour Push ou"
+			" Slack pour Push : Fichier → Paramètres du service…, onglet « Plugins »."
+		),
 		"At the end of an incident": "À la fin d'un incident",
 		"Every day, the report of the incidents": "Chaque jour, le bilan des incidents",
 		"Send also a day without incident nor warning": "Envoyer aussi un jour sans incident ni alerte",

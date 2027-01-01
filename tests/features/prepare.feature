@@ -46,7 +46,7 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'installateur prend le scénario « Sound system for a venue »
 		Alors l'assistant passe de la page du scénario à celle des répertoires, avec 3 lignes
 		Quand l'installateur prend le scénario « Radio with a music thread »
-		Alors l'assistant passe de la page du scénario à celle des options « night », « station_id »
+		Alors l'assistant passe de la page du scénario à celle des options « night », « station_id », « push_email », « push_signal », « push_slack »
 		Quand l'installateur prend le scénario « Skip the installation »
 		Alors l'assistant n'a pas de page après celle du scénario
 
@@ -54,6 +54,31 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »
 		Et l'assistant arrive à la page des options
 		Alors l'option « station_id » est cochée et l'option « night » ne l'est pas
+
+	# https://github.com/dascritch/machincast/issues/395 : en tant que technicien radio, je veux être prévenu des incidents de
+	# diffusion dès l'installation.
+
+	Scénario: Être prévenu d'un incident se propose, décoché, avec où donner les adresses
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio syndication or transmitter modulation »
+		Et l'assistant arrive à la page des options
+		Alors aucune option n'est cochée
+		Et la page des options dit « The addresses are given when Machin interface is first launched, in the “Alerts” tab of Push. »
+
+	Scénario: Les canaux cochés activent Push et leurs plugins, qui demandera les adresses au lancement de l'interface
+		Étant donné une base vide et un fichier machincast.toml
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »
+		Et il coche les options « push_email », « push_slack »
+		Et il saisit un répertoire qui existe pour chaque banque
+		Et Machin prepare applique ses choix
+		Alors le fichier machincast.toml a parmi ses plugins « push », « push_email », « push_slack »
+		Et le fichier machincast.toml demande les alertes à Push
+
+	Scénario: Sans canal coché, Push n'est pas activé
+		Étant donné une base vide et un fichier machincast.toml
+		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »
+		Et il saisit un répertoire qui existe pour chaque banque
+		Et Machin prepare applique ses choix
+		Alors le fichier machincast.toml ne parle pas de Push
 
 	Scénario: La banque du fil de nuit s'ajoute aux répertoires demandés quand on le choisit
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio with a music thread »
@@ -137,12 +162,13 @@ Fonctionnalité: Machin prepare, la prise en main d'une installation neuve
 
 	Scénario: La webradio propose les mêmes banques et les mêmes questions que la radio
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Webradio »
-		Alors l'assistant passe de la page du scénario à celle des options « night », « station_id »
+		Alors l'assistant passe de la page du scénario à celle des options « night », « station_id », « push_email », « push_signal », « push_slack »
 		Et l'assistant demande 2 répertoires, les banques « Station identifier » et « Music heavy rotation »
 
 	Scénario: La syndication demande les adresses des feeds, puis les répertoires de sa musique de secours et de ses identifiants
 		Quand l'installateur choisit la langue « fr », nomme la radio « Radio Thune » et prend le scénario « Radio syndication or transmitter modulation »
-		Alors l'assistant passe de la page du scénario à celle des feeds, avec 2 lignes
+		Alors l'assistant passe de la page du scénario à celle des options « push_email », « push_signal », « push_slack »
+		Et l'assistant passe de la page des options à celle des feeds, avec 2 lignes
 		Et l'assistant demande 2 répertoires, les banques « Music » et « Station identifier »
 
 	Scénario: Chaque adresse de feed doit avoir son protocole
