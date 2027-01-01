@@ -143,11 +143,11 @@ class Mixdown:
 		block: Sound = numpy.zeros((end - first, 2), dtype=numpy.float32)
 		while (self.waiting) and (self.waiting[0].begin < end):
 			self.playing.append(self.waiting.popleft())
-		for voice in self.playing:
+		for voice in list(self.playing):
 			self._add(voice, block, first)
-		for voice in [voice for voice in self.playing if voice.end <= end]:
-			voice.close()
-			self.playing.remove(voice)
+			if voice.end <= end:
+				voice.close()
+				self.playing.remove(voice)
 		return numpy.clip(block, -1, 1)
 
 	def _add(self, voice: _Voice, block: Sound, first: int) -> None:

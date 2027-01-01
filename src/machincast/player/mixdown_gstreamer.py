@@ -50,13 +50,11 @@ class DecodedSound:
 		self._named("file").set_property("uri", Gst.filename_to_uri(str(segment.path)))
 		gain, after = self._named("gain"), self._named("after")
 		gain.set_property("volume", 10 ** (segment.gain / 20))
-		effects = made_effects(segment.effects)
-		if effects is None:
-			gain.link(after)
-		else:
-			self.pipeline.add(effects)
-			gain.link(effects)
-			effects.link(after)
+		# Sans effet, un élément qui ne change rien.
+		effects = (made_effects(segment.effects)) or (cast(Gst.Element, Gst.ElementFactory.make("identity")))
+		self.pipeline.add(effects)
+		gain.link(effects)
+		effects.link(after)
 		self.sink = self._named("sink")
 		self.start = (segment.offset) or (0.0)
 		self.pending: Sound = numpy.zeros((0, 2), dtype=numpy.float32)

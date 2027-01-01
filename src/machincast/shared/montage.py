@@ -45,11 +45,7 @@ class Montage:
 
 	def missing(self) -> timedelta:
 		"""La durée des streams et des entrées audio, silencieux à l'export."""
-		seconds = 0.0
-		for segment in self.segments:
-			if segment.path is None:
-				seconds += segment.duration
-		return timedelta(seconds=seconds)
+		return timedelta(seconds=sum(segment.duration for segment in self.segments if segment.path is None))
 
 	def written(self) -> str:
 		segments = [asdict(segment) for segment in self.segments]
