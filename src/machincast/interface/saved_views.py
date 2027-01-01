@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
 	QListWidget,
 	QMenu,
 	QPushButton,
-	QTableView,
 	QVBoxLayout,
 	QWidget,
 )
@@ -84,8 +83,8 @@ class TableViews:
 		self.last = ""
 		"""Le nom de la dernière vue choisie ou enregistrée, proposé à l'enregistrement suivant."""
 
-	def offer(self, menu: QMenu, filters: tuple[Filter, ...]) -> None:
-		"""Rien hors de la fenêtre principale."""
+	def offer(self, menu: QMenu, filters: tuple[Filter, ...], *, choosing: bool) -> None:
+		"""choosing : il y a de quoi enregistrer. Rien hors de la fenêtre principale."""
 		kept = inherited(self.field, SavedViews)
 		if kept is None:
 			return
@@ -94,7 +93,7 @@ class TableViews:
 		for view in views:
 			menu.addAction(view.name.replace("&", "&&")).triggered.connect(partial(self.show, view))
 		save = menu.addAction(SAVE)
-		save.setEnabled((filters != ()) or (self.field.text() != ""))
+		save.setEnabled(choosing)
 		save.triggered.connect(lambda: self._save(kept, views, self.current(filters)))
 		manage = menu.addAction(MANAGE)
 		manage.setEnabled(len(views) > 0)
@@ -103,15 +102,11 @@ class TableViews:
 	def current(self, filters: tuple[Filter, ...]) -> SavedView:
 		"""Ce que montre le tableau, pas encore nommé."""
 		header = self.columns.header
-		sorted_by = ""
-		if (self._sorts()) and (header.sortIndicatorSection() >= 0):
-			sorted_by = self.columns.titles()[header.sortIndicatorSection()]
+		# Un tableau qui ne se trie pas ne montre pas de flèche, et Qt dit alors sa première colonne.
+		column = {True: header.sortIndicatorSection(), False: -1}[header.isSortIndicatorShown()]
+		sorted_by = dict(enumerate(self.columns.titles())).get(column, "")
 		descending = header.sortIndicatorOrder() == Qt.SortOrder.DescendingOrder
 		return SavedView(self.table, "", filters, self.field.text(), sorted_by, descending)
-
-	def _sorts(self) -> bool:
-		"""Ce tableau se trie d'un clic sur un titre."""
-		return (isinstance(self.columns.view, QTableView)) and (self.columns.view.isSortingEnabled())
 
 	def show(self, view: SavedView) -> None:
 		"""Son texte et ses filtres remplacent ceux du tableau ; sans tri, il garde le sien."""
@@ -187,8 +182,9 @@ class ViewsWindow(QDialog):
 		self._allow()
 
 	def _allow(self) -> None:
-		for button in (self.renaming, self.deletion):
-			button.setEnabled(self.names.currentRow() >= 0)
+		chosen = self.names.currentRow() >= 0
+		self.renaming.setEnabled(chosen)
+		self.deletion.setEnabled(chosen)
 
 	def _rename(self) -> None:
 		view = self.views[self.names.currentRow()]

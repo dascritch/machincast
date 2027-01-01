@@ -9,6 +9,7 @@ import os
 import sys
 from collections.abc import Iterator
 from datetime import datetime
+from itertools import product
 from pathlib import Path
 
 import psycopg
@@ -17,7 +18,6 @@ from PySide6.QtCore import QDate, QDateTime, QTime
 from PySide6.QtWidgets import QLabel, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
-from tests.broadcast_steps import quoted_names
 from tests.interface_steps import NAME, Context, window
 
 from machincast.interface import dialogs, simulation
@@ -38,6 +38,14 @@ MAXIMAL_DURATION = 60_000
 def tracking() -> dict[str, object]:
 	"""Ce que les étapes notent en passant : le répertoire temporaire de l'onglet, ce que le sélecteur a proposé."""
 	return {}
+
+
+def shown_lines(opened: SimulationScreen) -> list[list[str]]:
+	"""Les lignes que montre la table, filtres compris."""
+	rows, columns = range(opened.plays.rowCount()), range(opened.plays.columnCount())
+	places = product(rows, columns)
+	cells = [str(opened.plays.index(row, column).data()) for row, column in places]
+	return [cells[start : start + len(columns)] for start in range(0, len(cells), len(columns))]
 
 
 def screen(interface: Context) -> SimulationScreen:
@@ -258,18 +266,18 @@ def plays(interface: Context, datatable: list[list[str]]) -> None:
 	location = COLUMNS.index("Emplacement")
 	for row in expected_list:
 		row[location] = interface.path(row[location])
-	assert screen(interface).lines() == expected_list
+	assert shown_lines(screen(interface)) == expected_list
 
 
 @then("la simulation montre aucun passage")
 def no_play(interface: Context) -> None:
-	assert screen(interface).lines() == []
+	assert shown_lines(screen(interface)) == []
 
 
 @then(parsers.parse("la simulation montre les titres {titles}"))
 def titles(interface: Context, titles: str) -> None:
 	line_list = []
-	for line in screen(interface).lines():
+	for line in shown_lines(screen(interface)):
 		line_list.append(line[3])
 	assert line_list == NAME.findall(titles)
 
@@ -360,17 +368,12 @@ def type_text(interface: Context, text: str) -> None:
 @when(parsers.parse("je choisis « {entry} » au clic droit sur l'emplacement de « {title} »"))
 def choose_at_location(interface: Context, entry: str, title: str) -> None:
 	opened = screen(interface)
-	row = [line[3] for line in opened.lines()].index(title)
+	row = [line[3] for line in shown_lines(opened)].index(title)
 	cell = opened.plays.index(row, 4)
 	opened.table.scrollTo(cell)
 	menu = opened.columns.table_menu(opened.table.visualRect(cell).center())
 	(chosen,) = [action for action in menu.actions() if action.text() == entry]
 	chosen.trigger()
-
-
-@then(parsers.re(r"la simulation montre les titres (?P<titles>.+)"))
-def titles_shown(interface: Context, titles: str) -> None:
-	assert [line[3] for line in screen(interface).lines()] == quoted_names(titles)
 
 
 @then(parsers.parse("le fichier exporté « {file} » cite « {title} » et la période, mais pas « {absent} »"))

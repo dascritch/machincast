@@ -5,7 +5,6 @@ L'entonnoir d'un tableau qui montre des sonores (machincast.interface.table_filt
 fenêtre, d'une phrase : « Seulement les sonores diffusés plus de 50 fois ».
 """
 
-import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
@@ -27,9 +26,7 @@ from machincast.clock import Clock, SystemClock
 from machincast.i18n import _, pgettext
 from machincast.interface.filters import Filter, Operator
 from machincast.interface.inherited import inherited
-from machincast.interface.plugin_questions import AskPlugins
-
-log = logging.getLogger(__name__)
+from machincast.interface.plugin_questions import AskPlugins, of_kind
 
 POINT = "interface.sound_criteria"
 """Le point des critères des plugins (machincast.plugins.points.CORE)."""
@@ -107,11 +104,8 @@ class PluginCriteria(QObject):
 
 	def offered(self) -> list[Criterion]:
 		"""Une réponse d'un autre type est consignée, et laissée."""
-		answers = self.ask_plugins(POINT, {})
-		for plugin, answer in answers:
-			if not isinstance(answer, Criterion):
-				log.warning(_("plugin “{plugin}”: a criterion on the sounds is expected").format(plugin=plugin))
-		return [answer for _plugin, answer in answers if isinstance(answer, Criterion)]
+		expected = _("plugin “{plugin}”: a criterion on the sounds is expected")
+		return [criterion for _plugin, criterion in of_kind(self.ask_plugins(POINT, {}), Criterion, expected)]
 
 
 def offered(widget: QWidget) -> list[Criterion]:

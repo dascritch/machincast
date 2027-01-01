@@ -80,6 +80,7 @@ from machincast.interface import deletion, dialogs, intents, key_hints, preferen
 from machincast.interface.card_ports import CardPorts
 from machincast.interface.dialogs import Closing
 from machincast.interface.error_frame import error_frame
+from machincast.interface.plugin_questions import of_kind
 from machincast.interface.progress import SavingProgress
 from machincast.plugins.repository import Unreachable
 from machincast.protection import is_sound_file
@@ -464,17 +465,14 @@ class Card(QWidget):
 	def _plugin_sections(self) -> list[CardSection]:
 		"""Les sections des plugins abonnés au point de la fiche ; une réponse d'un autre type est consignée, et
 		laissée."""
-		found = []
-		data: dict[str, object] = {"card": self, "parent": self}
-		for plugin, answer in self.ports.ask_plugins(card_point(self.category), data):
-			if not isinstance(answer, CardSection):
-				log.warning(_("plugin “{plugin}”: a section of the card is expected").format(plugin=plugin))
-			else:
-				self.place_section(answer)
-				answer.changed.connect(self._modify)
-				answer.opens.connect(self.requested_opening)
-				answer.warned.connect(self._show_warnings)
-				found.append(answer)
+		answers = self.ports.ask_plugins(card_point(self.category), {"card": self, "parent": self})
+		expected = _("plugin “{plugin}”: a section of the card is expected")
+		found = [section for _plugin, section in of_kind(answers, CardSection, expected)]
+		for section in found:
+			self.place_section(section)
+			section.changed.connect(self._modify)
+			section.opens.connect(self.requested_opening)
+			section.warned.connect(self._show_warnings)
 		scrolling.prepare(self)
 		return found
 

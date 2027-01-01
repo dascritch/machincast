@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QWidget
 from machincast import created_files
 from machincast.i18n import _
 from machincast.interface.inherited import inherited
-from machincast.interface.plugin_questions import AskPlugins
+from machincast.interface.plugin_questions import AskPlugins, of_kind
 from machincast.plugins.points import FAILURES
 from machincast.plugins.tables import POINT, Table, TableFormat
 from machincast.protection import check_writing
@@ -36,13 +36,8 @@ class TableFormats(QObject):
 
 	def offered(self) -> dict[str, TableFormat]:
 		"""Par leur filtre du sélecteur de fichier ; une réponse d'un autre type est consignée, et laissée."""
-		found = {}
-		for plugin, answer in self.ask_plugins(POINT, {}):
-			if isinstance(answer, TableFormat):
-				found[answer.filter] = replace(answer, write=_guarded(plugin, answer))
-			else:
-				log.warning(_("plugin “{plugin}”: a table format is expected").format(plugin=plugin))
-		return found
+		answers = of_kind(self.ask_plugins(POINT, {}), TableFormat, _("plugin “{plugin}”: a table format is expected"))
+		return {format_.filter: replace(format_, write=_guarded(plugin, format_)) for plugin, format_ in answers}
 
 
 def _guarded(plugin: str, format_: TableFormat) -> Callable[[Table], bytes]:

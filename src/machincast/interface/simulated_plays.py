@@ -69,7 +69,7 @@ def _public(row: Row) -> tuple[str, str]:
 
 def _entry(row: Row) -> Entry:
 	hours, minutes, seconds = map(int, ((row["duration"]) or ("0:0:-1")).split(":"))
-	return row["location"], " – ".join(filter(None, _public(row))), 3600 * hours + 60 * minutes + seconds
+	return row["location"], row["public_text"], 3600 * hours + 60 * minutes + seconds
 
 
 def _cells(row: Row) -> list[str]:

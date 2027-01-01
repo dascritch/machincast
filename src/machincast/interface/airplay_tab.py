@@ -261,7 +261,7 @@ class AirplayScreen(QWidget):
 		total = self.model.overall
 		shown = self.model.rowCount()
 		text = counted("{count} play", "{count} plays", total)
-		if (self.filter_.text() != "") or (self.filters.filters != ()):
+		if self.filters.choosing:
 			text = ngettext("{count} play out of {total}", "{count} plays out of {total}", shown).format(
 				count=shown, total=total
 			)

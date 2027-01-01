@@ -2,7 +2,6 @@
 Recherche et des listes, par la colonne qui les trie."""
 
 from collections.abc import Callable, Mapping
-from dataclasses import replace
 from typing import Any
 
 from PySide6.QtCore import QModelIndex
@@ -12,35 +11,27 @@ from machincast.interface.found_table import FoundTable
 from machincast.interface.search_repository import Column, Found
 
 
-def _sound(found: Found) -> list[Filter]:
+def _sound(found: Found, _text: str) -> list[Filter]:
 	"""L'onglet Recherche réunit l'artiste et le titre d'un sonore dans une seule cellule."""
 	return {"sound": [Filter("artist", found.artist), Filter("title", found.title)]}.get(found.category, [])
 
 
-CELLS: Mapping[Column | int, Callable[[Any], list[Filter]]] = {
+CELLS: Mapping[Column | int, Callable[[Any, str], list[Filter]]] = {
 	Column.NAME: _sound,
-	Column.ARTIST: lambda found: [Filter("artist", found.artist)],
-	Column.TITLE: lambda found: [Filter("title", found.title)],
-	Column.ADDRESS: lambda found: directory(found.address),
-	Column.PUBLIC_NAME: lambda _found: [Filter("public_name", "")],
-	Column.CATEGORY: lambda found: [Filter("category", found.category)],
-	Column.TYPE: lambda found: [Filter("type", found.sound_type)],
-	Column.STATE: lambda found: [Filter("state", found.state)],
-	Column.MODE: lambda found: [Filter("mode", found.mode)],
-	Column.PRIORITY: lambda found: [Filter("priority", found.priority)],
+	Column.ARTIST: lambda found, _text: [Filter("artist", found.artist)],
+	Column.TITLE: lambda found, _text: [Filter("title", found.title)],
+	Column.ADDRESS: lambda found, _text: directory(found.address),
+	Column.PUBLIC_NAME: lambda _found, _text: [Filter("public_name", "")],
+	Column.CATEGORY: lambda found, text: [Filter("category", found.category, label=text)],
+	Column.TYPE: lambda found, text: [Filter("type", found.sound_type, label=text)],
+	Column.STATE: lambda found, text: [Filter("state", found.state, label=text)],
+	Column.MODE: lambda found, text: [Filter("mode", found.mode, label=text)],
+	Column.PRIORITY: lambda found, text: [Filter("priority", found.priority, label=text)],
 }
-CODED = ("category", "type", "state", "mode", "priority")
-"""Les colonnes dont la base garde un code : le filtre se lit par le texte de la cellule."""
+"""Par l'élément de la ligne et le texte de la cellule : là où la base garde un code, le filtre se lit par ce texte."""
 
 
 def cell_filters(model: FoundTable, index: QModelIndex) -> list[Filter]:
 	"""Ce que filtrerait cette cellule."""
-	found = model.rows[index.row()].found
-	offered = CELLS.get(model.layout.sorts[index.column()], lambda _found: [])(found)
-	return [_told(filter_, str(index.data())) for filter_ in offered]
-
-
-def _told(filter_: Filter, text: str) -> Filter:
-	if filter_.column in CODED:
-		return replace(filter_, label=text)
-	return filter_
+	read: Callable[[Any, str], list[Filter]] = CELLS.get(model.layout.sorts[index.column()], lambda _found, _text: [])
+	return read(model.rows[index.row()].found, str(index.data()))

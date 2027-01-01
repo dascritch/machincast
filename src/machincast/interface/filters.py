@@ -83,9 +83,9 @@ def of_play(values: Mapping[str, object]) -> dict[str, list[Filter]]:
 	return {**cells, "public": [HIDDEN]}
 
 
-def directory(location: str | None) -> list[Filter]:
+def directory(location: str) -> list[Filter]:
 	"""Le filtre du dossier d'un fichier ; aucun pour un stream, ni sans emplacement."""
-	path, slash, _file = ((location) or ("")).rpartition("/")
+	path, slash, _file = location.rpartition("/")
 	if (slash == "") or ("://" in path):
 		return []
 	return [Filter("location", f"{path}/", operator=Operator.INSIDE, label=path.rpartition("/")[2])]

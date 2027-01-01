@@ -546,7 +546,7 @@ class List(QWidget):
 		page = self.model.page
 		self.count.setText((self.model.hindrance) or (self._counted(page)))
 		if self.model.hindrance == "":
-			self._show_invitation(empty=(page.overall == 0) and (not self._restricted()))
+			self._show_invitation(empty=(page.overall == 0) and (not self.filters.choosing))
 
 	def _show_invitation(self, *, empty: bool) -> None:
 		"""Une liste sans aucun élément montre son invitation, et rien de son tableau
@@ -557,12 +557,8 @@ class List(QWidget):
 		for widget in (self.filter_, self.count, self.table, self.ui.new):
 			widget.setVisible(not empty)
 
-	def _restricted(self) -> bool:
-		"""Un texte ou un filtre choisit parmi les éléments de la liste."""
-		return (self.filter_.text() != "") or (self.filters.filters != ())
-
 	def _counted(self, page: FoundPage) -> str:
-		if self._restricted():
+		if self.filters.choosing:
 			text = _("{elements} out of {total}").format(elements=self.source.counting(page.total), total=page.overall)
 		else:
 			if page.overall == 0:

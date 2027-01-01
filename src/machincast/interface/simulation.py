@@ -381,15 +381,6 @@ class SimulationScreen(QWidget):
 		key = (*FIELDS, "public")[index.column()]
 		return {**of_play(row), "location": directory(row["location"])}.get(key, [])
 
-	def lines(self) -> list[list[str]]:
-		"""Les lignes montrées."""
-		columns = range(self.plays.columnCount())
-
-		def line(row: int) -> list[str]:
-			return [str(self.plays.index(row, column).data()) for column in columns]
-
-		return [line(row) for row in range(self.plays.rowCount())]
-
 	def _output(self, extension: str) -> bytes:
 		"""La sortie de Machin player, ou la même pour les seuls passages montrés."""
 		if self.plays.rowCount() == self.model.rowCount():

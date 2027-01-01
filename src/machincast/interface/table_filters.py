@@ -89,6 +89,11 @@ class TableFilters(QObject):
 		field.addAction(self.funnel, QLineEdit.ActionPosition.TrailingPosition)
 		columns.cell_menu = self.offer
 
+	@property
+	def choosing(self) -> bool:
+		"""Un texte ou un filtre choisit parmi les lignes du tableau."""
+		return (self.field.text() != "") or (self.filters != ())
+
 	def put(self, filters: tuple[Filter, ...]) -> None:
 		"""Ces filtres, à la place des précédents."""
 		self.filters = filters
@@ -122,7 +127,7 @@ class TableFilters(QObject):
 		menu = QMenu(self.field)
 		if self.table in OF_SOUNDS:
 			self._offer_criteria(menu)
-		self.views.offer(menu, self.filters)
+		self.views.offer(menu, self.filters, choosing=self.choosing)
 		menu.addSeparator()
 		remove = menu.addAction(REMOVE_ALL)
 		remove.setEnabled(self.filters != ())
