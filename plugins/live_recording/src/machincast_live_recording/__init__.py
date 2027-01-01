@@ -34,8 +34,8 @@ def on_air(plugin: Plugin) -> str | None:
 
 def register(plugin: Plugin) -> None:
 	"""S'abonne aux points du binaire qui le charge ; seul Machin interface importe Qt, seul Machin cast GStreamer."""
-	open_recordings = plugin.repository(PostgresRecordings)
 	configuration = plugin.context.configuration
+	open_recordings = plugin.repository(functools.partial(PostgresRecordings, key=configuration.parameters.key))
 	if plugin.context.executable == "Machin_cast":
 		from machincast_live_recording.live_source import LiveSource
 		from machincast_live_recording.recorder import Recorder, unwritable
@@ -46,7 +46,7 @@ def register(plugin: Plugin) -> None:
 		recorder = Recorder(
 			open_recordings,
 			functools.partial(on_air, plugin),
-			lambda address: LiveSource(address, configuration.audio),
+			lambda address, authentication: LiveSource(address, configuration.audio, authentication),
 			lambda: datetime.now().astimezone(),
 		)
 		plugin.on("cast.sound_start", recorder.sound_start)

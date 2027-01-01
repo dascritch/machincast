@@ -23,7 +23,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 		"{size} per hour": "{size} par heure",
 		"{size} per hour, for {free} free": "{size} par heure, pour {free} libres",
 		"Where to record": "Où enregistrer",
-		"{name} (with a password: cannot be recorded)": "{name} (avec un mot de passe : ne s'enregistre pas)",
 		"The settings cannot be read: {error}": "Les réglages ne peuvent être lus : {error}",
 		"The settings cannot be saved: {error}": "Les réglages ne peuvent être enregistrés : {error}",
 		"Choose the directory of the recordings.": "Choisissez le répertoire des enregistrements.",

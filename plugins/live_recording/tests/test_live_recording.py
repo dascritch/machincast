@@ -4,6 +4,7 @@ Le flux vient d'un serveur du poste (tests.stream), l'entrée audio est la facti
 décode, encode et écrit vraiment, dans le répertoire du scénario. Le dépôt est une doublure en mémoire.
 """
 
+import base64
 import os
 import re
 from collections.abc import Callable, Iterator, Mapping
@@ -29,6 +30,7 @@ from machincast.devices import INPUT_ADDRESS
 from machincast.player.mixdown_gstreamer import GStreamerSounds
 from machincast.plugins.cast import Sound
 from machincast.shared.cast_orders import NotDone
+from machincast.shared.feed_access import BASIC, Authentication
 from machincast.shared.montage import Segment
 from machincast.sound_writer import EncodingFailed, SoundWriter
 
@@ -105,9 +107,9 @@ def bench(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Bench]:
 	directory, server, repository = tmp_path / "enregistrements", StreamServer(), InMemoryRecordings()
 	directory.mkdir()
 
-	def open_source(address: str) -> LiveSource:
+	def open_source(address: str, authentication: Authentication | None) -> LiveSource:
 		made.attempts += 1
-		return LiveSource(address, configuration_test().audio)
+		return LiveSource(address, configuration_test().audio, authentication)
 
 	made = Bench(
 		directory,
@@ -156,9 +158,19 @@ def online_feed(bench: Bench, name: str, checked: str | None) -> None:
 		bench.check(bench.feeds[name])
 
 
-@given(parsers.parse("le feed « {name} », protégé par un mot de passe"))
-def protected_feed(bench: Bench, name: str) -> None:
-	bench.repository.add_feed(name, protected=True)
+@given(parsers.parse("le serveur de « {name} » demande le compte « {user} » et le mot de passe « {password} »"))
+def protected(bench: Bench, name: str, user: str, password: str) -> None:
+	account = base64.b64encode(f"{user}:{password}".encode()).decode()
+	bench.server.required[name] = ("Authorization", f"Basic {account}")
+
+
+@given(parsers.parse("le feed « {name} » a le compte « {user} » et le mot de passe « {password} »"))
+def account(bench: Bench, name: str, user: str, password: str) -> None:
+	bench.repository.protect(bench.feeds[name], Authentication(BASIC, user, secret=password))
+
+
+@given(parsers.parse("le feed « {name} » a aucun mot de passe"))
+def no_account(name: str) -> None: ...
 
 
 @given(parsers.parse("l'entrée audio « {name} », cochée"))
@@ -387,6 +399,12 @@ def one_incident(bench: Bench, text: str) -> None:
 	assert text in found
 
 
+@then(parsers.parse("aucun incident ne dit « {text} »"))
+def never_says(bench: Bench, caplog: pytest.LogCaptureFixture, text: str) -> None:
+	"""Ni le journal."""
+	assert text not in "".join(bench.repository.incidents) + caplog.text
+
+
 @then(parsers.parse("le journal dit « {text} »"))
 def logged(caplog: pytest.LogCaptureFixture, text: str) -> None:
 	assert text in caplog.text
@@ -420,8 +438,6 @@ def shown_sources(opened: Callable[[], RecordingSettings], sources: str) -> None
 	for row in range(window.sources.count()):
 		shown = window.sources.item(row)
 		state = {Qt.CheckState.Checked: "coché", Qt.CheckState.Unchecked: "décoché"}[shown.checkState()]
-		if shown.flags() == Qt.ItemFlag.NoItemFlags:
-			state = "grisé"
 		states.append(f"« {shown.text()} » {state}")
 	assert ", ".join(states) == sources
 

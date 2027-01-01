@@ -28,8 +28,6 @@ class Source:
 
 	identifier: int
 	name: str
-	protected: bool = False
-	"""Il demande un mot de passe, que Machin cast n'a pas le droit de lire : il ne s'enregistre pas."""
 
 
 @dataclass(frozen=True)

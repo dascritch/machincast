@@ -26,12 +26,13 @@ from machincast.plugins.repository import Opener, Unreachable
 from machincast.protection import bank_holding
 from machincast.shared.cast_orders import NotDone
 from machincast.shared.sound_formats import RATES
-from machincast_live_recording.recordings import FLAC, FORMATS, Settings, Source
+from machincast_live_recording.recordings import FLAC, FORMATS, Settings
 from machincast_live_recording.recordings_repository import RecordingsRepository
 from machincast_live_recording.texts import t
 
 type Ask = Callable[[Mapping[str, Any]], dict[str, Any]]
 """Commande un ordre à Machin cast, et rend sa réponse ; lève NotDone."""
+STATES = {False: Qt.CheckState.Unchecked, True: Qt.CheckState.Checked}
 LABELS = {FLAC: "FLAC, lossless", ".ogg": "Ogg Vorbis", ".mp3": "MP3"}
 
 
@@ -109,19 +110,12 @@ class RecordingSettings(QWidget):
 			self.setEnabled(False)
 			return
 		for source in sources:
-			self._offer(source, checked=source.identifier in settings.feeds)
+			item = QListWidgetItem(source.name, self.sources)
+			item.setData(Qt.ItemDataRole.UserRole, source.identifier)
+			item.setCheckState(STATES[source.identifier in settings.feeds])
 		self.directory.setText(settings.directory)
 		self.format.setCurrentIndex(FORMATS.index(settings.extension))
 		self.rate.setCurrentIndex(RATES.index(settings.rate))
-
-	def _offer(self, source: Source, *, checked: bool) -> None:
-		item = QListWidgetItem(source.name, self.sources)
-		item.setData(Qt.ItemDataRole.UserRole, source.identifier)
-		item.setCheckState({True: Qt.CheckState.Checked, False: Qt.CheckState.Unchecked}[checked])
-		if source.protected:
-			item.setText(t("{name} (with a password: cannot be recorded)").format(name=source.name))
-			item.setCheckState(Qt.CheckState.Unchecked)
-			item.setFlags(Qt.ItemFlag.NoItemFlags)
 
 	def settings(self) -> Settings:
 		"""Les réglages que la fenêtre montre."""

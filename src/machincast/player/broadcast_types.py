@@ -20,9 +20,8 @@ from machincast.player.rundown import Choice, Cutoff, Ongoing
 from machincast.player.saving import Play
 from machincast.shared import crossfade_peak
 from machincast.shared.fades import Placement, chosen, crossfade, points, put, receding
-from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
+from machincast.shared.feed_access import Authentication, fallback_urls, usable_authentication
 from machincast.shared.grid import Priority
-from machincast.shared.result import Err, Ok
 
 if TYPE_CHECKING:
 	from machincast.player.engine import PlaybackTrack
@@ -189,13 +188,7 @@ def read_parameters(
 		remainder
 	)
 	sound_properties, bank_properties, edited_fields = own
-	authentication = None
-	match read_authentication(connection, properties, key):
-		case Ok(value=value):
-			authentication = value
-		case Err(error=error):
-			log.warning(str(error))
-			authentication = without_key(properties)
+	authentication = usable_authentication(connection, properties, key)
 	start_crossfade = crossfade(start, start_rule, bank_start, defects.start)
 	end_crossfade = crossfade(end, end_rule, bank_end, defects.end)
 	peaks = crossfade_peak.limited(

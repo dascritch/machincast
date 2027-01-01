@@ -240,6 +240,11 @@ def log_column(context: Context, role: str, verdict: str, column: str) -> None:
 	assert allowed(context, role, f"SELECT {column} FROM log WHERE false") is (verdict == "peut")
 
 
+@then(parsers.parse('le rôle "{role}" {verdict} lire la colonne "{column}" des feeds'))
+def feed_column(context: Context, role: str, verdict: str, column: str) -> None:
+	assert allowed(context, role, f"SELECT {column} FROM feeds WHERE false") is (verdict == "peut")
+
+
 @then(parsers.parse('le rôle "{role}" {verdict} modifier la colonne "{column}" des sessions'))
 def session_column(context: Context, role: str, verdict: str, column: str) -> None:
 	query = f"UPDATE api_sessions SET {column} = {column} WHERE false"
