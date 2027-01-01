@@ -45,6 +45,7 @@ Chacun a son guide :
 | [Calendrier](../../../plugins/calendar/doc/calendrier.md) | Le planning des semaines à venir, à imprimer. |
 | [Tableurs LibreOffice et Excel](../../../plugins/spreadsheets/doc/tableurs.md) | Exporter un tableau, l'historique de diffusion ou une simulation en `.ods` ou en `.xlsx`. |
 | [Couleurs des émissions](../../../plugins/color_the_shows/doc/couleurs.md) | Les couleurs des émissions, par genre ou par priorité. |
+| [Banques colorées](../../../plugins/color_the_banks/doc/couleurs-des-banques.md) | Une couleur par banque, dans les tableaux et sur la frise de l'antenne. |
 | [Métadonnées](../../../plugins/metadata/doc/metadonnees.md) | Liens, textes, adresses e-mail et images des émissions et de la radio. |
 | [Push](../../../plugins/push/doc/push.md) | Les informations de l'antenne, poussées vers les partenaires de la radio. |
 | [Implant PHP pour Push](../../../plugins/php_implant/doc/implant-php.md) | Un mode d'envoi de Push : un petit script PHP dépose les documents sur un site. |

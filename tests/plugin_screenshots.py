@@ -12,7 +12,7 @@ densité : <nom>.png en français, <nom>.en.png en anglais.
 
 import logging
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 from pathlib import Path
@@ -45,6 +45,7 @@ from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
 from machincast.i18n import _
 from machincast.interface import sound_criteria
+from machincast.interface.airplay_tab import AirplayScreen
 from machincast.interface.calendar import Calendar
 from machincast.interface.card import Card, CardSection
 from machincast.interface.plugin_presentation import HEIGHT
@@ -83,6 +84,7 @@ CAPTURES = {
 	"breaking_feed": ("screen-menu", "screen-window"),
 	"calendar": ("screen-export",),
 	"cartwall": ("screen-buttons",),
+	"color_the_banks": ("screen-airplay", "screen-colour"),
 	"color_the_shows": ("screen-calendar", "screen-genres"),
 	"crossfades": ("screen-tracks",),
 	"feed": ("screen-list",),
@@ -456,6 +458,34 @@ class Studio:
 			zone = around(window, *self.labelled(window, [account]), buttons)
 			zone.setBottom(last_item(window, buttons))
 			self.take("cartwall", "screen-buttons", window, zone)
+
+	def color_the_banks(self) -> None:
+		"""Les couleurs ne restent pas : les autres captures gardent leurs tableaux."""
+		banks = self.demonstration.banks
+		colours = {"identifiant": "#e07b39", "lourde": "#5b8def", "normale": "#8fd19e", "rare": "#f2c14e"}
+		self.coloured({banks[bank]: colour for bank, colour in colours.items()})
+		with self.card("bank", banks["lourde"]) as card:
+			section: Any = self.section(card, "color_the_banks")
+			section.written()
+			fields = [self.child(card, QComboBox, "mode"), section.choice.parentWidget()]
+			zone = around(self.window, *self.labelled(card, fields), width=WIDTH)
+			self.take("color_the_banks", "screen-colour", self.window, zone)
+		screenshots.show_kind(self.window, self.connection, "airplay")
+		screenshots.pause(0.3)
+		table = screenshots._screen(self.window, AirplayScreen).table
+		for column in (0, 1, 2, 5, 6, 8, 9):
+			table.setColumnHidden(column, True)
+		self.take("color_the_banks", "screen-airplay", self.window, rows(self.window, table, 6))
+		screenshots._close_tab(self.window)
+		self.coloured({banks[bank]: "" for bank in colours})
+		section.written()
+
+	def coloured(self, colours: Mapping[int, str]) -> None:
+		from machincast_color_the_banks.banks_postgres import PostgresColours
+
+		with self.connection.transaction():
+			for bank, colour in colours.items():
+				PostgresColours(self.connection).write_colour(bank, colour)
 
 	def color_the_shows(self) -> None:
 		self.window._open_calendar()

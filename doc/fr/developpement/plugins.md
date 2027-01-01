@@ -470,6 +470,22 @@ def register(plugin):
 
 Le point est demandé à chaque dessin : le plugin répond de mémoire, sans lire la base à chaque fois.
 
+## Donner sa couleur à une banque
+
+([#1312](https://github.com/dascritch/machincast/issues/1312), `machincast.shared.colours`)
+
+Le point du cœur « interface.bank_colour » est demandé par Machin interface quand elle dessine la cellule d'une banque, dans un tableau, ou la frise d'un sonore dans l'onglet Antenne, avec `bank`, le nom interne de la banque, et `timeline`, vrai pour la frise.
+Le plugin répond une couleur « #rrggbb », ou None pour n'en donner aucune :
+
+```python
+def register(plugin):
+	plugin.on("interface.bank_colour", lambda data: {"Jingles": "#5b8def"}.get(data["bank"]))
+```
+
+- Il est demandé à chaque dessin : le plugin répond de mémoire, comme `color_the_banks`.
+- Le texte de la cellule passe au noir ou au blanc, le plus contrasté des deux.
+- Une teinte de la forme d'onde (« interface.wave_tint ») l'emporte sur la couleur de la frise.
+
 ## Donner les métadonnées d'un événement
 
 ([#649](https://github.com/dascritch/machincast/issues/649), `machincast.shared.metadata`)

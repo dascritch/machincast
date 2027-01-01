@@ -14,10 +14,19 @@ from functools import cached_property
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QPersistentModelIndex, Qt
 
-from machincast.interface.default_screen import EVENT_COLUMN, ITEM, LOCATION, play_cells, play_items, play_location
+from machincast.interface.default_screen import (
+	BANK_COLUMN,
+	EVENT_COLUMN,
+	ITEM,
+	LOCATION,
+	play_cells,
+	play_items,
+	play_location,
+)
 from machincast.interface.filters import Sieve
 from machincast.interface.folding import without_accents
 from machincast.interface.plays_repository import DisplayedPlay
+from machincast.interface.row_hover import BANK
 from machincast.shared.play_documents import YES_NO
 
 
@@ -162,6 +171,8 @@ class PlaysTable(QAbstractTableModel):
 		line = self._shown[index.row()]
 		if role == Qt.ItemDataRole.DisplayRole:
 			return line.cells[index.column()]
+		if (role == BANK) and (index.column() == BANK_COLUMN):
+			return line.cells[BANK_COLUMN]
 		if role == ITEM:
 			return play_items(line.play).get(index.column())
 		if (role == LOCATION) and (index.column() == 0):

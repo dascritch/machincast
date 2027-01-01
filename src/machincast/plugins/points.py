@@ -64,6 +64,12 @@ CORE: dict[str, str] = {
 		"when unknown: the plugin answers a colour “#rrggbb”, or None to keep that of MachinCast "
 		"(https://github.com/dascritch/machincast/issues/635)"
 	),
+	"interface.bank_colour": (
+		"asked when Machin interface draws the cell of a bank in a table, or the timeline of a sound that a bank provides "
+		"in the On-air tab, with “bank”, its internal name, and “timeline”, true for the timeline: the plugin answers a "
+		"colour “#rrggbb”, or None for none; the waveform keeps the colours of “interface.wave_tint” if a plugin gives "
+		"them (https://github.com/dascritch/machincast/issues/1312)"
+	),
 	"interface.event_card": (
 		"asked by Machin interface when the card of an event opens, with “card”, “repository” and “parent”: the "
 		"plugin answers a machincast.interface.card.CardSection, its section of the card, saved with the event; "

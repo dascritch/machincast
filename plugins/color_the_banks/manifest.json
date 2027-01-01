@@ -1,0 +1,19 @@
+{
+	"name": "color_the_banks",
+	"version": "0.1.0",
+	"description": "A colour for each bank, in the tables of Machin interface, and, if wanted, on the timeline of the On-air tab",
+	"machincast": ">=0.9",
+	"binaries": ["Machin_interface"],
+	"requires": {
+		"tables": ["parameters"]
+	},
+	"l10n": {
+		"en": {
+			"name": "Coloured banks"
+		},
+		"fr": {
+			"name": "Banques colorées",
+			"description": "Une couleur par banque, dans les tableaux de Machin interface et, au choix, sur la frise de l'onglet Antenne"
+		}
+	}
+}

@@ -13,6 +13,7 @@ How to write one: [doc/fr/developpement/plugins.md](../doc/fr/developpement/plug
 - [breaking_feed](breaking_feed/README.md): cut the antenna towards a feed at once, as a breaking event, until the next show, for some hours, or until the feed stops ([#473](https://github.com/dascritch/machincast/issues/473)).
 - [calendar](calendar/README.md): the schedule of the coming weeks, exported to print it, by week or by day, in PDF, HTML or CSV ([#662](https://github.com/dascritch/machincast/issues/662)).
 - [cartwall](cartwall/README.md): the cartwall, touch buttons in Machin webserver that act on the antenna ([#512](https://github.com/dascritch/machincast/issues/512)).
+- [color_the_banks](color_the_banks/README.en.md): “Coloured banks”, a colour for each bank, in the tables of the interface and on the timeline of the On-air tab ([#1312](https://github.com/dascritch/machincast/issues/1312)).
 - [color_the_shows](color_the_shows/README.md): the colours of the shows by genre, or by priority, in the calendars and the airplay tables ([#628](https://github.com/dascritch/machincast/issues/628)).
 - [crossfades](crossfades/README.md): « Mix adjustments », the « Transitions » tab, to see, hear and adjust how one sound follows another on air ([#1006](https://github.com/dascritch/machincast/issues/1006)).
 - [feed](feed/README.md): the « Feeds » tab and their card, to use external feeds as a sound source ([#374](https://github.com/dascritch/machincast/issues/374)).

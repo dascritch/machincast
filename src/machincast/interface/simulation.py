@@ -48,10 +48,11 @@ from machincast.clock import Clock
 from machincast.i18n import _, counted, ngettext
 from machincast.interface import answering_sounds, dialogs, kinds, scrolling
 from machincast.interface.columns import Columns
-from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
+from machincast.interface.default_screen import BANK_COLUMN, EVENT_COLUMN, ITEM, EventStripe
 from machincast.interface.filters import Filter, directory, of_play
 from machincast.interface.progress import ProgressFrame
 from machincast.interface.reading import read_or
+from machincast.interface.row_hover import banked
 from machincast.interface.search_repository import SearchRepository
 from machincast.interface.simulated_events_repository import SimulatedEventsRepository
 from machincast.interface.simulated_plays import SimulatedPlays
@@ -355,6 +356,7 @@ class SimulationScreen(QWidget):
 				for field in FIELDS:
 					field_list.append(QStandardItem(line[field]))
 				field_list.append(QStandardItem(line["public_text"]))
+				banked(field_list[BANK_COLUMN], line["bank"])
 				identifier = events.get(line["event"])
 				if identifier is not None:
 					field_list[EVENT_COLUMN].setData(("event", identifier, line["event"]), ITEM)

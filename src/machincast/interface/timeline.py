@@ -849,6 +849,9 @@ class Timeline(QWidget):
 		self.plan: Plan | None = None
 		self.duration: float | None = None
 		self.shape: WaveShape | None = None
+		self.tone: str | None = None
+		"""La couleur de la forme d'onde, celle de sa banque, quand un plugin la donne
+		(https://github.com/dascritch/machincast/issues/1312) ; None : celle du texte."""
 		self._shape_cache: tuple[ShapeKey, QImage] | None = None
 		"""La forme d'onde déjà dessinée, avec ce dont elle dépend (https://github.com/dascritch/machincast/issues/943) :
 		une autre taille ou couleur la fait redessiner, et l'ancienne image reste montrée jusque-là."""
@@ -898,6 +901,11 @@ class Timeline(QWidget):
 	def show_shape(self, shape: WaveShape | None) -> None:
 		self.shape = shape
 		self.update()
+
+	def show_tone(self, tone: str | None) -> None:
+		if tone != self.tone:
+			self.tone = tone
+			self.update()
 
 	def emphasize_head(self, *, emphasis: bool) -> None:
 		if emphasis != self.head_emphasis:
@@ -1206,6 +1214,8 @@ class Timeline(QWidget):
 		qu'elle touche, un déplacement de la tête de lecture rien : le dessin se fait dans un fil de travail, et
 		l'image d'avant reste montrée jusqu'à son arrivée (https://github.com/dascritch/machincast/issues/949)."""
 		tint = getattr(self.shape, "tint", None)
+		if (tint is None) and (self.tone is not None):
+			colour = QColor(self.tone)
 		key = ((self.shape, self.height(), self.devicePixelRatioF(), self.extent(), colour.rgba(), tint), self.width())
 		if (self.shape is None) or (not self.shape.peaks):
 			self._shape_cache = None
