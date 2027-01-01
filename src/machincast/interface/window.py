@@ -100,6 +100,7 @@ from machincast.interface import (
 	parameters_export,
 	plugins_page,
 	preferences,
+	public_title,
 	secondary_windows,
 	service_access,
 	tab_help,
@@ -1806,6 +1807,8 @@ class MainWindow(QMainWindow):
 		)
 		if plugin.name == "crossfades":
 			opened.offer_tab(_("Open the Transitions tab"), self._open_transitions)
+		if plugin.name == "public_title":
+			opened.offer_settings(public_title.SoundsFormat(self.ports.windows.public_format, opened))
 		opened.exec()
 
 	def follow_plugins(self) -> None:

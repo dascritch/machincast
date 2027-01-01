@@ -85,6 +85,24 @@ def parameters(connection: Connection, scope: str, name: str | None, key: str | 
 	).fetchall()
 
 
+SOUNDS_FORMAT_PARAMETER = ("public_title", "sounds")
+"""La portée et le nom du paramètre qui garde le format général du titrage public
+(https://github.com/dascritch/machincast/issues/170), que lisent Machin player, ses envois et l'interface."""
+SOUNDS_FORMAT = (
+	"(SELECT public ->> 'format' FROM parameters"
+	f" WHERE scope = '{SOUNDS_FORMAT_PARAMETER[0]}' AND name = '{SOUNDS_FORMAT_PARAMETER[1]}')"
+)
+"""Ce format, dans une requête qui lit les noms publics de l'événement, de la séquence et de la banque ; il vient après
+eux (machincast.shared.public_text)."""
+
+
+def sounds_format(connection: Connection) -> str:
+	"""Vide s'il n'y en a pas."""
+	found = connection.execute(f"SELECT COALESCE({SOUNDS_FORMAT}, '')").fetchone()
+	assert found is not None
+	return str(found[0])
+
+
 def kept_secrets(connection: Connection, scope: str, key: str | None) -> list[TupleRow]:
 	"""Le nom de chaque paramètre de la portée qui a des secrets, et ses secrets, chaque valeur remplacée par vrai avant
 	de quitter la base ; ceux d'un groupe, un à un. Une clé qui ne les déchiffre pas lève

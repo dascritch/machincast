@@ -22,6 +22,14 @@ if TYPE_CHECKING:
 	from machincast.player.sequences import Sequence
 
 
+type PublicContext = tuple[
+	str | None, str | None, str | None, str | None, bool | None, bool | None, bool | None, bool | None
+]
+"""Les noms publics de l'événement, de la séquence et de la banque, et le format général
+(https://github.com/dascritch/machincast/issues/170), puis le masquage de l'événement, de la séquence, de la banque
+et du sonore ; None pour ce qui n'existe pas."""
+
+
 @dataclass(frozen=True)
 class Item:
 	"""Un élément de la liste d'un événement : un sonore, une banque ou une séquence."""
@@ -101,9 +109,8 @@ class ScheduleRepository(GridRepository, SequenceNames, Protocol):
 
 	def public_context(
 		self, event_id: int | None, sequence_id: int | None, bank_id: int | None, sound_id: int | None
-	) -> tuple[str | None, str | None, str | None, bool | None, bool | None, bool | None, bool | None]:
-		"""Les noms publics de l'événement, de la séquence et de la banque, puis le masquage de l'événement, de la
-		séquence, de la banque et du sonore ; des None pour ce qui n'existe pas."""
+	) -> PublicContext:
+		"""Ce qui décide du texte public d'un sonore pas encore joué."""
 		...
 
 	def event_properties(self, event_id: int) -> dict[str, Any]:

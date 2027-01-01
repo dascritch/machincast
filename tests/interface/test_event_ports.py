@@ -28,6 +28,7 @@ from tests.doubles.event_sessions import InMemoryEventSessions
 from tests.doubles.events import InMemoryEvents
 from tests.doubles.grid import InMemoryGrid
 from tests.doubles.items import InMemoryItems
+from tests.doubles.public_format import InMemoryPublicFormat
 from tests.interface_steps import NAME
 
 scenarios("event_ports.feature")
@@ -95,7 +96,7 @@ class Bench:
 	def ports(self) -> EventPorts:
 		card = CardPorts(Written(self.events), InMemoryDeletion(), lambda *_asked: [], lambda *_told: None, self.choose)
 		list_ = ListPorts(InMemoryItems(), self.elements)
-		return EventPorts(card, self.events, list_, self.sessions, self.grid)
+		return EventPorts(card, self.events, list_, self.sessions, self.grid, InMemoryPublicFormat())
 
 	def add(self, event: StoredEvent) -> int:
 		self.original[event.name] = event

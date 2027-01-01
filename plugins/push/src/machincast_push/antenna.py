@@ -16,7 +16,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from machincast.configuration import Metadata
 from machincast.i18n import current, logged, short_date
-from machincast.player.outputs import first_public_name, hides, public_text
+from machincast.player.outputs import public_text
 from machincast.shared import week as first_day
 from machincast.shared.colours import event_colour, readable_text
 from machincast.shared.grid import Planned, Priority, plan
@@ -24,6 +24,7 @@ from machincast.shared.metadata import Values, event_metadata
 from machincast.shared.metadata import fields as metadata_fields
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.reading import given, local, reference, wall
+from machincast.shared.public_text import hides, shown_text
 from machincast.webserver import hour_grid
 from machincast_push.push_repository import AirRepository, LogEntry, References
 from machincast_push.texts import t
@@ -264,16 +265,6 @@ def sample(now: datetime) -> Antenna:
 	)
 
 
-def _artist_and_title(artist: str | None, title: str | None) -> str | None:
-	parts = []
-	for part in (artist, title):
-		if part:
-			parts.append(part)
-	if parts == []:
-		return None
-	return " – ".join(parts)
-
-
 @dataclass
 class _Reader:
 	repository: AirRepository
@@ -302,16 +293,14 @@ class _Reader:
 				sound=sound.id,
 			)
 		)
-		public_name = first_public_name(*masks.names)
 		duration = given(sound, "duration_seconds")
 		end = local(given(planned, "estimated_end"))
 		start = None
 		if (end is not None) and (duration is not None):
 			start = end - timedelta(seconds=duration)
+		name = shown_text(artist, title, masks.names, masks.hidings, self.metadata)
 		if hides(masks.hidings, default=self.metadata.hide):
-			public = (public_name) or (self.metadata.public_text)
-			return Item(public, start=start, end=end, duration=duration)
-		name = (_artist_and_title(artist, title)) or (public_name) or (self.metadata.public_text)
+			return Item(name, start=start, end=end, duration=duration)
 		return Item(name, artist=artist, title=title, start=start, end=end, duration=duration)
 
 

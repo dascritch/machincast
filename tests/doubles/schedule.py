@@ -10,7 +10,7 @@ from collections.abc import Collection, Generator
 from contextlib import contextmanager
 from typing import Any
 
-from machincast.player.schedule_repository import Item
+from machincast.player.schedule_repository import Item, PublicContext
 from machincast.player.sequences import Sequence, SequenceItem
 from tests.doubles.grid import InMemoryGrid
 
@@ -38,7 +38,7 @@ class InMemoryRepository(InMemoryGrid):
 		self._sequence_public_names: dict[int, str | None] = {}
 		self._public_contexts: dict[
 			tuple[int | None, int | None, int | None, int | None],
-			tuple[str | None, str | None, str | None, bool | None, bool | None, bool | None, bool | None],
+			PublicContext,
 		] = {}
 		self._event_public_names: dict[int, str] = {}
 		self._event_properties: dict[int, dict[str, Any]] = {}
@@ -134,7 +134,7 @@ class InMemoryRepository(InMemoryGrid):
 		sequence_id: int | None,
 		bank_id: int | None,
 		sound_id: int | None,
-		value: tuple[str | None, str | None, str | None, bool | None, bool | None, bool | None, bool | None],
+		value: PublicContext,
 	) -> None:
 		"""Le contexte public lu pour ce sonore placé dans cette séquence, cette banque et cet événement."""
 		self._public_contexts[(event_id, sequence_id, bank_id, sound_id)] = value
@@ -205,7 +205,7 @@ class InMemoryRepository(InMemoryGrid):
 
 	def public_context(
 		self, event_id: int | None, sequence_id: int | None, bank_id: int | None, sound_id: int | None
-	) -> tuple[str | None, str | None, str | None, bool | None, bool | None, bool | None, bool | None]:
+	) -> PublicContext:
 		return self._public_contexts.get(
-			(event_id, sequence_id, bank_id, sound_id), (None, None, None, None, None, None, None)
+			(event_id, sequence_id, bank_id, sound_id), (None, None, None, None, None, None, None, None)
 		)

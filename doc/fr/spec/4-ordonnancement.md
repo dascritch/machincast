@@ -173,7 +173,7 @@ Quand aucune ne donne de son, le flux est tombé, comme sans adresse de secours.
 
 ## 4.8 Métadonnées publiques et masquage
 
-Artiste et titre sont **masqués**, jamais remplacés.
+Artiste et titre sont **masqués**, jamais remplacés ; affichés, un format peut les mettre en forme ([#170](https://github.com/dascritch/machincast/issues/170)).
 Chaque niveau porte son indicateur de masquage.
 La valeur retenue est celle du premier niveau renseigné, dans cet ordre de priorité :
 
@@ -186,12 +186,22 @@ Le niveau événement est celui de l'événement qui prête son nom au passage, 
 
 Quand l'artiste et le titre sont masqués, la sortie publique affiche à leur place :
 
-1. le premier nom public renseigné, dans le même ordre que le masquage : celui de l'événement, puis de la séquence, puis de la banque ([#99](https://github.com/dascritch/machincast/issues/99)) ;
+1. le premier nom public renseigné qui n'est pas un format, dans le même ordre que le masquage : celui de l'événement, puis de la séquence, puis de la banque ([#99](https://github.com/dascritch/machincast/issues/99)) ;
 2. sinon, le texte public par défaut de la configuration (`metadata.public_text`).
+
+**Formats** ([#170](https://github.com/dascritch/machincast/issues/170)) : un nom public qui cite `{artiste}` ou `{titre}`, ou leurs noms anglais `{artist}` et `{title}`, est un format, et non un texte fixe.
+
+- Quand l'artiste et le titre ne sont pas masqués, le premier format dont tous les champs cités sont connus les met en forme, dans l'ordre événement, séquence, banque, puis le format général, celui de tous les sonores ([§ 14.24](14-plugins/14.24-public-title.md)) ; sans format qui convienne, la sortie affiche « artiste – titre ».
+- Masqués, un format ne sert jamais : le premier texte fixe s'affiche, ou le texte public.
+- Le format général se lit avec les noms publics, dans la même requête (`shared.queries.SOUNDS_FORMAT`) : changé, il vaut au sonore suivant.
+- Un autre mot entre accolades reste tel quel ; un champ cité par l'artiste ou le titre lui-même n'est pas rempli.
+- Un format ne nomme pas une émission : le calendrier, son export et la grille des envois gardent alors le nom interne (`public_text.fixed_name`).
+
+La règle est dans `machincast.shared.public_text`, la même pour la page publique, l'état de l'antenne, les streams, les envois, l'onglet Airplay et la simulation.
 
 Mise en œuvre ([#19](https://github.com/dascritch/machincast/issues/19), `machincast.player.outputs`) : chaque indicateur `hide_metadata` vide hérite du niveau suivant.
 Les indicateurs sont lus en base quand la page publique est écrite, à chaque passage.
-Un passage sans artiste ni titre affiche aussi le premier nom public renseigné, ou le texte public.
+Un passage sans artiste ni titre affiche aussi le premier texte fixe renseigné, ou le texte public.
 Un nom public vide compte comme non renseigné.
 
 ## 4.9 Interruption manuelle

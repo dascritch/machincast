@@ -18,6 +18,7 @@ from machincast.configuration import Metadata
 from machincast.configuration import Outputs as OutputPaths
 from machincast.database import Role, open_connection
 from machincast.player.outputs import Outputs
+from machincast.shared import parameters, queries
 from tests.broadcast_steps import Bench, Connection
 from tests.database_fixtures import configuration_test, sample_database_parameters
 
@@ -95,6 +96,13 @@ def page(bench: Bench) -> str:
 
 
 # ─── Étant donné ───────────────────────────────────────────
+
+
+@given(parsers.parse("le format général « {text} » des sonores"))
+def general_format(empty_database: Connection, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/170"""
+	parameters.write(empty_database, queries.SOUNDS_FORMAT_PARAMETER, {"format": text}, {}, None)
+	empty_database.commit()
 
 
 @given(parsers.parse("des sorties dans un répertoire temporaire, avec le texte public « {text} »"))

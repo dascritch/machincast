@@ -76,7 +76,13 @@ class Antenna:
 
 	def mask(self, sound: int, *, hidden: bool) -> None:
 		"""Ce que la fiche du sonore règle : masquer, ou non, son artiste et son titre."""
-		self.schedule.set_public_context(MUSIC, None, None, sound, (None, None, None, None, None, None, hidden))
+		self.schedule.set_public_context(MUSIC, None, None, sound, (None, None, None, None, None, None, None, hidden))
+
+	def name(self, sound: int, public_name: str) -> None:
+		"""Ce que la fiche de l'événement règle : son nom public."""
+		self.schedule.set_public_context(
+			MUSIC, None, None, sound, (public_name, None, None, None, None, None, None, None)
+		)
 
 	def advance(self, seconds: int) -> None:
 		for _second in range(seconds):
@@ -102,3 +108,10 @@ def test_un_sonore_masqué_entre_deux_passages_nest_plus_nommé(antenna: Antenna
 	assert antenna.state().current.sound.public_text == "Artiste – Titre 2"
 	antenna.advance(60)
 	assert antenna.state().current.sound.public_text == "Radio Thune"
+
+
+def test_un_format_met_en_forme_le_sonore_a_lantenne(antenna: Antenna) -> None:
+	"""https://github.com/dascritch/machincast/issues/170 : sur la socket d'état, que lisent l'interface et les streams."""
+	antenna.name(2, "♪ {artiste} - {titre} - Ma Radio")
+	antenna.advance(60)
+	assert antenna.state().current.sound.public_text == "♪ Artiste - Titre 2 - Ma Radio"

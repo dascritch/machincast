@@ -98,7 +98,7 @@ def rendered(document: dict[str, str], template: str, artist: str) -> None:
 		title="Titre",
 		location=None,
 		event=None,
-		public_name=None,
+		public_names=(None, None, None, None),
 		sequence=None,
 		bank=None,
 		hidings=(None, None, None, None),

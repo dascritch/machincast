@@ -8,6 +8,7 @@ from datetime import datetime
 
 from machincast.interface.calendar_repository import Play, StoredPeriod, StoredWeek
 from machincast.plugins.repository import Unreachable
+from machincast.shared.public_text import fixed_name
 from tests.doubles.grid import InMemoryGrid
 
 
@@ -23,13 +24,17 @@ class InMemoryCalendar:
 		self._reach()
 		plays = [play for play in self.plays if since <= play.start < until]
 		return StoredPeriod(
-			self.grid.grid_with_deleted(), self.public_names, sorted(plays, key=lambda play: play.start)
+			self.grid.grid_with_deleted(), self._fixed_names(), sorted(plays, key=lambda play: play.start)
 		)
 
 	def typical_week(self) -> StoredWeek:
 		self._reach()
-		return StoredWeek(self.grid.own_events(), self.grid.slots(), self.public_names)
+		return StoredWeek(self.grid.own_events(), self.grid.slots(), self._fixed_names())
 
 	def _reach(self) -> None:
 		if self.error != "":
 			raise Unreachable(self.error)
+
+	def _fixed_names(self) -> dict[int, str | None]:
+		"""Un format ne nomme pas une émission (https://github.com/dascritch/machincast/issues/170)."""
+		return {event: fixed_name(name) for event, name in self.public_names.items()}

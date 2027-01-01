@@ -56,6 +56,19 @@ Fonctionnalité: Masquage des métadonnées et modules de sortie
 		Alors la page publique montre « Radio Exemple »
 		Et la page publique ne montre ni « Les Gaufres » ni « Café à minuit »
 
+	Scénario: Un nom public qui cite l'artiste et le titre les met en forme
+		https://github.com/dascritch/machincast/issues/170 ; les règles sont dans public_text.feature.
+
+		Étant donné le passage de « Les Gaufres » – « Café à minuit » dans l'émission « Nuit », de nom public « ♪ {artiste} - {titre} - Ma Radio », affichée
+		Quand les sorties sont mises à jour
+		Alors la page publique montre « ♪ Les Gaufres - Café à minuit - Ma Radio »
+
+	Scénario: Le format général met en forme un sonore dont aucun nom public n'est un format
+		Étant donné le format général « {titre} ({artiste}) » des sonores
+		Et le passage de « Les Gaufres » – « Café à minuit » dans l'émission « Nuit », de nom public « La Nuit », affichée
+		Quand les sorties sont mises à jour
+		Alors la page publique montre « Café à minuit (Les Gaufres) »
+
 	# ─── Prêt de nom (https://github.com/dascritch/machincast/issues/399) ───
 
 	Scénario: Une émission vide qui prête son nom s'affiche dès son heure, sans couper le sonore du fil musical

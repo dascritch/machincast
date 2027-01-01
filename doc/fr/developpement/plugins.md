@@ -103,7 +103,7 @@ Le manifest nomme la fonction, et le cœur ne connaît que des fonctions, jamais
 | `api` | l'onglet « API », et la page « Intranet » des paramètres du service | `api` |
 | `crossfades` | l'onglet « Enchaînements » | `crossfades` |
 | `feeds` | l'onglet « Feeds » | `feed` |
-| `public_titles` | le masquage de l'artiste et du titre et le nom public, dans les fiches | `public_title` |
+| `public_titles` | le masquage de l'artiste et du titre et le nom public, dans les fiches ; le format des sonores, dans la fenêtre du plugin | `public_title` |
 | `simulation` | l'onglet « Simulation » | `simulation` |
 | `web_space` | les pages de l'intranet | `web_space` |
 
@@ -618,6 +618,7 @@ def register(plugin):
 ```
 
 Seul le plugin de la fenêtre est demandé (`Points.collect_from`) ; ses réglages s'enregistrent où il le décide, dans sa section `[plugins.<nom>]` ou ses tables.
+Un plugin virtuel n'a pas de code pour y répondre : la fenêtre principale ajoute elle-même ses réglages, par `PluginWindow.offer_settings`, comme le format des sonores de « public_title » ([#170](https://github.com/dascritch/machincast/issues/170)).
 
 ## Ses gabarits dans l'intranet
 

@@ -36,6 +36,7 @@ FILES = {
 	"insert": "insert.svg",
 	"cut": "cut.svg",
 	"api": "api.svg",
+	"help": "help.svg",
 }
 """Le dessin de chaque genre ; les fiches et la recherche nomment les genres ainsi. « preview », un casque, n'est pas
 un genre : il marque chaque bouton et chaque entrée de menu qui lance une pré-écoute
@@ -43,7 +44,8 @@ un genre : il marque chaque bouton et chaque entrée de menu qui lance une pré-
 (https://github.com/dascritch/machincast/issues/244). « feed », un poste de radio, est le genre des feeds ; « start »,
 « stop », « restart », « skip », « insert » et « cut » marquent les entrées de menu qui pilotent ou modifient l'antenne
 (https://github.com/dascritch/machincast/issues/530). « api », une clé, marque l'onglet des comptes de l'intranet
-(https://github.com/dascritch/machincast/issues/537)."""
+(https://github.com/dascritch/machincast/issues/537). « help », un point d'interrogation, ouvre l'aide d'un champ
+(https://github.com/dascritch/machincast/issues/170)."""
 SIZES = (16, 24, 32, 48, 64)
 """Les tailles dessinées : Qt prend la plus proche de celle demandée."""
 COLOUR = "currentColor"

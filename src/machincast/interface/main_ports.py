@@ -36,6 +36,7 @@ from machincast.interface.plays_repository import PlaysRepository
 from machincast.interface.plugin_questions import AskPlugins
 from machincast.interface.presence_repository import PresenceRepository
 from machincast.interface.preview_repository import PreviewRepository
+from machincast.interface.public_format_repository import PublicFormatRepository
 from machincast.interface.remote_connections_repository import RemoteConnectionsRepository
 from machincast.interface.search_repository import SearchRepository
 from machincast.interface.sequence_ports import SequencePorts
@@ -99,6 +100,7 @@ class WindowsPorts:
 	deleted: DeletedElementsRepository
 	indexing_status: IndexingStatusRepository
 	grid_check: GridCheckRepository
+	public_format: PublicFormatRepository
 
 
 @dataclass(frozen=True)

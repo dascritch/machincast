@@ -16,11 +16,13 @@ from machincast_push.push_repository import MOST_INCIDENTS, LogEntry, Masks, Pus
 from tests.doubles.grid import InMemoryGrid
 
 from machincast import plugins
-from machincast.player.outputs import Line, first_public_name
+from machincast.player.outputs import Line
 from machincast.plugins.repository import Unreachable
 from machincast.shared import parameters
 from machincast.shared.grid import DAYS, Event, substitutions_of
 from machincast.shared.parameters import MissingSecretKey, Parameter, WrongSecretKey, merged
+from machincast.shared.public_text import fixed_name
+from machincast.shared.queries import SOUNDS_FORMAT_PARAMETER
 
 MINUTE = timedelta(minutes=1)
 FIRST_SAVE = datetime(2026, 12, 1, tzinfo=UTC)
@@ -183,18 +185,25 @@ class InMemoryPush:
 		found = {}
 		for identifier, event in self._named["events"].items():
 			if identifier in identifiers:
-				found[identifier] = (event.name, event.public_name)
+				found[identifier] = (event.name, fixed_name(event.public_name))
 		return found
 
 	def _of(self, kind: str, identifier: int | None) -> _Named:
 		return self._named[kind].get((identifier) or (0), _Named("", None, None))
+
+	def _sounds_format(self) -> str | None:
+		scope, name = SOUNDS_FORMAT_PARAMETER
+		stored = self.parameters(scope, None).get(name)
+		if stored is None:
+			return None
+		return str(stored.public["format"])
 
 	def masks(self, references: References) -> Masks:
 		event, sequence = self._of("events", references.event), self._of("sequences", references.sequence)
 		bank, sound = self._of("banks", references.bank), self._of("sounds", references.sound)
 		return Masks(
 			(event.hides, sequence.hides, bank.hides, sound.hides),
-			(event.public_name, sequence.public_name, bank.public_name),
+			(event.public_name, sequence.public_name, bank.public_name, self._sounds_format()),
 		)
 
 	def _latest(self) -> list[Play]:
@@ -218,7 +227,7 @@ class InMemoryPush:
 					title=play.title,
 					location=f"/srv/{play.title}.flac",
 					event=(self._of("events", references.event).name) or (None),
-					public_name=first_public_name(*masks.names),
+					public_names=masks.names,
 					sequence=(self._of("sequences", references.sequence).name) or (None),
 					bank=(self._of("banks", references.bank).name) or (None),
 					hidings=masks.hidings,

@@ -72,7 +72,9 @@ from machincast.shared.cast_orders import NotDone
 from machincast.shared.colours import EVENT_COLOUR
 from machincast.shared.grid import DAYS, NEVER, SUBSTITUTIONS, Event, Priority, Replay, Substitution
 from machincast.shared.metadata import EVENT_METADATA
+from machincast.shared.parameters import Parameter
 from machincast.shared.protocol import player_pb2 as contract
+from machincast.shared.queries import SOUNDS_FORMAT_PARAMETER
 
 PLUGIN = Path(__file__).resolve().parents[1]
 Owner = psycopg.Connection[tuple[object, ...]]
@@ -705,6 +707,12 @@ def received_image(receiver: Receiver, path: str, content_type: str, name: str) 
 def show(context: Context, name: str, public: str, hides: str | None, start: str, end: str) -> None:
 	event = Event(0, name, Priority.SHOW, _hour(start), _hour(end), frozenset(), NEVER)
 	context.events[name] = context.scene.add_event(event, public, hides=hides is not None)
+
+
+@given(parsers.parse("le format général « {text} »"))
+def sounds_format(context: Context, text: str) -> None:
+	"""Celui de la fenêtre du plugin « public_title » (https://github.com/dascritch/machincast/issues/170)."""
+	context.scene.store(Parameter(*SOUNDS_FORMAT_PARAMETER, {"format": text}), None)
 
 
 def _sound(context: Context, name: str) -> tuple[int, str, str]:

@@ -46,12 +46,13 @@ from machincast.player.broadcast import Broadcast
 from machincast.player.expiry import KIND as EXPIRED_SOUND
 from machincast.player.expiry import Expiry, _cause
 from machincast.player.history import IN_DATABASE, LastPlay, require_connection
-from machincast.player.outputs import SIMULATION_COLUMNS, Line, csv_line, first_public_name, hides, playlist
+from machincast.player.outputs import SIMULATION_COLUMNS, Line, artist_and_title, csv_line, playlist, public_text
 from machincast.player.saving import LEVELS, Play, PlayStart
 from machincast.player.schedule_postgres import PostgresRepository
 from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
 from machincast.shared.grid import Event, next_change
+from machincast.shared.queries import sounds_format
 
 log = logging.getLogger(__name__)
 
@@ -296,6 +297,7 @@ class SimulatedHistory:
 		for simulated in self.simulated_plays:
 			sound_identifiers.append(simulated.play.sound)
 		sounds: dict[object, object] = dict(queries.sound_hidings(connection, sound_identifiers))
+		general = sounds_format(connection)
 		result = []
 		for simulated in sorted(self.simulated_plays, key=lambda s: s.play.start):
 			play = simulated.play
@@ -316,7 +318,7 @@ class SimulatedHistory:
 					title=simulated.title,
 					location=simulated.location,
 					event=text_or_none(event[0]),
-					public_name=first_public_name(event[1], sequence[1], bank[1]),
+					public_names=(text_or_none(event[1]), text_or_none(sequence[1]), text_or_none(bank[1]), general),
 					sequence=text_or_none(sequence[0]),
 					bank=text_or_none(bank[0]),
 					hidings=(
@@ -331,12 +333,12 @@ class SimulatedHistory:
 
 
 def hide(line: Line, metadata: Metadata) -> Line:
-	"""Le passage tel que la page publique le montre : artiste et titre masqués selon les cinq niveaux, remplacés
-	par le premier nom public renseigné ou le texte public (machincast.player.outputs). L'emplacement reste : il permet
-	de vérifier ce qui est joué."""
-	if not hides(line.hidings, default=metadata.hide):
+	"""Le passage tel que la page publique le montre : l'artiste et le titre, ou, à leur place, le texte qui les masque ou
+	les met en forme (machincast.shared.public_text). L'emplacement reste : il permet de vérifier ce qui est joué."""
+	text = public_text(line, metadata)
+	if text == artist_and_title(line):
 		return line
-	return replace(line, artist=None, title=(line.public_name) or (metadata.public_text))
+	return replace(line, artist=None, title=text)
 
 
 # ─── Simulation ────────────────────────────────────────────

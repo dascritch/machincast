@@ -100,7 +100,7 @@ Fonctionnalité: Un plugin ajoute sa section à la fiche d'un événement
 		Et la fiche de l'événement ne montre ni la section du plugin « note », ni sa case « Sans liste »
 		Et la fiche de l'événement montre l'encadré de la grille
 		Quand je décoche « Réglages fixés » dans la section du plugin « fixée »
-		Alors le formulaire de la fiche montre « Nom interne », « Nom public », « Priorité », « Artiste et titre », « Fin de la liste », « Secours d'un stream tombé »
+		Alors le formulaire de la fiche montre « Nom interne », « Nom public », « Priorité », « Artiste et titre », « Aperçu », « Fin de la liste », « Secours d'un stream tombé »
 		Et la fiche de l'événement montre sa liste
 		Et la fiche de l'événement a la section du plugin « note », qui montre « à relire »
 

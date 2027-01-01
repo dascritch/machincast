@@ -35,8 +35,9 @@ class Masks:
 
 	hidings: tuple[bool | None, bool | None, bool | None, bool | None] = (None, None, None, None)
 	"""Le masquage de l'événement, de la séquence, de la banque et du sonore ; None, non renseigné."""
-	names: tuple[str | None, str | None, str | None] = (None, None, None)
-	"""Les noms publics de l'événement, de la séquence et de la banque."""
+	names: tuple[str | None, str | None, str | None, str | None] = (None, None, None, None)
+	"""Les noms publics de l'événement, de la séquence et de la banque, puis le format général
+	(https://github.com/dascritch/machincast/issues/170)."""
 
 
 @dataclass(frozen=True)

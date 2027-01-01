@@ -8,7 +8,7 @@ Modifier les indications d'artiste et de titre d'émission en fonction de la sit
 
 Le cocher dans l'onglet « Plugins » des « Paramètres du service… », puis relancer l'interface.
 Il est désactivé par défaut : aucune donnée ne prouve que le titrage public sert, il faut le cocher.
-Il n'a ni fenêtre de réglages, ni table, ni colonne : la base ne change pas.
+Sa fenêtre règle le format de tous les sonores ([#170](https://github.com/dascritch/machincast/issues/170)), gardé dans la table `parameters`, portée `public_title`, nom `sounds` ; il n'a ni table, ni colonne.
 
 À la main, dans `machincast.toml` :
 

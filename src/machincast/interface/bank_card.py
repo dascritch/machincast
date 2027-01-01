@@ -293,7 +293,7 @@ class BankCard(Card):
 		self.states = ports.states
 		self.ui = Ui_BankCard()
 		self.ui.setupUi(self)
-		public_title.conceal(offered, self.ui.form, self.ui.public_name, self.ui.hiding)
+		public_title.offer(offered, self.ui.form, self.ui.public_name, self.ui.hiding, ports.public_format)
 		expandable.make_expandable(self.ui.transition_group, EXPANDED_PANELS)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message, self.ui.duplicate)
 		scrolling.separate(self.ui.lists)

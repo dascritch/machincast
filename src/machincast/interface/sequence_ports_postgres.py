@@ -4,11 +4,15 @@ fiche importent Qt."""
 
 from machincast.interface.card_ports_postgres import Connection, card_ports
 from machincast.interface.items_postgres import list_ports
+from machincast.interface.public_format_postgres import PostgresPublicFormat
 from machincast.interface.sequence_ports import SequencePorts
 from machincast.interface.sequences_postgres import PostgresSequences
 
 
 def sequence_ports(connection: Connection) -> SequencePorts:
 	return SequencePorts(
-		card_ports(connection, "sequence"), PostgresSequences(connection), list_ports(connection, "sequence")
+		card_ports(connection, "sequence"),
+		PostgresSequences(connection),
+		list_ports(connection, "sequence"),
+		PostgresPublicFormat(connection),
 	)

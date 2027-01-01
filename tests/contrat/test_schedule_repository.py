@@ -40,7 +40,9 @@ class Harness:
 	add_event_item: Callable[..., int]
 	add_sequence_item: Callable[..., int]
 	add_feed: Callable[..., tuple[int, str, int | None]]
-	add_public_context: Callable[[], tuple[tuple[int, int, int, int], tuple[str, str, str, bool, bool, bool, bool]]]
+	add_public_context: Callable[
+		[], tuple[tuple[int, int, int, int], tuple[str, str, str, str, bool, bool, bool, bool]]
+	]
 	connection: psycopg.Connection | None = None
 
 
@@ -120,13 +122,13 @@ def memory_harness() -> Iterator[Harness]:
 		repository.add_sequence_item(sequence, SequenceItem(identifier, sequence, position, sound, bank))
 		return identifier
 
-	def add_public_context() -> tuple[tuple[int, int, int, int], tuple[str, str, str, bool, bool, bool, bool]]:
+	def add_public_context() -> tuple[tuple[int, int, int, int], tuple[str, str, str, str, bool, bool, bool, bool]]:
 		event = add_event("Emission", "Événement public")
 		sequence = add_sequence("Seq", False, public_name="Seq publique")
 		bank = add_bank("Banque", False)
 		sound = add_sound("ctx")
 		key = (event, sequence, bank, sound)
-		expected = ("Événement public", "Seq publique", "Banque publique", True, False, True, False)
+		expected = ("Événement public", "Seq publique", "Banque publique", "♪ {titre}", True, False, True, False)
 		repository.set_public_context(*key, expected)
 		return key, expected
 
@@ -262,7 +264,9 @@ def postgres_harness() -> Iterator[Harness]:
 					stream = int(row[0])
 				return (feed, name, stream)
 
-			def add_public_context() -> tuple[tuple[int, int, int, int], tuple[str, str, str, bool, bool, bool, bool]]:
+			def add_public_context() -> tuple[
+				tuple[int, int, int, int], tuple[str, str, str, str, bool, bool, bool, bool]
+			]:
 				event_row = owner.execute(
 					"INSERT INTO events (internal_name, public_name, priority, hide_metadata)"
 					" VALUES ('Emission', 'Événement public', 'background_programming', true) RETURNING id"
@@ -281,8 +285,21 @@ def postgres_harness() -> Iterator[Harness]:
 				).fetchone()
 				assert (event_row is not None) and (sequence_row is not None)
 				assert (bank_row is not None) and (sound_row is not None)
+				owner.execute(
+					"INSERT INTO parameters (scope, name, public) VALUES ('public_title', 'sounds', %s)",
+					(Jsonb({"format": "♪ {titre}"}),),
+				)
 				key = (int(event_row[0]), int(sequence_row[0]), int(bank_row[0]), int(sound_row[0]))
-				return key, ("Événement public", "Seq publique", "Banque publique", True, False, True, False)
+				return key, (
+					"Événement public",
+					"Seq publique",
+					"Banque publique",
+					"♪ {titre}",
+					True,
+					False,
+					True,
+					False,
+				)
 
 			yield Harness(
 				repository=PostgresRepository(player, None),
@@ -474,18 +491,13 @@ def test_noms_interne_et_public_dune_sequence(harness: Harness) -> None:
 
 
 def test_contexte_public_dun_sonore(harness: Harness) -> None:
+	"""Les quatre noms publics, le dernier étant le format général (https://github.com/dascritch/machincast/issues/170),
+	puis les quatre masquages."""
+	assert harness.repository.public_context(ABSENT, None, None, ABSENT) == (None,) * 8
+
 	key, expected = harness.add_public_context()
 
 	assert harness.repository.public_context(*key) == expected
-	assert harness.repository.public_context(ABSENT, None, None, ABSENT) == (
-		None,
-		None,
-		None,
-		None,
-		None,
-		None,
-		None,
-	)
 
 
 def test_les_lectures_ne_laissent_aucune_transaction_ouverte(harness: Harness) -> None:

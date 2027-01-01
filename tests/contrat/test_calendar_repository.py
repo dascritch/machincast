@@ -22,7 +22,8 @@ MORNING = datetime(2026, 10, 19, 7)
 """Un lundi, en heure murale."""
 HOUR = timedelta(hours=1)
 SHOW, DELETED = 4, 9
-PUBLIC_NAMES = {SHOW: "Le réveil", DELETED: None}
+PUBLIC_NAMES = {SHOW: "Le réveil", DELETED: "♪ {titre}"}
+"""Un format ne nomme pas une émission (https://github.com/dascritch/machincast/issues/170)."""
 
 
 def _event(identifier: int, name: str, deleted_at: datetime | None) -> Event:
@@ -86,7 +87,7 @@ def test_a_period_has_the_whole_grid_deleted_events_too_and_the_public_names(cas
 	calendar, _lose = case
 	stored = calendar.period(MORNING, MORNING + HOUR)
 	assert [event.name for event in stored.events] == ["Matinale", "Ancienne"]
-	assert stored.public_names == PUBLIC_NAMES
+	assert stored.public_names == {SHOW: "Le réveil", DELETED: None}
 
 
 def test_a_period_has_the_plays_started_in_it_in_wall_time(case: Case) -> None:

@@ -32,6 +32,7 @@ from machincast.interface.plays_postgres import PostgresPlays
 from machincast.interface.plugin_questions_postgres import asking
 from machincast.interface.presence_postgres import PostgresPresence
 from machincast.interface.preview_postgres import PostgresPreview
+from machincast.interface.public_format_postgres import PostgresPublicFormat
 from machincast.interface.remote_connections_postgres import PostgresRemoteConnections
 from machincast.interface.sequence_ports_postgres import sequence_ports
 from machincast.interface.simulated_events_postgres import PostgresSimulatedEvents
@@ -84,6 +85,7 @@ def _windows(connection: Connection, secrets_key: str | None) -> WindowsPorts:
 		deleted=maintenance,
 		indexing_status=maintenance,
 		grid_check=PostgresGridCheck(connection),
+		public_format=PostgresPublicFormat(connection),
 	)
 
 

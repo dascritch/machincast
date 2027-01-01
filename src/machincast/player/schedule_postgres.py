@@ -15,7 +15,7 @@ from psycopg.rows import TupleRow
 
 from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
 from machincast.player import banks, queries
-from machincast.player.schedule_repository import Item
+from machincast.player.schedule_repository import Item, PublicContext
 from machincast.player.sequences import Sequence, SequenceItem
 from machincast.plugins.points import Points
 from machincast.shared.grid import Event
@@ -169,20 +169,20 @@ class PostgresRepository(PostgresGrid):
 
 	def public_context(
 		self, event_id: int | None, sequence_id: int | None, bank_id: int | None, sound_id: int | None
-	) -> tuple[str | None, str | None, str | None, bool | None, bool | None, bool | None, bool | None]:
-		"""Les noms publics et le masquage des quatre niveaux ; des None pour ce qui n'existe pas."""
+	) -> PublicContext:
+		"""Une ligne même si rien de ce qui est demandé n'existe : elle n'a alors que le format général."""
 		with self.connection.transaction():
 			line = queries.public_context(self.connection, event_id, sequence_id, bank_id, sound_id)
-		if line is None:
-			return (None, None, None, None, None, None, None)
+		assert line is not None
 		return (
 			text_or_none(line[0]),
 			text_or_none(line[1]),
 			text_or_none(line[2]),
-			boolean_or_none(line[3]),
+			text_or_none(line[3]),
 			boolean_or_none(line[4]),
 			boolean_or_none(line[5]),
 			boolean_or_none(line[6]),
+			boolean_or_none(line[7]),
 		)
 
 

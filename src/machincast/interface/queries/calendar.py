@@ -8,6 +8,7 @@ from psycopg.rows import TupleRow
 from machincast.interface.calendar_repository import Play
 from machincast.interface.grid_check_repository import CancelledSession
 from machincast.shared.grid import Priority, wall_hour
+from machincast.shared.public_text import fixed_name
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -33,8 +34,10 @@ def _play(start: datetime, end: datetime | None, id_event: int | None, name: str
 
 
 def public_names(connection: Connection) -> dict[int, str | None]:
-	"""Le nom public de chaque événement, par identifiant."""
-	return dict(connection.execute("SELECT id, public_name FROM events").fetchall())
+	"""Le nom public de chaque événement, par identifiant ; None pour un format, qui ne nomme pas une émission
+	(https://github.com/dascritch/machincast/issues/170)."""
+	rows = connection.execute("SELECT id, public_name FROM events").fetchall()
+	return {event: fixed_name(name) for event, name in rows}
 
 
 def skip_session(connection: Connection, event: int, day: date) -> None:

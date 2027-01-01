@@ -17,6 +17,7 @@ from tests.doubles.grid import InMemoryGrid
 from machincast import plugins
 from machincast.plugins.repository import Unreachable
 from machincast.shared.grid import DAYS, Event, substitutions_of
+from machincast.shared.public_text import fixed_name
 
 
 class Scene(Protocol):
@@ -82,7 +83,7 @@ class InMemoryPlanning:
 		return InMemoryGrid(list(self._events.values()), substitutions).grid_with_deleted()
 
 	def public_names(self) -> dict[int, str | None]:
-		return dict(self._names)
+		return {event: fixed_name(name) for event, name in self._names.items()}
 
 	def typical_week(self, days: Sequence[date]) -> list[TypicalBlock]:
 		return [block for block in self.blocks if block.start.date() in days]

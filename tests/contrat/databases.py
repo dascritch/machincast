@@ -22,7 +22,7 @@ POSTGRES_IMAGE = "postgres:18"
 DATABASE = "contrat_interface"
 EMPTIED = (
 	"events, sequences, banks, sounds, feeds, log, airplay, api_users, api_sessions, api_browsers,"
-	" bank_directories, bank_sounds, event_items, sequence_items, event_skips"
+	" bank_directories, bank_sounds, event_items, sequence_items, event_skips, parameters"
 )
 
 

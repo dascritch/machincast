@@ -361,6 +361,39 @@ Fonctionnalité: Les règles du plugin « push », sans base
 			| title | 0    | La matinale |
 			| title | -1   | Rita – Tango |
 
+	Scénario: Un nom public qui cite l'artiste et le titre les met en forme, et l'émission garde son nom interne
+		https://github.com/dascritch/machincast/issues/170 : la même règle que sur la page publique.
+
+		Étant donné l'émission « Matinale », au nom public « ♪ {titre}, de {artiste} », de 07:00 à 09:00
+		Et le passage terminé de « Radio – Jingle » dans « Matinale »
+		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Matinale »
+		Et l'état publié : en cours « Les Gaufres – Café à minuit » dans « Matinale », puis « Rita – Tango » dans « Matinale », événement suivant « Matinale »
+		Quand l'antenne est lue par Machin cast
+		Alors l'antenne est :
+			| quoi  | rang | nom                           |
+			| event | 0    | Matinale                      |
+			| event | -1   | Matinale                      |
+			| title | 1    | ♪ Jingle, de Radio            |
+			| title | 0    | ♪ Café à minuit, de Les Gaufres |
+			| title | -1   | ♪ Tango, de Rita              |
+
+	Scénario: Le format général met en forme les sonores, et laisse son nom public à l'émission
+		https://github.com/dascritch/machincast/issues/170
+
+		Étant donné l'émission « Matinale », au nom public « La matinale », de 07:00 à 09:00
+		Et le format général « {titre} ({artiste}) »
+		Et le passage terminé de « Radio – Jingle » dans « Matinale »
+		Et le passage en cours de « Les Gaufres – Café à minuit » dans « Matinale »
+		Et l'état publié : en cours « Les Gaufres – Café à minuit » dans « Matinale », puis « Rita – Tango » dans « Matinale », événement suivant « Matinale »
+		Quand l'antenne est lue par Machin cast
+		Alors l'antenne est :
+			| quoi  | rang | nom                         |
+			| event | 0    | La matinale                 |
+			| event | -1   | La matinale                 |
+			| title | 1    | Jingle (Radio)              |
+			| title | 0    | Café à minuit (Les Gaufres) |
+			| title | -1   | Tango (Rita)                |
+
 	Scénario: Le prochain titre d'une émission qui masque ses sonores ne donne que le nom de l'émission, même prêté par une autre
 		Étant donné l'émission « Matinale », au nom public « La matinale », qui masque ses sonores, de 07:00 à 09:00
 		Et l'émission « Journal », au nom public « Le journal », de 09:00 à 09:15

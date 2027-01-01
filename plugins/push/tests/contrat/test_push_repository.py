@@ -26,7 +26,8 @@ from push_doubles import MINUTE, Base, InMemoryPush, Play, Scene  # noqa: E402
 
 from machincast.database import apply_migrations  # noqa: E402
 from machincast.shared.grid import NEVER, Event, Priority  # noqa: E402
-from machincast.shared.parameters import MissingSecretKey, WrongSecretKey  # noqa: E402
+from machincast.shared.parameters import MissingSecretKey, Parameter, WrongSecretKey  # noqa: E402
+from machincast.shared.queries import SOUNDS_FORMAT_PARAMETER  # noqa: E402
 
 POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""
@@ -120,6 +121,14 @@ def test_les_noms_des_evenements_connus(harness: Harness) -> None:
 	assert repository.event_names([]) == {}
 
 
+def test_un_format_ne_nomme_pas_une_emission(harness: Harness) -> None:
+	"""https://github.com/dascritch/machincast/issues/170 : la grille garde son nom interne."""
+	repository, scene = harness
+	show = scene.add_event(SHOW, "La matinale : {titre}")
+
+	assert repository.event_names([show]) == {show: ("Matinale", None)}
+
+
 def test_le_masquage_et_les_noms_de_ce_qui_fait_jouer_un_sonore(harness: Harness) -> None:
 	repository, scene = harness
 	references = References(
@@ -129,9 +138,23 @@ def test_le_masquage_et_les_noms_de_ce_qui_fait_jouer_un_sonore(harness: Harness
 		sound=scene.add_sound("Les Gaufres", "Café à minuit", hides=True),
 	)
 
-	assert repository.masks(references) == Masks((False, True, None, True), ("La matinale", "Publicité", "Habillage"))
-	assert repository.masks(References(bank=references.bank)) == Masks(names=(None, None, "Habillage"))
+	assert repository.masks(references) == Masks(
+		(False, True, None, True), ("La matinale", "Publicité", "Habillage", None)
+	)
+	assert repository.masks(References(bank=references.bank)) == Masks(names=(None, None, "Habillage", None))
 	assert repository.masks(References()) == Masks()
+
+
+def test_le_format_general_vient_apres_les_noms_publics(harness: Harness) -> None:
+	"""https://github.com/dascritch/machincast/issues/170"""
+	repository, scene = harness
+	scene.store(Parameter(*SOUNDS_FORMAT_PARAMETER, {"format": "♪ {titre}"}), None)
+	scene.add_play(Play(SEVEN, "a"))
+
+	(play,) = repository.plays(1)
+
+	assert repository.masks(References()).names == (None, None, None, "♪ {titre}")
+	assert play.public_names == (None, None, None, "♪ {titre}")
 
 
 def test_les_derniers_passages_du_plus_recent_au_plus_ancien(harness: Harness) -> None:
@@ -144,10 +167,10 @@ def test_les_derniers_passages_du_plus_recent_au_plus_ancien(harness: Harness) -
 
 	assert (last.title, last.start, last.end, last.duration) == ("c", SEVEN + 2 * MINUTE, None, None)
 	assert (previous.title, previous.end, previous.duration) == ("b", SEVEN + 2 * MINUTE, MINUTE)
-	assert (last.artist, last.event, last.public_name, last.bank) == (
+	assert (last.artist, last.event, last.public_names, last.bank) == (
 		"Les Gaufres",
 		"Matinale",
-		"La matinale",
+		("La matinale", None, "Habillage", None),
 		"Jingles",
 	)
 	assert last.hidings == (True, None, None, None)

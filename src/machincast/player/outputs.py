@@ -20,7 +20,9 @@ configuration (metadata.hide). L'événement d'un passage est celui qui lui prê
 valent, sur toutes les sorties. Pour le passage en cours, c'est l'événement qui prête son nom à cet instant
 (Outputs.lend) : la page publique change dès qu'un prêt commence ou cesse, sans attendre le passage suivant. Masqués, l'artiste et le titre laissent la place au premier nom public renseigné,
 celui de l'événement, de la séquence puis de la banque (https://github.com/dascritch/machincast/issues/99), sinon au
-texte public de la configuration. Les indicateurs sont lus en base au moment d'écrire la page.
+texte public de la configuration. Affichés, un nom public qui cite leurs champs les met en forme
+(https://github.com/dascritch/machincast/issues/170, machincast.shared.public_text). Les indicateurs sont lus en base au moment
+d'écrire la page.
 
 Une sortie qui ne peut pas être écrite est signalée une fois dans le log (alerte « sortie inaccessible »), sans arrêter
 la diffusion ; elle est de nouveau signalée si elle redevient inaccessible après avoir été écrite.
@@ -49,6 +51,7 @@ from machincast.i18n import N_, _, logged
 from machincast.player import queries
 from machincast.player.saving import Play, record
 from machincast.protection import check_writing
+from machincast.shared.public_text import shown_text
 
 log = logging.getLogger(__name__)
 
@@ -92,34 +95,13 @@ class Line:
 	title: str | None
 	location: str | None
 	event: str | None
-	public_name: str | None
-	"""Premier nom public renseigné : celui de l'événement, de la séquence, puis de la banque
-	(https://github.com/dascritch/machincast/issues/99)."""
+	public_names: tuple[str | None, str | None, str | None, str | None]
+	"""Les noms publics de l'événement, de la séquence et de la banque (https://github.com/dascritch/machincast/issues/99),
+	puis le format général (https://github.com/dascritch/machincast/issues/170)."""
 	sequence: str | None
 	bank: str | None
 	hidings: tuple[bool | None, bool | None, bool | None, bool | None]
 	"""Masquage de l'événement, de la séquence, de la banque et du sonore ; None : non renseigné."""
-
-
-def hides(hidings: tuple[bool | None, ...], *, default: bool) -> bool:
-	"""Premier niveau renseigné, dans l'ordre événement, séquence, banque, sonore ; sinon la valeur de la
-	configuration."""
-	first = default
-	for value in hidings:
-		if value is not None:
-			first = value
-			break
-	return first
-
-
-def first_public_name(*names: object) -> str | None:
-	"""Premier nom public renseigné, dans l'ordre donné : événement, séquence, banque."""
-	first = None
-	for name in names:
-		if name:
-			first = str(name)
-			break
-	return first
 
 
 def artist_and_title(line: Line) -> str:
@@ -130,24 +112,9 @@ def artist_and_title(line: Line) -> str:
 	return " – ".join(part_list)
 
 
-def shown_text(
-	artist: str | None,
-	title: str | None,
-	public_name: str | None,
-	hidings: tuple[bool | None, ...],
-	metadata: Metadata,
-) -> str:
-	"""Ce que la sortie publique affiche d'un passage, passé ou à venir : l'artiste et le titre, sauf s'ils sont
-	masqués ; sinon le nom public, sinon le texte public de la configuration."""
-	text = " – ".join(filter(None, (artist, title)))
-	if (not hides(hidings, default=metadata.hide)) and (text):
-		return text
-	return (public_name) or (metadata.public_text)
-
-
 def public_text(line: Line, metadata: Metadata) -> str:
-	"""Ce que la sortie publique affiche du passage : l'artiste et le titre, sauf s'ils sont masqués."""
-	return shown_text(line.artist, line.title, line.public_name, line.hidings, metadata)
+	"""Ce que la sortie publique affiche du passage (machincast.shared.public_text)."""
+	return shown_text(line.artist, line.title, line.public_names, line.hidings, metadata)
 
 
 def csv_path(model: Path, day: datetime) -> Path:
@@ -204,6 +171,7 @@ def read_plays(
 		e_public_name,
 		q_public_name,
 		b_public_name,
+		sounds_format,
 		sequence,
 		bank,
 		e_mask,
@@ -229,7 +197,12 @@ def read_plays(
 				title=text_or_none(title),
 				location=text_or_none(location),
 				event=text_or_none(event),
-				public_name=first_public_name(e_public_name, q_public_name, b_public_name),
+				public_names=(
+					text_or_none(e_public_name),
+					text_or_none(q_public_name),
+					text_or_none(b_public_name),
+					text_or_none(sounds_format),
+				),
 				sequence=text_or_none(sequence),
 				bank=text_or_none(bank),
 				hidings=(
