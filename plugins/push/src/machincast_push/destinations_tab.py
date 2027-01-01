@@ -35,9 +35,9 @@ from machincast.shared import parameters
 from machincast_push import model, orders
 from machincast_push.model import Destination
 from machincast_push.panel import Panel
+from machincast_push.sharing import Shared, said
 from machincast_push.texts import t
 from machincast_push.transport import Transport
-from machincast_push.window import Shared, said
 
 
 class DestinationsTab(QWidget):

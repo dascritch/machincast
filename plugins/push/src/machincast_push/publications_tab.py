@@ -53,8 +53,8 @@ from machincast.shared.grid import DAY_NAMES
 from machincast_push import antenna, charsets, examples, model, orders, rendering
 from machincast_push.model import Destination, Document, Publication
 from machincast_push.pushing import narrowed
+from machincast_push.sharing import Shared, said
 from machincast_push.texts import t
-from machincast_push.window import Shared, said
 
 DEFAULT_DOCUMENT = examples.EXAMPLES[0].document
 TRIGGER_LABELS = (

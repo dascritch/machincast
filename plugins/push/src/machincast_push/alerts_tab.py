@@ -26,9 +26,9 @@ from machincast.plugins.repository import Unreachable
 from machincast.shared.parameters import WrongSecretKey
 from machincast_push import alerts
 from machincast_push.model import Destination, Publication
+from machincast_push.sharing import Shared
 from machincast_push.texts import t
 from machincast_push.transport import Transport
-from machincast_push.window import Shared
 
 CONTACT, MODE, FIRST_MOMENT = range(3)
 """Les colonnes : le nom du contact, son mode d'envoi, puis une par moment."""
