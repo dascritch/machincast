@@ -6,7 +6,7 @@ Un événement place une liste de lecture dans la grille : un spécial, une émi
 Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</kbd>, donne chacune de ces aides en infobulle, sur l'élément lui-même.
 
 1. **Nom interne**<!-- internal_name --> : obligatoire, et propre à l'événement.
-2. **Nom public**<!-- public_name --> : facultatif ; affiché sur la page publique à la place de l'artiste et du titre masqués.
+2. **Nom public**<!-- public_name --> : facultatif ; affiché sur la page publique à la place de l'artiste et du titre masqués. Avec `{artiste}` ou `{titre}`, c'est un format, qui met en forme ceux qui sont affichés ; l'icône d'aide, à droite du champ, donne des exemples à reprendre. Sous le champ **Artiste et titre**, l'**aperçu** montre ce que liraient les auditeurs d'un sonore fictif.
 3. **Priorité**<!-- priority --> : imprévu, spécial, émission, fil musical ou secours ; la plus haute prend l'antenne.
 4. **Artiste et titre**<!-- hiding --> : masqués par le nom public de l'événement, affichés, ou laissés au choix des éléments.
 5. **Fin de la liste**<!-- end_of_list --> : ce que fait une émission ou un spécial qui a une fin quand sa liste se termine avant elle : rejouer la liste, passer au fil musical, passer à un secours, ou prêter son nom au fil musical.

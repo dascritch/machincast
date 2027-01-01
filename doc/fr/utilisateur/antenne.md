@@ -154,7 +154,10 @@ La diffusion publie une **page publique**, pour le site de la radio : le sonore 
 
 - le choix se fait à cinq niveaux, dans cet ordre : l'événement, la séquence, la banque, le sonore, puis le réglage général de la radio. C'est le premier niveau renseigné qui décide : un événement qui dit « afficher » l'emporte sur un sonore qui dit « masquer » ;
 - masqués, l'artiste et le titre laissent la place au premier **nom public** renseigné : celui de l'événement, puis de la séquence, puis de la banque ; s'il n'y en a aucun, au texte public de la radio ;
+- affichés, ils peuvent se mettre en forme : un nom public qui cite `{artiste}` ou `{titre}`, comme `♪ {artiste} - {titre} - Ma Radio`, est un **format** ;
 - l'interface, réservée à l'équipe, affiche toujours tout.
+
+**Le premier format qui convient sert** : celui de l'événement, puis de la séquence, puis de la banque. Il convient quand le sonore a tout ce qu'il cite : pour un jingle sans artiste, `♪ {artiste} - {titre}` est laissé, et c'est le titre seul qui s'affiche. Un format ne sert jamais quand l'artiste et le titre sont masqués. Il vaut aussi pour les streams et les envois.
 
 L'onglet Antenne montre le texte public du sonore en cours, tel que la page publique l'affiche.
 

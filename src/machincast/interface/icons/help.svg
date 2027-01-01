@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+	<title>Aide : un point d'interrogation dans un cercle</title>
+	<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+	<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M9 9.3 A3.1 3.1 0 1 1 13.4 12 C12.4 12.5 12 13 12 14.2"/>
+	<circle cx="12" cy="17.4" r="1.4" fill="currentColor"/>
+</svg>

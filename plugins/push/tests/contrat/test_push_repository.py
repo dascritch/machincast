@@ -120,6 +120,14 @@ def test_les_noms_des_evenements_connus(harness: Harness) -> None:
 	assert repository.event_names([]) == {}
 
 
+def test_un_format_ne_nomme_pas_une_emission(harness: Harness) -> None:
+	"""https://github.com/dascritch/machincast/issues/170 : la grille garde son nom interne."""
+	repository, scene = harness
+	show = scene.add_event(SHOW, "La matinale : {titre}")
+
+	assert repository.event_names([show]) == {show: ("Matinale", None)}
+
+
 def test_le_masquage_et_les_noms_de_ce_qui_fait_jouer_un_sonore(harness: Harness) -> None:
 	repository, scene = harness
 	references = References(
@@ -144,10 +152,10 @@ def test_les_derniers_passages_du_plus_recent_au_plus_ancien(harness: Harness) -
 
 	assert (last.title, last.start, last.end, last.duration) == ("c", SEVEN + 2 * MINUTE, None, None)
 	assert (previous.title, previous.end, previous.duration) == ("b", SEVEN + 2 * MINUTE, MINUTE)
-	assert (last.artist, last.event, last.public_name, last.bank) == (
+	assert (last.artist, last.event, last.public_names, last.bank) == (
 		"Les Gaufres",
 		"Matinale",
-		"La matinale",
+		("La matinale", None, "Habillage"),
 		"Jingles",
 	)
 	assert last.hidings == (True, None, None, None)

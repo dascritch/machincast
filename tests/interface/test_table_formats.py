@@ -170,7 +170,7 @@ def airplay(export: Export, title: str, event: str, day: str, start: str, second
 	]
 	hidings = (None, None, None, None)
 	repository.exported = [
-		Line(begun, begun + lasted, lasted, True, None, title, None, event, None, None, None, hidings)
+		Line(begun, begun + lasted, lasted, True, None, title, None, event, (None, None, None), None, None, hidings)
 	]
 	screen = AirplayScreen(repository, FixedClock(begun + timedelta(hours=1)), parent=export.window)
 	export.window.setCentralWidget(screen)

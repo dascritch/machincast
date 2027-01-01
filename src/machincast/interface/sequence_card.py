@@ -67,7 +67,7 @@ class SequenceCard(Card):
 		self.sequences = ports.sequences
 		self.ui = Ui_SequenceCard()
 		self.ui.setupUi(self)
-		public_title.conceal(offered, self.ui.form, self.ui.public_name, self.ui.hiding)
+		public_title.offer(offered, self.ui.form, self.ui.public_name, self.ui.hiding)
 		self.plug(self.ui.save, self.ui.cancel, self.ui.delete, self.ui.message, self.ui.duplicate)
 		scrolling.separate(self.ui.lists)
 		for _value, text in HIDINGS:

@@ -12,7 +12,8 @@ from machincast.interface.kinds_postgres import PostgresKinds
 from machincast.interface.plays_repository import DisplayedPlay
 from machincast.interface.queries import airplay as queries
 from machincast.interface.transaction_postgres import transaction
-from machincast.player.outputs import Line, read_plays, shown_text
+from machincast.player.outputs import Line, read_plays
+from machincast.shared.public_text import shown_text
 
 
 def read_airplay(
@@ -30,10 +31,8 @@ def read_airplay(
 	plays = []
 	for line in lines:
 		start, end, duration, without_incident, artist, title, event, sequence, bank, *cited = line
-		*cited, public_name, event_hides, sequence_hides, bank_hides, sound_hides = cited
-		hidings = (event_hides, sequence_hides, bank_hides, sound_hides)
-		public_text = shown_text(artist, title, public_name, hidings, metadata)
-		play = DisplayedPlay(start, end, duration, artist, title, event, sequence, bank, without_incident, *cited)
+		public_text = shown_text(artist, title, cited[-7:-4], cited[-4:], metadata)
+		play = DisplayedPlay(start, end, duration, artist, title, event, sequence, bank, without_incident, *cited[:-7])
 		plays.append(replace(play, public_text=public_text))
 	return plays
 

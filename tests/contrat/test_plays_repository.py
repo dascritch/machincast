@@ -21,6 +21,7 @@ from tests.doubles.plays import InMemoryPlays
 START = datetime(2026, 10, 16, 18, 0, tzinfo=UTC)
 MINUTE = timedelta(minutes=1)
 SHOWN = (None, None, None, None)
+UNNAMED = (None, None, None)
 METADATA = Metadata(hide=False, public_text="Radio Tisane")
 
 NEWS = (
@@ -28,7 +29,7 @@ NEWS = (
 		START, START + MINUTE, MINUTE, None, "Le journal", "Journal", None, None, True,
 		1, 11, None, None, "/srv/journal.flac", "Le journal",
 	),
-	Line(START, START + MINUTE, MINUTE, True, None, "Le journal", "/srv/journal.flac", "Journal", None, None, None, SHOWN),
+	Line(START, START + MINUTE, MINUTE, True, None, "Le journal", "/srv/journal.flac", "Journal", UNNAMED, None, None, SHOWN),
 )  # fmt: skip
 """Un passage tel que l'onglet le montre, et tel qu'un export l'écrit."""
 SPOT = (
@@ -38,7 +39,7 @@ SPOT = (
 	),
 	Line(
 		START + 2 * MINUTE, START + 3 * MINUTE, MINUTE, False, "Agence", "Spot", "/srv/spot.flac", "Journal",
-		"Publicité", "Pub", "Spots", (None, None, True, None),
+		(None, None, "Publicité"), "Pub", "Spots", (None, None, True, None),
 	),
 )  # fmt: skip
 """Une banque qui masque ses sonores au public, sous son nom public."""
@@ -49,11 +50,22 @@ ONGOING = (
 	),
 	Line(
 		START + 4 * MINUTE, None, None, None, "Les Gaufres", "Café", "/srv/cafe.flac", None,
-		None, None, None, (None, None, None, True),
+		UNNAMED, None, None, (None, None, None, True),
 	),
 )  # fmt: skip
 """Le passage en cours, d'un sonore masqué, sans aucun nom public."""
 PLAYS = [NEWS, SPOT, ONGOING]
+SONG = (
+	DisplayedPlay(
+		START + 6 * MINUTE, START + 7 * MINUTE, MINUTE, "Les Gaufres", "Thé", "Nuit", "Slows", "Chansons", True,
+		4, 12, 22, 32, "/srv/the.flac", "♪ Thé, de Les Gaufres",
+	),
+	Line(
+		START + 6 * MINUTE, START + 7 * MINUTE, MINUTE, True, "Les Gaufres", "Thé", "/srv/the.flac", "Nuit",
+		("La nuit", "Slow {annee}", "♪ {titre}, de {artiste}"), "Slows", "Chansons", SHOWN,
+	),
+)  # fmt: skip
+"""Un sonore affiché, que met en forme le nom public de sa banque (https://github.com/dascritch/machincast/issues/170)."""
 
 type Play = tuple[DisplayedPlay, Line]
 type Case = tuple[PlaysRepository, Callable[[Play], None], Callable[[], None]]
@@ -63,26 +75,27 @@ type Case = tuple[PlaysRepository, Callable[[Play], None], Callable[[], None]]
 def _record(owner: Connection, play: Play) -> None:
 	shown, line = play
 	_event_hides, _sequence_hides, bank_hides, sound_hides = line.hidings
+	event_name, sequence_name, bank_name = line.public_names
 	owner.execute(
 		"INSERT INTO sounds (id, type, location, hide_metadata) OVERRIDING SYSTEM VALUE VALUES (%s, 'file', %s, %s)",
 		(shown.id_sound, shown.location, sound_hides),
 	)
 	if shown.id_event is not None:
 		owner.execute(
-			"INSERT INTO events (id, internal_name, priority) OVERRIDING SYSTEM VALUE"
-			" VALUES (%s, %s, 'background_programming') ON CONFLICT DO NOTHING",
-			(shown.id_event, shown.event),
+			"INSERT INTO events (id, internal_name, priority, public_name) OVERRIDING SYSTEM VALUE"
+			" VALUES (%s, %s, 'background_programming', %s) ON CONFLICT DO NOTHING",
+			(shown.id_event, shown.event, event_name),
 		)
 	if shown.sequence_id is not None:
 		owner.execute(
-			"INSERT INTO sequences (id, internal_name) OVERRIDING SYSTEM VALUE VALUES (%s, %s)",
-			(shown.sequence_id, shown.sequence),
+			"INSERT INTO sequences (id, internal_name, public_name) OVERRIDING SYSTEM VALUE VALUES (%s, %s, %s)",
+			(shown.sequence_id, shown.sequence, sequence_name),
 		)
 	if shown.id_bank is not None:
 		owner.execute(
 			"INSERT INTO banks (id, internal_name, mode, public_name, hide_metadata) OVERRIDING SYSTEM VALUE"
 			" VALUES (%s, %s, 'random', %s, %s)",
-			(shown.id_bank, shown.bank, line.public_name, bank_hides),
+			(shown.id_bank, shown.bank, bank_name, bank_hides),
 		)
 	owner.execute(
 		"INSERT INTO airplay (play_id, started_at, ended_at, played_duration, without_incident, sound_id, event_id,"
@@ -131,6 +144,13 @@ def memory() -> Case:
 def case(request: pytest.FixtureRequest) -> Case:
 	found: Case = request.getfixturevalue(request.param)
 	return found
+
+
+def test_a_public_name_gives_its_format_to_a_play(case: Case) -> None:
+	repository, record_play, _lose = case
+	record_play(SONG)
+	assert repository.displayed_plays(START, None) == [SONG[0]]
+	assert repository.exported_plays(START, None) == [SONG[1]]
 
 
 def test_nothing_was_played(case: Case) -> None:

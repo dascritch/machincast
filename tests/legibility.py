@@ -71,6 +71,7 @@ from machincast.interface.plugins_page import PluginWindow
 from machincast.interface.preferences import INTERFACE, SERVICE, Kind, PreferencesWindow, Settings
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview_postgres import PostgresPreview
+from machincast.interface.public_title import Help
 from machincast.interface.tab_widget import TabWidget
 from machincast.plugins import schema
 from tests import screenshots
@@ -394,6 +395,7 @@ class Tour:
 			"Sauvegarder sur un support externe",
 			ExternalBackupWindow(PostgresMaintenance(connection), window.backing_up, None, window),
 		)
+		self.visit("Aide du nom public", Help(QLineEdit(window)))
 		self.visit(
 			"Vérifier la grille",
 			GridCheckWindow(

@@ -112,6 +112,14 @@ def test_chaque_evenement_a_son_nom_public_ou_aucun(harness: Harness) -> None:
 	assert repository.public_names() == {show: "La matinale", deleted: "L'ancienne", special: None}
 
 
+def test_un_format_ne_nomme_pas_une_emission(harness: Harness) -> None:
+	"""https://github.com/dascritch/machincast/issues/170 : la grille garde son nom interne."""
+	repository, scene = harness
+	show = scene.add(SHOW, "La matinale : {titre}")
+
+	assert repository.public_names() == {show: None}
+
+
 def test_sans_reglages_gardes_ce_sont_ceux_par_defaut(harness: Harness) -> None:
 	repository, _scene = harness
 

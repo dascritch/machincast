@@ -40,3 +40,51 @@ Fonctionnalité: Le plugin virtuel « public_title » : modifier l'artiste et le
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche du sonore « Spot »
 		Alors la fiche offre le masquage
+
+	# ─── Le format (https://github.com/dascritch/machincast/issues/170) ───
+
+	Plan du scénario: L'aperçu dit ce que liront les auditeurs d'un sonore fictif, à chaque frappe
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre, pour le nom public, la fiche <fiche>
+		Et je saisis le nom public « <nom> », avec « <masquage> »
+		Alors l'aperçu du nom public est « <aperçu> »
+
+		Exemples:
+			| fiche                   | nom                           | masquage | aperçu                                             |
+			| de la banque « Pubs »   | ♪ {artiste} - {titre} - Ma Radio | affiché  | ♪ Les Gaufres Électriques - Café de Minuit - Ma Radio |
+			| de la banque « Pubs »   | ♪ {artiste} - {titre} - Ma Radio | hérité   | ♪ Les Gaufres Électriques - Café de Minuit - Ma Radio |
+			| de la banque « Pubs »   | ♪ {titre}                     | masqué   | (texte public de la radio)                         |
+			| de la banque « Pubs »   | Vos annonceurs                | affiché  | Les Gaufres Électriques – Café de Minuit           |
+			| de la banque « Pubs »   | Vos annonceurs                | masqué   | Vos annonceurs                                     |
+			| d'une nouvelle séquence | {titre} !                     | affiché  | Café de Minuit !                                   |
+			| d'un nouvel événement   | La Nuit : {titre}             | affiché  | La Nuit : Café de Minuit                           |
+
+	Scénario: Le format s'enregistre tel quel, et se relit
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Pubs »
+		Et je saisis le nom public « ♪ {artiste} - {titre} - Ma Radio », avec « affiché »
+		Et j'enregistre la fiche
+		Alors le nom public de la banque « Pubs » en base est « ♪ {artiste} - {titre} - Ma Radio »
+		Quand j'ouvre la fiche de la banque « Pubs »
+		Alors l'aperçu du nom public est « ♪ Les Gaufres Électriques - Café de Minuit - Ma Radio »
+
+	Scénario: L'icône d'aide explique les formats, et ses exemples se reprennent d'un clic
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Pubs »
+		Et je clique sur l'icône d'aide du nom public
+		Alors l'aide du nom public cite « {artiste} » et « {titre} »
+		Et l'aide du nom public donne les exemples :
+			| format                                 | ce que lisent les auditeurs                              |
+			| ♪ {artiste} - {titre} - Ma Radio | ♪ Les Gaufres Électriques - Café de Minuit - Ma Radio |
+			| {titre}, par {artiste}                 | Café de Minuit, par Les Gaufres Électriques              |
+			| La Matinale : {titre}                  | La Matinale : Café de Minuit                             |
+			| La Matinale                            | La Matinale                                              |
+		Quand je clique sur « Utiliser » pour « {titre}, par {artiste} »
+		Alors le nom public de la fiche est « {titre}, par {artiste} »
+		Et l'aide du nom public est fermée
+
+	Scénario: Sans le plugin, ni l'aperçu ni l'aide ne se montrent
+		Étant donné que le plugin « public_title » n'est pas activé
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Pubs »
+		Alors la fiche n'a pas d'aperçu du nom public

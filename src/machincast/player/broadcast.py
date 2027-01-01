@@ -90,7 +90,6 @@ from psycopg.rows import TupleRow
 from machincast import crash
 from machincast.clock import Clock, SystemClock
 from machincast.configuration import Crossfades, DeadAirSettings, Metadata
-from machincast.conversion import boolean_or_none
 from machincast.i18n import N_, _
 from machincast.player import plugin_points
 from machincast.player import state as requests
@@ -160,6 +159,7 @@ from machincast.plugins.points import Points
 from machincast.randomness import Randomness, create_randomness
 from machincast.shared.fades import NO_CROSSFADE, RECEDE_LABELS, Recede, entry_fade, overlay
 from machincast.shared.grid import Occurrence, wall_hour
+from machincast.shared.public_text import shown_text
 
 log = logging.getLogger(__name__)
 
@@ -275,10 +275,10 @@ class Broadcast:
 	"""La dernière demande de relire la grille, que publie l'état (https://github.com/dascritch/machincast/issues/1121)."""
 	_reserved_details: tuple[Reserve, dict[str, Any]] | None = field(default=None, init=False)
 	"""Contexte du sonore réservé, lu une fois pour lui."""
-	_public_context: dict[tuple[int, int | None, int | None, int], tuple[str | None, tuple[bool | None, ...]]] = field(
+	_public_context: dict[tuple[int, int | None, int | None, int], tuple[tuple[Any, ...], tuple[Any, ...]]] = field(
 		default_factory=dict, init=False
 	)
-	"""Le nom public et le masquage de ce qui joue et de ce qui est annoncé, par événement, séquence, banque et sonore :
+	"""Les noms publics et le masquage de ce qui joue et de ce qui est annoncé, par événement, séquence, banque et sonore :
 	relus à chaque début de sonore, un masquage changé depuis compte donc toujours."""
 	_on_air: Choice | None = field(default=None, init=False)
 	"""Le dernier passage commencé, pour noter les débuts et les fins d'événements et de séquences."""
@@ -620,8 +620,6 @@ class Broadcast:
 	def _announced_text(self, choice: Choice, parameters: Parameters) -> str:
 		"""Ce que les auditeurs verront du sonore annoncé, masquage appliqué, au nom de l'événement qui lui prête le sien
 		(https://github.com/dascritch/machincast/issues/858), par le port de l'ordonnanceur."""
-		from machincast.player.outputs import first_public_name, shown_text
-
 		event = choice.occurrence.event.id
 		if choice.lender is not None:
 			event = choice.lender.event.id
@@ -629,9 +627,9 @@ class Broadcast:
 		known = self._public_context.get(key)
 		if known is None:
 			line = self.schedule_port.public_context(*key)
-			known = (first_public_name(*line[:3]), tuple(boolean_or_none(hiding) for hiding in line[3:]))
+			known = (line[:3], line[3:])
 			self._public_context[key] = known
-		return shown_text(parameters.artist, parameters.title, known[0], known[1], self._metadata())
+		return shown_text(parameters.artist, parameters.title, *known, self._metadata())
 
 	def regenerate(self) -> None:
 		"""Refait le tirage du prochain sonore et des sonores à venir, même si rien n'a changé dans la grille

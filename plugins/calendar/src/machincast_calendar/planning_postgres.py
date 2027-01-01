@@ -13,6 +13,7 @@ from machincast.interface.plugin_questions_postgres import asking
 from machincast.shared import parameters
 from machincast.shared.grid import Event
 from machincast.shared.grid_postgres import current_grid
+from machincast.shared.public_text import fixed_name
 from machincast_calendar.planning import TypicalBlock
 from machincast_calendar.settings import Kept, from_stored
 
@@ -30,7 +31,8 @@ class PostgresPlanning:
 		return current_grid(self._connection).grid_with_deleted()
 
 	def public_names(self) -> Mapping[int, str | None]:
-		return dict(self._connection.execute("SELECT id, public_name FROM events").fetchall())
+		rows = self._connection.execute("SELECT id, public_name FROM events").fetchall()
+		return {event: fixed_name(name) for event, name in rows}
 
 	def typical_week(self, days: Sequence[date]) -> list[TypicalBlock]:
 		"""Celle du calendrier de l'interface, dont les modules importent Qt : ils ne s'importent qu'ici."""

@@ -6,7 +6,7 @@ Une séquence est une suite d'éléments joués d'un bloc, comme un écran de pu
 Les numéros renvoient à l'image ; **Aide → Aide contextuelle**, ou <kbd>F1</kbd>, donne chacune de ces aides en infobulle, sur l'élément lui-même.
 
 1. **Nom interne**<!-- internal_name --> : obligatoire, et propre à la séquence.
-2. **Nom public**<!-- public_name --> : facultatif ; affiché sur la page publique à la place de l'artiste et du titre masqués.
+2. **Nom public**<!-- public_name --> : facultatif ; affiché sur la page publique à la place de l'artiste et du titre masqués. Avec `{artiste}` ou `{titre}`, c'est un format, qui met en forme ceux qui sont affichés ; l'icône d'aide, à droite du champ, donne des exemples à reprendre. Sous le champ **Artiste et titre**, l'**aperçu** montre ce que liraient les auditeurs d'un sonore fictif.
 3. **Artiste et titre**<!-- hiding --> : masqués par le nom public de la séquence, affichés, ou laissés au choix de la banque ou du sonore.
 4. **Éléments**<!-- items --> : les sonores et banques joués, dans l'ordre ; glisser-déposer, couper, copier et coller les réordonnent.
 5. **➕ Ajouter des sonores…**<!-- add_sounds --> : ajoute des sonores à la fin de la liste.

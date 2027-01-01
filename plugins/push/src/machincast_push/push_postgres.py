@@ -13,6 +13,7 @@ from machincast.player.saving import record
 from machincast.shared import parameters
 from machincast.shared.grid import Event
 from machincast.shared.grid_postgres import current_grid
+from machincast.shared.public_text import fixed_name
 from machincast_push import model
 from machincast_push.model import Destination, Publication
 from machincast_push.push_repository import MOST_INCIDENTS, LogEntry, Masks, References
@@ -39,7 +40,7 @@ class PostgresPush:
 		for identifier, internal, public in self._connection.execute(
 			"SELECT id, internal_name, public_name FROM events WHERE id = ANY(%s)", (list(identifiers),)
 		).fetchall():
-			found[int(identifier)] = (str(internal), public)
+			found[int(identifier)] = (str(internal), fixed_name(public))
 		return found
 
 	def masks(self, references: References) -> Masks:

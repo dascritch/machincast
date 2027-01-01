@@ -90,7 +90,7 @@ Pas de champ format ni fréquence d'échantillonnage : l'échantillonnage peut v
 | Champ | Description |
 | --- | --- |
 | `id`, `internal_name` | Identification. |
-| `public_name` | Affiché à la place de l'artiste et du titre masqués, après ceux de l'événement et de la séquence ([§ 4.8](4-ordonnancement.md#48-métadonnées-publiques-et-masquage), [#99](https://github.com/dascritch/machincast/issues/99)). Vide = aucun. |
+| `public_name` | Affiché à la place de l'artiste et du titre masqués, après ceux de l'événement et de la séquence ([§ 4.8](4-ordonnancement.md#48-métadonnées-publiques-et-masquage), [#99](https://github.com/dascritch/machincast/issues/99)). Un format, qui cite `{artiste}` ou `{titre}`, met en forme ceux qui sont affichés ([#170](https://github.com/dascritch/machincast/issues/170)). Vide = aucun. |
 | `mode` | `sequential`, `sequential_ascending`, `random`, `filename_ascending` ou `filename_descending` ([#454](https://github.com/dascritch/machincast/issues/454), migration `0003.bank-filename-modes` ; [#535](https://github.com/dascritch/machincast/issues/535), migration `0004.bank-table-ascending`). |
 | `hide_metadata` | Masquage au niveau de la banque. Vide = hérite. |
 | `no_repeat` | La banque ne peut pas passer deux fois de suite, même d'un événement à l'autre (voir [§ 4.4](4-ordonnancement.md#44-choix-dun-sonore-dans-une-banque), [#63](https://github.com/dascritch/machincast/issues/63)). Faux par défaut. |
