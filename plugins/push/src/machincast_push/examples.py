@@ -31,8 +31,9 @@ MESSAGE = _model("message.txt.jinja")
 (https://github.com/dascritch/machincast/issues/1152)."""
 INCIDENTS_SUBJECT = _model("incidents_objet.txt.jinja")
 INCIDENTS = _model("incidents.txt.jinja")
-END_SUBJECT = _model("fin_objet.txt.jinja")
 """L'objet et le texte d'un message d'incidents (https://github.com/dascritch/machincast/issues/687)."""
+END_SUBJECT = _model("fin_objet.txt.jinja")
+"""L'objet de celui qui dit leur fin (https://github.com/dascritch/machincast/issues/395) ; son texte est le même."""
 REPORT_SUBJECT = _model("bilan_objet.txt.jinja")
 REPORT = _model("bilan.txt.jinja")
 """L'objet et le texte du bilan quotidien des incidents (https://github.com/dascritch/machincast/issues/688)."""

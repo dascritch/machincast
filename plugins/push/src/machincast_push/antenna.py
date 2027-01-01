@@ -209,12 +209,12 @@ def _text_colour(colour: str | None) -> str | None:
 
 def _sample_log(trigger: str, now: datetime) -> tuple[LogEntry, ...]:
 	before = now - timedelta(minutes=1)
-	if trigger == INCIDENT_END:
-		return (LogEntry(3, before, "info", SOUND_BACK, "the sound came back after 42 s of silence"),)
-	return (
+	incidents = (
 		LogEntry(1, before - timedelta(minutes=1), "incident", "blocked playback", "/srv/café.flac"),
 		LogEntry(2, before, "incident", "push failed", "“site”: onair: HTTP 503"),
 	)
+	end = LogEntry(3, before, "info", SOUND_BACK, "the sound came back after 42 s of silence")
+	return {INCIDENT_END: (end,)}.get(trigger, incidents)
 
 
 def sample(now: datetime, trigger: str) -> Antenna:
