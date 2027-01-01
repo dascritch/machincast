@@ -3717,6 +3717,7 @@ msgstr "Fin"
 #: machincast/interface/default_screen.py
 #: machincast/interface/export_airplay.py
 #: machincast/interface/lists.py
+#: machincast/interface/simulation_sound.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/sound_card.ui
 #: machincast/webserver/templates/live.html.jinja
@@ -4995,6 +4996,7 @@ msgstr "« {name} »"
 
 #: machincast/interface/excerpt_gstreamer.py
 #: machincast/player/engine.py
+#: machincast/player/mixdown_gstreamer.py
 #, python-brace-format
 msgid "no sound within {delay:g} s"
 msgstr "aucun son en {delay:g} s"
@@ -7934,9 +7936,17 @@ msgstr[0] "{count} alerte ou incident"
 msgstr[1] "{count} alertes ou incidents"
 
 #: machincast/interface/simulation.py
+msgid "Machin player stopped without saying anything"
+msgstr "Machin player s'est arrêté sans rien dire"
+
+#: machincast/interface/simulation.py
 #, python-brace-format
 msgid "{play_text}, {anomaly_text}. Nothing was written to the database."
 msgstr "{play_text}, {anomaly_text}. Rien n'a été écrit en base."
+
+#: machincast/interface/simulation.py
+msgid "Cancel the export"
+msgstr "Annuler l'export"
 
 #: machincast/interface/simulation.py
 msgid "Simulate"
@@ -7955,16 +7965,15 @@ msgid "Export…"
 msgstr "Exporter…"
 
 #: machincast/interface/simulation.py
-msgid "Saves the result as .csv, .pls or .html"
-msgstr "Enregistre le résultat en .csv, .pls ou .html"
+msgid ""
+"Saves the result as .csv, .pls or .html, or its sound as .ogg, .mp3 or .m4a"
+msgstr ""
+"Enregistre le résultat en .csv, .pls ou .html, ou son audio en .ogg, .mp3 "
+"ou .m4a"
 
 #: machincast/interface/simulation.py
 msgid "Alerts and incidents of the simulation"
 msgstr "Alertes et incidents de la simulation"
-
-#: machincast/interface/simulation.py
-msgid "Machin player stopped without saying anything"
-msgstr "Machin player s'est arrêté sans rien dire"
 
 #: machincast/interface/simulation.py
 msgid "From"
@@ -7986,13 +7995,71 @@ msgstr "Simulation exportée dans {destination}."
 
 #: machincast/interface/simulation.py
 #, python-brace-format
-msgid "Simulation impossible: {errorstring}"
-msgstr "Simulation impossible : {errorstring}"
+msgid "Export to {name}"
+msgstr "Export vers {name}"
+
+#: machincast/interface/simulation.py
+#, python-brace-format
+msgid "Simulation exported to {destination}, {size}."
+msgstr "Simulation exportée dans {destination}, {size}."
 
 #: machincast/interface/simulation.py
 #, python-brace-format
 msgid "Simulation impossible: {reason}"
 msgstr "Simulation impossible : {reason}"
+
+#: machincast/interface/simulation.py
+#, python-brace-format
+msgid "Export cancelled: {destination} was not created."
+msgstr "Export annulé : {destination} n'a pas été créé."
+
+#: machincast/interface/simulation_sound.py
+msgid "Export the sound of the simulation"
+msgstr "Exporter le son de la simulation"
+
+#: machincast/interface/simulation_sound.py
+msgid "Ogg Vorbis sound (*.ogg)"
+msgstr "Son Ogg Vorbis (*.ogg)"
+
+#: machincast/interface/simulation_sound.py
+msgid "MP3 sound (*.mp3)"
+msgstr "Son MP3 (*.mp3)"
+
+#: machincast/interface/simulation_sound.py
+msgid "M4A sound, AAC (*.m4a)"
+msgstr "Son M4A, en AAC (*.m4a)"
+
+#: machincast/interface/simulation_sound.py
+#: machincast/interface/ui/sound_card.ui
+msgid "File"
+msgstr "Fichier"
+
+#: machincast/interface/simulation_sound.py
+msgid "Quality"
+msgstr "Qualité"
+
+#: machincast/interface/simulation_sound.py
+msgid "Estimated size"
+msgstr "Taille estimée"
+
+#: machincast/interface/simulation_sound.py
+#, python-brace-format
+msgid ""
+"{duration} of silence in place of the streams and audio inputs: a "
+"simulation does not capture them."
+msgstr ""
+"Silence de {duration} à la place des streams et des entrées audio : une "
+"simulation ne les capte pas."
+
+#: machincast/interface/simulation_sound.py
+#, python-brace-format
+msgid "{size}, for {free} free"
+msgstr "{size}, pour {free} libres"
+
+#: machincast/interface/simulation_sound.py
+#, python-brace-format
+msgid "{rate} kb/s on average"
+msgstr "{rate} kb/s en moyenne"
 
 #: machincast/interface/sound_card.py
 msgid ""
@@ -9869,6 +9936,7 @@ msgid "invalid name: “{text}”, without “/” and without a dot at the star
 msgstr "nom invalide : « {text} », sans « / » et sans point au début"
 
 #: machincast/player/__main__.py
+#: machincast/player/simulation_audio.py
 #, python-brace-format
 msgid "output: {path}"
 msgstr "sortie : {path}"
@@ -10492,6 +10560,37 @@ msgstr "niveau moyen {level:.1f} dB"
 msgid "{message}, the next sound is played"
 msgstr "{message}, le sonore suivant est joué"
 
+#: machincast/player/mixdown.py
+#, python-brace-format
+msgid "{path}: the sound of a simulation is exported as {extensions}"
+msgstr "{path} : le son d'une simulation s'exporte en {extensions}"
+
+#: machincast/player/mixdown.py
+#, python-brace-format
+msgid ""
+"{path} already exists: MachinCast never replaces a sound file, choose "
+"another name"
+msgstr ""
+"{path} existe déjà : MachinCast ne remplace jamais un fichier sonore, "
+"choisissez un autre nom"
+
+#: machincast/player/mixdown.py
+#, python-brace-format
+msgid ""
+"{path} is in {bank}, the directory of a bank: MachinCast never writes there"
+msgstr ""
+"{path} est dans {bank}, le répertoire d'une banque : MachinCast n'y écrit "
+"jamais"
+
+#: machincast/player/mixdown.py
+#, python-brace-format
+msgid "{path}: unreadable, silent in the export: {error}"
+msgstr "{path} : illisible, silencieux dans l'export : {error}"
+
+#: machincast/player/mixdown_gstreamer.py
+msgid "the encoder does not finish the file"
+msgstr "l'encodeur ne finit pas le fichier"
+
 #: machincast/player/outputs.py
 msgid "inaccessible output"
 msgstr "sortie inaccessible"
@@ -10609,6 +10708,27 @@ msgstr "simulation : {level} : {kind} : {message}"
 #, python-brace-format
 msgid "simulation: {moment}: {level}: {kind}: {message}"
 msgstr "simulation : {moment} : {level} : {kind} : {message}"
+
+#: machincast/player/simulation_audio.py
+msgid "Exports the sound of a simulation"
+msgstr "Exporte le son d'une simulation"
+
+#: machincast/player/simulation_audio.py
+msgid "the .json output of the simulation"
+msgstr "la sortie .json de la simulation"
+
+#: machincast/player/simulation_audio.py
+msgid "the new .ogg, .mp3 or .m4a file"
+msgstr "le nouveau fichier .ogg, .mp3 ou .m4a"
+
+#: machincast/player/simulation_audio.py
+msgid "average rate, in kb/s"
+msgstr "débit moyen, en kb/s"
+
+#: machincast/player/simulation_audio.py
+#, python-brace-format
+msgid "export impossible: {error}"
+msgstr "export impossible : {error}"
 
 #: machincast/player/state.py
 msgid "request ignored on the state socket"
@@ -13668,10 +13788,6 @@ msgstr "Piste"
 #: machincast/interface/ui/sound_card.ui
 msgid "Others"
 msgstr "Autres"
-
-#: machincast/interface/ui/sound_card.ui
-msgid "File"
-msgstr "Fichier"
 
 #: machincast/interface/ui/sound_card.ui
 msgid "Average encoding"

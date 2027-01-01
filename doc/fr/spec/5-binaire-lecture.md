@@ -213,7 +213,7 @@ Sur option de lancement, le binaire simule la diffusion entre deux dates et heur
 - l'état de départ (positions séquentielles, cycles aléatoires, compteurs de lectures, séquence en cours) est lu depuis `airplay`, puis tenu en mémoire pendant toute la simulation ; les règles sont celles de la diffusion, séquences comprises ;
 - une graine (seed) rend le hasard reproductible, notamment pour les tests ;
 - la grille est lue une fois pour toute la simulation (`FrozenSchedule`) : en lecture seule, rien ne la change, et la relire à chaque pas coûtait plusieurs milliers de requêtes par journée ([#879](https://github.com/dascritch/machincast/issues/879)) ;
-- seules des sorties .csv, .pls et .html sont produites, nommées par défaut avec un préfixe `simulation` suivi des dates de début et de fin, nommage modifiable par paramètre ;
+- seules des sorties .csv, .pls, .html et .json sont produites, nommées par défaut avec un préfixe `simulation` suivi des dates de début et de fin, nommage modifiable par paramètre ;
 - le .pls et le .html montrent ce que la page publique montrerait, masquage appliqué ; le CSV, interne, garde l'artiste et le titre réels, même masqués, et ajoute les colonnes `public_text`, le texte que le public lirait ([#878](https://github.com/dascritch/machincast/issues/878)), et `hidden`, `yes` ou `no` selon que l'artiste et le titre lui sont masqués ([#827](https://github.com/dascritch/machincast/issues/827)).
 
 Mise en œuvre ([#21](https://github.com/dascritch/machincast/issues/21), `machincast.player.simulation`, choix notés sur le [ticket](https://github.com/dascritch/machincast/issues/21#issuecomment-6199262518)) :
@@ -231,9 +231,20 @@ Mise en œuvre ([#21](https://github.com/dascritch/machincast/issues/21), `machi
 	La diffusion (`Diffusion`, la même qu'à l'antenne) avance d'échéance en échéance : fin prévue d'une voie, début du crossfade de fin du sonore en cours, prochain début ou fin d'une occurrence (`grid.next_change`), fin de la période ; pendant un blanc, toutes les minutes.
 - **Durées** : celles de la base.
 	Un stream n'est pas contacté et tient jusqu'à la fin de son événement ou jusqu'à une coupure ; une entrée audio, non captée, de même ([#623](https://github.com/dascritch/machincast/issues/623)).
-- **Sorties** : `<nom>.csv`, `<nom>.pls` et `<nom>.html` dans le répertoire de `outputs.csv`, ou dans celui de `--directory` ([#37](https://github.com/dascritch/machincast/issues/37)).
+- **Sorties** : `<nom>.csv`, `<nom>.pls`, `<nom>.html` et `<nom>.json` dans le répertoire de `outputs.csv`, ou dans celui de `--directory` ([#37](https://github.com/dascritch/machincast/issues/37)).
 	Le nom par défaut est `simulation-AAAA-MM-JJTHHMM-AAAA-MM-JJTHHMM`.
-	Ce sont trois fichiers pour toute la période.
+	Ce sont quatre fichiers pour toute la période.
 	L'artiste et le titre du .pls et du .html sont masqués comme sur la page publique ([§ 4.8](4-ordonnancement.md#48-métadonnées-publiques-et-masquage)) ; le CSV garde les vrais, avec le texte public à côté ([#878](https://github.com/dascritch/machincast/issues/878)) ; l'emplacement de chaque fichier, donné dans les trois, permet de vérifier ce qui est joué (décidé en relecture de [PR #95](https://github.com/dascritch/machincast/pull/95)).
 	La page HTML liste les alertes et incidents simulés, puis les passages, avec leur emplacement.
 	Les alertes et incidents vont aussi sur la sortie d'erreur, préfixés de `simulation :`.
+- **Montage** ([#107](https://github.com/dascritch/machincast/issues/107), `machincast.shared.montage`) : le `.json` dit ce que l'antenne aurait fait entendre, voie par voie.
+	Chaque voie simulée garde son fichier, son instant, sa partie jouée, son gain, ses effets et l'enveloppe de volume de la vraie (`shared.fades`), fondus et coupures compris.
+	Les plugins y donnent leur gain et leurs effets (`player.sound_gain`, `player.sound_effects`) comme à l'antenne.
+	Un stream ou une entrée audio y est sans fichier, pour que sa durée puisse se dire.
+- **Export en son** ([#107](https://github.com/dascritch/machincast/issues/107), `machincast.player.simulation_audio`) : un processus à part mixe le montage dans un nouveau fichier Ogg Vorbis, MP3 ou M4A, stéréo à 44,1 kHz ; il ne rejoue pas le hasard, et fait donc entendre exactement les passages montrés.
+	Chaque sonore est décodé au fil du mixage (`mixdown_gstreamer`), son gain et ses effets appliqués ; son enveloppe, puis la somme des voies, se calculent par blocs d'une seconde (`mixdown`) : la mémoire ne dépend pas de la durée.
+	Les débits proposés (`shared.sound_formats`), de 96 à 256 kb/s, sont des débits moyens : qualité 2 à 8 de Vorbis, V7 à V0 de LAME, débit constant en AAC ; par défaut 192 kb/s, soit la qualité 6 de Vorbis et V2 de LAME.
+	Un sonore illisible laisse un silence et se signale ; un stream ou une entrée audio aussi.
+	Le fichier s'écrit à côté, sous un nom provisoire, et ne prend le sien qu'une fois fini : un export arrêté ou en erreur ne laisse rien.
+	Un fichier existant n'est jamais remplacé, et un répertoire de banque n'est jamais écrit ([#96](https://github.com/dascritch/machincast/issues/96)) ; ces répertoires se lisent en base, et l'export ne se fait pas si elle est injoignable.
+	C'est une tâche de fond (`priority.to_background`), qui compte son avancement sur la sortie standard, comme `--progress`.

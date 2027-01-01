@@ -9,8 +9,11 @@ entrée dans la table sonores. Il ne le renomme, ne le déplace, ne le remplace 
 - Dans le code, toute suppression, tout renommage ou tout remplacement de fichier porte, sur sa ligne ou celle du
   dessus, la justification MARQUE suivie du fichier concerné, créé par MachinCast. Un scénario de protected_code.feature
   refuse toute autre suppression dans src, bin et install.sh (injustifiees).
+- Un seul fichier sonore se crée, à la demande expresse de l'utilisateur : l'export d'une simulation en son
+  (https://github.com/dascritch/machincast/issues/107). C'est toujours un nouveau fichier (create_sound).
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -51,6 +54,14 @@ def check_writing(path: Path) -> None:
 	"""À appeler avant d'écrire, de remplacer ou d'effacer un fichier : refuse un fichier sonore."""
 	if is_sound_file(path):
 		raise ProtectedSoundFile(_("{path}: protected sound file, MachinCast never writes to it").format(path=path))
+
+
+def create_sound(finished: Path, destination: Path) -> None:
+	"""Donne à un export fini, écrit par MachinCast sous un nom provisoire du même répertoire, son nom de fichier sonore. Lève
+	FileExistsError si un fichier a déjà ce nom : il n'est jamais remplacé."""
+	destination.open("xb").close()
+	# fichier de MachinCast : le fichier vide qui vient de réserver ce nom, que l'export fini remplace.
+	os.replace(finished, destination)
 
 
 def unjustified(text: str, *, bash: bool = False) -> list[tuple[int, str]]:

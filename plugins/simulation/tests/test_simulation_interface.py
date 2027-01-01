@@ -12,16 +12,22 @@ from datetime import datetime
 from itertools import product
 from pathlib import Path
 
+import gi
 import psycopg
 import pytest
 from PySide6.QtCore import QDate, QDateTime, QTime
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QDialog, QLabel, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tests.interface_steps import NAME, Context, window
 
-from machincast.interface import dialogs, simulation
+from machincast.interface import dialogs, display, simulation, simulation_sound
 from machincast.interface.simulation import COLUMNS, SimulationScreen
+from machincast.player.mixdown_gstreamer import GStreamerSounds
+from machincast.shared.montage import Segment
+
+gi.require_version("Gst", "1.0")
+from gi.repository import Gst  # noqa: E402
 
 PLUGIN = Path(__file__).resolve().parents[1]
 
@@ -71,10 +77,15 @@ def shows(editing: QDateTime) -> str:
 	return str(editing.toString("yyyy-MM-dd HH:mm"))
 
 
-def simulator(interface: Context, *options: str) -> None:
-	def command(configuration: Path | None) -> list[str]:
+def simulator(interface: Context, *options: str, export: tuple[str, ...] = ()) -> None:
+	"""options : celles de la simulation factice ; export : celles de son export en son."""
+
+	def command(configuration: Path | None, module: str = "machincast.player") -> list[str]:
 		assert configuration is not None
-		return [sys.executable, str(SIMULATOR), *options, "--config", str(configuration)]
+		given = options
+		if module == simulation_sound.MODULE:
+			given = (*export, "--son")
+		return [sys.executable, str(SIMULATOR), *given, "--config", str(configuration)]
 
 	interface.monkeypatch.setattr(simulation, "simulation_command", command)
 
@@ -100,6 +111,16 @@ def who_failed(interface: Context) -> None:
 @given("un Machin player qui attend après le premier de ses trois sonores")
 def who_pauses(interface: Context, waiting_end: Path) -> None:
 	simulator(interface, "--pause", str(waiting_end))
+
+
+@given("un export en son qui attend après sa première seconde")
+def pausing_export(interface: Context, waiting_end: Path) -> None:
+	simulator(interface, export=("--pause", str(waiting_end)))
+
+
+@given(parsers.parse("le fichier « {path} » est illisible"))
+def unreadable_file(interface: Context, path: str) -> None:
+	Path(interface.path(path)).write_bytes(b"pas un sonore")
 
 
 @given(parsers.parse("le sonore « {title} » est à l'état « {state} » en base"))
@@ -173,6 +194,54 @@ def export(interface: Context, tracking: dict[str, object], name: str, filter_: 
 	screen(interface).export.click()
 
 
+def export_sound(interface: Context, tracking: dict[str, object], name: str, filter_: str, rate: int | None) -> None:
+	"""Le choix de la qualité : rate, ou l'abandon."""
+
+	def choose(window: simulation_sound.QualityDialog) -> QDialog.DialogCode:
+		tracking["proposé"] = window.rate(), display.duration(window.duration), window.estimate.text()
+		tracking["silence"] = ""
+		if not window.silent.isHidden():
+			tracking["silence"] = window.silent.text()
+		if rate is None:
+			return QDialog.DialogCode.Rejected
+		window.quality.setCurrentIndex(window.quality.findData(rate))
+		tracking["choisi"] = window.estimate.text()
+		return QDialog.DialogCode.Accepted
+
+	interface.monkeypatch.setattr(simulation_sound.QualityDialog, "exec", choose)
+	export(interface, tracking, name, filter_)
+
+
+@when(parsers.parse("j'exporte le son de la simulation sous « {name} », avec le filtre « {filter_} », à {rate:d} kb/s"))
+def export_whole_sound(
+	interface: Context, qtbot: QtBot, tracking: dict[str, object], name: str, filter_: str, rate: int
+) -> None:
+	export_sound(interface, tracking, name, filter_, rate)
+	qtbot.waitUntil(lambda: not screen(interface).ongoing(), timeout=MAXIMAL_DURATION)
+
+
+@when(
+	parsers.parse(
+		"j'exporte le son de la simulation sous « {name} », avec le filtre « {filter_} », sans attendre sa fin"
+	)
+)
+def begin_sound_export(interface: Context, tracking: dict[str, object], name: str, filter_: str) -> None:
+	export_sound(interface, tracking, name, filter_, 192)
+
+
+@when("j'abandonne l'export en son au choix de la qualité")
+def abandon_sound(interface: Context, tracking: dict[str, object]) -> None:
+	export_sound(interface, tracking, "secours.ogg", "Son Ogg Vorbis (*.ogg)", None)
+
+
+@when(parsers.parse("je clique sur « {text} » dans l'encadré"))
+def click_in_frame(interface: Context, qtbot: QtBot, text: str) -> None:
+	opened = screen(interface)
+	assert opened.computation.cancel.text() == text
+	opened.computation.cancel.click()
+	qtbot.waitUntil(lambda: not opened.ongoing(), timeout=MAXIMAL_DURATION)
+
+
 @when("j'abandonne l'export de la simulation")
 def abandon(interface: Context) -> None:
 	def choose(_parent: QWidget, _offered: str, _filters: list[str]) -> None:
@@ -211,6 +280,7 @@ def covered_table(interface: Context, qtbot: QtBot, text: str) -> None:
 	assert (above is opened.computation) or (opened.computation.isAncestorOf(above)), above
 
 
+@when(parsers.parse("la barre de progression de l'encadré arrive à {percent:d} %"))
 @then(parsers.parse("la barre de progression de l'encadré arrive à {percent:d} %"))
 def progress(interface: Context, qtbot: QtBot, percent: int) -> None:
 	bar = screen(interface).computation.bar
@@ -343,6 +413,60 @@ def exported(interface: Context, file: str, extension: str) -> None:
 @then(parsers.parse("la barre d'état a annoncé l'export de la simulation dans « {file} »"))
 def announces_export(interface: Context, file: str) -> None:
 	assert f"Simulation exportée dans {exports(interface) / file}." in interface.announcements
+
+
+@then(
+	parsers.parse(
+		"la fenêtre de qualité a proposé {rate:d} kb/s, pour une durée de « {duration} » et une taille estimée à « {size} »"
+	)
+)
+def proposed_quality(tracking: dict[str, object], rate: int, duration: str, size: str) -> None:
+	assert isinstance(found := tracking["proposé"], tuple)
+	assert found[:2] == (rate, duration)
+	assert found[2].startswith(f"{size}, pour "), found
+
+
+@then(parsers.parse("elle a estimé à « {size} » la qualité choisie"))
+def chosen_size(tracking: dict[str, object], size: str) -> None:
+	assert str(tracking["choisi"]).startswith(f"{size}, pour "), tracking
+
+
+@then("elle n'a pas parlé de silence")
+def no_silence(tracking: dict[str, object]) -> None:
+	assert tracking["silence"] == ""
+
+
+@then(parsers.parse("la fenêtre de qualité a dit « {text} »"))
+def said_silence(tracking: dict[str, object], text: str) -> None:
+	assert tracking["silence"] == text
+
+
+@then(parsers.parse("le fichier « {file} » exporté est un sonore de {minutes:d} minutes"))
+def exported_sound(interface: Context, file: str, minutes: int) -> None:
+	(only,) = list(exports(interface).iterdir())
+	assert only.name == file
+	decoded = GStreamerSounds().open(Segment(0, 0, str(only), None, ((0, 1),)))
+	_known, duration = decoded.pipeline.query_duration(Gst.Format.TIME)
+	decoded.close()
+	assert duration / Gst.SECOND == pytest.approx(minutes * 60, abs=0.15)
+
+
+@then(parsers.parse("la barre d'état a annoncé l'export en son dans « {file} », et sa taille"))
+def announces_sound(interface: Context, file: str) -> None:
+	path = exports(interface) / file
+	assert f"Simulation exportée dans {path}, {display.size(path.stat().st_size)}." in interface.announcements
+
+
+@then(parsers.parse("la barre d'état dit que « {file} » n'a pas été créé"))
+def announces_cancelled(interface: Context, file: str) -> None:
+	assert f"Export annulé : {exports(interface) / file} n'a pas été créé." in interface.announcements
+
+
+@then(parsers.parse("une fenêtre dit que « {name} » est « {text} »"))
+def window_says(interface: Context, name: str, text: str) -> None:
+	(question,) = interface.questions
+	interface.questions.clear()
+	assert (name in question) and (text in question), question
 
 
 @then("aucun fichier n'a été exporté")

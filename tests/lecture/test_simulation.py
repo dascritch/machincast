@@ -27,8 +27,10 @@ import machincast.player.engine
 from machincast.audio import UnavailableAudioOutput
 from machincast.configuration import Crossfades, Metadata
 from machincast.database import Role, open_connection
+from machincast.player.plugin_points import SOUND_EFFECTS, SOUND_GAIN
 from machincast.player.simulation import Result, read_only, simulate
-from machincast.shared import parameters, queries
+from machincast.plugins.points import Points
+from machincast.shared import montage, parameters, queries
 from machincast.shared.log_levels import LEVELS
 from tests.broadcast_steps import Bench, Connection, create_sound, event, hour, quoted_names, sound
 from tests.database_fixtures import CONFIGURATION_TEST, sample_database_parameters
@@ -46,6 +48,7 @@ class Context:
 	error: Exception | None = None
 	process: subprocess.CompletedProcess[str] | None = None
 	grid_reads: int = 0
+	points: Points | None = None
 
 
 @pytest.fixture
@@ -90,7 +93,7 @@ def launch_simulation(
 				name,
 				context.metadata,
 				(crossfades) or (Crossfades()),
-				points=None,
+				points=context.points,
 			)
 		)
 
@@ -264,6 +267,13 @@ def sound_maximum(empty_database: Connection, name: str, maximum: str) -> None:
 @given(parsers.parse("le sonore « {name} » a déjà {count:d} diffusions, sorties de l'airplay"))
 def earlier_plays(empty_database: Connection, name: str, count: int) -> None:
 	empty_database.execute("UPDATE sounds SET plays = %s WHERE id = %s", (count, sound(empty_database, name)))
+
+
+@given(parsers.parse("un plugin qui donne à chaque sonore un gain de {gain:d} dB, et l'effet « {effect} »"))
+def plugin(context: Context, gain: int, effect: str) -> None:
+	context.points = Points()
+	context.points.subscribe("scénario", SOUND_GAIN, lambda _sound: gain)
+	context.points.subscribe("scénario", SOUND_EFFECTS, lambda _sound: effect)
 
 
 # ─── Quand ─────────────────────────────────────────────────
@@ -462,11 +472,11 @@ def state_in_database(empty_database: Connection, name: str, state: str) -> None
 	assert line == (state,)
 
 
-@then(parsers.parse("la simulation a écrit « {name} » en .csv, .pls et .html"))
+@then(parsers.parse("la simulation a écrit « {name} » en .csv, .pls, .html et .json"))
 def written_files(context: Context, name: str) -> None:
 	assert context.directory is not None
 	extension_list = []
-	for extension in (".csv", ".pls", ".html"):
+	for extension in (".csv", ".pls", ".html", ".json"):
 		extension_list.append(context.directory / f"{name}{extension}")
 	expected_list = tuple(extension_list)
 	assert result(context).files == expected_list
@@ -484,6 +494,31 @@ def file(context: Context, extension: str) -> Path:
 		if path.suffix == extension:
 			path_list.append(path)
 	return path_list[0]
+
+
+def _seconds_as_text(seconds: float | None) -> str:
+	if seconds is None:
+		return ""
+	return f"{seconds:g}"
+
+
+@then("le montage de la simulation donne :")
+def simulated_montage(context: Context, bench: Bench, datatable: list[list[str]]) -> None:
+	header, *expected = datatable
+	names = {str(path): name for name, path in bench.files.items()}
+	rows = []
+	for segment in montage.read(file(context, ".json").read_text(encoding="utf-8")).segments:
+		cells = {
+			"sonore": names.get(str(segment.path), "stream"),
+			"début": _seconds_as_text(segment.start),
+			"durée": _seconds_as_text(segment.duration),
+			"dans le fichier": _seconds_as_text(segment.offset),
+			"volumes": " ".join(f"{instant:g}:{volume:g}" for instant, volume in segment.volumes),
+			"gain": f"{segment.gain:g}",
+			"effets": (segment.effects) or (""),
+		}
+		rows.append([cells[name] for name in header])
+	assert rows == expected
 
 
 @then(parsers.parse("le CSV de la simulation a {count:d} lignes de passage, sur les deux jours"))
@@ -516,8 +551,10 @@ def hide_sound(empty_database: Connection, name: str) -> None:
 
 
 def fetched_outputs(context: Context) -> dict[str, str]:
+	"""Les sorties à lire, sans le montage."""
 	fetched_outputs = {}
-	for path in (result(context).files) or (()):
+	*read, _montage = (result(context).files) or (())
+	for path in read:
 		fetched_outputs[path.suffix] = path.read_text(encoding="utf-8-sig")
 	return fetched_outputs
 

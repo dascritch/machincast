@@ -195,6 +195,84 @@ Fonctionnalité: Écran de simulation
 			| grille.html     | Page HTML (*.html)    | grille.html         | .html  |
 			| matinale.flac   | Tableur CSV (*.csv)   | matinale.flac.csv   | .csv   |
 
+	# ─── Export en son (https://github.com/dascritch/machincast/issues/107) ───
+	# Le mixage et ses refus sont essayés dans tests/features/simulation_sound.feature.
+
+	Plan du scénario: Le son de la simulation s'exporte, à la qualité choisie
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
+		Et je règle la simulation du « 2026-10-21 09:00 » au « 2026-10-21 09:03 »
+		Et je lance la simulation
+		Et j'exporte le son de la simulation sous « secours », avec le filtre « <filtre> », à 128 kb/s
+		Alors la fenêtre de qualité a proposé 192 kb/s, pour une durée de « 3:00 » et une taille estimée à « 4,3 Mo »
+		Et elle a estimé à « 2,9 Mo » la qualité choisie
+		Et elle n'a pas parlé de silence
+		Et le fichier « <fichier> » exporté est un sonore de 3 minutes
+		Et la barre d'état a annoncé l'export en son dans « <fichier> », et sa taille
+		Et le tableau de la simulation n'est pas grisé, et n'a pas d'encadré
+		Et le bouton « Exporter… » de la simulation est actif
+
+		Exemples:
+			| filtre                  | fichier     |
+			| Son Ogg Vorbis (*.ogg)  | secours.ogg |
+			| Son MP3 (*.mp3)         | secours.mp3 |
+			| Son M4A, en AAC (*.m4a) | secours.m4a |
+
+	Scénario: Pendant l'export en son, un encadré en montre la progression, et un bouton l'annule
+		Étant donné un export en son qui attend après sa première seconde
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
+		Et je règle la simulation du « 2026-10-21 09:00 » au « 2026-10-21 09:01 »
+		Et je lance la simulation
+		Et j'exporte le son de la simulation sous « secours.ogg », avec le filtre « Son Ogg Vorbis (*.ogg) », sans attendre sa fin
+		Alors le tableau de la simulation est grisé, sous un encadré « Export vers secours.ogg », en son milieu
+		Et la barre de progression de l'encadré arrive à 1 %
+		Et le bouton « Simuler » de la simulation est inactif
+		Et le bouton « Exporter… » de la simulation est inactif
+		Quand je clique sur « Annuler l'export » dans l'encadré
+		Alors la barre d'état dit que « secours.ogg » n'a pas été créé
+		Et aucun fichier n'a été exporté
+		Et le tableau de la simulation n'est pas grisé, et n'a pas d'encadré
+
+	Scénario: Fermer l'onglet pendant l'export en son l'arrête, sans rien laisser
+		Étant donné un export en son qui attend après sa première seconde
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
+		Et je règle la simulation du « 2026-10-21 09:00 » au « 2026-10-21 09:01 »
+		Et je lance la simulation
+		Et j'exporte le son de la simulation sous « secours.ogg », avec le filtre « Son Ogg Vorbis (*.ogg) », sans attendre sa fin
+		Et la barre de progression de l'encadré arrive à 1 %
+		Et je ferme l'onglet « Simulation »
+		Alors aucun fichier n'a été exporté
+
+	Scénario: Un sonore illisible, et un export refusé, se disent dans une fenêtre
+		Étant donné le fichier « …/cafe/jingle.flac » est illisible
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
+		Et je règle la simulation du « 2026-10-21 09:00 » au « 2026-10-21 09:02 »
+		Et je lance la simulation
+		Et j'exporte le son de la simulation sous « secours.ogg », avec le filtre « Son Ogg Vorbis (*.ogg) », à 128 kb/s
+		Alors une fenêtre dit que « jingle.flac » est « illisible, silencieux dans l'export »
+		Et le fichier « secours.ogg » exporté est un sonore de 2 minutes
+		Quand j'exporte le son de la simulation sous « secours.ogg », avec le filtre « Son Ogg Vorbis (*.ogg) », à 128 kb/s
+		Alors une fenêtre dit que « secours.ogg » est « MachinCast ne remplace jamais un fichier sonore »
+
+	Scénario: Les streams de la période, silencieux à l'export, se disent avant de choisir la qualité
+		Étant donné les sonores :
+			| artist | title  | type   | state  | duration | location                      |
+			|        | Direct | stream | active |          | http://127.0.0.1:9/aucun-flux |
+		Et les événements :
+			| name   | public_name | priority | starts_at           | ends_at             | days |
+			| Direct |             | show     | 2026-10-21 09:01:00 | 2026-10-21 09:03:00 |      |
+		Et l'événement « Direct » joue le sonore « Direct »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Simulation » dans le menu « Affichage »
+		Et je règle la simulation du « 2026-10-21 09:00 » au « 2026-10-21 09:04 »
+		Et je lance la simulation
+		Et j'abandonne l'export en son au choix de la qualité
+		Alors la fenêtre de qualité a dit « Silence de 2:00 à la place des streams et des entrées audio : une simulation ne les capte pas. »
+		Et aucun fichier n'a été exporté
+
 	# ─── Filtres (https://github.com/dascritch/machincast/issues/827) ───
 
 	Scénario: Le texte et les filtres ne gardent que leurs passages, et le compte le dit

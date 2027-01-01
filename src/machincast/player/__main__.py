@@ -9,7 +9,6 @@ des sorties de la configuration, comme le fait l'écran de simulation de l'inter
 
 import argparse
 import logging
-import sys
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -28,6 +27,7 @@ from machincast.player.analysis import Analyser, analysis_command
 from machincast.player.broadcast import Broadcast, air, install_stop
 from machincast.player.engine import AudioEngine
 from machincast.player.outputs import Outputs
+from machincast.player.progress import Progress
 from machincast.player.simulation import default_name, simulate, unfollowed
 from machincast.player.state import BusyStateSocket, StateSocket
 from machincast.randomness import create_randomness
@@ -108,23 +108,6 @@ def own_options(analyser: argparse.ArgumentParser) -> None:
 		action="store_true",
 		help=_("writes the simulated share of the period to the standard output, in percent, one line per change"),
 	)
-
-
-class Progress:
-	"""Compte sur la sortie standard la part simulée de la période, en pour cent, une ligne à chaque changement : l'onglet
-	Simulation de l'interface en tire sa barre de progression (https://github.com/dascritch/machincast/issues/996)."""
-
-	def __init__(self, start: datetime, end: datetime) -> None:
-		self.start = start
-		self.period = end - start
-		self.percent = -1
-
-	def __call__(self, instant: datetime) -> None:
-		percent = 100 * (instant - self.start) // self.period
-		if percent > self.percent:
-			self.percent = percent
-			sys.stdout.write(f"{percent}\n")
-			sys.stdout.flush()
 
 
 def run(configuration: Configuration, options: argparse.Namespace) -> int:

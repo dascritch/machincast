@@ -117,7 +117,7 @@ def mean_level(measures: list[tuple[float, float]]) -> float | None:
 	return level
 
 
-def _effects(description: str | None) -> Gst.Bin | None:
+def made_effects(description: str | None) -> Gst.Bin | None:
 	"""Les effets d'un sonore, en un bin dont l'entrée et la sortie sont celles de la description
 	(https://github.com/dascritch/machincast/issues/644) ; une description invalide est consignée, et la voie joue
 	sans elle."""
@@ -259,7 +259,7 @@ class Track:
 		plugged.add(volume)
 		plugged.add(output)
 		level.link(amplification)
-		self.effects = _effects(options.effects)
+		self.effects = made_effects(options.effects)
 		"""Les effets insérés dans la voie ; None sans effet, ou pour une description invalide, consignée."""
 		if self.effects is None:
 			amplification.link(volume)
