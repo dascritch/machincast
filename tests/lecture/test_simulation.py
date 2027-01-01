@@ -27,9 +27,9 @@ import machincast.player.engine
 from machincast.audio import UnavailableAudioOutput
 from machincast.configuration import Crossfades, Metadata
 from machincast.database import Role, open_connection
-from machincast.player.saving import LEVELS
 from machincast.player.simulation import Result, read_only, simulate
 from machincast.shared import parameters, queries
+from machincast.shared.log_levels import LEVELS
 from tests.broadcast_steps import Bench, Connection, create_sound, event, hour, quoted_names, sound
 from tests.database_fixtures import CONFIGURATION_TEST, sample_database_parameters
 from tests.log_texts import shown

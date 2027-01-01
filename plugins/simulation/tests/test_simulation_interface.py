@@ -17,6 +17,7 @@ from PySide6.QtCore import QDate, QDateTime, QTime
 from PySide6.QtWidgets import QLabel, QWidget
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
+from tests.broadcast_steps import quoted_names
 from tests.interface_steps import NAME, Context, window
 
 from machincast.interface import dialogs, simulation
@@ -346,3 +347,42 @@ def temporary_erased(tracking: dict[str, object]) -> None:
 	temporary = tracking["temporaire"]
 	assert isinstance(temporary, Path)
 	assert not temporary.exists()
+
+
+# ─── Filtres (https://github.com/dascritch/machincast/issues/827) ───
+
+
+@when(parsers.parse("je tape « {text} » dans le filtre de la simulation"))
+def type_text(interface: Context, text: str) -> None:
+	screen(interface).filter_.setText(text)
+
+
+@when(parsers.parse("je choisis « {entry} » au clic droit sur l'emplacement de « {title} »"))
+def choose_at_location(interface: Context, entry: str, title: str) -> None:
+	opened = screen(interface)
+	row = [line[3] for line in opened.lines()].index(title)
+	cell = opened.plays.index(row, 4)
+	opened.table.scrollTo(cell)
+	menu = opened.columns.table_menu(opened.table.visualRect(cell).center())
+	(chosen,) = [action for action in menu.actions() if action.text() == entry]
+	chosen.trigger()
+
+
+@then(parsers.re(r"la simulation montre les titres (?P<titles>.+)"))
+def titles_shown(interface: Context, titles: str) -> None:
+	assert [line[3] for line in screen(interface).lines()] == quoted_names(titles)
+
+
+@then(parsers.parse("le fichier exporté « {file} » cite « {title} » et la période, mais pas « {absent} »"))
+def exported_choice(interface: Context, file: str, title: str, absent: str) -> None:
+	text = (interface.directory / "exports" / file).read_text(encoding="utf-8-sig")
+	assert (title in text, absent in text) == (True, False)
+	assert (file.endswith(".pls")) or ("2026-10-21 09:0" in text)
+
+
+@then("les sorties refaites pour tous les passages sont celles de Machin player")
+def same_outputs(interface: Context) -> None:
+	opened = screen(interface)
+	assert opened.period is not None
+	for extension, text in opened.plays.outputs([], opened.period).items():
+		assert text.encode() == (opened.temporary / f"simulation{extension}").read_bytes(), extension

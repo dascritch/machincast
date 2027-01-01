@@ -15,7 +15,6 @@ import machincast_tags
 import psycopg
 import pytest
 from machincast_tags import file_genres
-from machincast_tags.flow import arranged
 from machincast_tags.management import TagManager
 from machincast_tags.search_field import TagSearchField
 from machincast_tags.section import GROUP, TagSection
@@ -36,6 +35,7 @@ from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
 from machincast.interface import dialogs, expandable, sections
 from machincast.interface.card import Refusal
+from machincast.interface.flow import arranged
 from machincast.interface.search_repository import Criteria, Tagging
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.sound_card_ports_postgres import sound_card_ports

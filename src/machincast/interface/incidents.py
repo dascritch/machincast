@@ -23,8 +23,8 @@ from machincast.interface.columns import Columns
 from machincast.interface.folding import without_accents
 from machincast.interface.incidents_repository import IncidentsRepository, LogEntry
 from machincast.interface.ui.incidents import Ui_IncidentScreen
-from machincast.player.saving import LEVELS
 from machincast.plugins.repository import Unreachable
+from machincast.shared.log_levels import LEVELS
 
 log = logging.getLogger(__name__)
 

@@ -8,7 +8,7 @@ l'onglet, de 1 à HOURS_AT_MOST ; il est retenu pour le compte, dans les réglag
 de la séquence ou de la banque (ouverte), et le clic droit sur une ligne propose « Pré-écoute… » de son sonore
 (requested_preview).
 
-« Exporter… » enregistre ce que l'onglet montre, relu en base, en CSV, en HTML ou en M3U
+« Exporter… » enregistre les passages que l'onglet montre, filtres compris, relus en base, en CSV, en HTML ou en M3U
 (machincast.interface.export_airplay), selon le filtre choisi dans le sélecteur de fichier (dialogs.choose_export).
 Le nom reçoit l'extension du format s'il ne l'a pas déjà : un export ne remplace jamais un fichier sonore
 (https://github.com/dascritch/machincast/issues/96, machincast.protection). La barre d'état de la fenêtre dit où
@@ -26,7 +26,8 @@ l'onglet Antenne voit un nouveau sonore (follow) : jamais en boucle.
 Un filtre, comme celui de l'onglet Incidents, garde les passages dont une colonne contient le texte tapé, sans tenir
 compte des majuscules ni des accents ; un clic sur un titre de colonne trie les passages, le début et la fin dans
 l'ordre du temps, même sur plusieurs jours, la durée dans l'ordre des durées ; avant, ils gardent l'ordre de la base,
-le plus récent en tête (https://github.com/dascritch/machincast/issues/393, machincast.interface.plays_table).
+le plus récent en tête (https://github.com/dascritch/machincast/issues/393, machincast.interface.plays_table). S'y ajoutent
+les filtres d'une colonne (https://github.com/dascritch/machincast/issues/827, machincast.interface.table_filters).
 """
 
 import logging
@@ -62,8 +63,10 @@ from machincast.interface.default_screen import (
 	line_menu,
 )
 from machincast.interface.export_airplay import in_tables, written
+from machincast.interface.filters import Filter, Sieve
 from machincast.interface.plays_repository import PlaysRepository
 from machincast.interface.plays_table import PlaysTable
+from machincast.interface.table_filters import TableFilters
 from machincast.interface.table_formats import offered, save, with_extension
 from machincast.plugins.repository import Unreachable
 from machincast.shared.colours import event_colour
@@ -151,6 +154,7 @@ class AirplayScreen(QWidget):
 		self.filter_.setClearButtonEnabled(True)
 		self.filter_.setToolTip(_("The plays of which a column contains this text, whatever the case and the accents"))
 		self.count = QLabel(self)
+		self.filters = TableFilters(self.filter_, self.columns, self._cell_filters, self)
 		top = QHBoxLayout()
 		top.addWidget(self.today)
 		top.addWidget(caption)
@@ -164,6 +168,7 @@ class AirplayScreen(QWidget):
 		top.addWidget(self.export)
 		arrangement = QVBoxLayout(self)
 		arrangement.addLayout(top)
+		arrangement.addWidget(self.filters.bar)
 		arrangement.addWidget(self.table, 1)
 		self.hours.valueChanged.connect(self._set)
 		self.today.toggled.connect(self._show_period)
@@ -172,6 +177,7 @@ class AirplayScreen(QWidget):
 		self.until.dateTimeChanged.connect(self.refresh)
 		self._show_period(checked=True)
 		self.filter_.textChanged.connect(self._apply_filter)
+		self.filters.changed.connect(self._apply_filter)
 		self.export.clicked.connect(self._export)
 		self.table.activated.connect(self._open_cell)
 		self.columns.line_menu = lambda position: self.line_menu(self.table.indexAt(position))
@@ -233,16 +239,24 @@ class AirplayScreen(QWidget):
 		if self.isVisible():
 			self.refresh()
 
-	def _apply_filter(self, text: str) -> None:
-		self.model.apply_filter(text)
+	def _apply_filter(self) -> None:
+		self.model.apply_filter(self.filter_.text(), Sieve(self.filters.filters))
 		self._count()
+
+	def _cell_filters(self, index: QModelIndex) -> list[Filter]:
+		"""Ce que filtrerait une cellule : son artiste, son titre, son événement, sa séquence ou sa banque."""
+		if not index.isValid():
+			return []
+		values = self.model.line(index.row()).values
+		key, _title = self.COLUMNS[index.column()]
+		return [Filter(column, str((values[column]) or (""))) for column in values if column == key]
 
 	def _count(self) -> None:
 		"""Combien de passages l'onglet montre ; avec un filtre, sur combien."""
 		total = self.model.overall
 		shown = self.model.rowCount()
 		text = counted("{count} play", "{count} plays", total)
-		if self.filter_.text() != "":
+		if (self.filter_.text() != "") or (self.filters.filters != ()):
 			text = ngettext("{count} play out of {total}", "{count} plays out of {total}", shown).format(
 				count=shown, total=total
 			)
@@ -290,8 +304,10 @@ class AirplayScreen(QWidget):
 		path, filter_ = choice
 		extension, write = formats[filter_]
 		destination = with_extension(path, extension)
+		shown = self.model.shown()
 		try:
-			save(destination, write(self.repository.exported_plays(since, until)))
+			lines = self.repository.exported_plays(since, until)
+			save(destination, write([line for line in lines if (line.start, line.location) in shown]))
 		except (OSError, Unreachable) as error:
 			self.announces.emit(_("Export impossible: {error}").format(error=error))
 			return

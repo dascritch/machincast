@@ -38,6 +38,8 @@ Fonctionnalité: Icônes des genres, uniformes dans toute l'interface
 			| cut        | #2a2a2a |
 			| api        | #2a2a2a |
 			| help       | #2a2a2a |
+			| filter     | #2a2a2a |
+			| filter_on  | #2a2a2a |
 			| sonore     | #f0f0f0 |
 			| simulation | #f0f0f0 |
 

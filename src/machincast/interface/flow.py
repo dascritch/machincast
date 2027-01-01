@@ -1,5 +1,5 @@
 """Une disposition qui range ses éléments à la suite, et passe à la ligne quand la largeur manque : Qt n'en a pas
-(https://github.com/dascritch/machincast/issues/1096)."""
+(https://github.com/dascritch/machincast/issues/1096), pour les pilules (machincast.interface.pills)."""
 
 from collections.abc import Sequence
 from functools import reduce

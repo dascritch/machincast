@@ -36,12 +36,9 @@ from machincast.player import queries
 from machincast.player.airplay_repository import Play as Play
 from machincast.player.airplay_repository import PlayStart as PlayStart
 from machincast.plugins import incidents
+from machincast.shared.log_levels import LEVELS
 
 Level = Literal["info", "warning", "incident"]
-LEVELS = {"info": _("info"), "warning": _("warning"), "incident": _("incident")}
-"""Les niveaux du log à l'écran et dans les messages, par leur valeur en base
-(https://github.com/dascritch/machincast/issues/358)."""
-
 log = logging.getLogger(__name__)
 
 

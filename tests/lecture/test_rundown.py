@@ -18,10 +18,10 @@ from machincast import plugins
 from machincast.database import Role, open_connection
 from machincast.player.repositories import postgres_repositories
 from machincast.player.rundown import BEFORE_CHOICE, INSERTED, OUTSIDE_LIST, REPLAYED, Ongoing, Scheduler
-from machincast.player.saving import LEVELS
 from machincast.plugins.on_air import Candidate
 from machincast.randomness import create_randomness
 from machincast.shared.grid import SUBSTITUTIONS, Event, Replay, Substitution
+from machincast.shared.log_levels import LEVELS
 from machincast.shared.no_repeat import ignored_calls
 from tests.categories import inverted
 from tests.database_fixtures import sample_database_parameters

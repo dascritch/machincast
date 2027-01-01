@@ -10,8 +10,9 @@ table est grisée, sous un encadré (Computation) qui montre où en est la simul
 processus (--progress, https://github.com/dascritch/machincast/issues/996).
 
 À la fin du processus, la table montre les passages de son CSV, avec l'artiste et le titre masqués comme sur la page
-publique ; la liste, les alertes et incidents qu'il a signalés sur sa sortie d'erreur (« simulation : … »). Un échec
-donne la dernière ligne de sa sortie d'erreur. « Exporter… » enregistre l'une des trois sorties, .csv, .pls ou .html,
+publique, et son champ « Filtrer… » et ses filtres (https://github.com/dascritch/machincast/issues/827, machincast.interface.simulated_plays)
+n'en gardent qu'une partie ; la liste, les alertes et incidents qu'il a signalés sur sa sortie d'erreur (« simulation : … »). Un échec
+donne la dernière ligne de sa sortie d'erreur. « Exporter… » enregistre l'une des trois sorties, .csv, .pls ou .html, réduite aux passages montrés,
 selon le filtre choisi dans le sélecteur de fichier (dialogs.choose_export) ; le nom reçoit l'extension du format
 s'il ne l'a pas déjà : un export ne peut donc jamais remplacer un fichier sonore
 (https://github.com/dascritch/machincast/issues/96, machincast.protection).
@@ -27,7 +28,7 @@ from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QDate, QDateTime, QProcess, Qt, QTime, Signal
+from PySide6.QtCore import QDate, QDateTime, QModelIndex, QProcess, Qt, QTime, Signal
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
 	QAbstractItemView,
@@ -35,6 +36,7 @@ from PySide6.QtWidgets import (
 	QGridLayout,
 	QHBoxLayout,
 	QLabel,
+	QLineEdit,
 	QListWidget,
 	QPushButton,
 	QTableView,
@@ -43,13 +45,16 @@ from PySide6.QtWidgets import (
 )
 
 from machincast.clock import Clock
-from machincast.i18n import _, counted
+from machincast.i18n import _, counted, ngettext
 from machincast.interface import dialogs, kinds, scrolling
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
+from machincast.interface.filters import Filter, Sieve, directory
 from machincast.interface.progress import ProgressFrame
 from machincast.interface.reading import read_or
 from machincast.interface.simulated_events_repository import SimulatedEventsRepository
+from machincast.interface.simulated_plays import SimulatedPlays
+from machincast.interface.table_filters import TableFilters
 from machincast.interface.table_formats import offered, save, with_extension
 from machincast.log import TIMESTAMP
 from machincast.player.simulation import default_name
@@ -76,6 +81,8 @@ COLUMNS = (
 FIELDS = ("start", "end", "artist", "title", "location", "event", "sequence", "bank")
 """Les colonnes du CSV de la simulation montrées dans la table, dans l'ordre de COLONNES, avant le nom public diffusé,
 que la table déduit de l'artiste et du titre."""
+FILTERED = ("artist", "title", "event", "sequence", "bank")
+"""Les colonnes que filtre leur valeur même."""
 FORMATS = {
 	_("CSV spreadsheet (*.csv)"): ".csv",
 	_("PLS playlist (*.pls)"): ".pls",
@@ -96,10 +103,15 @@ def simulation_command(configuration: Path | None) -> list[str]:
 	return command
 
 
-def report(plays: int, anomalies: int) -> str:
+def report(plays: int, anomalies: int, shown: int) -> str:
+	"""shown : ceux que gardent les filtres."""
 	play_text = _("No play")
 	if plays > 0:
 		play_text = counted("{count} play", "{count} plays", plays)
+	if shown < plays:
+		play_text = ngettext("{count} play out of {total}", "{count} plays out of {total}", shown).format(
+			count=shown, total=plays
+		)
 	anomaly_text = _("no alert nor incident")
 	if anomalies > 0:
 		anomaly_text = counted("{count} alert or incident", "{count} alerts or incidents", anomalies)
@@ -177,12 +189,22 @@ class SimulationScreen(QWidget):
 		arrangement.addLayout(setting)
 		self.count = QLabel(PROMPTS, self)
 		self.count.setWordWrap(True)
-		arrangement.addWidget(self.count)
+		self.filter_ = QLineEdit(self)
+		self.filter_.setObjectName("filter_simulation")
+		self.filter_.setPlaceholderText(_("Filter…"))
+		self.filter_.setClearButtonEnabled(True)
+		self.filter_.setToolTip(_("The plays of which a column contains this text, whatever the case and the accents"))
+		said = QHBoxLayout()
+		said.addWidget(self.filter_, 1)
+		said.addWidget(self.count, 1)
+		arrangement.addLayout(said)
 		self.model = QStandardItemModel(0, len(COLUMNS), self)
 		self.model.setHorizontalHeaderLabels(list(COLUMNS))
 		self.table = QTableView(self)
 		self.table.setObjectName("plays")
-		self.table.setModel(self.model)
+		self.plays = SimulatedPlays(self)
+		self.plays.setSourceModel(self.model)
+		self.table.setModel(self.plays)
 		self.table.setItemDelegate(EventStripe(self.table))
 		self.table.setAlternatingRowColors(True)
 		self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -190,6 +212,10 @@ class SimulationScreen(QWidget):
 		self.table.verticalHeader().hide()
 		self.table.horizontalHeader().setStretchLastSection(True)
 		self.columns = Columns(self.table, "simulation")
+		self.filters = TableFilters(self.filter_, self.columns, self._cell_filters, self)
+		self.filter_.textChanged.connect(self._sift)
+		self.filters.changed.connect(self._sift)
+		arrangement.addWidget(self.filters.bar)
 		self.computation = Computation(self)
 		results = QGridLayout()
 		results.addWidget(self.table, 0, 0)
@@ -262,6 +288,7 @@ class SimulationScreen(QWidget):
 		self.period = None
 		self.export.setEnabled(False)
 		self.model.setRowCount(0)
+		self.plays.rows.clear()
 		self.anomalies.clear()
 		self.anomalies.hide()
 		for old in self.temporary.glob(f"{NAME}.*"):
@@ -306,11 +333,11 @@ class SimulationScreen(QWidget):
 				reason = messages[-1]
 			self.count.setText(_("Simulation impossible: {reason}").format(reason=reason))
 			return
-		plays = self._read(path)
+		self._read(path)
 		self.anomalies.addItems(anomalies)
 		self.anomalies.setVisible(bool(anomalies))
-		self.count.setText(report(plays, len(anomalies)))
 		self.period = period
+		self._count()
 		self.export.setEnabled(True)
 
 	def _read(self, path: Path) -> int:
@@ -321,6 +348,7 @@ class SimulationScreen(QWidget):
 		events: dict[str, int] = read_or({}, self.repository.events_by_name, _("events"))
 		with path.open(encoding="utf-8-sig", newline="") as file:
 			for line in csv.DictReader(file, delimiter=";"):
+				self.plays.rows.append(line)
 				field_list = []
 				for field in FIELDS:
 					field_list.append(QStandardItem(line[field]))
@@ -331,14 +359,40 @@ class SimulationScreen(QWidget):
 				self.model.appendRow(field_list)
 		return self.model.rowCount()
 
+	def _sift(self) -> None:
+		self.plays.sift(self.filter_.text(), Sieve(self.filters.filters))
+		self._count()
+
+	def _count(self) -> None:
+		"""Avant une simulation, et après une qui n'a pas abouti, le compte garde ce qu'il dit."""
+		if self.period is not None:
+			self.count.setText(report(self.model.rowCount(), self.anomalies.count(), self.plays.rowCount()))
+
+	def _cell_filters(self, index: QModelIndex) -> list[Filter]:
+		"""Ce que filtrerait une cellule : son artiste, son titre, son dossier, son événement, sa séquence ou sa banque."""
+		if not index.isValid():
+			return []
+		row = self.plays.row(index)
+		key = (*FIELDS, "")[index.column()]
+		cells = {column: [Filter(column, row[column])] for column in FILTERED}
+		return {**cells, "location": directory(row["location"])}.get(key, [])
+
 	def lines(self) -> list[list[str]]:
-		lines = []
-		for row in range(self.model.rowCount()):
-			column_list = []
-			for column in range(self.model.columnCount()):
-				column_list.append(str(self.model.item(row, column).text()))
-			lines.append(column_list)
-		return lines
+		"""Les lignes montrées."""
+		columns = range(self.plays.columnCount())
+
+		def line(row: int) -> list[str]:
+			return [str(self.plays.index(row, column).data()) for column in columns]
+
+		return [line(row) for row in range(self.plays.rowCount())]
+
+	def _output(self, extension: str) -> bytes:
+		"""La sortie de Machin player, ou la même pour les seuls passages montrés."""
+		if self.plays.rowCount() == self.model.rowCount():
+			return (self.temporary / f"{NAME}{extension}").read_bytes()
+		assert self.period is not None
+		anomalies = [self.anomalies.item(row).text() for row in range(self.anomalies.count())]
+		return self.plays.outputs(anomalies, self.period)[extension].encode()
 
 	def _in_format(self, format_: TableFormat) -> bytes:
 		"""La table affichée, pour le tableur d'un plugin (https://github.com/dascritch/machincast/issues/391)."""
@@ -349,7 +403,7 @@ class SimulationScreen(QWidget):
 		offers = f"{default_name(*self.period)}.csv"
 		formats: dict[str, tuple[str, Callable[[], bytes]]] = {}
 		for filter_, extension in FORMATS.items():
-			formats[filter_] = (extension, (self.temporary / f"{NAME}{extension}").read_bytes)
+			formats[filter_] = (extension, partial(self._output, extension))
 		for filter_, format_ in offered(self).items():
 			formats[filter_] = (format_.extension, partial(self._in_format, format_))
 		choice = dialogs.choose_export(self, offers, list(formats))

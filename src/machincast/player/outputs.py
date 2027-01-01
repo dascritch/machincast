@@ -51,6 +51,7 @@ from machincast.i18n import N_, _, logged
 from machincast.player import queries
 from machincast.player.saving import Play, record
 from machincast.protection import check_writing
+from machincast.shared.play_documents import Entry, pls
 from machincast.shared.public_text import shown_text
 
 log = logging.getLogger(__name__)
@@ -262,15 +263,13 @@ def playlist(lines: list[Line]) -> str:
 	for line in reversed(lines):
 		if line.location:
 			played_list.append(line)
-	entries = []
-	for number, line in enumerate(played_list, start=1):
+	entries: list[Entry] = []
+	for line in played_list:
 		duration = -1
 		if line.duration is not None:
 			duration = round(line.duration.total_seconds())
-		entries.append(f"File{number}={line.location}")
-		entries.append(f"Title{number}={(artist_and_title(line)) or (line.location)}")
-		entries.append(f"Length{number}={duration}")
-	return "\n".join(["[playlist]", *entries, f"NumberOfEntries={len(played_list)}", "Version=2", ""])
+		entries.append((str(line.location), artist_and_title(line), duration))
+	return pls(entries)
 
 
 def csv_line(line: Line, public_text: str | None = None) -> str:
