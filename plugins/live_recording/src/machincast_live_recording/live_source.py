@@ -17,8 +17,9 @@ from gi.repository import Gst  # noqa: E402
 from machincast.audio import UnavailableAudioOutput, create_capture  # noqa: E402
 from machincast.configuration import Audio  # noqa: E402
 from machincast.devices import input_device  # noqa: E402
+from machincast.shared.feed_access import Authentication  # noqa: E402
 from machincast.sound_writer import raw  # noqa: E402
-from machincast.stream_access import http_status  # noqa: E402
+from machincast.stream_access import authenticate, http_status  # noqa: E402
 from machincast_live_recording.texts import t  # noqa: E402
 
 KEPT = 10
@@ -34,15 +35,16 @@ class SourceLost(Exception):
 	"""La source ne s'ouvre pas, ou s'est tue : le message dit pourquoi."""
 
 
-def _patient(_bin: Gst.Element, source: Gst.Element) -> None:
-	"""La source HTTP ne retente pas seule : l'enregistrement s'en charge, dans un nouveau fichier."""
+def _set(_bin: Gst.Element, source: Gst.Element, authentication: Authentication | None) -> None:
+	"""La source HTTP a le compte du feed, et ne retente pas seule : l'enregistrement s'en charge, dans un nouveau fichier."""
+	authenticate(source, authentication)
 	if hasattr(source.props, "retries"):
 		source.set_property("retries", 0)
 		source.set_property("timeout", CONNECTION_DELAY_SECONDS)
 
 
 class LiveSource:
-	def __init__(self, address: str, audio: Audio) -> None:
+	def __init__(self, address: str, audio: Audio, authentication: Authentication | None) -> None:
 		Gst.init(None)
 		device = input_device(address)
 		self.sampling = {True: STREAM_SAMPLING, False: INPUT_SAMPLING}[device is None]
@@ -56,15 +58,15 @@ class LiveSource:
 		self.pipeline = Gst.Pipeline.new("live-recording")
 		self.pipeline.add(decoded)
 		if device is None:
-			self._decode(address, decoded)
+			self._decode(address, authentication, decoded)
 		else:
 			self._capture(audio, device, decoded)
 		self.pipeline.set_state(Gst.State.PLAYING)
 
-	def _decode(self, address: str, decoded: Gst.Bin) -> None:
+	def _decode(self, address: str, authentication: Authentication | None, decoded: Gst.Bin) -> None:
 		source = cast(Gst.Element, Gst.ElementFactory.make("uridecodebin"))
 		source.set_property("uri", address)
-		source.connect("source-setup", _patient)
+		source.connect("source-setup", _set, authentication)
 		source.connect("pad-added", lambda _source, pad: pad.link(decoded.get_static_pad("sink")))
 		self.pipeline.add(source)
 

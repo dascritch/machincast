@@ -192,6 +192,19 @@ Fonctionnalité: Rôles PostgreSQL et droits par binaire
 			| machincast_cast      | api_user  | ne peut pas |
 			| machincast_player    | message   | ne peut pas |
 
+	Plan du scénario: Machin cast ne lit d'un feed que de quoi ouvrir son flux
+		https://github.com/dascritch/machincast/issues/733 : il enregistre les feeds protégés par un mot de passe, chiffré dans
+		leurs propriétés. Leur adresse lui vient de l'état de l'antenne.
+		Alors le rôle "<rôle>" <verdict> lire la colonne "<colonne>" des feeds
+
+		Exemples:
+			| rôle                 | colonne    | verdict     |
+			| machincast_cast      | id         | peut        |
+			| machincast_cast      | properties | peut        |
+			| machincast_cast      | name       | ne peut pas |
+			| machincast_cast      | url        | ne peut pas |
+			| machincast_indexer   | properties | ne peut pas |
+
 	Plan du scénario: L'indexation et la lecture, parmi les rôles, retrouvent le démarrage précédent d'un binaire
 		https://github.com/dascritch/machincast/issues/341 : la fonction machincast_previous_start ne rend que l'heure, le
 		pid et la fin du dernier démarrage noté ; elle lit le log avec les droits du propriétaire de la base.

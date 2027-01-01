@@ -11,7 +11,7 @@ The administrator of the computer enables it in the **Broadcast service settings
 
 Menu **Plugins**, **Live recording**:
 
-1. **Sources to record**: tick each feed or audio input. At first, nothing is ticked.
+1. **Sources to record**: tick each feed or audio input. At first, nothing is ticked. A feed protected by a password is recorded with the one of its card.
 2. **Directory**: where to write the recordings. The broadcast service must have the right to write there; the window checks it. It cannot be the directory of a bank.
 3. **Format**: FLAC, lossless, for an editing; Ogg Vorbis or MP3, smaller, with their **Quality**.
 4. **Estimated size**: that of one hour, next to the free space.
@@ -30,7 +30,6 @@ The recording begins when the source goes on air, and ends when it leaves it.
 ## Limits
 
 - It is a second listening of the source: a feed that accepts only one listener is not recorded.
-- Neither is a feed protected by a password: its line is greyed.
 - With ALSA, an audio input that the broadcast already captures is often busy; with PipeWire or PulseAudio, it is shared.
 - A stream added without a feed is not recorded: create a feed for it.
 

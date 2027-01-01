@@ -24,6 +24,7 @@ from numpy.typing import NDArray
 
 from machincast.plugins.repository import Opener, Unreachable
 from machincast.protection import create_sound
+from machincast.shared.feed_access import Authentication
 from machincast.sound_writer import EncodingFailed, SoundWriter
 from machincast_live_recording.live_source import SourceLost
 from machincast_live_recording.recordings import Settings, file_name
@@ -156,7 +157,7 @@ class Recorder:
 		self,
 		open_recordings: Opener[RecordingsRepository],
 		on_air: Callable[[], str | None],
-		open_source: Callable[[str], Live],
+		open_source: Callable[[str, Authentication | None], Live],
 		now: Callable[[], datetime],
 	) -> None:
 		"""on_air : l'adresse du stream à l'antenne, vide pour un fichier ou un blanc ; None sans nouvelle de Machin player,
@@ -176,20 +177,21 @@ class Recorder:
 		try:
 			with self.open_recordings() as repository:
 				settings, feed = repository.settings(), repository.feed_of(sound.identifier)
+				if feed not in settings.feeds:
+					return
+				authentication = repository.authentication(feed)
 		except Unreachable as error:
 			log.error(t("live recording: settings unreadable: {error}").format(error=error))
 			return
-		if feed in settings.feeds:
-			title = (sound.title) or (sound.public_text)
-			self.session = Session(
-				title,
-				settings,
-				lambda: self.on_air() not in (address, None),
-				lambda: self.open_source(address),
-				self._incident,
-				self.now,
-			)
-			self.session.start()
+		self.session = Session(
+			(sound.title) or (sound.public_text),
+			settings,
+			lambda: self.on_air() not in (address, None),
+			lambda: self.open_source(address, authentication),
+			self._incident,
+			self.now,
+		)
+		self.session.start()
 
 	def air_stop(self, _data: Mapping[str, Any]) -> None:
 		"""La fin de l'antenne, ou l'arrêt de Machin cast : le fichier en cours se finit d'abord."""

@@ -11,7 +11,7 @@ L'administrateur du poste l'active dans les **Paramètres du service…**, ongle
 
 Menu **Plugins**, **Enregistrement du direct** :
 
-1. **Sources à enregistrer** : cocher chaque feed ou entrée audio. Au départ, rien n'est coché.
+1. **Sources à enregistrer** : cocher chaque feed ou entrée audio. Au départ, rien n'est coché. Un feed protégé par un mot de passe s'enregistre avec celui de sa fiche.
 2. **Répertoire** : celui où écrire les enregistrements. Le service de diffusion doit avoir le droit d'y écrire ; la fenêtre le vérifie. Ce ne peut pas être le répertoire d'une banque.
 3. **Format** : FLAC, sans perte, pour un montage ; Ogg Vorbis ou MP3, plus petits, avec leur **Qualité**.
 4. **Taille estimée** : celle d'une heure, à côté de la place libre.
@@ -30,7 +30,6 @@ L'enregistrement commence quand la source prend l'antenne, et finit quand elle l
 ## Limites
 
 - C'est une seconde écoute de la source : un feed qui n'accepte qu'un auditeur ne s'enregistre pas.
-- Un feed protégé par un mot de passe ne s'enregistre pas non plus : sa ligne est grisée.
 - Avec ALSA, une entrée audio que la diffusion capte déjà est souvent occupée ; avec PipeWire ou PulseAudio, elle se partage.
 - Un stream ajouté sans feed ne s'enregistre pas : créez-lui un feed.
 

@@ -29,6 +29,30 @@ Fonctionnalité: L'enregistrement d'une source en direct
 			| .ogg   |
 			| .mp3   |
 
+	Scénario: Un feed protégé par un mot de passe s'enregistre avec le sien
+		Étant donné le serveur de « Studio » demande le compte « radio » et le mot de passe « cafe »
+		Et le feed « Studio » a le compte « radio » et le mot de passe « cafe »
+		Quand « Direct studio », qui suit « Studio », prend l'antenne
+		Et 1 seconde de son s'enregistre
+		Et un fichier prend l'antenne
+		Alors le répertoire contient « 2026-10-20 20h00m00 Direct studio.flac »
+		Et aucun incident n'est noté
+
+	Plan du scénario: Un mot de passe refusé, ou qui manque, est un incident qui ne le montre pas
+		Étant donné le serveur de « Studio » demande le compte « radio » et le mot de passe « cafe »
+		Et le feed « Studio » a <accès>
+		Quand « Direct studio », qui suit « Studio », prend l'antenne
+		Et l'enregistrement essaie 2 fois
+		Et un fichier prend l'antenne
+		Alors le répertoire est vide
+		Et un seul incident dit « HTTP 401 »
+		Et aucun incident ne dit « faux mot »
+
+		Exemples:
+			| accès                                             |
+			| le compte « radio » et le mot de passe « faux mot » |
+			| aucun mot de passe                                |
+
 	Scénario: Une entrée audio s'enregistre par une capture à elle
 		Étant donné l'entrée audio « Table de mixage », cochée
 		Quand « Plateau », qui suit « Table de mixage », prend l'antenne
@@ -149,9 +173,8 @@ Fonctionnalité: L'enregistrement d'une source en direct
 
 	Scénario: La fenêtre montre ce qui s'enregistre, et la taille d'une heure
 		Étant donné le feed « Réseau », en ligne
-		Et le feed « Partenaire », protégé par un mot de passe
 		Quand la fenêtre du plugin s'ouvre
-		Alors les sources sont « Partenaire (avec un mot de passe : ne s'enregistre pas) » grisé, « Réseau » décoché, « Studio » coché
+		Alors les sources sont « Réseau » décoché, « Studio » coché
 		Et la taille estimée commence par « 382,5 Mo par heure, pour »
 		Et la qualité est grisée
 		Et « Enregistrer » est grisé

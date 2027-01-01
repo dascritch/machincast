@@ -8,6 +8,7 @@ from machincast_live_recording.recordings import Settings, Source
 from machincast_live_recording.recordings_repository import RecordingsRepository
 
 from machincast.plugins.repository import Unreachable
+from machincast.shared.feed_access import Authentication
 
 
 class InMemoryRecordings:
@@ -17,12 +18,16 @@ class InMemoryRecordings:
 		self._settings = Settings()
 		self._feeds: dict[int, Source] = {}
 		self._sounds: dict[int, int | None] = {}
+		self._accesses: dict[int, Authentication] = {}
 		self._banks: list[str] = []
 
-	def add_feed(self, name: str, *, protected: bool = False) -> int:
+	def add_feed(self, name: str) -> int:
 		feed = len(self._feeds) + 1
-		self._feeds[feed] = Source(feed, name, protected)
+		self._feeds[feed] = Source(feed, name)
 		return feed
+
+	def protect(self, feed: int, authentication: Authentication) -> None:
+		self._accesses[feed] = authentication
 
 	def add_sound(self, feed: int | None) -> int:
 		sound = len(self._sounds) + 1
@@ -40,6 +45,9 @@ class InMemoryRecordings:
 
 	def feed_of(self, sound: int) -> int | None:
 		return self._sounds.get(sound)
+
+	def authentication(self, feed: int) -> Authentication | None:
+		return self._accesses.get(feed)
 
 	def sources(self) -> list[Source]:
 		return sorted(self._feeds.values(), key=lambda source: source.name)

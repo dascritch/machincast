@@ -9,8 +9,7 @@ from psycopg.rows import TupleRow
 from machincast.interface.preview_repository import StoredSource
 from machincast.interface.queries import sounds as queries
 from machincast.interface.transaction_postgres import transaction
-from machincast.shared.feed_access import Authentication, fallback_urls, read_authentication, without_key
-from machincast.shared.result import Err, Ok
+from machincast.shared.feed_access import fallback_urls, usable_authentication
 
 log = logging.getLogger(__name__)
 
@@ -27,15 +26,6 @@ class PostgresPreview:
 			if line is None:
 				return None
 			*columns, properties = line
-			authentication = self._authentication(properties)
+			authentication = usable_authentication(self.connection, properties, self.secrets_key)
 			stored = StoredSource(*columns)
 			return replace(stored, authentication=authentication, fallback_urls=fallback_urls(properties))
-
-	def _authentication(self, properties: object) -> Authentication | None:
-		"""Celle du feed, sans son secret si la clé ne le déchiffre pas."""
-		match read_authentication(self.connection, properties, self.secrets_key):
-			case Ok(value=found):
-				return found
-			case Err(error=error):
-				log.warning(str(error))
-				return without_key(properties)

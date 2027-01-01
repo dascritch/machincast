@@ -6,10 +6,11 @@ Elle se range dans les propriétés du feed (feeds.properties, clé AUTHENTICATI
 HEADER (un en-tête HTTP, « Authorization: Bearer … »), le compte ou le nom de l'en-tête, et son secret, le mot de passe
 ou la valeur de l'en-tête, chiffré par la clé parameters.key de machincast.toml (machincast.shared.sealed).
 
-Machin player, la pré-écoute et la fiche d'un feed la lisent par read_authentication ; GStreamer la reçoit de
+Machin player, la pré-écoute et l'enregistrement du direct la lisent par usable_authentication ; GStreamer la reçoit de
 machincast.stream_access.
 """
 
+import logging
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,6 +20,8 @@ from psycopg.rows import TupleRow
 from machincast.shared.parameters import WrongSecretKey
 from machincast.shared.result import Err, Ok, Result
 from machincast.shared.sealed import seal, unseal
+
+log = logging.getLogger(__name__)
 
 Connection = psycopg.Connection[TupleRow]
 
@@ -91,6 +94,17 @@ def without_key(properties: object) -> Authentication | None:
 	if found.kind == NONE:
 		return None
 	return Authentication(found.kind, found.user, found.header, "")
+
+
+def usable_authentication(connection: Connection, properties: object, key: str | None) -> Authentication | None:
+	"""L'authentification à donner au flux d'un feed ; None sans elle. Une clé qui ne déchiffre pas son secret le laisse vide,
+	le journal le dit, et le serveur refusera le flux."""
+	match read_authentication(connection, properties, key):
+		case Ok(value=found):
+			return found
+		case Err(error=error):
+			log.warning(str(error))
+			return without_key(properties)
 
 
 def with_authentication(

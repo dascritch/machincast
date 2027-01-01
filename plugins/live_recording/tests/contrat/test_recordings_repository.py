@@ -25,10 +25,12 @@ from machincast_live_recording.recordings_repository import RecordingsRepository
 from recording_doubles import InMemoryRecordings  # noqa: E402
 
 from machincast.database import apply_migrations  # noqa: E402
+from machincast.shared.feed_access import BASIC, HEADER, Authentication, with_authentication  # noqa: E402
 
 POSTGRES_IMAGE = "postgres:18"
 """Version majeure de PostgreSQL d'Ubuntu 26.04, la cible de MachinCast."""
 DATABASE = "contrat"
+KEY = "la clé des secrets de ce contrat"
 NOON = datetime(2026, 10, 20, 12, tzinfo=UTC)
 
 
@@ -63,7 +65,8 @@ def connection(server: tuple[str, int]) -> Iterator[psycopg.Connection]:
 @dataclass
 class Harness:
 	repository: RecordingsRepository
-	add_feed: Callable[..., int]
+	add_feed: Callable[[str], int]
+	protect: Callable[[int, Authentication], None]
 	add_sound: Callable[[int | None], int]
 	add_bank: Callable[[str], None]
 	role: Callable[[str], object]
@@ -76,12 +79,13 @@ def _postgres(connection: psycopg.Connection) -> Harness:
 		assert found is not None
 		return int(found[0])
 
-	def add_feed(name: str, *, protected: bool = False) -> int:
-		properties: dict[str, object] = {}
-		if protected:
-			properties = {"authentication": {"kind": "basic", "user": "studio"}}
-		query = "INSERT INTO feeds (name, url, properties) VALUES (%s, %s, %s) RETURNING id"
-		return one(query, name, f"https://flux.exemple/{name}", json.dumps(properties))
+	def add_feed(name: str) -> int:
+		query = "INSERT INTO feeds (name, url, properties) VALUES (%s, %s, '{\"autre\": 1}') RETURNING id"
+		return one(query, name, f"https://flux.exemple/{name}")
+
+	def protect(feed: int, authentication: Authentication) -> None:
+		properties = with_authentication(connection, {}, authentication, KEY)
+		connection.execute("UPDATE feeds SET properties = %s WHERE id = %s", (json.dumps(properties), feed))
 
 	def add_sound(feed: int | None) -> int:
 		if feed is None:
@@ -96,14 +100,14 @@ def _postgres(connection: psycopg.Connection) -> Harness:
 	def role(name: str) -> object:
 		return connection.execute(f"SET ROLE machincast_{name}")  # type: ignore[call-overload]
 
-	return Harness(PostgresRecordings(connection), add_feed, add_sound, add_bank, role)
+	return Harness(PostgresRecordings(connection, KEY), add_feed, protect, add_sound, add_bank, role)
 
 
 @pytest.fixture(params=["memoire", "postgresql"])
 def harness(request: pytest.FixtureRequest) -> Harness:
 	if request.param == "memoire":
 		memory = InMemoryRecordings()
-		return Harness(memory, memory.add_feed, memory.add_sound, memory.add_bank, lambda _name: None)
+		return Harness(memory, memory.add_feed, memory.protect, memory.add_sound, memory.add_bank, lambda _name: None)
 	return _postgres(request.getfixturevalue("connection"))
 
 
@@ -133,12 +137,24 @@ def test_machin_cast_sait_quel_feed_suit_un_sonore(harness: Harness) -> None:
 	assert found == [studio, None, None]
 
 
+def test_machin_cast_lit_le_mot_de_passe_d_un_feed(harness: Harness) -> None:
+	studio, relay, free = harness.add_feed("Studio"), harness.add_feed("Relais"), harness.add_feed("Libre")
+	account = Authentication(BASIC, "radio", secret="café")
+	token = Authentication(HEADER, header="Authorization", secret="Bearer 1234")
+	harness.protect(studio, account)
+	harness.protect(relay, token)
+	harness.role("cast")
+
+	found = [harness.repository.authentication(feed) for feed in (studio, relay, free, 999_999)]
+	assert found == [account, token, None, None]
+
+
 def test_l_interface_propose_les_feeds_par_nom(harness: Harness) -> None:
 	studio = harness.add_feed("Studio")
-	relay = harness.add_feed("Relais", protected=True)
+	relay = harness.add_feed("Relais")
 	harness.role("interface")
 
-	assert harness.repository.sources() == [Source(relay, "Relais", protected=True), Source(studio, "Studio")]
+	assert harness.repository.sources() == [Source(relay, "Relais"), Source(studio, "Studio")]
 
 
 def test_l_interface_lit_les_repertoires_des_banques(harness: Harness) -> None:
@@ -152,9 +168,19 @@ def test_l_interface_lit_les_repertoires_des_banques(harness: Harness) -> None:
 # ─── Ce que seul PostgreSQL peut dire ───────────────────────
 
 
+def test_une_autre_cle_ne_donne_pas_le_mot_de_passe(connection: psycopg.Connection) -> None:
+	harness = _postgres(connection)
+	studio = harness.add_feed("Studio")
+	harness.protect(studio, Authentication(BASIC, "radio", secret="café"))
+	harness.role("cast")
+
+	for key in (None, "une autre clé"):
+		assert PostgresRecordings(connection, key).authentication(studio) == Authentication(BASIC, "radio")
+
+
 def test_machin_cast_note_un_incident(connection: psycopg.Connection) -> None:
 	connection.execute("SET ROLE machincast_cast")
-	PostgresRecordings(connection).note_incident("« Studio » ne s'enregistre pas", NOON)
+	PostgresRecordings(connection, None).note_incident("« Studio » ne s'enregistre pas", NOON)
 	connection.execute("RESET ROLE")
 
 	found = connection.execute("SELECT level::text, kind, message, logged_at FROM log").fetchall()

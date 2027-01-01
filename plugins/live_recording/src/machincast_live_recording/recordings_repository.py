@@ -4,6 +4,7 @@ demande d'un sonore, et ce que la fenêtre propose."""
 from datetime import datetime
 from typing import Protocol
 
+from machincast.shared.feed_access import Authentication
 from machincast_live_recording.recordings import Settings, Source
 
 
@@ -16,6 +17,10 @@ class RecordingsRepository(Protocol):
 
 	def feed_of(self, sound: int) -> int | None:
 		"""Le feed que suit ce sonore ; None s'il n'en suit pas."""
+		...
+
+	def authentication(self, feed: int) -> Authentication | None:
+		"""Le compte et le mot de passe que demande le flux de ce feed, en clair ; None s'il n'en demande pas."""
 		...
 
 	def sources(self) -> list[Source]:
