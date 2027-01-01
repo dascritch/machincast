@@ -36,7 +36,8 @@ from machincast.player.mixdown_gstreamer import EncodedFile, GStreamerSounds
 from machincast.player.progress import Progress
 from machincast.protection import create_sound
 from machincast.shared import montage
-from machincast.shared.montage import DEFAULT_RATE, RATES, Montage
+from machincast.shared.montage import Montage
+from machincast.shared.sound_formats import DEFAULT_RATE, RATES
 
 EXECUTABLE = "Machin_simulation_audio"
 DESCRIPTION = N_("Exports the sound of a simulation")

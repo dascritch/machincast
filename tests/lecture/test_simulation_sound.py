@@ -21,7 +21,7 @@ from machincast.player.audio import SimulatedTrack
 from machincast.player.engine import Track, TrackOptions
 from machincast.player.mixdown import RATE, ExportFailed, Mixdown, Sound, refusal
 from machincast.player.mixdown_gstreamer import EncodedFile, GStreamerSounds
-from machincast.shared import montage
+from machincast.shared import montage, sound_formats
 from machincast.shared.montage import Montage, Segment
 from tests.database_fixtures import configuration_test
 from tests.sounds import SOUND_FILES
@@ -291,7 +291,7 @@ def only_file(context: Context) -> None:
 
 @then(parsers.parse("un export d'une heure à {rate:d} kb/s est estimé à {size:d} octets"))
 def estimate(rate: int, size: int) -> None:
-	assert montage.estimated_size(timedelta(hours=1), rate) == size
+	assert sound_formats.estimated_size(timedelta(hours=1), rate) == size
 
 
 @given(

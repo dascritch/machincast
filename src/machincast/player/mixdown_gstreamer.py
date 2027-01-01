@@ -15,6 +15,7 @@ from machincast.i18n import _  # noqa: E402
 from machincast.player.engine import made_effects  # noqa: E402
 from machincast.player.mixdown import RATE, ExportFailed, Sound, UnreadableSound  # noqa: E402
 from machincast.shared.montage import Segment  # noqa: E402
+from machincast.shared.sound_formats import encoder  # noqa: E402
 
 RAW = f"audio/x-raw,format=F32LE,layout=interleaved,rate={RATE},channels=2"
 DECODING = (
@@ -30,19 +31,6 @@ FINISHING_DELAY = 60 * Gst.SECOND
 PENDING = 5 * RATE * FRAME_SIZE
 """Octets que l'encodeur garde en attente, cinq secondes : au-delà, le mixage l'attend."""
 PAUSE = Gst.SECOND // 50
-
-ENCODERS = {
-	".ogg": "vorbisenc quality={quality} ! oggmux",
-	".mp3": "lamemp3enc target=quality quality={quality} ! xingmux",
-	".m4a": "voaacenc bitrate={quality} ! aacparse ! mp4mux",
-}
-QUALITIES: dict[str, dict[int, float]] = {
-	".ogg": {96: 0.2, 128: 0.4, 160: 0.5, 192: 0.6, 256: 0.8},
-	".mp3": {96: 7, 128: 5, 160: 4, 192: 2, 256: 0},
-	".m4a": {96: 96000, 128: 128000, 160: 160000, 192: 192000, 256: 256000},
-}
-"""Le réglage de chaque encodeur pour un débit moyen, en kb/s : la qualité de Vorbis et de LAME, à débit variable, et le débit
-d'AAC, constant."""
 
 
 def _error(pipeline: Gst.Pipeline) -> str | None:
@@ -137,11 +125,12 @@ class EncodedFile:
 
 	def __init__(self, path: Path, extension: str, rate: int) -> None:
 		Gst.init(None)
-		encoder = ENCODERS[extension].format(quality=QUALITIES[extension][rate])
 		try:
 			self.pipeline = cast(
 				Gst.Pipeline,
-				Gst.parse_launch(f"appsrc name=source format=time ! audioconvert ! {encoder} ! filesink name=file"),
+				Gst.parse_launch(
+					f"appsrc name=source format=time ! audioconvert ! {encoder(extension, rate)} ! filesink name=file"
+				),
 			)
 		except GLib.Error as error:
 			raise ExportFailed(error.message) from error

@@ -19,7 +19,8 @@ import numpy
 from numpy.typing import NDArray
 
 from machincast.i18n import _
-from machincast.shared.montage import EXTENSIONS, Montage, Segment
+from machincast.shared.montage import Montage, Segment
+from machincast.shared.sound_formats import EXTENSIONS
 
 log = logging.getLogger(__name__)
 

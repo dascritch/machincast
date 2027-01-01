@@ -243,7 +243,7 @@ Mise en œuvre ([#21](https://github.com/dascritch/machincast/issues/21), `machi
 	Un stream ou une entrée audio y est sans fichier, pour que sa durée puisse se dire.
 - **Export en son** ([#107](https://github.com/dascritch/machincast/issues/107), `machincast.player.simulation_audio`) : un processus à part mixe le montage dans un nouveau fichier Ogg Vorbis, MP3 ou M4A, stéréo à 44,1 kHz ; il ne rejoue pas le hasard, et fait donc entendre exactement les passages montrés.
 	Chaque sonore est décodé au fil du mixage (`mixdown_gstreamer`), son gain et ses effets appliqués ; son enveloppe, puis la somme des voies, se calculent par blocs d'une seconde (`mixdown`) : la mémoire ne dépend pas de la durée.
-	Les débits proposés, de 96 à 256 kb/s, sont des débits moyens : qualité 2 à 8 de Vorbis, V7 à V0 de LAME, débit constant en AAC ; par défaut 192 kb/s, soit la qualité 6 de Vorbis et V2 de LAME.
+	Les débits proposés (`shared.sound_formats`), de 96 à 256 kb/s, sont des débits moyens : qualité 2 à 8 de Vorbis, V7 à V0 de LAME, débit constant en AAC ; par défaut 192 kb/s, soit la qualité 6 de Vorbis et V2 de LAME.
 	Un sonore illisible laisse un silence et se signale ; un stream ou une entrée audio aussi.
 	Le fichier s'écrit à côté, sous un nom provisoire, et ne prend le sien qu'une fois fini : un export arrêté ou en erreur ne laisse rien.
 	Un fichier existant n'est jamais remplacé, et un répertoire de banque n'est jamais écrit ([#96](https://github.com/dascritch/machincast/issues/96)) ; ces répertoires se lisent en base, et l'export ne se fait pas si elle est injoignable.

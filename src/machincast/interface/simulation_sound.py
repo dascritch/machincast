@@ -9,7 +9,8 @@ from PySide6.QtWidgets import QComboBox, QDialog, QFormLayout, QLabel, QVBoxLayo
 
 from machincast.i18n import _
 from machincast.interface import dialogs, display
-from machincast.shared.montage import DEFAULT_RATE, RATES, Montage, estimated_size
+from machincast.shared.montage import Montage
+from machincast.shared.sound_formats import DEFAULT_RATE, RATES, estimated_size
 
 MODULE = "machincast.player.simulation_audio"
 FORMATS = {

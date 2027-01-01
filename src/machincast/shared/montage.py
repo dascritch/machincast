@@ -13,13 +13,6 @@ import json
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 
-EXTENSIONS = (".ogg", ".mp3", ".m4a")
-"""Les formats d'un export en son : Ogg Vorbis, MP3 et AAC."""
-RATES = (96, 128, 160, 192, 256)
-"""Les débits moyens proposés, en kb/s."""
-DEFAULT_RATE = 192
-"""Celui de la qualité 6 d'Ogg Vorbis et d'un MP3 à débit variable de bonne qualité."""
-
 
 @dataclass(frozen=True)
 class Segment:
@@ -73,8 +66,3 @@ def read(text: str) -> Montage:
 		segments.append(Segment(**{**segment, "volumes": volumes}))
 	start, end = datetime.fromisoformat(content["start"]), datetime.fromisoformat(content["end"])
 	return Montage(start, end, tuple(segments))
-
-
-def estimated_size(duration: timedelta, rate: int) -> int:
-	"""La taille d'un export de cette durée, en octets, à ce débit moyen, en kb/s."""
-	return round(duration.total_seconds() * rate * 1000 / 8)
