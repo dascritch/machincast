@@ -56,6 +56,7 @@ Chacun a son guide :
 | [Partage Windows pour Push](../../../plugins/push_samba/doc/samba.md) | Un mode d'envoi de Push : sur un partage Windows ou Samba. |
 | [SFTP pour Push](../../../plugins/push_sftp/doc/sftp.md) | Un mode d'envoi de Push : sur un serveur, par SFTP. |
 | [Signal pour Push](../../../plugins/push_signal/doc/signal.md) | Un mode d'envoi de Push : un message Signal, par une passerelle. |
+| [Slack pour Push](../../../plugins/push_slack/doc/slack.md) | Un mode d'envoi de Push : un message dans un canal Slack. |
 | [Cartouchier](../../../plugins/cartwall/doc/cartouchier.md) | Des boutons tactiles, dans l'intranet, qui agissent sur l'antenne. |
 | [Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md) | Le niveau des sonores ramené à une même sonie. |
 | [Étiquettes](../../../plugins/tags/doc/etiquettes.md) | Décrire les sonores avec ses propres mots : genre, ambiance, tempo. |

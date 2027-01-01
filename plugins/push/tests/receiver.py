@@ -30,6 +30,8 @@ class Receiver:
 		"""Le code qui redirige toutes les demandes vers REDIRECTED ; 0, aucune redirection."""
 		self.answer = b""
 		"""Le corps de ses réponses."""
+		self.garbled = b""
+		"""Une ligne qui n'est pas de l'HTTP, répondue à sa place ; vide, aucune."""
 		self.lock = threading.Lock()
 		receiver = self
 
@@ -49,6 +51,9 @@ class Receiver:
 							receiver.failures -= 1
 				if (receiver.redirection != 0) and (not self.path.startswith(REDIRECTED)):
 					status = receiver.redirection
+				if receiver.garbled != b"":
+					self.wfile.write(receiver.garbled)
+					return
 				self.send_response(status)
 				if status == receiver.redirection:
 					self.send_header("Location", f"{REDIRECTED}?jeton=secret")

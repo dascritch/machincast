@@ -56,6 +56,7 @@ Each has its guide:
 | [Windows share for Push](../../../plugins/push_samba/doc/samba.en.md) | A sending mode of Push: onto a Windows or Samba share. |
 | [SFTP for Push](../../../plugins/push_sftp/doc/sftp.en.md) | A sending mode of Push: onto a server, over SFTP. |
 | [Signal for Push](../../../plugins/push_signal/doc/signal.en.md) | A sending mode of Push: a Signal message, through a gateway. |
+| [Slack for Push](../../../plugins/push_slack/doc/slack.en.md) | A sending mode of Push: a message in a Slack channel. |
 | [Cartwall](../../../plugins/cartwall/doc/cartouchier.en.md) | Touch buttons, in the intranet, that act on the air. |
 | [Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.en.md) | The level of the sounds brought to the same loudness. |
 | [Tags](../../../plugins/tags/doc/etiquettes.en.md) | Describe the sounds in your own words: genre, mood, tempo. |

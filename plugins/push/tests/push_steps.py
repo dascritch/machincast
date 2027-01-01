@@ -341,6 +341,11 @@ def redirecting(receiver: Receiver, code: int) -> None:
 	receiver.redirection = code
 
 
+@when(parsers.parse("le serveur répond « {line} », qui n'est pas de l'HTTP"))
+def garbled(receiver: Receiver, line: str) -> None:
+	receiver.garbled = f"{line}\r\n".encode()
+
+
 @given("le serveur répond 503 à la première demande")
 def first_failing(receiver: Receiver) -> None:
 	receiver.failures = 1
