@@ -5392,6 +5392,160 @@ msgstr "Banque : {value}"
 msgid "Except bank: {value}"
 msgstr "Sauf banque : {value}"
 
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the type “{value}”"
+msgstr "Seulement le type « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the type “{value}”"
+msgstr "Cacher le type « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Type: {value}"
+msgstr "Type : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except type: {value}"
+msgstr "Sauf type : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the status “{value}”"
+msgstr "Seulement le statut « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the status “{value}”"
+msgstr "Cacher le statut « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Status: {value}"
+msgstr "Statut : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except status: {value}"
+msgstr "Sauf statut : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the mode “{value}”"
+msgstr "Seulement le mode « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the mode “{value}”"
+msgstr "Cacher le mode « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Mode: {value}"
+msgstr "Mode : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except mode: {value}"
+msgstr "Sauf mode : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the priority “{value}”"
+msgstr "Seulement la priorité « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the priority “{value}”"
+msgstr "Cacher la priorité « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Priority: {value}"
+msgstr "Priorité : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except priority: {value}"
+msgstr "Sauf priorité : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the level “{value}”"
+msgstr "Seulement le niveau « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the level “{value}”"
+msgstr "Cacher le niveau « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Level: {value}"
+msgstr "Niveau : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except level: {value}"
+msgstr "Sauf niveau : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the kind “{value}”"
+msgstr "Seulement la nature « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the kind “{value}”"
+msgstr "Cacher la nature « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Kind: {value}"
+msgstr "Nature : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except kind: {value}"
+msgstr "Sauf nature : {value}"
+
+#: machincast/interface/filter_words.py
+msgid "Only this message"
+msgstr "Seulement ce message"
+
+#: machincast/interface/filter_words.py
+msgid "Hide this message"
+msgstr "Cacher ce message"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Message: {value}"
+msgstr "Message : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except message: {value}"
+msgstr "Sauf message : {value}"
+
+#: machincast/interface/filter_words.py
+msgid "Only those without a public name"
+msgstr "Seulement ceux sans nom public"
+
+#: machincast/interface/filter_words.py
+msgid "Hide those without a public name"
+msgstr "Cacher ceux sans nom public"
+
+#: machincast/interface/filter_words.py
+msgid "Without a public name"
+msgstr "Sans nom public"
+
+#: machincast/interface/filter_words.py
+msgid "With a public name"
+msgstr "Avec nom public"
+
 #: machincast/interface/fine_settings.py
 msgid "Playback"
 msgstr "Lecture"

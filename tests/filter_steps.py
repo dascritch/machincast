@@ -15,7 +15,7 @@ from pytest_bdd import parsers, then, when
 from machincast.interface.columns import of_widget
 from machincast.interface.pills import Pill
 from machincast.interface.table_filters import TableFilters
-from tests.interface_steps import Context, window
+from tests.interface_steps import Context, found_in_tab, window
 
 
 def _filters(interface: Context) -> TableFilters:
@@ -73,21 +73,25 @@ def cell_offers(interface: Context, cell: str, entries: str) -> None:
 @when(parsers.re(r"je choisis « (?P<entry>.+) » au clic droit sur la cellule « (?P<cell>[^»]+) » du tableau$"))
 def choose_at_cell(interface: Context, entry: str, cell: str) -> None:
 	_choose(_cell_menu(interface, cell), entry)
+	found_in_tab(interface)
 
 
 @when(parsers.parse("je choisis « {entry} » dans l'entonnoir du tableau"))
 def choose_in_funnel(interface: Context, entry: str) -> None:
 	_choose(_filters(interface).menu(), entry)
+	found_in_tab(interface)
 
 
 @when(parsers.re(r"je choisis « (?P<entry>[^»]+) » au clic droit sur la pilule « (?P<pill>[^»]+) »$"))
 def choose_at_pill(interface: Context, entry: str, pill: str) -> None:
 	_choose(_filters(interface).bar.menu(_pill(interface, pill)), entry)
+	found_in_tab(interface)
 
 
 @when(parsers.parse("je retire du tableau le filtre « {text} »"))
 def remove_filter(interface: Context, text: str) -> None:
 	_pill(interface, text).remover.click()
+	found_in_tab(interface)
 
 
 @then(parsers.re(r"les filtres posés sur le tableau sont (?P<texts>« .+ »)$"))
@@ -100,3 +104,8 @@ def filters_shown(interface: Context, texts: str) -> None:
 def no_filter(interface: Context) -> None:
 	"""Sans filtre, la ligne des pilules ne prend pas de place."""
 	assert (_pills(interface), _filters(interface).bar.isHidden()) == ([], True)
+
+
+@then(parsers.re(r"l'entonnoir du tableau propose (?P<entries>« .+ »)$"))
+def funnel_offers(interface: Context, entries: str) -> None:
+	assert _texts(_filters(interface).menu()) == _entries(entries)

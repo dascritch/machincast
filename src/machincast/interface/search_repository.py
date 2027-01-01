@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from enum import Enum, auto
 from typing import Protocol
 
+from machincast.interface.filters import Filter
 from machincast.shared.result import Result
 
 
@@ -80,6 +81,8 @@ class Criteria:
 	déjà lues servent encore."""
 	tagging: Tagging | None = None
 	"""None : tous les éléments, sonores ou non, étiquetés ou non."""
+	filters: tuple[Filter, ...] = ()
+	"""Les filtres des colonnes (https://github.com/dascritch/machincast/issues/827) : un élément répond à tous."""
 
 
 @dataclass(frozen=True)
@@ -104,12 +107,13 @@ class Found:
 	"""Les banques d'un sonore, par leur nom interne : « Jour, Nuit »."""
 	plays: int | None = None
 	"""Les diffusions d'un sonore depuis toujours ; None pour un autre élément."""
+	artist: str = ""
+	title: str = ""
+	"""Ceux d'un sonore."""
 
 
 @dataclass(frozen=True)
 class FoundSound(Found):
-	artist: str = ""
-	title: str = ""
 	sound_type: str = ""
 	duration: timedelta | None = None
 	address: str = ""

@@ -89,6 +89,60 @@ WORDS: Mapping[str, Words] = {
 		_("Bank: {value}"),
 		_("Except bank: {value}"),
 	),
+	"category": Words(
+		_("Only the type “{value}”"),
+		_("Hide the type “{value}”"),
+		_("Type: {value}"),
+		_("Except type: {value}"),
+	),
+	"type": Words(
+		_("Only the type “{value}”"),
+		_("Hide the type “{value}”"),
+		_("Type: {value}"),
+		_("Except type: {value}"),
+	),
+	"state": Words(
+		_("Only the status “{value}”"),
+		_("Hide the status “{value}”"),
+		_("Status: {value}"),
+		_("Except status: {value}"),
+	),
+	"mode": Words(
+		_("Only the mode “{value}”"),
+		_("Hide the mode “{value}”"),
+		_("Mode: {value}"),
+		_("Except mode: {value}"),
+	),
+	"priority": Words(
+		_("Only the priority “{value}”"),
+		_("Hide the priority “{value}”"),
+		_("Priority: {value}"),
+		_("Except priority: {value}"),
+	),
+	"public_name": Words(
+		only_empty=_("Only those without a public name"),
+		hide_empty=_("Hide those without a public name"),
+		pill_empty=_("Without a public name"),
+		pill_filled=_("With a public name"),
+	),
+	"level": Words(
+		_("Only the level “{value}”"),
+		_("Hide the level “{value}”"),
+		_("Level: {value}"),
+		_("Except level: {value}"),
+	),
+	"kind": Words(
+		_("Only the kind “{value}”"),
+		_("Hide the kind “{value}”"),
+		_("Kind: {value}"),
+		_("Except kind: {value}"),
+	),
+	"message": Words(
+		_("Only this message"),
+		_("Hide this message"),
+		_("Message: {value}"),
+		_("Except message: {value}"),
+	),
 }
 
 

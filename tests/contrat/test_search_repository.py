@@ -18,6 +18,7 @@ import psycopg
 import pytest
 
 from machincast.database import apply_migrations
+from machincast.interface.filters import Filter, Operator
 from machincast.interface.search_postgres import PostgresSearch
 from machincast.interface.search_repository import (
 	After,
@@ -529,7 +530,9 @@ def test_un_element_trouve_est_rendu_en_entier(harness: Harness) -> None:
 	(among_sounds,) = harness.page(Criteria("matin clair", "sound")).results
 	(event,) = harness.page(Criteria("petit cafe")).results
 
-	assert everywhere == Found("sound", 1, "Aube – Matin clair", state="disabled", plays=0)
+	assert everywhere == Found(
+		"sound", 1, "Aube – Matin clair", state="disabled", plays=0, artist="Aube", title="Matin clair"
+	)
 	assert among_sounds == next(found for found in ELEMENTS if (found.category, found.identifier) == ("sound", 1))
 	assert event == Found("event", 4, "Matinale", "Le petit CAFÉ")
 
@@ -715,6 +718,65 @@ def test_apres_un_dernier_element_retire_la_page_suit_le_nombre_d_elements_lus(h
 	page = harness.page(Criteria("cafe"), 2, After(last.category, last.identifier, 2))
 
 	assert _names(page) == ["Tubes", "Zed – Café noir"]
+
+
+# ─── Les filtres d'une colonne (https://github.com/dascritch/machincast/issues/827) ───
+
+
+@pytest.mark.parametrize(
+	("text", "category", "filters", "expected"),
+	[
+		("", None, [Filter("artist", "Aube")], ["Aube – Avril", "Aube – Matin clair"]),
+		("", None, [Filter("artist", "aube")], []),
+		("", None, [Filter("artist", "")], ["Direct", "Jingle"]),
+		("", "sound", [Filter("artist", "", keeps=False), Filter("title", "Avril", keeps=False)], ["Aube – Matin clair", "Zed – Café noir"]),
+		("cafe", None, [Filter("category", "sound", keeps=False)], ["Café du matin", "Matinale", "Générique du café", "Tubes"]),
+		("cafe", None, [Filter("artist", "Zed", keeps=False)], ["Café du matin", "Matinale", "Générique du café", "Tubes"]),
+		("cafe", None, [Filter("public_name", "")], ["Café du matin", "Générique du café", "Zed – Café noir"]),
+		("cafe", None, [Filter("public_name", "", keeps=False)], ["Matinale", "Tubes"]),
+		("", "sound", [Filter("state", "active")], ["Jingle", "Direct"]),
+		("", "sound", [Filter("type", "stream")], ["Direct"]),
+		("", "sound", [Filter("location", "/srv/Mélodies/", operator=Operator.INSIDE)], ["Aube – Matin clair"]),
+		("", "sound", [Filter("location", "/srv/", keeps=False, operator=Operator.INSIDE)], ["Direct"]),
+		("avril", "sound", [Filter("artist", "Aube")], ["Aube – Avril"]),
+	],
+)  # fmt: skip
+def test_un_element_repond_a_tous_les_filtres(
+	harness: Harness, text: str, category: str | None, filters: list[Filter], expected: list[str]
+) -> None:
+	page = harness.page(Criteria(text, category, filters=tuple(filters)))
+
+	assert sorted(_names(page)) == sorted(expected)
+	assert page.total == len(expected)
+
+
+def test_les_pages_d_un_filtre_se_suivent(harness: Harness) -> None:
+	criteria = Criteria(filters=(Filter("artist", "Aube"),))
+
+	first = harness.page(criteria, 1)
+	last = first.results[-1]
+	second = harness.page(criteria, 1, After(last.category, last.identifier, 1))
+
+	assert (_names(first), _names(second), first.total) == (["Aube – Avril"], ["Aube – Matin clair"], 2)
+
+
+@pytest.mark.parametrize(
+	("category", "filter_", "expected"),
+	[
+		("bank", Filter("mode", "random"), ["Automne", "Projets"]),
+		("bank", Filter("public_name", "", keeps=False), ["Jingles", "Projets"]),
+		("sequence", Filter("public_name", ""), ["Brouillon"]),
+		("event", Filter("priority", "show"), ["Journal", "Magazine", "Nocturne"]),
+	],
+)
+def test_une_liste_se_filtre_par_ses_colonnes(
+	empty: Harness, category: str, filter_: Filter, expected: list[str]
+) -> None:
+	empty.fill(category)
+
+	page = empty.page(Criteria("", category, filters=(filter_,)))
+
+	assert (sorted(_names(page)), page.overall) == (expected, len(LISTED[category]))
 
 
 # ─── Les étiquettes (https://github.com/dascritch/machincast/issues/1099) ───

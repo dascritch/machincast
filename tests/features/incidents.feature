@@ -89,3 +89,25 @@ Fonctionnalité: Écran des incidents
 		Et j'ouvre l'onglet « Antenne »
 		Et Machin player note l'incident « flux tombé » à « 2026-10-19 20:50:00 »
 		Alors l'onglet des incidents, caché, garde 3 entrées
+
+	# ─── Les filtres d'une colonne (https://github.com/dascritch/machincast/issues/827) ───
+
+	Scénario: Le clic droit ne montre qu'un niveau, une nature, un message, une banque ou un événement
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Incidents »
+		Alors le clic droit sur la cellule « rien à diffuser » du tableau propose « Seulement ce message », « Cacher ce message », « Exporter ce tableau… »
+		Quand je choisis « Seulement le niveau « alerte » » au clic droit sur la cellule « alerte » du tableau
+		Alors les filtres posés sur le tableau sont « Niveau : alerte »
+		Et la liste des incidents montre les natures « blanc », « fichier modifié »
+		Quand je choisis « Cacher la nature « blanc » » au clic droit sur la cellule « blanc » du tableau
+		Alors les filtres posés sur le tableau sont « Niveau : alerte », « Sauf nature : blanc »
+		Et la liste des incidents montre les natures « fichier modifié »
+		Et le compte des incidents est « 1 entrée »
+
+	Scénario: Un nouvel incident que cache un filtre ne se montre pas
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Incidents »
+		Et je choisis « Cacher la nature « fichier introuvable » » au clic droit sur la cellule « fichier introuvable » du tableau
+		Et Machin player note l'incident « fichier introuvable » à « 2026-10-19 20:50:00 »
+		Et Machin player note l'incident « flux tombé » à « 2026-10-19 20:51:00 »
+		Alors la liste des incidents montre bientôt les natures « flux tombé », « blanc », « fichier modifié »

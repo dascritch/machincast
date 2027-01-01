@@ -382,3 +382,27 @@ Fonctionnalité: Recherche globale
 		Et je tape « spot » dans le champ de recherche
 		Et je clique sur le titre « Nom interne » des résultats
 		Alors les résultats exportés sont 1250, de « Spot 01 » à « Spot 999 »
+
+	# ─── Les filtres d'une colonne (https://github.com/dascritch/machincast/issues/827) ───
+
+	Scénario: Le clic droit sur un résultat ne montre que son type, son statut, ou, d'un sonore, son artiste et son titre
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Rechercher… » dans le menu « Affichage »
+		Et je tape « caf » dans le champ de recherche
+		Alors le clic droit sur la cellule « Les Gaufres – Café à minuit » du tableau propose « Copier », « Seulement l'artiste « Les Gaufres » », « Cacher l'artiste « Les Gaufres » », « Seulement les sonores sans artiste », « Seulement le titre « Café à minuit » », « Cacher le titre « Café à minuit » », « Seulement les sonores sans titre », « Insérer après le sonore en cours », « Exporter ce tableau… »
+		Et le clic droit sur la cellule « Le petit CAFÉ » du tableau propose « Copier », « Seulement ceux sans nom public », « Cacher ceux sans nom public », « Exporter ce tableau… »
+		Quand je choisis « Seulement le type « Sonore » » au clic droit sur la cellule « Sonore » du tableau
+		Alors les filtres posés sur le tableau sont « Type : Sonore »
+		Et les résultats nommés sont « Café Noir – Nuit blanche », « Les Gaufres – Café à minuit »
+		Et l'onglet ouvert est « Recherche : caf, Type : Sonore »
+		Quand je choisis « Cacher le statut « désactivé » » au clic droit sur la cellule « désactivé » du tableau
+		Alors les résultats nommés sont « Les Gaufres – Café à minuit »
+
+	Scénario: Un filtre suffit à chercher, même sans texte
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Rechercher… » dans le menu « Affichage »
+		Et je choisis « Seulement les sonores sans titre » dans l'entonnoir du tableau
+		Alors l'onglet ouvert est « Recherche : Sans titre »
+		Et le compte des résultats est « aucun résultat »
+		Quand je choisis « Retirer tous les filtres » dans l'entonnoir du tableau
+		Alors le compte des résultats est « Tapez au moins 2 caractères. »

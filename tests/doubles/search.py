@@ -9,6 +9,7 @@ import threading
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from machincast.interface.filters import Filter, Sieve
 from machincast.interface.folding import without_accents
 from machincast.interface.search_repository import (
 	After,
@@ -113,6 +114,7 @@ class InMemorySearch:
 	def _page(self, criteria: Criteria, limit: int | None, after: After | None) -> FoundPage:
 		sought = [found for found in self.elements if self._offered(criteria, found)]
 		matching = [found for found in sought if (self._matches(criteria, found)) and (self._tagged(criteria, found))]
+		matching = [found for found in matching if _answers(criteria.filters, found)]
 		found_list = self._sorted(criteria, matching)
 		start = 0
 		if after is not None:
@@ -162,6 +164,8 @@ class InMemorySearch:
 			created_at=found.created_at,
 			banks=found.banks,
 			plays=found.plays,
+			artist=found.artist,
+			title=found.title,
 		)
 
 	def _matches(self, criteria: Criteria, found: Found) -> bool:
@@ -251,6 +255,22 @@ class InMemorySearch:
 			Column.BANKS: lambda found: found.banks.lower(),
 			Column.PLAYS: lambda found: {None: ""}.get(found.plays, found.plays),
 		}
+
+
+OF_SOUNDS = ("artist", "title")
+"""Ce qui n'a pas d'objet pour un autre élément : il ne répond pas à un tel filtre."""
+FIELDS = {"type": "sound_type", "location": "address"}
+"""Le champ de Found que lit un filtre, quand il n'a pas son nom."""
+
+
+def _answers(filters: tuple[Filter, ...], found: Found) -> bool:
+	return all(_kept(filter_, found) for filter_ in filters)
+
+
+def _kept(filter_: Filter, found: Found) -> bool:
+	if (filter_.column in OF_SOUNDS) and (found.category != "sound"):
+		return not filter_.keeps
+	return Sieve((filter_,)).keeps({filter_.column: getattr(found, FIELDS.get(filter_.column, filter_.column))})
 
 
 def _state(found: Found) -> str:

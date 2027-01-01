@@ -60,14 +60,22 @@ class TableFilters(QObject):
 	"""Les filtres ne sont plus les mêmes."""
 
 	def __init__(
-		self, field: QLineEdit, columns: Columns, read: Callable[[QModelIndex], Sequence[Filter]], parent: QWidget
+		self,
+		field: QLineEdit,
+		columns: Columns,
+		read: Callable[[QModelIndex], Sequence[Filter]],
+		parent: QWidget,
+		*,
+		sounds: bool = True,
 	) -> None:
 		"""field : le champ « Filtrer… ». read : ce que filtrerait la cellule à cet index, aucun filtre si elle n'en
-		offre pas."""
+		offre pas. sounds : le tableau montre des sonores, l'entonnoir offre ce qui les distingue."""
 		super().__init__(parent)
 		self.filters: tuple[Filter, ...] = ()
 		self.field = field
 		self.read = read
+		self.criteria: Sequence[Filter] = {True: [WITHOUT_TITLE], False: []}[sounds]
+		"""Ce qu'offre l'entonnoir, d'un clic."""
 		self.bar = FilterBar(parent)
 		self.bar.hide()
 		self.bar.removed.connect(self._remove)
@@ -105,7 +113,7 @@ class TableFilters(QObject):
 	def menu(self) -> QMenu:
 		"""Celui de l'entonnoir."""
 		menu = QMenu(self.field)
-		menu.addActions([self._entry(menu, *entry) for entry in entries(WITHOUT_TITLE)[:1]])
+		menu.addActions([self._entry(menu, *entries(criterion)[0]) for criterion in self.criteria])
 		menu.addSeparator()
 		remove = menu.addAction(REMOVE_ALL)
 		remove.setEnabled(self.filters != ())

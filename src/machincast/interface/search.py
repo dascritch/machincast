@@ -27,6 +27,7 @@ chercher, même sans texte, et le titre de l'onglet le dit.
 """
 
 from collections.abc import Callable
+from functools import partial
 
 from PySide6.QtCore import QModelIndex, QPoint, Qt, Signal
 from PySide6.QtWidgets import (
@@ -43,10 +44,13 @@ from PySide6.QtWidgets import (
 from machincast.i18n import _, counted
 from machincast.interface import clipboard, icons
 from machincast.interface.columns import Columns
+from machincast.interface.filter_words import said
+from machincast.interface.found_filters import cell_filters
 from machincast.interface.found_table import FoundTable, Layout, Row, show_in
 from machincast.interface.interruption import ON_AIR_NOTHING
 from machincast.interface.lists import STATES
 from machincast.interface.search_repository import Column, Criteria, Found, SearchRepository
+from machincast.interface.table_filters import TableFilters
 
 SEARCH_FIELDS_POINT = "interface.search_fields"
 """Le point des champs des plugins (machincast.plugins.points.CORE)."""
@@ -122,9 +126,9 @@ class SearchScreen(QWidget):
 		"""Ceux des plugins, à droite du texte."""
 		self.sought = QHBoxLayout()
 		self.sought.addWidget(self.field, 1)
-		arrangement.addLayout(self.sought)
 		self.count = QLabel(TOO_SHORT, self)
-		arrangement.addWidget(self.count)
+		self.sought.addWidget(self.count)
+		arrangement.addLayout(self.sought)
 		self.model = FoundTable(repository, LAYOUT, self)
 		self.model.complete = self._completed
 		self.table = QTableView(self)
@@ -139,6 +143,9 @@ class SearchScreen(QWidget):
 		self.columns.line_menu = self.line_menu
 		show_in(self.columns, self.model)
 		clipboard.shortcuts(self.table, self.copy)
+		self.filters = TableFilters(self.field, self.columns, partial(cell_filters, self.model), self)
+		self.filters.changed.connect(self._filtered)
+		arrangement.addWidget(self.filters.bar)
 		arrangement.addWidget(self.table)
 		# Un clic sur un titre de colonne trie les résultats ; avant, ils gardent leur ordre.
 		self.table.setSortingEnabled(True)
@@ -154,8 +161,9 @@ class SearchScreen(QWidget):
 
 	def title(self) -> str:
 		"""« Recherche » sans rien chercher, « Recherche : jingle » avec un texte, puis ce qu'en disent les champs des
-		plugins."""
-		text = ", ".join(filter(None, [self.field.text().strip(), *(field.said() for field in self.fields)]))
+		plugins et les filtres."""
+		told = [*(field.said() for field in self.fields), *map(said, self.filters.filters)]
+		text = ", ".join(filter(None, [self.field.text().strip(), *told]))
 		if text == "":
 			return TITLE
 		return TITLED.format(text=text)
@@ -186,15 +194,19 @@ class SearchScreen(QWidget):
 		self._find()
 		self.retitled.emit()
 
+	def _filtered(self) -> None:
+		self.model.filters = self.filters.filters
+		self._sought()
+
 	def _completed(self, criteria: Criteria) -> Criteria:
 		for field in self.fields:
 			criteria = field.complete(criteria)
 		return criteria
 
 	def _find(self) -> None:
-		"""Un texte trop court ne se cherche pas, sauf si le champ d'un plugin restreint déjà la recherche."""
+		"""Un texte trop court ne se cherche pas, sauf si un filtre ou le champ d'un plugin restreint déjà la recherche."""
 		sought = self.field.text().strip()
-		if (len(sought) < MINIMUM) and (self._completed(Criteria()) == Criteria()):
+		if (len(sought) < MINIMUM) and (self._completed(Criteria(filters=self.model.filters)) == Criteria()):
 			self.model.clear()
 			return
 		self.model.search(sought)
