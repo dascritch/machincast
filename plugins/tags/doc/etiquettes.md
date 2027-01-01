@@ -35,15 +35,18 @@ Dans une banque, un fichier qui vient d'y être déposé ne peut recevoir d'éti
 
 ## Chercher par étiquette
 
-L'onglet Recherche (Ctrl+F) a une liste à droite du texte :
+L'entonnoir, au bout du champ de l'onglet Recherche (Ctrl+F), propose **Étiquette…**.
+Une petite fenêtre demande laquelle, d'une phrase : « Seulement les sonores Ambiance : festif ».
 
-- une étiquette ne montre que les sonores qui la portent ;
+- **Seulement** ne montre que les sonores qui la portent ; **Cacher**, tous les autres.
 - **Sans étiquette** montre ceux qui n'en ont aucune, pour finir d'étiqueter une discothèque.
+- Une seconde étiquette s'ajoute à la première : seuls restent les sonores qui portent les deux.
 
 Le texte tapé restreint encore ; il n'est pas nécessaire.
 Choisir ensuite les sonores trouvés pour les copier dans une banque, ou leur ajouter une étiquette d'un clic droit.
 
-Une recherche rouverte reprend son texte, pas son étiquette.
+Le même entonnoir est dans la liste des sonores, le choix de sonores à ajouter à une banque, l'airplay et la simulation ([Filtrer un tableau](../../../doc/fr/utilisateur/listes.md#filtrer-un-tableau)).
+Une étiquette renommée garde son ancien nom dans une vue enregistrée, qui la trouve toujours.
 
 ## Créer une étiquette
 

@@ -30,7 +30,7 @@ enabled = ["tags"]
 | `src/machincast_tags/entry.py` | La saisie : elle propose les étiquettes qui existent, et demande son type à une nouvelle. |
 | `src/machincast_tags/selection.py` | Les entrées du clic droit sur plusieurs sonores, et la fenêtre qui y ajoute une étiquette, par le point « interface.context_menu » ([#1097](https://github.com/dascritch/machincast/issues/1097)). |
 | `src/machincast_tags/management.py` | La fenêtre du plugin, qui renomme, réunit et supprime les types et les étiquettes ([#1098](https://github.com/dascritch/machincast/issues/1098)). |
-| `src/machincast_tags/search_field.py` | La liste des étiquettes de l'onglet Recherche, par le point « interface.search_fields » ([#1099](https://github.com/dascritch/machincast/issues/1099)). |
+| `src/machincast_tags/criterion.py` | Le critère « Étiquette… » de l'entonnoir des tableaux qui montrent des sonores, par le point « interface.sound_criteria » ([#1099](https://github.com/dascritch/machincast/issues/1099), [#827](https://github.com/dascritch/machincast/issues/827)). |
 | `src/machincast_tags/file_genres.py` | Dans `Machin_indexer`, le genre écrit dans un fichier, posé en étiquette, par le point « indexer.sound_detailed » ([#1100](https://github.com/dascritch/machincast/issues/1100)). |
 | `src/machincast_tags/file_genres_repository.py` | Le port par lequel il pose et retient ce genre. |
 | `src/machincast_tags/file_genres_postgres.py` | Ses requêtes, au rôle de `Machin_indexer`. |
@@ -41,4 +41,4 @@ enabled = ["tags"]
 | `src/machincast_tags/vocabulary_repository.py` | Le port par lequel la fenêtre lit et change les types et les étiquettes. |
 | `src/machincast_tags/vocabulary_postgres.py` | Ses requêtes. |
 | `src/machincast_tags/texts.py` | Ses textes, et leur traduction. |
-| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : l'encart et sa saisie (`tag_rules.feature`), le clic droit (`selection_rules.feature`), la recherche (`search_rules.feature`), le genre des fichiers (`genre_rules.feature`) et la fenêtre (`vocabulary_rules.feature`) en mémoire, la vraie fiche sur la base de test (`tags.feature`), et les suites de contrat des ports (`contrat/`). |
+| `tests/` | Ses scénarios, lancés par `bin/Machin dev-test`, après ceux du cœur : l'encart et sa saisie (`tag_rules.feature`), le clic droit (`selection_rules.feature`), l'entonnoir (`criterion_rules.feature`), le genre des fichiers (`genre_rules.feature`) et la fenêtre (`vocabulary_rules.feature`) en mémoire, la vraie fiche sur la base de test (`tags.feature`), et les suites de contrat des ports (`contrat/`). |

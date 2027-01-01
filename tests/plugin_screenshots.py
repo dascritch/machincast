@@ -43,6 +43,7 @@ from machincast.clock import FixedClock, SystemClock
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
 from machincast.i18n import _
+from machincast.interface import sound_criteria
 from machincast.interface.calendar import Calendar
 from machincast.interface.card import Card, CardSection
 from machincast.interface.plugin_presentation import HEIGHT
@@ -609,10 +610,13 @@ class Studio:
 		self.window._open_search("")
 		search = self.window.ui.tabs.currentWidget()
 		assert isinstance(search, SearchScreen)
-		choice = self.child(search, QComboBox, "searched_tag")
-		choice.setCurrentIndex(2)
+		(tag,) = [found for found in sound_criteria.offered(search.field) if found.column == "tag"]
+		dialog = sound_criteria.CriterionDialog(tag, search)
+		search.filters.add(dialog.chosen())
+		dialog.reject()
 		screenshots.searched()
-		self.take("tags", "screen-tag-search", self.window, rows(self.window, search.table, 1, search.field, choice))
+		around_pill = rows(self.window, search.table, 1, search.field, search.filters.bar)
+		self.take("tags", "screen-tag-search", self.window, around_pill)
 		screenshots._close_tab(self.window)
 		with self.settings("tags") as window:
 			tree = self.child(window, QTreeWidget, "vocabulary")

@@ -87,8 +87,10 @@
 	Un nouveau critère s'ajoute à `search_repository.Criteria`, puis à la requête (`queries.search`) et à la doublure, avec son cas dans la suite de contrat ; jamais par un filtre de Qt, qui ne verrait que les lignes déjà lues.
 	Ce que la base ne sait pas d'un élément est une note (`search_repository.Note`), que `lists_postgres.read_notes` lit dans le fil de la recherche ; un long calcul en Python y arrête l'interface autant que dans le sien.
 	Un texte se compare par `queries.folding.searched`, jamais par `translate()`, qui rendait la recherche trois fois plus longue.
-	Les valeurs de la requête se lient une seule fois, en tête, par un `WITH` : la notation `%(nom)s` est refusée par le socle.
+	Les valeurs de la requête se lient une seule fois, en tête, par un `WITH`, celles des filtres après elles : la notation `%(nom)s` est refusée par le socle.
 	Un onglet de recherche demande une fiche par son signal `opened(kind, identifier, name)`, comme l'onglet Antenne.
+- Un tableau qui se filtre a un `table_filters.TableFilters` ([#827](https://github.com/dascritch/machincast/issues/827), [§ 8.2](../spec/8-interface-graphique/8.2-recherche-et-navigation.md#filtres-dun-tableau)) : il dit ce que filtre chacune de ses cellules, et se relit au signal `changed`.
+	Une nouvelle colonne filtrée a ses textes dans `filter_words.WORDS`, et, si une requête la lit, son expression dans `FILTERED`, avec son cas dans la suite de contrat.
 - Une lecture de la base qui suit la frappe se fait hors du fil de l'interface, par `search_job.SearchJob` ([#1005](https://github.com/dascritch/machincast/issues/1005)) : une seule à la fois par onglet, et la suivante arrête la précédente jusque dans PostgreSQL.
 	Elle a sa propre connexion : celle de l'interface ne sert que dans son fil.
 	Sa fin se guette depuis le fil de l'interface ; un écran qui se ferme l'arrête (`shut_down`).
