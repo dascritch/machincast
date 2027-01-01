@@ -12,7 +12,8 @@ Supprimer un sonore, c'est supprimer sa ligne en base, jamais son fichier ; supp
 Chaque ligne qui les déplace porte le commentaire `sonore déplacé avec accord :` (`protection.CONSENT_MARK`).
 Rien d'autre ne déplace jamais un sonore.
 
-**Une seule création** ([#107](https://github.com/dascritch/machincast/issues/107)) : à la demande de l'utilisateur, l'export d'une simulation en son écrit un nouveau fichier sonore, jamais à la place d'un fichier existant, jamais dans un répertoire de banque.
+**Deux créations**, à la demande de l'utilisateur : l'export d'une simulation en son ([#107](https://github.com/dascritch/machincast/issues/107)), et l'enregistrement d'une source en direct ([#733](https://github.com/dascritch/machincast/issues/733)).
+C'est toujours un nouveau fichier, jamais à la place d'un fichier existant, jamais dans un répertoire de banque (`protection.bank_holding`).
 Il s'écrit sous un nom provisoire, et `protection.create_sound` lui donne le sien une fois fini ; il ne va pas dans la liste des fichiers créés : MachinCast n'y touche plus, comme à tout sonore.
 Rien d'autre ne crée un fichier sonore.
 

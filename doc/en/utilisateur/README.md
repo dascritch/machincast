@@ -60,6 +60,7 @@ Each has its guide:
 | [Slack for Push](../../../plugins/push_slack/doc/slack.en.md) | A sending mode of Push: a message in a Slack channel. |
 | [Cartwall](../../../plugins/cartwall/doc/cartouchier.en.md) | Touch buttons, in the intranet, that act on the air. |
 | [Loudness normalisation](../../../plugins/loudness_normalization/doc/normalisation.en.md) | The level of the sounds brought to the same loudness. |
+| [Live recording](../../../plugins/live_recording/doc/enregistrement-du-direct.en.md) | Keeping a trace of a feed or an audio input, to edit it or broadcast it again. |
 | [Tags](../../../plugins/tags/doc/etiquettes.en.md) | Describe the sounds in your own words: genre, mood, tempo. |
 | [Regular station ID](../../../plugins/timely_station_id/doc/station-id.en.md) | A station ID about every quarter of an hour. |
 | [Rotation audit](../../../plugins/rotation_audit/doc/rotations.en.md) | The time between two plays of the same title of each bank, compared to the aimed rotation. |

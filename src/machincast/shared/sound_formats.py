@@ -15,7 +15,10 @@ ENCODERS = {
 	".ogg": "vorbisenc quality={quality} ! oggmux",
 	".mp3": "lamemp3enc target=quality quality={quality} ! xingmux",
 	".m4a": "voaacenc bitrate={quality} ! aacparse ! mp4mux",
+	".flac": "flacenc",
 }
+"""FLAC, sans perte, n'a pas de qualité à choisir : l'enregistrement d'une source en direct l'offre
+(https://github.com/dascritch/machincast/issues/733), pas l'export d'une simulation."""
 QUALITIES: dict[str, dict[int, float]] = {
 	".ogg": {96: 0.2, 128: 0.4, 160: 0.5, 192: 0.6, 256: 0.8},
 	".mp3": {96: 7, 128: 5, 160: 4, 192: 2, 256: 0},
@@ -27,7 +30,7 @@ constant."""
 
 def encoder(extension: str, rate: int) -> str:
 	"""La description GStreamer de l'encodeur et du conteneur d'un format, à ce débit moyen, en kb/s."""
-	return ENCODERS[extension].format(quality=QUALITIES[extension][rate])
+	return ENCODERS[extension].format(quality=QUALITIES.get(extension, {}).get(rate))
 
 
 def estimated_size(duration: timedelta, rate: int) -> int:

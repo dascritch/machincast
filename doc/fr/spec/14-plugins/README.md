@@ -37,3 +37,4 @@ Guide du développeur : [Écrire un plugin](../../developpement/plugins.md).
 - [14.30 Les étiquettes](14.30-etiquettes.md)
 - [14.31 Le rappel des sauvegardes](14.31-rappel-pra.md)
 - [14.32 Une couleur par banque](14.32-banques-colorees.md)
+- [14.33 L'enregistrement du direct](14.33-enregistrement-du-direct.md)

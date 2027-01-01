@@ -37,3 +37,4 @@ Developer guide: [Writing a plugin](../../developpement/plugins.md).
 - [14.30 The tags](14.30-etiquettes.md)
 - [14.31 The backup reminder](14.31-rappel-pra.md)
 - [14.32 A colour for each bank](14.32-banques-colorees.md)
+- [14.33 Live recording](14.33-enregistrement-du-direct.md)

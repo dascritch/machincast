@@ -9,12 +9,15 @@ entrée dans la table sonores. Il ne le renomme, ne le déplace, ne le remplace 
 - Dans le code, toute suppression, tout renommage ou tout remplacement de fichier porte, sur sa ligne ou celle du
   dessus, la justification MARQUE suivie du fichier concerné, créé par MachinCast. Un scénario de protected_code.feature
   refuse toute autre suppression dans src, bin et install.sh (injustifiees).
-- Un seul fichier sonore se crée, à la demande expresse de l'utilisateur : l'export d'une simulation en son
-  (https://github.com/dascritch/machincast/issues/107). C'est toujours un nouveau fichier (create_sound).
+- Deux fichiers sonores se créent, à la demande expresse de l'utilisateur : l'export d'une simulation en son
+  (https://github.com/dascritch/machincast/issues/107), et l'enregistrement d'une source en direct
+  (https://github.com/dascritch/machincast/issues/733). C'est toujours un nouveau fichier (create_sound), jamais dans un
+  répertoire de banque (bank_holding).
 """
 
 import os
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from machincast.i18n import _
@@ -56,11 +59,20 @@ def check_writing(path: Path) -> None:
 		raise ProtectedSoundFile(_("{path}: protected sound file, MachinCast never writes to it").format(path=path))
 
 
+def bank_holding(directory: Path, banks: Iterable[Path]) -> Path | None:
+	"""Le répertoire de banque qui contient celui-ci, ou qui est le même ; None si aucun. MachinCast n'écrit jamais dans un
+	répertoire de banque."""
+	for bank in banks:
+		if directory.resolve().is_relative_to(bank.resolve()):
+			return bank
+	return None
+
+
 def create_sound(finished: Path, destination: Path) -> None:
-	"""Donne à un export fini, écrit par MachinCast sous un nom provisoire du même répertoire, son nom de fichier sonore. Lève
+	"""Donne à un sonore fini, écrit par MachinCast sous un nom provisoire du même répertoire, son nom de fichier sonore. Lève
 	FileExistsError si un fichier a déjà ce nom : il n'est jamais remplacé."""
 	destination.open("xb").close()
-	# fichier de MachinCast : le fichier vide qui vient de réserver ce nom, que l'export fini remplace.
+	# fichier de MachinCast : le fichier vide qui vient de réserver ce nom, que le sonore fini remplace.
 	os.replace(finished, destination)
 
 

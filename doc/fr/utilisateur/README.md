@@ -60,6 +60,7 @@ Chacun a son guide :
 | [Slack pour Push](../../../plugins/push_slack/doc/slack.md) | Un mode d'envoi de Push : un message dans un canal Slack. |
 | [Cartouchier](../../../plugins/cartwall/doc/cartouchier.md) | Des boutons tactiles, dans l'intranet, qui agissent sur l'antenne. |
 | [Normalisation du niveau](../../../plugins/loudness_normalization/doc/normalisation.md) | Le niveau des sonores ramené à une même sonie. |
+| [Enregistrement du direct](../../../plugins/live_recording/doc/enregistrement-du-direct.md) | Garder une trace d'un feed ou d'une entrée audio, pour le remonter ou le rediffuser. |
 | [Étiquettes](../../../plugins/tags/doc/etiquettes.md) | Décrire les sonores avec ses propres mots : genre, ambiance, tempo. |
 | [Station ID régulier](../../../plugins/timely_station_id/doc/station-id.md) | Un station ID environ tous les quarts d'heure. |
 | [Audit des rotations](../../../plugins/rotation_audit/doc/rotations.md) | Le temps entre deux passages d'un même titre de chaque banque, comparé à la rotation visée. |

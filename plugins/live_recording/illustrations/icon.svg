@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+	<title>Un micro de studio, et le point rouge d'un enregistrement</title>
+	<rect width="100" height="100" rx="18" fill="#26323f"/>
+	<rect x="34" y="14" width="26" height="42" rx="13" fill="#dfe6ec"/>
+	<path d="M24 44a23 23 0 0 0 46 0M47 67v13M33 82h28" fill="none" stroke="#dfe6ec" stroke-width="6" stroke-linecap="round"/>
+	<circle cx="76" cy="26" r="11" fill="#e0393e"/>
+</svg>

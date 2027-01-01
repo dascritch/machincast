@@ -19,6 +19,7 @@ import numpy
 from numpy.typing import NDArray
 
 from machincast.i18n import _
+from machincast.protection import bank_holding
 from machincast.shared.montage import Montage, Segment
 from machincast.shared.sound_formats import EXTENSIONS
 
@@ -35,10 +36,6 @@ Sound = NDArray[numpy.float32]
 
 class UnreadableSound(Exception):
 	"""Un sonore qui ne se décode pas."""
-
-
-class ExportFailed(Exception):
-	"""L'export ne peut pas se faire : le message dit pourquoi."""
 
 
 class Reader(Protocol):
@@ -61,11 +58,11 @@ class AudioFile(Protocol):
 	"""Le fichier qui s'encode."""
 
 	def write(self, sound: Sound) -> None:
-		"""Lève ExportFailed."""
+		"""Lève EncodingFailed."""
 		...
 
 	def finish(self) -> None:
-		"""Attend que tout soit écrit ; lève ExportFailed."""
+		"""Attend que tout soit écrit ; lève EncodingFailed."""
 		...
 
 	def close(self) -> None: ...
@@ -82,12 +79,11 @@ def refusal(destination: Path, banks: Collection[Path]) -> str | None:
 		return _("{path} already exists: MachinCast never replaces a sound file, choose another name").format(
 			path=destination
 		)
-	directory = destination.parent.resolve()
-	for bank in banks:
-		if directory.is_relative_to(bank.resolve()):
-			return _("{path} is in {bank}, the directory of a bank: MachinCast never writes there").format(
-				path=destination, bank=bank
-			)
+	bank = bank_holding(destination.parent, banks)
+	if bank is not None:
+		return _("{path} is in {bank}, the directory of a bank: MachinCast never writes there").format(
+			path=destination, bank=bank
+		)
 	return None
 
 

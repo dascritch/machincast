@@ -10587,10 +10587,6 @@ msgstr ""
 msgid "{path}: unreadable, silent in the export: {error}"
 msgstr "{path} : illisible, silencieux dans l'export : {error}"
 
-#: machincast/player/mixdown_gstreamer.py
-msgid "the encoder does not finish the file"
-msgstr "l'encodeur ne finit pas le fichier"
-
 #: machincast/player/outputs.py
 msgid "inaccessible output"
 msgstr "sortie inaccessible"
@@ -11875,6 +11871,10 @@ msgstr "dans le menu des applications"
 #: machincast/shortcut.py
 msgid "on the desktop"
 msgstr "sur le bureau"
+
+#: machincast/sound_writer.py
+msgid "the encoder does not finish the file"
+msgstr "l'encodeur ne finit pas le fichier"
 
 #: machincast/status.py
 msgid ""

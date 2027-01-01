@@ -1,36 +1,28 @@
-"""Adaptateurs GStreamer du mixage d'un montage (https://github.com/dascritch/machincast/issues/107) : le décodage de chaque
-sonore, et l'encodage du fichier exporté. Aucun n'ouvre de sortie audio, et chacun va aussi vite qu'il le peut.
+"""Adaptateur GStreamer du mixage d'un montage (https://github.com/dascritch/machincast/issues/107) : le décodage de chaque
+sonore, aussi vite qu'il le peut, sans sortie audio. Le fichier s'écrit par machincast.sound_writer.
 """
 
-from pathlib import Path
 from typing import cast
 
 import gi
 import numpy
 
 gi.require_version("Gst", "1.0")
-from gi.repository import GLib, Gst  # noqa: E402
+from gi.repository import Gst  # noqa: E402
 
 from machincast.i18n import _  # noqa: E402
 from machincast.player.engine import made_effects  # noqa: E402
-from machincast.player.mixdown import RATE, ExportFailed, Sound, UnreadableSound  # noqa: E402
+from machincast.player.mixdown import RATE, Sound, UnreadableSound  # noqa: E402
 from machincast.shared.montage import Segment  # noqa: E402
-from machincast.shared.sound_formats import encoder  # noqa: E402
+from machincast.sound_writer import raw  # noqa: E402
 
-RAW = f"audio/x-raw,format=F32LE,layout=interleaved,rate={RATE},channels=2"
+RAW = raw(RATE)
 DECODING = (
 	f"uridecodebin name=file ! audioconvert ! audioresample ! {RAW} ! volume name=gain"
 	f" audioconvert name=after ! audioresample ! {RAW} ! appsink name=sink sync=false max-buffers=50"
 )
-FRAME_SIZE = 8
-"""Octets d'un échantillon stéréo."""
 GUARD_DELAY = 10 * Gst.SECOND
 """Sans rien recevoir pendant ce délai, le décodage d'un sonore est bloqué."""
-FINISHING_DELAY = 60 * Gst.SECOND
-"""Ce que l'encodeur a pour finir son fichier, quand il a reçu tout le son."""
-PENDING = 5 * RATE * FRAME_SIZE
-"""Octets que l'encodeur garde en attente, cinq secondes : au-delà, le mixage l'attend."""
-PAUSE = Gst.SECOND // 50
 
 
 def _error(pipeline: Gst.Pipeline) -> str | None:
@@ -116,52 +108,3 @@ class GStreamerSounds:
 
 	def open(self, segment: Segment) -> DecodedSound:
 		return DecodedSound(segment)
-
-
-class EncodedFile:
-	"""Adaptateur GStreamer d'AudioFile : le son reçu s'encode dans le format, au débit moyen demandé."""
-
-	def __init__(self, path: Path, extension: str, rate: int) -> None:
-		Gst.init(None)
-		try:
-			self.pipeline = cast(
-				Gst.Pipeline,
-				Gst.parse_launch(
-					f"appsrc name=source format=time ! audioconvert ! {encoder(extension, rate)} ! filesink name=file"
-				),
-			)
-		except GLib.Error as error:
-			raise ExportFailed(error.message) from error
-		self.source = cast(Gst.Element, self.pipeline.get_by_name("source"))
-		self.source.set_property("caps", Gst.Caps.from_string(RAW))
-		self.source.set_property("max-bytes", PENDING)
-		cast(Gst.Element, self.pipeline.get_by_name("file")).set_property("location", str(path))
-		self.frames = 0
-		self.pipeline.set_state(Gst.State.PLAYING)
-
-	def write(self, sound: Sound) -> None:
-		buffer = Gst.Buffer.new_wrapped(sound.astype("<f4").tobytes())
-		buffer.pts = self.frames * Gst.SECOND // RATE
-		buffer.duration = len(sound) * Gst.SECOND // RATE
-		self.frames += len(sound)
-		self.source.emit("push-buffer", buffer)
-		self._wait(Gst.MessageType.ERROR, 0)
-		while self.source.get_property("current-level-bytes") >= PENDING:
-			self._wait(Gst.MessageType.ERROR, PAUSE)
-
-	def finish(self) -> None:
-		self.source.emit("end-of-stream")
-		if not self._wait(Gst.MessageType.ERROR | Gst.MessageType.EOS, FINISHING_DELAY):
-			raise ExportFailed(_("the encoder does not finish the file"))
-
-	def _wait(self, kinds: Gst.MessageType, delay: int) -> bool:
-		"""Attend un de ces messages, ce délai au plus ; vrai s'il est venu. Une erreur arrête l'export."""
-		message = self.pipeline.get_bus().timed_pop_filtered(delay, kinds)
-		if message is None:
-			return False
-		if message.type == Gst.MessageType.ERROR:
-			raise ExportFailed(str(message.parse_error()[0].message))
-		return True
-
-	def close(self) -> None:
-		self.pipeline.set_state(Gst.State.NULL)

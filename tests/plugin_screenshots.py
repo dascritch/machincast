@@ -88,6 +88,7 @@ CAPTURES = {
 	"color_the_shows": ("screen-calendar", "screen-genres"),
 	"crossfades": ("screen-tracks",),
 	"feed": ("screen-list",),
+	"live_recording": ("screen-settings",),
 	"loudness_normalization": ("screen-bank", "screen-settings"),
 	"metadata": ("screen-event", "screen-fields"),
 	"php_implant": ("screen-implant",),
@@ -507,6 +508,21 @@ class Studio:
 		tabs = self.window.ui.tabs.tabBar()
 		zone = rows(self.window, screen.findChildren(QTableView)[0], 1, tabs, width=WIDTH)
 		self.take("feed", "screen-list", self.window, zone)
+
+	def live_recording(self) -> None:
+		"""Un feed coché, et un répertoire du poste ; rien ne s'enregistre."""
+		with self.settings("live_recording") as window:
+			window.resize(WIDTH, 0)
+			sources = self.child(window, QListWidget, "sources")
+			sources.item(0).setCheckState(Qt.CheckState.Checked)
+			sources.setMaximumHeight(4 * sources.sizeHintForRow(0))
+			directory = self.child(window, QLineEdit, "directory")
+			directory.setText("/srv/studio")
+			fields = (self.child(window, QWidget, name) for name in ("format", "rate", "estimate", "save"))
+			window.adjustSize()
+			screenshots.pause(0.2)
+			zone = around(window, *self.labelled(window, [sources, directory, *fields]))
+			self.take("live_recording", "screen-settings", window, zone)
 
 	def loudness_normalization(self) -> None:
 		with self.card("bank", self.demonstration.banks["lourde"]) as card:

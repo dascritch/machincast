@@ -31,13 +31,14 @@ from machincast.cli import launch
 from machincast.configuration import Configuration
 from machincast.database import Role, open_connection
 from machincast.i18n import N_, _
-from machincast.player.mixdown import ExportFailed, Mixdown, refusal
-from machincast.player.mixdown_gstreamer import EncodedFile, GStreamerSounds
+from machincast.player.mixdown import RATE, Mixdown, refusal
+from machincast.player.mixdown_gstreamer import GStreamerSounds
 from machincast.player.progress import Progress
 from machincast.protection import create_sound
 from machincast.shared import montage
 from machincast.shared.montage import Montage
-from machincast.shared.sound_formats import DEFAULT_RATE, RATES
+from machincast.shared.sound_formats import DEFAULT_RATE, RATES, encoder
+from machincast.sound_writer import EncodingFailed, SoundWriter
 
 EXECUTABLE = "Machin_simulation_audio"
 DESCRIPTION = N_("Exports the sound of a simulation")
@@ -65,12 +66,12 @@ def _stop(_signal: int, _frame: FrameType | None) -> None:
 
 
 def export(played: Montage, destination: Path, rate: int, progress: Callable[[datetime], None]) -> int:
-	"""Exporte le montage dans ce nouveau fichier ; le nombre de sonores illisibles. Lève ExportFailed ou OSError."""
+	"""Exporte le montage dans ce nouveau fichier ; le nombre de sonores illisibles. Lève EncodingFailed ou OSError."""
 	temporary = destination.with_name(f".{destination.name}.{os.getpid()}.partiel")
 	temporary.open("xb").close()
 	mixdown = Mixdown(played, GStreamerSounds())
 	try:
-		file = EncodedFile(temporary, destination.suffix.lower(), rate)
+		file = SoundWriter(temporary, encoder(destination.suffix.lower(), rate), RATE)
 		try:
 			mixdown.into(file, progress)
 		finally:
@@ -94,7 +95,7 @@ def run(configuration: Configuration, options: argparse.Namespace) -> int:
 			return FAILURE_CODE
 		played = montage.read(options.montage.read_text(encoding="utf-8"))
 		export(played, destination, options.rate, Progress(played.start, played.end))
-	except (psycopg.Error, OSError, ExportFailed) as error:
+	except (psycopg.Error, OSError, EncodingFailed) as error:
 		log.error(_("export impossible: {error}").format(error=error))
 		return FAILURE_CODE
 	log.info(_("output: {path}").format(path=destination))
