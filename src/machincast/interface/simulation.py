@@ -27,6 +27,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
+from typing import cast
 
 from PySide6.QtCore import QDate, QDateTime, QModelIndex, QProcess, Qt, QTime, Signal
 from PySide6.QtGui import QStandardItem, QStandardItemModel
@@ -46,7 +47,7 @@ from PySide6.QtWidgets import (
 
 from machincast.clock import Clock
 from machincast.i18n import _, counted, ngettext
-from machincast.interface import answering_sounds, dialogs, kinds, scrolling
+from machincast.interface import answering_sounds, dialogs, display, kinds, scrolling, simulation_sound
 from machincast.interface.columns import Columns
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, EventStripe
 from machincast.interface.filters import Filter, directory, of_play
@@ -60,6 +61,7 @@ from machincast.interface.table_formats import offered, save, with_extension
 from machincast.log import TIMESTAMP
 from machincast.player.simulation import default_name
 from machincast.plugins.tables import TableFormat
+from machincast.shared import montage
 
 log = logging.getLogger(__name__)
 
@@ -91,12 +93,17 @@ FORMATS = {
 ANOMALY_PREFIX = _("simulation: ")
 PROMPTS = _("Set the period, then click on “Simulate”.")
 ONGOING = _("Computation in progress")
+NOT_STARTED = -1
+"""Le code de sortie d'un programme qui n'a pas démarré."""
+STOP_DELAY = 3000
+"""Millisecondes laissées au programme en cours pour s'arrêter, à la fermeture de l'onglet."""
 INVALID_PERIOD = _("The end must follow the start.")
 
 
-def simulation_command(configuration: Path | None) -> list[str]:
-	"""Machin player, lancé par le Python de l'interface, avec la même configuration qu'elle."""
-	command = [sys.executable, "-m", "machincast.player"]
+def simulation_command(configuration: Path | None, module: str = "machincast.player") -> list[str]:
+	"""Machin player, ou l'export en son d'une simulation, lancé par le Python de l'interface, avec la même configuration
+	qu'elle."""
+	command = [sys.executable, "-m", module]
 	if configuration is not None:
 		command += ["--config", str(configuration.expanduser().absolute())]
 	return command
@@ -126,11 +133,32 @@ def _instant(editing: QDateTimeEdit) -> datetime:
 	return moment.astimezone()
 
 
+def _messages(process: QProcess) -> list[str]:
+	"""Ce que le programme a écrit sur sa sortie d'erreur. Chaque message commence par son horodatage (machincast.log) ; un
+	message peut tenir sur plusieurs lignes, dont seule la première est gardée."""
+	errors = bytes(process.readAllStandardError().data()).decode("utf-8", errors="replace").splitlines()
+	return [TIMESTAMP.sub("", line) for line in errors if TIMESTAMP.match(line)]
+
+
+def _reason(messages: list[str]) -> str:
+	"""Pourquoi le programme a échoué : son dernier message."""
+	if messages == []:
+		return _("Machin player stopped without saying anything")
+	return messages[-1]
+
+
 class Computation(ProgressFrame):
-	"""L'encadré posé sur la table pendant une simulation, et la barre qui en montre la progression."""
+	"""L'encadré posé sur la table pendant une simulation, ou son export en son, et la barre qui en montre la progression."""
 
 	def __init__(self, parent: QWidget) -> None:
 		super().__init__(ONGOING, parent)
+		self.cancel = QPushButton(_("Cancel the export"), self)
+		cast(QVBoxLayout, self.layout()).addWidget(self.cancel)
+
+	def begin(self, caption: str, *, cancellable: bool) -> None:
+		self.caption.setText(caption)
+		self.cancel.setVisible(cancellable)
+		self.bar.setValue(0)
 
 	def follow(self, process: QProcess) -> None:
 		"""Machin player écrit la part simulée de la période, en pour cent, une ligne à chaque changement."""
@@ -162,6 +190,8 @@ class SimulationScreen(QWidget):
 		self.temporary = Path(tempfile.mkdtemp(prefix="machincast-simulation-"))
 		"""Répertoire des sorties de la simulation, effacé à la fermeture de l'onglet."""
 		self.process: QProcess | None = None
+		self.cancelled = False
+		"""Le programme en cours a été arrêté à la demande de l'utilisateur, ou à la fermeture de l'onglet."""
 		self.launched_list = 0
 		"""Simulations lancées depuis l'ouverture de l'onglet."""
 		self.period: tuple[datetime, datetime] | None = None
@@ -183,7 +213,7 @@ class SimulationScreen(QWidget):
 		self.simulate.clicked.connect(self.launch)
 		setting.addWidget(self.simulate)
 		self.export = QPushButton(_("Export…"), self)
-		self.export.setToolTip(_("Saves the result as .csv, .pls or .html"))
+		self.export.setToolTip(_("Saves the result as .csv, .pls or .html, or its sound as .ogg, .mp3 or .m4a"))
 		self.export.setEnabled(False)
 		self.export.clicked.connect(self._export)
 		setting.addWidget(self.export)
@@ -219,6 +249,7 @@ class SimulationScreen(QWidget):
 		self.filters.changed.connect(self._sift)
 		arrangement.addWidget(self.filters.bar)
 		self.computation = Computation(self)
+		self.computation.cancel.clicked.connect(self._cancel)
 		results = QGridLayout()
 		results.addWidget(self.table, 0, 0)
 		results.addWidget(self.computation, 0, 0, Qt.AlignmentFlag.AlignCenter)
@@ -258,8 +289,8 @@ class SimulationScreen(QWidget):
 			self.count.setText(INVALID_PERIOD)
 			return
 		self._empty()
-		program, *arguments = simulation_command(self.configuration)
-		arguments += [
+		command = simulation_command(self.configuration)
+		command += [
 			"--simulation",
 			start.isoformat(timespec="minutes"),
 			end.isoformat(timespec="minutes"),
@@ -270,20 +301,26 @@ class SimulationScreen(QWidget):
 			"--temporary",
 			"--progress",
 		]
-		process = QProcess(self)
-		process.readyReadStandardOutput.connect(lambda: self.computation.follow(process))
-		process.finished.connect(lambda code, _status: self._finish(process, code, (start, end)))
-		process.errorOccurred.connect(lambda error: self._fail(process, error))
-		self.process = process
 		self.launched_list += 1
 		self.count.clear()
-		self.computation.bar.setValue(0)
-		self._show_computation(shown=True)
 		log.info(
 			_("simulation from {start} to {end}").format(
 				start=start.isoformat(timespec="minutes"), end=end.isoformat(timespec="minutes")
 			)
 		)
+		self.computation.begin(ONGOING, cancellable=False)
+		self._run(command, partial(self._simulated, (start, end)))
+
+	def _run(self, command: list[str], done: Callable[[int, list[str]], None]) -> None:
+		"""Lance ce programme sous l'encadré. done reçoit, à sa fin, son code de sortie et ses messages."""
+		program, *arguments = command
+		process = QProcess(self)
+		process.readyReadStandardOutput.connect(lambda: self.computation.follow(process))
+		process.finished.connect(lambda code, _status: self._end(process, partial(done, code, _messages(process))))
+		process.errorOccurred.connect(lambda error: self._fail(process, error, done))
+		self.process = process
+		self.cancelled = False
+		self._show_computation(shown=True)
 		process.start(program, arguments)
 
 	def _empty(self) -> None:
@@ -297,44 +334,31 @@ class SimulationScreen(QWidget):
 			# fichier de MachinCast : une sortie de la simulation précédente, dans le répertoire temporaire de l'onglet.
 			old.unlink()
 
-	def _fail(self, process: QProcess, error: QProcess.ProcessError) -> None:
+	def _fail(self, process: QProcess, error: QProcess.ProcessError, done: Callable[[int, list[str]], None]) -> None:
 		"""Un programme qui ne démarre pas ne finit jamais : finished n'est pas émis."""
 		if error == QProcess.ProcessError.FailedToStart:
-			self._end(process)
-			self.count.setText(_("Simulation impossible: {errorstring}").format(errorstring=process.errorString()))
+			self._end(process, partial(done, NOT_STARTED, [process.errorString()]))
 
 	def _show_computation(self, *, shown: bool) -> None:
-		"""Tant que la simulation tourne, la table est grisée sous l'encadré, et une autre ne se lance pas."""
+		"""Tant que la simulation ou son export tourne, la table est grisée sous l'encadré, et rien d'autre ne se lance."""
 		self.simulate.setEnabled(not shown)
+		self.export.setEnabled((not shown) and (self.period is not None))
 		self.table.setEnabled(not shown)
 		self.computation.setVisible(shown)
 
-	def _end(self, process: QProcess) -> None:
+	def _end(self, process: QProcess, done: Callable[[], None]) -> None:
 		self.process = None
 		self._show_computation(shown=False)
 		process.deleteLater()
+		done()
 		self.finished.emit()
 
-	def _finish(self, process: QProcess, code: int, period: tuple[datetime, datetime]) -> None:
-		errors = bytes(process.readAllStandardError().data()).decode("utf-8", errors="replace").splitlines()
-		self._end(process)
-		anomalies = []
-		for line in errors:
-			if ANOMALY_PREFIX in line:
-				anomalies.append(line.split(ANOMALY_PREFIX, 1)[1])
+	def _simulated(self, period: tuple[datetime, datetime], code: int, messages: list[str]) -> None:
 		path = self.temporary / f"{NAME}.csv"
 		if (code != 0) or (not path.exists()):
-			reason = _("Machin player stopped without saying anything")
-			# Chaque message de Machin player commence par son horodatage (machincast.log) ; un message peut tenir
-			# sur plusieurs lignes.
-			messages = []
-			for line in errors:
-				if TIMESTAMP.match(line):
-					messages.append(TIMESTAMP.sub("", line))
-			if messages:
-				reason = messages[-1]
-			self.count.setText(_("Simulation impossible: {reason}").format(reason=reason))
+			self.count.setText(_("Simulation impossible: {reason}").format(reason=_reason(messages)))
 			return
+		anomalies = [line.split(ANOMALY_PREFIX, 1)[1] for line in messages if ANOMALY_PREFIX in line]
 		self._read(path)
 		self.anomalies.addItems(anomalies)
 		self.anomalies.setVisible(bool(anomalies))
@@ -401,17 +425,52 @@ class SimulationScreen(QWidget):
 			formats[filter_] = (extension, partial(self._output, extension))
 		for filter_, format_ in offered(self).items():
 			formats[filter_] = (format_.extension, partial(self._in_format, format_))
-		choice = dialogs.choose_export(self, offers, list(formats))
+		choice = dialogs.choose_export(self, offers, [*formats, *simulation_sound.FORMATS])
 		if choice is None:
 			return
-		extension, read = formats[choice[1]]
-		destination = with_extension(choice[0], extension)
+		path, filter_ = choice
+		if filter_ in simulation_sound.FORMATS:
+			self._export_sound(with_extension(path, simulation_sound.FORMATS[filter_]))
+			return
+		extension, read = formats[filter_]
+		destination = with_extension(path, extension)
 		try:
 			save(destination, read())
 		except OSError as error:
 			self._announce(_("Export impossible: {error}").format(error=error))
 			return
 		self._announce(_("Simulation exported to {destination}.").format(destination=destination))
+
+	def _export_sound(self, destination: Path) -> None:
+		"""Le son de toute la période, même filtrée, dans un processus à part
+		(https://github.com/dascritch/machincast/issues/107)."""
+		source = self.temporary / f"{NAME}.json"
+		rate = simulation_sound.ask_rate(self, montage.read(source.read_text(encoding="utf-8")), destination)
+		if rate is None:
+			return
+		command = simulation_command(self.configuration, simulation_sound.MODULE)
+		command += [str(source), str(destination), "--rate", str(rate)]
+		self.computation.begin(_("Export to {name}").format(name=destination.name), cancellable=True)
+		self._run(command, partial(self._exported, destination))
+
+	def _exported(self, destination: Path, code: int, messages: list[str]) -> None:
+		if (self.cancelled) and (code != 0):
+			self._announce(_("Export cancelled: {destination} was not created.").format(destination=destination))
+			return
+		if code != 0:
+			dialogs.inform(self, simulation_sound.TITLE, _reason(messages))
+			return
+		size = display.size(destination.stat().st_size)
+		self._announce(_("Simulation exported to {destination}, {size}.").format(destination=destination, size=size))
+		# Les sonores illisibles : une information ne va pas sur la sortie d'erreur.
+		if messages != []:
+			dialogs.inform(self, simulation_sound.TITLE, "\n".join(messages))
+
+	def _cancel(self) -> None:
+		"""Arrête le programme en cours, qui efface ce qu'il n'a pas fini."""
+		if self.process is not None:
+			self.cancelled = True
+			self.process.terminate()
 
 	def _announce(self, text: str) -> None:
 		window = self.window()
@@ -420,10 +479,12 @@ class SimulationScreen(QWidget):
 			bar().showMessage(text)
 
 	def shut_down(self) -> None:
-		"""Arrête la simulation en cours, puis efface le répertoire temporaire de l'onglet."""
+		"""Arrête la simulation ou l'export en cours, puis efface le répertoire temporaire de l'onglet."""
 		process = self.process
 		if process is not None:
-			process.kill()
-			process.waitForFinished()
+			self._cancel()
+			if not process.waitForFinished(STOP_DELAY):
+				process.kill()
+				process.waitForFinished()
 		# fichier de MachinCast : le répertoire temporaire de l'onglet, et les sorties de ses simulations.
 		shutil.rmtree(self.temporary, ignore_errors=True)

@@ -180,7 +180,7 @@ def ask_text(
 	return window.textValue()
 
 
-def _choice_buttons(window: QDialog, title: str) -> QDialogButtonBox:
+def choice_buttons(window: QDialog, title: str) -> QDialogButtonBox:
 	"""« OK » et « Annuler : titre », au pied d'un choix."""
 	buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
 	buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(_("Cancel: {action}").format(action=title))
@@ -202,7 +202,7 @@ def choose_day(parent: QWidget, title: str, text: str, minimum: date) -> date | 
 	calendar.setSelectedDate(departure)
 	calendar.setGridVisible(True)
 	arrangement.addWidget(calendar)
-	arrangement.addWidget(_choice_buttons(window, title))
+	arrangement.addWidget(choice_buttons(window, title))
 	calendar.setFocus()
 	if window.exec() != QDialog.DialogCode.Accepted:
 		return None
@@ -233,7 +233,7 @@ def choose_moment(
 	field.setMinimumDateTime(_qt_moment(minimum))
 	field.setDateTime(_qt_moment(proposed))
 	arrangement.addWidget(field)
-	arrangement.addWidget(_choice_buttons(window, title))
+	arrangement.addWidget(choice_buttons(window, title))
 	field.setFocus()
 	if window.exec() != QDialog.DialogCode.Accepted:
 		return None

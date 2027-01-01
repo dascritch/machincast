@@ -11,10 +11,11 @@ La simulation rejoue la diffusion entre deux instants, avec la même logique que
   l'horloge de la simulation (fin d'un sonore, début de son crossfade de fin, début ou fin d'un événement) ;
 - un stream n'est pas contacté : on suppose qu'il tient jusqu'à la fin de son événement, ou jusqu'à une coupure ;
 - une graine rend le hasard reproductible ;
-- seules des sorties .csv, .pls et .html sont produites, pour toute la période, nommées par défaut « simulation »
+- seules des sorties .csv, .pls, .html et .json sont produites, pour toute la période, nommées par défaut « simulation »
   suivi des dates de début et de fin (default_name), dans le répertoire des sorties de la configuration. L'artiste
   et le titre y sont masqués comme sur la page publique ; l'emplacement de chaque fichier permet de vérifier ce qui
-  est joué.
+  est joué. Le .json est le montage (machincast.shared.montage), d'où la simulation s'exporte en son
+  (https://github.com/dascritch/machincast/issues/107).
 """
 
 import logging
@@ -53,6 +54,7 @@ from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
 from machincast.shared.grid import Event, next_change
 from machincast.shared.log_levels import LEVELS
+from machincast.shared.montage import Montage, Segment
 from machincast.shared.play_documents import YES_NO, simulation_page
 from machincast.shared.public_text import hides
 from machincast.shared.queries import sounds_format
@@ -354,8 +356,8 @@ class Result:
 	plays: list[Line] = field(default_factory=list)
 	log: list[tuple[str, str, str]] = field(default_factory=list)
 	"""Log simulé : niveau, nature, message."""
-	files: tuple[Path, Path, Path] | None = None
-	"""Sorties écrites : .csv, .pls, .html."""
+	files: tuple[Path, Path, Path, Path] | None = None
+	"""Sorties écrites : .csv, .pls, .html, .json."""
 
 
 class FrozenSchedule(PostgresRepository):
@@ -454,9 +456,46 @@ def simulate(
 		broadcast.halt()
 		lines = history.lines(connection)
 	files = export(
-		lines, history.log, directory, (name) or (default_name(start, end)), start, end, (metadata) or (SHOWN)
+		lines,
+		history.log,
+		directory,
+		(name) or (default_name(start, end)),
+		montage(engine.opened, start, end),
+		(metadata) or (SHOWN),
 	)
 	return Result(lines, history.log, files)
+
+
+def _seconds(duration: timedelta) -> float:
+	return duration / timedelta(seconds=1)
+
+
+def _segment(track: SimulatedTrack, start: datetime, end: datetime) -> Segment:
+	"""Ce que la voie fait entendre, jusqu'à la fin de la période au plus tard."""
+	path, offset = None, None
+	if isinstance(track.path, Path):
+		path = str(track.path.absolute())
+	if track.options.offset is not None:
+		offset = _seconds(track.options.offset)
+	return Segment(
+		start=_seconds(track.start - start),
+		duration=_seconds(min((track.planned_end()) or (end), end) - track.start),
+		path=path,
+		offset=offset,
+		volumes=tuple((_seconds(instant), volume) for instant, volume in track.volumes),
+		gain=track.options.gain,
+		effects=track.options.effects,
+	)
+
+
+def montage(tracks: list[SimulatedTrack], start: datetime, end: datetime) -> Montage:
+	"""Ce que l'antenne aurait fait entendre (https://github.com/dascritch/machincast/issues/107), sans les voies restées
+	muettes, comme la sonde d'un stream."""
+	segments = []
+	for track in tracks:
+		if max(volume for _instant, volume in track.volumes) > 0:
+			segments.append(_segment(track, start, end))
+	return Montage(start, end, tuple(segments))
 
 
 # ─── Sorties de la simulation ──────────────────────────────
@@ -491,18 +530,17 @@ def export(
 	log: list[tuple[str, str, str]],
 	directory: Path,
 	name: str,
-	start: datetime,
-	end: datetime,
+	sound: Montage,
 	metadata: Metadata = SHOWN,
-) -> tuple[Path, Path, Path]:
-	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé. Le .pls et le .html
-	montrent ce que montre la page publique, masquage de metadata appliqué ; le CSV, interne, garde l'artiste et le titre
-	réels (https://github.com/dascritch/machincast/issues/878), et y ajoute le texte public."""
+) -> tuple[Path, Path, Path, Path]:
+	"""CSV, .pls, .html et montage de la simulation, pour toute la période ; un fichier existant est remplacé. Le .pls et le
+	.html montrent ce que montre la page publique, masquage de metadata appliqué ; le CSV, interne, garde l'artiste et le
+	titre réels (https://github.com/dascritch/machincast/issues/878), et y ajoute le texte public."""
 	directory.mkdir(parents=True, exist_ok=True)
 	extension_list = []
-	for extension in (".csv", ".pls", ".html"):
+	for extension in (".csv", ".pls", ".html", ".json"):
 		extension_list.append(directory / f"{name}{extension}")
-	csv_path, pls_path, html_path = extension_list
+	csv_path, pls_path, html_path, montage_path = extension_list
 	# Jamais un fichier qu'il n'a pas créé (https://github.com/dascritch/machincast/issues/652).
 	for path in extension_list:
 		created_files.check(path)
@@ -513,7 +551,8 @@ def export(
 			file.write(csv_line(line, public_text(line, metadata), YES_NO[hidden]))
 	shown = [hide(line, metadata) for line in lines]
 	pls_path.write_text(playlist(list(reversed(shown))), encoding="utf-8")
-	page = simulation_page([_cells(line) for line in shown], _anomalies(log), start, end)
+	page = simulation_page([_cells(line) for line in shown], _anomalies(log), sound.start, sound.end)
 	html_path.write_text(page, encoding="utf-8")
+	montage_path.write_text(sound.written(), encoding="utf-8")
 	created_files.record(extension_list)
-	return csv_path, pls_path, html_path
+	return csv_path, pls_path, html_path, montage_path

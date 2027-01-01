@@ -19,6 +19,7 @@ ce fondu dans le son, de ce qui le ferait sortir du fichier : il garde alors sa 
 silences qui ne laissent rien du sonore sont ignorés, comme pour le rognage.
 """
 
+from bisect import bisect_right
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
@@ -273,6 +274,26 @@ def envelope(
 	if (duration is not None) and (end_crossfade > timedelta(0)):
 		points += [(max(duration - end_crossfade, points[-1][0]), 1.0), (duration, arrival)]
 	return points
+
+
+Volumes = tuple[tuple[timedelta, float], ...]
+"""L'enveloppe de volume d'une voie : des instants depuis son début, reliés par des droites."""
+
+
+def volume_at(points: Volumes, instant: timedelta) -> float:
+	"""Le volume de l'enveloppe à cet instant ; avant son premier point, ou après le dernier, le volume de ce point."""
+	rank = bisect_right(points, instant, key=lambda point: point[0])
+	(start, low), (end, high) = points[max(rank - 1, 0)], points[min(rank, len(points) - 1)]
+	if start == end:
+		return high
+	return low + (high - low) * ((instant - start) / (end - start))
+
+
+def faded(points: Volumes, instant: timedelta, target: float, duration: timedelta) -> Volumes:
+	"""L'enveloppe d'une voie dont le volume va, à partir de cet instant, à target pendant la durée. Ce qui a déjà été joué ne
+	change pas."""
+	played = tuple(point for point in points if point[0] < instant)
+	return (*played, (instant, volume_at(points, instant)), (instant + duration, target))
 
 
 def overlay(outgoing_end_crossfade: timedelta, incoming_start_crossfade: timedelta) -> bool:

@@ -290,6 +290,58 @@ Fonctionnalité: Mode simulation de Machin player
 			| 2026-10-20 20:01:00 | 2026-10-20 20:03:00 | Direct |
 			| 2026-10-20 20:03:00 | 2026-10-20 20:04:00 | f1     |
 
+	# ─── Montage, pour l'export en son (https://github.com/dascritch/machincast/issues/107) ───
+	# Le montage dit ce que l'antenne aurait fait entendre, en secondes depuis le début de la période. L'export en son qui le
+	# lit est essayé dans simulation_sound.feature.
+
+	Scénario: Le montage donne les fondus de chaque sonore, et une coupure nette l'arrête à son instant
+		Le premier sonore n'a pas de fade-in, rien ne le précède ; celui que l'émission coupe garde ses fondus, sans les
+		finir.
+
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 », « f2 »
+		Et l'émission « Flash » du « 2026-10-20 20:02:00 » au « 2026-10-20 20:02:30 », avec le sonore « m »
+		Et chaque sonore dure 1 minute
+		Et chaque sonore a 10 seconde de crossfade de début et de fin
+		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:02:20 »
+		Alors le montage de la simulation donne :
+			| sonore | début | durée | volumes             |
+			| f1     | 0     | 60    | 0:1 50:1 60:0       |
+			| f2     | 50    | 60    | 0:0 10:1 50:1 60:0  |
+			| f1     | 100   | 20    | 0:0 10:1 50:1 60:0  |
+			| m      | 120   | 20    | 0:1 50:1 60:0       |
+
+	Scénario: Le montage donne où la lecture commence dans un sonore rogné
+		Étant donné le fil musical permanent « Continue », avec la banque séquentielle « Titres » des sonores « f1 », « f2 »
+		Et chaque sonore dure 1 minute
+		Et chaque sonore a 5 secondes de silence détecté au début et 10 à la fin
+		Et la banque « Titres » active la détection de silence
+		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:01 »
+		Alors le montage de la simulation donne :
+			| sonore | début | durée | dans le fichier | volumes |
+			| f1     | 0     | 45    | 5               | 0:1     |
+			| f2     | 45    | 15    | 5               | 0:1     |
+
+	Scénario: Le montage donne le gain et les effets que les plugins donnent à un sonore, comme à l'antenne
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 »
+		Et chaque sonore dure 1 minute
+		Et un plugin qui donne à chaque sonore un gain de -6 dB, et l'effet « audioecho »
+		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:01 »
+		Alors le montage de la simulation donne :
+			| sonore | début | durée | volumes | gain | effets    |
+			| f1     | 0     | 60    | 0:1     | -6   | audioecho |
+
+	Scénario: Le montage dit la place d'un stream, sans son adresse
+		Étant donné le fil musical permanent « Continue », avec les sonores « f1 »
+		Et le stream « Direct » à l'adresse « http://127.0.0.1:9/aucun-flux »
+		Et l'émission « Direct » du « 2026-10-20 20:01:00 » au « 2026-10-20 20:03:00 », avec le sonore « Direct »
+		Et chaque sonore dure 1 minute
+		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:04 »
+		Alors le montage de la simulation donne :
+			| sonore | début | durée | volumes |
+			| f1     | 0     | 60    | 0:1     |
+			| stream | 60    | 120   | 0:1     |
+			| f1     | 180   | 60    | 0:1     |
+
 	# ─── Sorties ───────────────────────────────────────────────
 
 	Scénario: Les sorties sont nommées par défaut « simulation » suivi des dates, pour toute la période
@@ -297,7 +349,7 @@ Fonctionnalité: Mode simulation de Machin player
 		Et chaque sonore dure 1 minute
 		Et le masquage de tous les sonores
 		Quand je simule la diffusion du « 2026-10-20 23:58 » au « 2026-10-21 00:02 »
-		Alors la simulation a écrit « simulation-2026-10-20T2358-2026-10-21T0002 » en .csv, .pls et .html
+		Alors la simulation a écrit « simulation-2026-10-20T2358-2026-10-21T0002 » en .csv, .pls, .html et .json
 		Et le CSV de la simulation a 4 lignes de passage, sur les deux jours
 		Et la playlist de la simulation compte 4 entrées
 		Et la page de la simulation montre l'emplacement de chaque fichier joué
@@ -336,7 +388,7 @@ Fonctionnalité: Mode simulation de Machin player
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 »
 		Et chaque sonore dure 1 minute
 		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:01 », sous le nom « essai-grille »
-		Alors la simulation a écrit « essai-grille » en .csv, .pls et .html
+		Alors la simulation a écrit « essai-grille » en .csv, .pls, .html et .json
 
 	Scénario: La page de la simulation signale les alertes et incidents simulés
 		Étant donné le fil musical permanent « Continue », avec les sonores « f1 »

@@ -58,6 +58,7 @@ Le schéma est géré par migrations **yoyo-migrations**, appliquées aux deux b
 **Le fichier d'un sonore n'est jamais supprimé, renommé, déplacé, remplacé ni écrit par MachinCast** ([#96](https://github.com/dascritch/machincast/issues/96)), quels que soient les changements de son entrée : état, emplacement, tags, ou suppression de la ligne.
 L'état `missing` constate qu'un fichier a disparu, il ne le fait pas disparaître.
 Aucune sortie (CSV, .pls, HTML, socket d'état, fichiers de simulation) ne peut être placée sur un chemin à l'extension d'un fichier sonore.
+Seul l'export d'une simulation en son crée un fichier sonore, toujours nouveau et hors des répertoires de banque ([#107](https://github.com/dascritch/machincast/issues/107), [§ 5.5](5-binaire-lecture.md#55-mode-simulation)).
 
 L'indexeur ne change l'état que d'un sonore `preview`, `scheduled`, `active`, `corrupt`, `unsupported` ou `missing`.
 Un fichier sain rend son sonore `scheduled` avant sa date de début de diffusion, `active` ensuite : un sonore programmé dont le fichier est défectueux prend l'état de son défaut, garde sa date, et redevient `scheduled` si son fichier est réparé avant elle ([#962](https://github.com/dascritch/machincast/issues/962)).

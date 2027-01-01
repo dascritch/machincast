@@ -317,7 +317,7 @@ Il lève `machincast.antenna_port.Unavailable` sans port de monitoring : en ALSA
 
 ([#643](https://github.com/dascritch/machincast/issues/643), `machincast.player.plugin_points.sound_gain`)
 
-Le point du cœur « player.sound_gain » est demandé par Machin player avant de jouer un fichier, jamais un stream ; la simulation ne le demande pas.
+Le point du cœur « player.sound_gain » est demandé par Machin player avant de jouer un fichier, jamais un stream ; la simulation le demande aussi, pour son export en son ([#107](https://github.com/dascritch/machincast/issues/107)).
 Le plugin reçoit un `machincast.plugins.on_air.SoundToPlay`, figé ([#1155](https://github.com/dascritch/machincast/issues/1155)) : `sound`, `bank` (ou `None`), `event`, `stream`, `properties`, celles du sonore, dont `loudness`, la sonie intégrée et la crête mesurées par l'audit complet ([#642](https://github.com/dascritch/machincast/issues/642)), et `bank_properties`, celles de la banque.
 Le plugin répond un gain en dB : il s'applique à la voie du sonore, après la mesure des blancs et avant son enveloppe de volume (ses fondus) ; le premier nombre répondu l'emporte, borné entre −60 et +20 dB.
 Sans plugin, sans réponse, ou une réponse qui n'est pas un nombre : le sonore joue tel quel.
@@ -342,7 +342,7 @@ def register(plugin):
 
 ([#644](https://github.com/dascritch/machincast/issues/644), `machincast.player.plugin_points.sound_effects`)
 
-Le point du cœur « player.sound_effects » est demandé par Machin player avant de jouer un sonore, fichier ou stream ; la simulation ne le demande pas.
+Le point du cœur « player.sound_effects » est demandé par Machin player avant de jouer un sonore, fichier ou stream ; la simulation le demande aussi, pour son export en son ([#107](https://github.com/dascritch/machincast/issues/107)).
 Le plugin reçoit le même `SoundToPlay` que « player.sound_gain » ; `stream` y est vrai pour un stream.
 Le plugin répond une description d'éléments GStreamer, comme pour `gst-launch-1.0`, par exemple un compresseur ou un limiteur : elle est insérée dans la voie du sonore, après son gain et avant son enveloppe de volume (ses fondus).
 Les réponses de plusieurs plugins s'enchaînent, dans leur ordre de chargement ; une description invalide est consignée dans le journal, et le sonore joue sans elle.

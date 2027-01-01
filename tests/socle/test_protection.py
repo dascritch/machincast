@@ -22,6 +22,7 @@ from machincast.player.saving import Play
 from machincast.player.simulation import export, simulate
 from machincast.player.state import StateSocket
 from machincast.protection import ProtectedSoundFile
+from machincast.shared.montage import Montage
 from tests.broadcast_steps import Connection
 from tests.database_fixtures import sample_database_parameters
 from tests.log_texts import shown, stored
@@ -186,7 +187,7 @@ def open_socket(context: Context, name: str) -> None:
 
 @when(parsers.parse("une simulation est exportée sous le nom « {name} », dans le répertoire de la banque"))
 def export_in_bank(context: Context, name: str) -> None:
-	export([], [], directory(context), name, INSTANT, INSTANT.replace(hour=21))
+	export([], [], directory(context), name, Montage(INSTANT, INSTANT.replace(hour=21), ()))
 
 
 # ─── Alors ─────────────────────────────────────────────────

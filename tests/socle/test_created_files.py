@@ -22,6 +22,7 @@ from machincast.created_files import NotCreatedByMachinCast
 from machincast.indexer import audit as audit_module
 from machincast.interface import columns, preview
 from machincast.player import outputs, simulation
+from machincast.shared.montage import Montage
 from machincast.webserver import certificate, process
 
 scenarios("created_files.feature")
@@ -236,7 +237,9 @@ def _writers(context: Context) -> dict[str, tuple[list[Path], Callable[[], objec
 				directory / "simulation" / "essai.pls",
 				directory / "simulation" / "essai.html",
 			],
-			lambda: simulation.export([], [], directory / "simulation", "essai", START, START + timedelta(hours=1)),
+			lambda: simulation.export(
+				[], [], directory / "simulation", "essai", Montage(START, START + timedelta(hours=1), ())
+			),
 		),
 		"le rapport de l'audit complet": (
 			[audit.with_suffix(".csv"), audit.with_suffix(".html")],

@@ -234,8 +234,8 @@ class Broadcast:
 	"""Les points d'extension des plugins, prévenus de ce qui se joue (machincast.player.plugin_points,
 	https://github.com/dascritch/machincast/issues/589) ; aucun en simulation."""
 	choice_points: Points | None = None
-	"""Ceux où les plugins changent le choix d'un sonore, si ce ne sont pas les précédents : en simulation, où aucun
-	plugin n'est prévenu de ce qui se joue (https://github.com/dascritch/machincast/issues/1155)."""
+	"""Ceux où les plugins changent le choix d'un sonore, son gain et ses effets, si ce ne sont pas les précédents : en
+	simulation, où aucun plugin n'est prévenu de ce qui se joue (https://github.com/dascritch/machincast/issues/1155)."""
 	live: Live | None = None
 	"""Le dernier état de l'antenne, tel que la socket d'état le publie, que les plugins lisent (Context.playing,
 	https://github.com/dascritch/machincast/issues/123) ; aucun en simulation."""
@@ -1264,11 +1264,12 @@ class Broadcast:
 		self, following: Choice, parameters: Parameters, path: Path | str, rise: timedelta
 	) -> PlaybackTrack:
 		"""La voie du sonore, à la sortie : son gain, sauf pour un stream, et ses effets."""
+		points = (self.choice_points) or (self.points)
 		gain = 0.0
 		if not parameters.stream:
-			gain = plugin_points.sound_gain(self.sound_port, self.schedule_port, self.points, following)
+			gain = plugin_points.sound_gain(self.sound_port, self.schedule_port, points, following)
 		effects = plugin_points.sound_effects(
-			self.sound_port, self.schedule_port, self.points, following, stream=parameters.stream
+			self.sound_port, self.schedule_port, points, following, stream=parameters.stream
 		)
 		return self._audio.play(
 			path,

@@ -83,14 +83,14 @@ class FaultyEngine(InMemoryAudioStub):
 	def __init__(self, clock: FixedClock, faults: dict[str, Fault]) -> None:
 		super().__init__(clock)
 		self.faults = dict(faults)
-		self.opened: list[FaultyTrack] = []
+		self.faulty: list[FaultyTrack] = []
 
 	def play(self, path: Path | str, duration: timedelta | None, options: TrackOptions | None = None) -> PlaybackTrack:
 		fault = self.faults.pop(str(path), None)
 		if fault is None:
 			return super().play(path, duration, options)
 		track = FaultyTrack(self.clock, duration, fault)
-		self.opened.append(track)
+		self.faulty.append(track)
 		self._tracks.append(track)
 		return track
 
@@ -213,7 +213,7 @@ def test_a_lost_file_leaves_the_air_to_the_next_sound(fault: Fault, fallback: bo
 	air.advance(1)
 	assert (air.on_air, air.incidents()) == (SECOND, [(incident, LOST, FIRST)])
 	assert air.airplay._plays[0].end == LOST
-	assert air.engine.opened[0].state == "cut"
+	assert air.engine.faulty[0].state == "cut"
 	assert air.broadcast.probe is None
 
 
@@ -221,7 +221,7 @@ def test_a_frozen_stream_leaves_the_air_and_will_be_reconnected() -> None:
 	air = streamed(Fault(frozen=True))
 	air.advance(10)
 	assert (air.on_air, air.incidents()) == (FIRST, [("dropped stream", LOST, STREAM)])
-	assert air.engine.opened[0].state == "cut"
+	assert air.engine.faulty[0].state == "cut"
 	probe = air.broadcast.probe
 	assert probe is not None
 	assert (probe.track, probe.dead_air, probe.next_attempt) == (None, False, LOST + timedelta(seconds=5))
@@ -231,7 +231,7 @@ def test_a_silent_stream_leaves_the_air_but_its_track_keeps_listening() -> None:
 	air = streamed(Fault(dead_air=DEAD_AIR), fallback=True)
 	air.advance(10)
 	assert (air.on_air, air.incidents()) == (FIRST, [("dead air in a sound", LOST, STREAM)])
-	(track,) = air.engine.opened
+	(track,) = air.engine.faulty
 	assert (track.state, track.volume) == ("playing", 0.0)
 	probe = air.broadcast.probe
 	assert probe is not None
@@ -264,7 +264,7 @@ def test_a_frozen_stream_is_seen_before_its_dead_air() -> None:
 	air = streamed(Fault(frozen=True, dead_air=DEAD_AIR), fallback=True)
 	air.advance(10)
 	assert air.incidents() == [("dropped stream", LOST, STREAM)]
-	assert air.engine.opened[0].state == "cut"
+	assert air.engine.faulty[0].state == "cut"
 
 
 def test_a_sound_that_ends_in_the_same_step_is_not_lost() -> None:
