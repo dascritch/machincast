@@ -840,6 +840,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Menus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sauvegarder-sur-un-support-externe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sauvegarder sur un support externe
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1612,6 +1629,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Menus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sauvegarder-sur-un-support-externe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sauvegarder sur un support externe
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2360,6 +2394,11 @@ Ces fenêtres s'ouvrent à la taille de la fenêtre principale, moins 60 points 
 </tr>
 <tr>
 <td>Maintenance</td>
+<td>Sauvegarder sur un support externe…</td>
+<td>Copie sur une clé USB ou un disque externe tout ce qu'il faut pour réinstaller MachinCast ailleurs, sauf vos sonores (<a href="#sauvegarder-sur-un-support-externe">Sauvegarder sur un support externe</a>).</td>
+</tr>
+<tr>
+<td>Maintenance</td>
 <td>Donner les droits de lecture des fichiers sonores au service de diffusion…</td>
 <td>Donne au service la lecture des sonores de toutes les banques, sans rien changer d'autre sur les fichiers (<a href="../sonores/#ajouter-un-sonore">Ajouter un sonore</a>). Inactive tant que le service de diffusion n'est pas installé.</td>
 </tr>
@@ -2421,6 +2460,25 @@ Ces fenêtres s'ouvrent à la taille de la fenêtre principale, moins 60 points 
 </tbody>
 </table>
 <p><strong>Nouveautés.</strong> Au premier lancement d'une nouvelle version de MachinCast, une fenêtre en donne les nouveautés, dans la langue de la session : en français, ou en anglais pour une autre langue. Elle ne revient pas aux lancements suivants ; <strong>Aide → Version</strong> les redonne quand on veut.</p>
+<h3 id="sauvegarder-sur-un-support-externe">Sauvegarder sur un support externe<a class="headerlink" href="#sauvegarder-sur-un-support-externe" title="Permanent link">&para;</a></h3>
+<p>Après une panne, un vol ou un incendie, une sauvegarde gardée hors du studio permet de réinstaller MachinCast sur un autre ordinateur.</p>
+<ol>
+<li>Brancher une clé USB ou un disque externe, et l'ouvrir une fois dans le gestionnaire de fichiers.</li>
+<li>Menu <strong>Maintenance → Sauvegarder sur un support externe…</strong>, et choisir le support.</li>
+<li>Cliquer sur <strong>Sauvegarder</strong>, et attendre « Sauvegarde finie. »</li>
+<li>Copier soi-même les sonores : la fenêtre donne la liste de leurs répertoires.</li>
+<li>Éjecter le support, et le ranger en lieu sûr, hors du studio.</li>
+</ol>
+<p>Chaque sauvegarde fait un nouveau dossier du support, <code>sauvegarde machincast</code> suivi de la date et de l'heure, avec :</p>
+<ul>
+<li>la base de données : les sonores, les banques, les événements ;</li>
+<li>le fichier de paramètres ;</li>
+<li>le document « Votre installation » de votre équipe.</li>
+</ul>
+<p><strong>Les fichiers sonores n'y sont pas</strong> : MachinCast n'en écrit jamais aucun.</p>
+<p><strong>Le support contient les mots de passe de vos services</strong> : qui le trouve peut les lire.</p>
+<p>Fermer la fenêtre n'arrête pas une sauvegarde lancée : la barre d'état en dit la fin.
+Un dossier dont le nom finit par « (en cours) » vient d'une sauvegarde interrompue : il est incomplet, et peut être effacé.</p>
 <h2 id="rafraîchir-les-onglets">Rafraîchir les onglets<a class="headerlink" href="#rafraîchir-les-onglets" title="Permanent link">&para;</a></h2>
 <p>Chaque onglet relit la base quand on y passe : une liste, les incidents, le calendrier, la recherche, l'airplay, l'onglet Antenne, et une fiche, sauf si on est en train de la modifier. Une fiche modifiée reste telle quelle, sans question ; une fiche dont l'élément a été effacé depuis un autre poste se ferme, et la barre d'état le dit. Pendant qu'un onglet reste affiché, ce qu'un autre poste, l'indexation ou la diffusion changent n'apparaît pas tout seul. <kbd>F5</kbd> relit tout d'un coup, sans entrée de menu :</p>
 <ul>
