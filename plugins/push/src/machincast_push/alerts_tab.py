@@ -25,7 +25,7 @@ from machincast.interface import intents
 from machincast.plugins.repository import Unreachable
 from machincast.shared.parameters import WrongSecretKey
 from machincast_push import alerts
-from machincast_push.model import Destination, Publication
+from machincast_push.model import Destination
 from machincast_push.sharing import Shared
 from machincast_push.texts import t
 from machincast_push.transport import Transport
@@ -103,28 +103,30 @@ class AlertsTab(QWidget):
 	def reload(self, chosen: str = "") -> None:
 		"""Relit les contacts, et qui est prévenu ; choisit celui-ci, par sa clé."""
 		found: list[Destination] = []
-		publications: dict[str, Publication] = {}
+		told: list[set[str]] = []
 		try:
 			with self.shared.open_push() as repository:
 				publications = repository.publications()
-				found = alerts.contacts(repository.destinations(), publications, self.channels)
+				told = [alerts.warned(publications, moment) for moment in alerts.MOMENTS]
+				found = alerts.contacts(repository.destinations(), told, self.channels)
 		except (Unreachable, WrongSecretKey) as error:
 			self.shared.tell(t("The destinations cannot be read: {error}").format(error=error))
 		self.names = [destination.name for destination in found]
 		with QSignalBlocker(self.table):
 			self.table.setRowCount(len(found))
 			for row, destination in enumerate(found):
-				self._fill(row, destination, publications)
+				self._fill(row, destination, told)
 		if chosen in self.names:
 			self.table.selectRow(self.names.index(chosen))
 		self._allow()
 
-	def _fill(self, row: int, destination: Destination, publications: dict[str, Publication]) -> None:
+	def _fill(self, row: int, destination: Destination, told: list[set[str]]) -> None:
+		"""La ligne d'un contact ; told : les destinations que prévient chaque moment."""
 		self.table.setItem(row, CONTACT, QTableWidgetItem(destination.display()))
 		self.table.setItem(row, MODE, QTableWidgetItem(self.shared.transports.of(destination).label()))
-		for column, moment in enumerate(alerts.MOMENTS, FIRST_MOMENT):
+		for column, warned in enumerate(told, FIRST_MOMENT):
 			box = QTableWidgetItem()
-			box.setCheckState(STATES[destination.name in alerts.warned(publications, moment)])
+			box.setCheckState(STATES[destination.name in warned])
 			self.table.setItem(row, column, box)
 
 	def _ask(self, mode: str, _checked: bool = False) -> None:  # noqa: FBT001, FBT002  # signal de Qt

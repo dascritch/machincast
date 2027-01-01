@@ -5,7 +5,7 @@ fin ou dans le bilan quotidien, c'est le cocher dans une publication active de c
 règle encore dans les onglets « Destinations » et « Publications ».
 """
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -59,11 +59,12 @@ def warned(publications: Mapping[str, Publication], moment: Moment) -> set[str]:
 
 
 def contacts(
-	destinations: Mapping[str, Destination], publications: Mapping[str, Publication], channels: Collection[str]
+	destinations: Mapping[str, Destination], told: Iterable[set[str]], channels: Collection[str]
 ) -> list[Destination]:
-	"""Les contacts, par leur nom : les destinations de ces modes d'envoi, et toute autre déjà prévenue, pour la voir."""
-	told = set().union(*(warned(publications, moment) for moment in MOMENTS))
-	found = [one for one in destinations.values() if (one.transport in channels) or (one.name in told)]
+	"""Les contacts, par leur nom : les destinations de ces modes d'envoi, et toute autre déjà prévenue, pour la voir. told :
+	celles que prévient chaque moment (warned)."""
+	already = set().union(*told)
+	found = [one for one in destinations.values() if (one.transport in channels) or (one.name in already)]
 	return sorted(found, key=Destination.display)
 
 
@@ -78,12 +79,13 @@ def ticked(publications: Mapping[str, Publication], moment: Moment, name: str) -
 
 def unticked(publications: Mapping[str, Publication], moment: Moment, name: str) -> list[Publication]:
 	"""Les publications à enregistrer pour ne plus prévenir cette destination : toutes celles du moment qui le font."""
-	found = []
-	for publication in followed(publications, moment):
-		if name in publication.destinations:
-			kept = tuple(one for one in publication.destinations if one != name)
-			found.append(replace(publication, destinations=kept))
-	return found
+	found = [one for one in followed(publications, moment) if name in one.destinations]
+	return [replace(one, destinations=_without(one.destinations, name)) for one in found]
+
+
+def _without(destinations: tuple[str, ...], name: str) -> tuple[str, ...]:
+	rank = destinations.index(name)
+	return destinations[:rank] + destinations[rank + 1 :]
 
 
 def awaited(settings: Mapping[str, Any], open_push: Opener[PushRepository]) -> bool:
