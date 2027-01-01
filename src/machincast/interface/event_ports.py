@@ -7,6 +7,7 @@ from machincast.interface.card_ports import CardPorts
 from machincast.interface.event_sessions_repository import EventSessionsRepository
 from machincast.interface.events_repository import EventsRepository
 from machincast.interface.list_ports import ListPorts
+from machincast.interface.public_format_repository import PublicFormatRepository
 from machincast.shared.grid_repository import GridRepository
 
 
@@ -18,3 +19,4 @@ class EventPorts:
 	sessions: EventSessionsRepository
 	grid: GridRepository
 	"""Sur la même connexion que les autres : elle se relit dans la transaction de l'enregistrement."""
+	public_format: PublicFormatRepository

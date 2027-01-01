@@ -125,6 +125,15 @@ Fonctionnalité: Mode simulation de Machin player
 		Alors la simulation donne les titres « a », « f », « b », « f »
 		Et le CSV de la simulation garde le titre « b » et donne « ♪ b ♪ » comme texte public
 
+	Scénario: Les sorties de la simulation suivent le format général, comme l'antenne
+		Étant donné le format général « ~ {titre} ~ » des sonores
+		Et la banque « Spots » des sonores « a », « b », de nom public « Pubs »
+		Et le fil musical permanent « Continue », avec la banque « Spots » et le sonore « f »
+		Et chaque sonore dure 1 minute
+		Quand je simule la diffusion du « 2026-10-20 20:00 » au « 2026-10-20 20:04 »
+		Alors la simulation donne les titres « a », « f », « b », « f »
+		Et le CSV de la simulation garde le titre « b » et donne « ~ b ~ » comme texte public
+
 	# ─── Grille ────────────────────────────────────────────────
 
 	Scénario: Une émission coupe net à son heure, puis son dernier sonore va jusqu'au bout

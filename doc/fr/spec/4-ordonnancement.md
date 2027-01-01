@@ -191,8 +191,9 @@ Quand l'artiste et le titre sont masqués, la sortie publique affiche à leur pl
 
 **Formats** ([#170](https://github.com/dascritch/machincast/issues/170)) : un nom public qui cite `{artiste}` ou `{titre}`, ou leurs noms anglais `{artist}` et `{title}`, est un format, et non un texte fixe.
 
-- Quand l'artiste et le titre ne sont pas masqués, le premier format dont tous les champs cités sont connus les met en forme, dans l'ordre événement, séquence, banque ; sans format qui convienne, la sortie affiche « artiste – titre ».
+- Quand l'artiste et le titre ne sont pas masqués, le premier format dont tous les champs cités sont connus les met en forme, dans l'ordre événement, séquence, banque, puis le format général, celui de tous les sonores ([§ 14.24](14-plugins/14.24-public-title.md)) ; sans format qui convienne, la sortie affiche « artiste – titre ».
 - Masqués, un format ne sert jamais : le premier texte fixe s'affiche, ou le texte public.
+- Le format général se lit avec les noms publics, dans la même requête (`shared.queries.SOUNDS_FORMAT`) : changé, il vaut au sonore suivant.
 - Un autre mot entre accolades reste tel quel ; un champ cité par l'artiste ou le titre lui-même n'est pas rempli.
 - Un format ne nomme pas une émission : le calendrier, son export et la grille des envois gardent alors le nom interne (`public_text.fixed_name`).
 

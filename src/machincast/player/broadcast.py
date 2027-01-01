@@ -627,7 +627,7 @@ class Broadcast:
 		known = self._public_context.get(key)
 		if known is None:
 			line = self.schedule_port.public_context(*key)
-			known = (line[:3], line[3:])
+			known = (line[:4], line[4:])
 			self._public_context[key] = known
 		return shown_text(parameters.artist, parameters.title, *known, self._metadata())
 

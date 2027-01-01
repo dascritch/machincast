@@ -177,7 +177,7 @@ class EventCard(Card):
 		self.ui = Ui_EventCard()
 		self.ui.setupUi(self)
 		ui = self.ui
-		public_title.offer(offered, ui.form, ui.public_name, ui.hiding)
+		public_title.offer(offered, ui.form, ui.public_name, ui.hiding, ports.public_format)
 		self.plug(ui.save, ui.cancel, ui.delete, ui.message, ui.duplicate)
 		scrolling.separate(ui.top, ui.lists)
 		self._build_session_announcement()

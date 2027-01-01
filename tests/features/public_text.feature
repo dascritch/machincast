@@ -25,6 +25,27 @@ Fonctionnalité: Mettre en forme ce que lisent les auditeurs
 			| masqué   | La Nuit : {titre}    | vide      | Pubs                             | Pubs                                               |
 			| masqué   | La Nuit              | vide      | ♪ {titre}                        | La Nuit                                            |
 
+	Plan du scénario: Le format général sert quand aucun nom public n'a de format qui convienne
+		Étant donné le sonore « Café de Minuit », de « Les Gaufres Électriques », <masquage>
+		Et le nom public <evenement> pour l'événement, vide pour la séquence et <banque> pour la banque
+		Et le format général « ♪ {titre}, de {artiste} »
+		Alors les auditeurs lisent « <texte> »
+
+		Exemples:
+			| masquage | evenement         | banque              | texte                                        |
+			| affiché  | vide              | vide                | ♪ Café de Minuit, de Les Gaufres Électriques |
+			| affiché  | La Nuit           | Pubs                | ♪ Café de Minuit, de Les Gaufres Électriques |
+			| affiché  | vide              | {titre} !           | Café de Minuit !                             |
+			| affiché  | La Nuit : {titre} | vide                | La Nuit : Café de Minuit                     |
+			| masqué   | vide              | vide                | Radio Thune                                  |
+			| masqué   | La Nuit : {titre} | Pubs                | Pubs                                         |
+
+	Scénario: Le format général ne sert que si le sonore a tout ce qu'il cite
+		Étant donné un sonore affiché, d'artiste vide et de titre Indicatif
+		Et le nom public vide pour l'événement, vide pour la séquence et vide pour la banque
+		Et le format général « ♪ {titre}, de {artiste} »
+		Alors les auditeurs lisent « Indicatif »
+
 	Plan du scénario: Un format ne sert que si tout ce qu'il cite est connu
 		Étant donné un sonore affiché, d'artiste <artiste> et de titre <titre>
 		Et le nom public <evenement> pour l'événement, vide pour la séquence et <banque> pour la banque

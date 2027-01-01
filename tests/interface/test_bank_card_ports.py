@@ -22,6 +22,7 @@ from tests.doubles.bank_sounds import InMemoryBankSounds
 from tests.doubles.banks import InMemoryBanks
 from tests.doubles.card import InMemoryCard
 from tests.doubles.deletion import InMemoryDeletion
+from tests.doubles.public_format import InMemoryPublicFormat
 from tests.doubles.sound_states import InMemorySoundStates
 from tests.interface_steps import NAME
 
@@ -83,7 +84,9 @@ class Bench:
 
 	def open(self, qtbot: QtBot, identifier: int | None) -> BankCard:
 		card = CardPorts(Written(self.banks), InMemoryDeletion(), lambda *_asked: [], lambda *_told: None, self.choose)
-		opened = BankCard(BankPorts(card, self.banks, self.sounds, self.states), identifier, FixedClock(NOW))
+		opened = BankCard(
+			BankPorts(card, self.banks, self.sounds, self.states, InMemoryPublicFormat()), identifier, FixedClock(NOW)
+		)
 		qtbot.addWidget(opened)
 		return opened
 

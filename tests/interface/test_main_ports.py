@@ -57,6 +57,7 @@ from tests.doubles.on_air import InMemoryOnAir
 from tests.doubles.plays import InMemoryPlays
 from tests.doubles.presence import InMemoryPresence
 from tests.doubles.preview import InMemoryPreview
+from tests.doubles.public_format import InMemoryPublicFormat
 from tests.doubles.remote_connections import InMemoryRemoteConnections
 from tests.doubles.search import InMemorySearch
 from tests.doubles.sequences import InMemorySequences
@@ -104,11 +105,13 @@ class Bench:
 
 	def _cards(self, calendar: CalendarPorts) -> CardsPorts:
 		list_ = ListPorts(InMemoryItems(), InMemoryElements())
-		states = InMemorySoundStates()
+		states, public_format = InMemorySoundStates(), InMemoryPublicFormat()
 		return CardsPorts(
-			EventPorts(self._card(InMemoryCard()), InMemoryEvents(), list_, calendar.sessions, calendar.grid),
-			SequencePorts(self._card(InMemoryCard()), InMemorySequences(), list_),
-			BankPorts(self._card(self.bank_card), self.banks, InMemoryBankSounds(), states),
+			EventPorts(
+				self._card(InMemoryCard()), InMemoryEvents(), list_, calendar.sessions, calendar.grid, public_format
+			),
+			SequencePorts(self._card(InMemoryCard()), InMemorySequences(), list_, public_format),
+			BankPorts(self._card(self.bank_card), self.banks, InMemoryBankSounds(), states, public_format),
 			SoundCardPorts(
 				self._card(InMemoryCard()), InMemorySounds(), InMemorySoundUses(), states, in_memory_sound_ports()
 			),
@@ -142,6 +145,7 @@ class Bench:
 			deleted=maintenance,
 			indexing_status=maintenance,
 			grid_check=InMemoryGridCheck(),
+			public_format=InMemoryPublicFormat(),
 		)
 
 	def _actions(self) -> ActionsPorts:

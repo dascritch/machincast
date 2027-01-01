@@ -52,6 +52,11 @@ def public_names(sound: Sound, event: str, sequence: str, bank: str) -> None:
 	sound.names = (_text(event), _text(sequence), _text(bank))
 
 
+@given(parsers.parse("le format général « {text} »"))
+def general_format(sound: Sound, text: str) -> None:
+	sound.names = (*sound.names, text)
+
+
 @then(parsers.re(r"les auditeurs lisent « (?P<text>.+) »$"))
 def read_text(sound: Sound, text: str) -> None:
 	assert shown_text(sound.artist, sound.title, sound.names, (None, None, None, sound.hidden), METADATA) == text

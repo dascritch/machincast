@@ -23,6 +23,7 @@ from tests.doubles.card import InMemoryCard
 from tests.doubles.deletion import InMemoryDeletion
 from tests.doubles.elements import InMemoryElements
 from tests.doubles.items import InMemoryItems
+from tests.doubles.public_format import InMemoryPublicFormat
 from tests.doubles.sequences import InMemorySequences
 from tests.interface_steps import NAME
 
@@ -64,7 +65,7 @@ class Bench:
 
 	def ports(self) -> SequencePorts:
 		card = CardPorts(self.card, InMemoryDeletion(), lambda *_asked: [], lambda *_told: None, self.choose)
-		return SequencePorts(card, self.sequences, ListPorts(self.items, self.elements))
+		return SequencePorts(card, self.sequences, ListPorts(self.items, self.elements), InMemoryPublicFormat())
 
 	def element(self, name: str) -> ListItem:
 		"""Une ligne neuve pour l'élément de ce nom."""

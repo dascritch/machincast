@@ -95,8 +95,9 @@ class Line:
 	title: str | None
 	location: str | None
 	event: str | None
-	public_names: tuple[str | None, str | None, str | None]
-	"""Les noms publics de l'événement, de la séquence et de la banque (https://github.com/dascritch/machincast/issues/99)."""
+	public_names: tuple[str | None, str | None, str | None, str | None]
+	"""Les noms publics de l'événement, de la séquence et de la banque (https://github.com/dascritch/machincast/issues/99),
+	puis le format général (https://github.com/dascritch/machincast/issues/170)."""
 	sequence: str | None
 	bank: str | None
 	hidings: tuple[bool | None, bool | None, bool | None, bool | None]
@@ -170,6 +171,7 @@ def read_plays(
 		e_public_name,
 		q_public_name,
 		b_public_name,
+		sounds_format,
 		sequence,
 		bank,
 		e_mask,
@@ -195,7 +197,12 @@ def read_plays(
 				title=text_or_none(title),
 				location=text_or_none(location),
 				event=text_or_none(event),
-				public_names=(text_or_none(e_public_name), text_or_none(q_public_name), text_or_none(b_public_name)),
+				public_names=(
+					text_or_none(e_public_name),
+					text_or_none(q_public_name),
+					text_or_none(b_public_name),
+					text_or_none(sounds_format),
+				),
 				sequence=text_or_none(sequence),
 				bank=text_or_none(bank),
 				hidings=(

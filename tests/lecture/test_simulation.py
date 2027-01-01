@@ -29,6 +29,7 @@ from machincast.configuration import Crossfades, Metadata
 from machincast.database import Role, open_connection
 from machincast.player.saving import LEVELS
 from machincast.player.simulation import Result, read_only, simulate
+from machincast.shared import parameters, queries
 from tests.broadcast_steps import Bench, Connection, create_sound, event, hour, quoted_names, sound
 from tests.database_fixtures import CONFIGURATION_TEST, sample_database_parameters
 from tests.log_texts import shown
@@ -102,6 +103,13 @@ def titles(context: Context) -> list[str]:
 
 
 # ─── Étant donné ───────────────────────────────────────────
+
+
+@given(parsers.parse("le format général « {text} » des sonores"))
+def general_format(empty_database: Connection, text: str) -> None:
+	"""https://github.com/dascritch/machincast/issues/170"""
+	parameters.write(empty_database, queries.SOUNDS_FORMAT_PARAMETER, {"format": text}, {}, None)
+	empty_database.commit()
 
 
 @given(parsers.parse("des sorties de simulation dans un répertoire temporaire, avec le texte public « {text} »"))

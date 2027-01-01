@@ -31,8 +31,8 @@ def read_airplay(
 	plays = []
 	for line in lines:
 		start, end, duration, without_incident, artist, title, event, sequence, bank, *cited = line
-		public_text = shown_text(artist, title, cited[-7:-4], cited[-4:], metadata)
-		play = DisplayedPlay(start, end, duration, artist, title, event, sequence, bank, without_incident, *cited[:-7])
+		public_text = shown_text(artist, title, cited[-8:-4], cited[-4:], metadata)
+		play = DisplayedPlay(start, end, duration, artist, title, event, sequence, bank, without_incident, *cited[:-8])
 		plays.append(replace(play, public_text=public_text))
 	return plays
 

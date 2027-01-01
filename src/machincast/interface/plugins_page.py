@@ -393,6 +393,13 @@ class PluginWindow(QDialog):
 		self.accepted.connect(open_tab)
 		self.arrangement.addWidget(button)
 
+	def offer_settings(self, settings: QWidget) -> None:
+		"""Les réglages que le cœur a pour ce plugin (https://github.com/dascritch/machincast/issues/170)."""
+		self.settings.append(settings)
+		for none in self.findChildren(QLabel, "no_settings"):
+			none.hide()
+		self.arrangement.addWidget(settings)
+
 	def _not_loaded(self, layout: QVBoxLayout) -> None:
 		"""Pourquoi le plugin n'est pas chargé dans l'interface, une raison par ligne."""
 		lines = [NOT_LOADED]

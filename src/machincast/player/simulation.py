@@ -52,6 +52,7 @@ from machincast.player.schedule_postgres import PostgresRepository
 from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
 from machincast.shared.grid import Event, next_change
+from machincast.shared.queries import sounds_format
 
 log = logging.getLogger(__name__)
 
@@ -296,6 +297,7 @@ class SimulatedHistory:
 		for simulated in self.simulated_plays:
 			sound_identifiers.append(simulated.play.sound)
 		sounds: dict[object, object] = dict(queries.sound_hidings(connection, sound_identifiers))
+		general = sounds_format(connection)
 		result = []
 		for simulated in sorted(self.simulated_plays, key=lambda s: s.play.start):
 			play = simulated.play
@@ -316,7 +318,7 @@ class SimulatedHistory:
 					title=simulated.title,
 					location=simulated.location,
 					event=text_or_none(event[0]),
-					public_names=(text_or_none(event[1]), text_or_none(sequence[1]), text_or_none(bank[1])),
+					public_names=(text_or_none(event[1]), text_or_none(sequence[1]), text_or_none(bank[1]), general),
 					sequence=text_or_none(sequence[0]),
 					bank=text_or_none(bank[0]),
 					hidings=(

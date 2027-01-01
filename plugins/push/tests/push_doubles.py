@@ -22,6 +22,7 @@ from machincast.shared import parameters
 from machincast.shared.grid import DAYS, Event, substitutions_of
 from machincast.shared.parameters import MissingSecretKey, Parameter, WrongSecretKey, merged
 from machincast.shared.public_text import fixed_name
+from machincast.shared.queries import SOUNDS_FORMAT_PARAMETER
 
 MINUTE = timedelta(minutes=1)
 FIRST_SAVE = datetime(2026, 12, 1, tzinfo=UTC)
@@ -190,12 +191,19 @@ class InMemoryPush:
 	def _of(self, kind: str, identifier: int | None) -> _Named:
 		return self._named[kind].get((identifier) or (0), _Named("", None, None))
 
+	def _sounds_format(self) -> str | None:
+		scope, name = SOUNDS_FORMAT_PARAMETER
+		stored = self.parameters(scope, None).get(name)
+		if stored is None:
+			return None
+		return str(stored.public["format"])
+
 	def masks(self, references: References) -> Masks:
 		event, sequence = self._of("events", references.event), self._of("sequences", references.sequence)
 		bank, sound = self._of("banks", references.bank), self._of("sounds", references.sound)
 		return Masks(
 			(event.hides, sequence.hides, bank.hides, sound.hides),
-			(event.public_name, sequence.public_name, bank.public_name),
+			(event.public_name, sequence.public_name, bank.public_name, self._sounds_format()),
 		)
 
 	def _latest(self) -> list[Play]:

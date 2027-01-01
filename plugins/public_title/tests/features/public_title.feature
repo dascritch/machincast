@@ -83,8 +83,86 @@ Fonctionnalité: Le plugin virtuel « public_title » : modifier l'artiste et le
 		Alors le nom public de la fiche est « {titre}, par {artiste} »
 		Et l'aide du nom public est fermée
 
+	Scénario: L'aide se ferme avec la fiche qui l'a ouverte
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fiche de la banque « Pubs »
+		Et je clique sur l'icône d'aide du nom public
+		Et je ferme l'onglet de la fiche
+		Alors l'aide du nom public est fermée
+
 	Scénario: Sans le plugin, ni l'aperçu ni l'aide ne se montrent
 		Étant donné que le plugin « public_title » n'est pas activé
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre la fiche de la banque « Pubs »
 		Alors la fiche n'a pas d'aperçu du nom public
+
+	# ─── Le format général, dans la fenêtre du plugin ───
+
+	Scénario: La fenêtre du plugin règle le format de tous les sonores, avec son aperçu
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fenêtre du plugin « public_title »
+		Alors le format des sonores est « », d'aperçu « Les Gaufres Électriques – Café de Minuit »
+		Et « Enregistrer » est grisé dans la fenêtre du plugin
+		Quand je saisis le format des sonores « ♪ {artiste} - {titre} - Ma Radio »
+		Alors le format des sonores est « ♪ {artiste} - {titre} - Ma Radio », d'aperçu « ♪ Les Gaufres Électriques - Café de Minuit - Ma Radio »
+		Quand je clique sur « Enregistrer » dans la fenêtre du plugin
+		Alors la fenêtre du plugin est fermée
+		Quand j'ouvre la fenêtre du plugin « public_title »
+		Alors le format des sonores est « ♪ {artiste} - {titre} - Ma Radio », d'aperçu « ♪ Les Gaufres Électriques - Café de Minuit - Ma Radio »
+
+	Scénario: Un texte fixe n'est pas un format général : il est refusé, et rien ne s'enregistre
+		Étant donné le format des sonores « {titre} » en base
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fenêtre du plugin « public_title »
+		Et je saisis le format des sonores « Ma Radio »
+		Et je clique sur « Enregistrer » dans la fenêtre du plugin
+		Alors la fenêtre du plugin est ouverte, et dit « Le format doit citer {artiste} ou {titre}. »
+		Et le format des sonores en base est « {titre} »
+
+	Scénario: Vidé, le format des sonores ne sert plus
+		Étant donné le format des sonores « {titre} » en base
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fenêtre du plugin « public_title »
+		Et je saisis le format des sonores « »
+		Et je clique sur « Enregistrer » dans la fenêtre du plugin
+		Alors la fenêtre du plugin est fermée
+		Et le format des sonores en base est « »
+
+	Scénario: L'aide du format des sonores ne donne que des formats
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fenêtre du plugin « public_title »
+		Et je clique sur l'icône d'aide du format des sonores
+		Alors l'aide du nom public cite « {artiste} » et « {titre} »
+		Et l'aide du nom public donne les exemples :
+			| format                           | ce que lisent les auditeurs                           |
+			| ♪ {artiste} - {titre} - Ma Radio | ♪ Les Gaufres Électriques - Café de Minuit - Ma Radio |
+			| {titre}, par {artiste}           | Café de Minuit, par Les Gaufres Électriques           |
+		Quand je clique sur « Utiliser » pour « {titre}, par {artiste} »
+		Alors le format des sonores est « {titre}, par {artiste} », d'aperçu « Café de Minuit, par Les Gaufres Électriques »
+
+	Scénario: L'aide se ferme avec la fenêtre du plugin
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fenêtre du plugin « public_title »
+		Et je clique sur l'icône d'aide du format des sonores
+		Et je ferme la fenêtre du plugin
+		Alors l'aide du nom public est fermée
+
+	Scénario: Les autres plugins n'ont pas ce réglage dans leur fenêtre
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre la fenêtre du plugin « simulation »
+		Alors la fenêtre du plugin n'a pas de format des sonores
+
+	Plan du scénario: L'aperçu d'une fiche suit le format général quand elle n'a pas de format
+		Étant donné le format des sonores « {titre} ({artiste}) » en base
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre, pour le nom public, la fiche <fiche>
+		Et je saisis le nom public « <nom> », avec « <masquage> »
+		Alors l'aperçu du nom public est « <aperçu> »
+
+		Exemples:
+			| fiche                   | nom            | masquage | aperçu                                   |
+			| de la banque « Pubs »   | Vos annonceurs | hérité   | Café de Minuit (Les Gaufres Électriques) |
+			| de la banque « Pubs »   | {titre} !      | affiché  | Café de Minuit !                         |
+			| de la banque « Pubs »   | Vos annonceurs | masqué   | Vos annonceurs                           |
+			| d'une nouvelle séquence | Pause          | affiché  | Café de Minuit (Les Gaufres Électriques) |
+			| d'un nouvel événement   | La Nuit        | affiché  | Café de Minuit (Les Gaufres Électriques) |

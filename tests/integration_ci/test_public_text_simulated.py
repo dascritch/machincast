@@ -76,11 +76,13 @@ class Antenna:
 
 	def mask(self, sound: int, *, hidden: bool) -> None:
 		"""Ce que la fiche du sonore règle : masquer, ou non, son artiste et son titre."""
-		self.schedule.set_public_context(MUSIC, None, None, sound, (None, None, None, None, None, None, hidden))
+		self.schedule.set_public_context(MUSIC, None, None, sound, (None, None, None, None, None, None, None, hidden))
 
 	def name(self, sound: int, public_name: str) -> None:
 		"""Ce que la fiche de l'événement règle : son nom public."""
-		self.schedule.set_public_context(MUSIC, None, None, sound, (public_name, None, None, None, None, None, None))
+		self.schedule.set_public_context(
+			MUSIC, None, None, sound, (public_name, None, None, None, None, None, None, None)
+		)
 
 	def advance(self, seconds: int) -> None:
 		for _second in range(seconds):

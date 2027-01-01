@@ -16,6 +16,8 @@ from typing import Any
 import psycopg
 from psycopg.rows import TupleRow
 
+from machincast.shared.queries import SOUNDS_FORMAT
+
 Connection = psycopg.Connection[TupleRow]
 
 # ─── Sonores ───
@@ -398,7 +400,7 @@ def plays(
 	override, event = lender
 	return connection.execute(
 		"SELECT d.started_at, d.ended_at, d.played_duration, d.without_incident, d.artist, d.title, d.location,"
-		" e.internal_name, e.public_name, q.public_name, b.public_name, q.internal_name, b.internal_name,"
+		f" e.internal_name, e.public_name, q.public_name, b.public_name, {SOUNDS_FORMAT}, q.internal_name, b.internal_name,"
 		" e.hide_metadata, q.hide_metadata, b.hide_metadata, s.hide_metadata"
 		" FROM airplay d"
 		" LEFT JOIN events e ON e.id = CASE WHEN %s AND d.ended_at IS NULL THEN COALESCE(%s::bigint, d.event_id)"
@@ -418,11 +420,11 @@ def public_context(
 	connection: Connection, event: int | None, sequence: int | None, bank: int | None, sound: int | None
 ) -> TupleRow | None:
 	"""Ce qui décide du texte public d'un sonore pas encore joué : le nom public de l'événement, de la séquence et de la
-	banque, puis le masquage de l'événement, de la séquence, de la banque et du sonore
+	banque, le format général, puis le masquage de l'événement, de la séquence, de la banque et du sonore
 	(https://github.com/dascritch/machincast/issues/858)."""
 	return connection.execute(
-		"SELECT e.public_name, q.public_name, b.public_name, e.hide_metadata, q.hide_metadata, b.hide_metadata,"
-		" s.hide_metadata FROM (SELECT 1) x"
+		f"SELECT e.public_name, q.public_name, b.public_name, {SOUNDS_FORMAT},"
+		" e.hide_metadata, q.hide_metadata, b.hide_metadata, s.hide_metadata FROM (SELECT 1) x"
 		" LEFT JOIN events e ON e.id = %s LEFT JOIN sequences q ON q.id = %s"
 		" LEFT JOIN banks b ON b.id = %s LEFT JOIN sounds s ON s.id = %s",
 		(event, sequence, bank, sound),

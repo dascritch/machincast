@@ -157,7 +157,7 @@ La diffusion publie une **page publique**, pour le site de la radio : le sonore 
 - affichés, ils peuvent se mettre en forme : un nom public qui cite `{artiste}` ou `{titre}`, comme `♪ {artiste} - {titre} - Ma Radio`, est un **format** ;
 - l'interface, réservée à l'équipe, affiche toujours tout.
 
-**Le premier format qui convient sert** : celui de l'événement, puis de la séquence, puis de la banque. Il convient quand le sonore a tout ce qu'il cite : pour un jingle sans artiste, `♪ {artiste} - {titre}` est laissé, et c'est le titre seul qui s'affiche. Un format ne sert jamais quand l'artiste et le titre sont masqués. Il vaut aussi pour les streams et les envois.
+**Le premier format qui convient sert** : celui de l'événement, puis de la séquence, puis de la banque, puis le **format des sonores**, le même pour tous, que règle la fenêtre du plugin « Titrage public », menu **Plugins**. Il convient quand le sonore a tout ce qu'il cite : pour un jingle sans artiste, `♪ {artiste} - {titre}` est laissé, et c'est le titre seul qui s'affiche. Un format ne sert jamais quand l'artiste et le titre sont masqués. Il vaut aussi pour les streams et les envois.
 
 L'onglet Antenne montre le texte public du sonore en cours, tel que la page publique l'affiche.
 

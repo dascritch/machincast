@@ -4206,6 +4206,7 @@ msgid "Undo the enabling"
 msgstr "Annuler l'activation"
 
 #: machincast/interface/dialogs.py
+#: machincast/interface/public_title.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/event_card.ui
 #: machincast/interface/ui/feed_card.ui
@@ -7112,16 +7113,16 @@ msgid "Preview"
 msgstr "Aperçu"
 
 #: machincast/interface/public_title.py
-msgid "Help on the public name: fixed text or format"
-msgstr "Aide du nom public : texte fixe ou format"
-
-#: machincast/interface/public_title.py
 msgid "Use"
 msgstr "Utiliser"
 
 #: machincast/interface/public_title.py
-msgid "The Morning Show"
-msgstr "La Matinale"
+msgid "Help on the public name: fixed text or format"
+msgstr "Aide du nom public : texte fixe ou format"
+
+#: machincast/interface/public_title.py
+msgid "Help on the format of the sounds"
+msgstr "Aide du format des sonores"
 
 #: machincast/interface/public_title.py
 msgid "(public text of the station)"
@@ -7129,29 +7130,16 @@ msgstr "(texte public de la radio)"
 
 #: machincast/interface/public_title.py
 #, python-brace-format
-msgid ""
-"The public name is either:\n"
-"• a fixed text: listeners read it instead of a hidden artist and title;\n"
-"• a format, which quotes {{artist}} or {{title}}: it lays out the artist "
-"and the title when they are shown. It is never used when they are hidden.\n"
-"\n"
-"The first format that fits is used: that of the event, then of the "
-"sequence, then of the bank. It fits when the sound has everything it "
-"quotes.\n"
-"\n"
-"Examples, and what listeners read:"
-msgstr ""
-"Le nom public est soit :\n"
-"• un texte fixe : les auditeurs le lisent à la place d'un artiste et d'un "
-"titre masqués ;\n"
-"• un format, qui cite {{artiste}} ou {{titre}} : il met en forme l'artiste "
-"et le titre affichés. Masqués, il ne sert jamais.\n"
-"\n"
-"Le premier format qui convient sert : celui de l'événement, puis de la "
-"séquence, puis de la banque. Il convient quand le sonore a tout ce qu'il "
-"cite.\n"
-"\n"
-"Des exemples, et ce que lisent les auditeurs :"
+msgid "The format must quote {{artist}} or {{title}}."
+msgstr "Le format doit citer {{artiste}} ou {{titre}}."
+
+#: machincast/interface/public_title.py
+msgid "The Morning Show"
+msgstr "La Matinale"
+
+#: machincast/interface/public_title.py
+msgid "formats of the sounds"
+msgstr "formats des sonores"
 
 #: machincast/interface/public_title.py
 #, python-brace-format
@@ -7165,8 +7153,64 @@ msgstr "{{titre}}, par {{artiste}}"
 
 #: machincast/interface/public_title.py
 #, python-brace-format
+msgid ""
+"The public name is either:\n"
+"• a fixed text: listeners read it instead of a hidden artist and title;\n"
+"• a format, which quotes {{artist}} or {{title}}: it lays out the artist "
+"and the title when they are shown. It is never used when they are hidden.\n"
+"\n"
+"The first format that fits is used: that of the event, then of the "
+"sequence, then of the bank, then that of the “Public titling” plugin, for "
+"all sounds. It fits when the sound has everything it quotes.\n"
+"\n"
+"Examples, and what listeners read:"
+msgstr ""
+"Le nom public est soit :\n"
+"• un texte fixe : les auditeurs le lisent à la place d'un artiste et d'un "
+"titre masqués ;\n"
+"• un format, qui cite {{artiste}} ou {{titre}} : il met en forme l'artiste "
+"et le titre affichés. Masqués, il ne sert jamais.\n"
+"\n"
+"Le premier format qui convient sert : celui de l'événement, puis de la "
+"séquence, puis de la banque, puis celui du plugin « Titrage public », pour "
+"tous les sonores. Il convient quand le sonore a tout ce qu'il cite.\n"
+"\n"
+"Des exemples, et ce que lisent les auditeurs :"
+
+#: machincast/interface/public_title.py
+#, python-brace-format
+msgid ""
+"This format quotes {{artist}} or {{title}}, and lays out the artist and the "
+"title of all sounds when they are shown. It is never used when they are "
+"hidden.\n"
+"\n"
+"The format of an event, of a sequence or of a bank, its public name, comes "
+"before this one.\n"
+"\n"
+"Examples, and what listeners read:"
+msgstr ""
+"Ce format cite {{artiste}} ou {{titre}}, et met en forme l'artiste et le "
+"titre affichés de tous les sonores. Masqués, il ne sert jamais.\n"
+"\n"
+"Le format d'un événement, d'une séquence ou d'une banque, son nom public, "
+"passe avant celui-ci.\n"
+"\n"
+"Des exemples, et ce que lisent les auditeurs :"
+
+#: machincast/interface/public_title.py
+msgid "Format of the sounds"
+msgstr "Format des sonores"
+
+#: machincast/interface/public_title.py
+#, python-brace-format
 msgid "The Morning Show: {{title}}"
 msgstr "La Matinale : {{titre}}"
+
+#: machincast/interface/public_title.py
+#: machincast/interface/transitions.py
+#, python-brace-format
+msgid "Settings not saved: {error}"
+msgstr "Réglages non enregistrés : {error}"
 
 #: machincast/interface/reading.py
 #, python-brace-format
@@ -8462,11 +8506,6 @@ msgstr ""
 #, python-brace-format
 msgid "{title}: {error}"
 msgstr "{title} : {error}"
-
-#: machincast/interface/transitions.py
-#, python-brace-format
-msgid "Settings not saved: {error}"
-msgstr "Réglages non enregistrés : {error}"
 
 #: machincast/interface/typical_week.py
 msgid "Every week"

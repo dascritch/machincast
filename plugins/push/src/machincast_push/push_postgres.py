@@ -14,6 +14,7 @@ from machincast.shared import parameters
 from machincast.shared.grid import Event
 from machincast.shared.grid_postgres import current_grid
 from machincast.shared.public_text import fixed_name
+from machincast.shared.queries import SOUNDS_FORMAT
 from machincast_push import model
 from machincast_push.model import Destination, Publication
 from machincast_push.push_repository import MOST_INCIDENTS, LogEntry, Masks, References
@@ -49,7 +50,7 @@ class PostgresPush:
 			"SELECT (SELECT hide_metadata FROM events WHERE id = %s), (SELECT hide_metadata FROM sequences WHERE id = %s),"
 			" (SELECT hide_metadata FROM banks WHERE id = %s), (SELECT hide_metadata FROM sounds WHERE id = %s),"
 			" (SELECT public_name FROM events WHERE id = %s), (SELECT public_name FROM sequences WHERE id = %s),"
-			" (SELECT public_name FROM banks WHERE id = %s)",
+			f" (SELECT public_name FROM banks WHERE id = %s), {SOUNDS_FORMAT}",
 			(event, sequence, bank, sound, event, sequence, bank),
 		).fetchone()
 		assert found is not None

@@ -20,7 +20,7 @@ Le binaire tourne comme service systemd.
 	Le cycle est propre à chaque banque.
 - Une banque marquée « ne pas répéter » ne passe jamais deux fois de suite, même d'un événement à l'autre : l'élément est sauté, et l'événement se termine s'il ne reste rien d'autre de jouable ([#63](https://github.com/dascritch/machincast/issues/63)).
 - Seuls les sonores jouables sont candidats : à l'état `active`, dans leur période de diffusion, sous leur maximum de lectures.
-- Artiste et titre sont masqués selon la priorité Événement > Séquence > Banque > Sonore > configuration ; masqués, ils laissent la place au premier nom public fixe, Événement > Séquence > Banque, sinon au texte public ; affichés, un nom public qui cite `{artiste}` ou `{titre}` les met en forme ([#170](https://github.com/dascritch/machincast/issues/170), `machincast.shared.public_text`).
+- Artiste et titre sont masqués selon la priorité Événement > Séquence > Banque > Sonore > configuration ; masqués, ils laissent la place au premier nom public fixe, Événement > Séquence > Banque, sinon au texte public ; affichés, un nom public qui cite `{artiste}` ou `{titre}` les met en forme, ou sinon le format général, lu avec eux ([#170](https://github.com/dascritch/machincast/issues/170), `machincast.shared.public_text`).
 	Les sorties privées affichent tout, les sorties publiques appliquent le masquage.
 - Jamais de diffusion sur un périphérique implicite : sans `audio.device`, `Machin_player` refuse de diffuser (code 2), sauf sur la sortie factice, `dummy` ([#116](https://github.com/dascritch/machincast/issues/116)).
 - Jamais de blanc non signalé : si rien n'est jouable, laisser un blanc et lever une alerte dans le log.

@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from psycopg.types.json import Jsonb
 
 from machincast.configuration import Metadata
 from machincast.interface.plays_postgres import PostgresPlays
@@ -21,7 +22,7 @@ from tests.doubles.plays import InMemoryPlays
 START = datetime(2026, 10, 16, 18, 0, tzinfo=UTC)
 MINUTE = timedelta(minutes=1)
 SHOWN = (None, None, None, None)
-UNNAMED = (None, None, None)
+UNNAMED = (None, None, None, None)
 METADATA = Metadata(hide=False, public_text="Radio Tisane")
 
 NEWS = (
@@ -39,7 +40,7 @@ SPOT = (
 	),
 	Line(
 		START + 2 * MINUTE, START + 3 * MINUTE, MINUTE, False, "Agence", "Spot", "/srv/spot.flac", "Journal",
-		(None, None, "Publicité"), "Pub", "Spots", (None, None, True, None),
+		(None, None, "Publicité", None), "Pub", "Spots", (None, None, True, None),
 	),
 )  # fmt: skip
 """Une banque qui masque ses sonores au public, sous son nom public."""
@@ -62,10 +63,21 @@ SONG = (
 	),
 	Line(
 		START + 6 * MINUTE, START + 7 * MINUTE, MINUTE, True, "Les Gaufres", "Thé", "/srv/the.flac", "Nuit",
-		("La nuit", "Slow {annee}", "♪ {titre}, de {artiste}"), "Slows", "Chansons", SHOWN,
+		("La nuit", "Slow {annee}", "♪ {titre}, de {artiste}", None), "Slows", "Chansons", SHOWN,
 	),
 )  # fmt: skip
 """Un sonore affiché, que met en forme le nom public de sa banque (https://github.com/dascritch/machincast/issues/170)."""
+THEME = (
+	DisplayedPlay(
+		START + 8 * MINUTE, START + 9 * MINUTE, MINUTE, "Les Gaufres", "Soupe", None, None, "Fonds", True,
+		5, None, None, 33, "/srv/soupe.flac", "Soupe (Les Gaufres)",
+	),
+	Line(
+		START + 8 * MINUTE, START + 9 * MINUTE, MINUTE, True, "Les Gaufres", "Soupe", "/srv/soupe.flac", None,
+		(None, None, "Musique", "{titre} ({artiste})"), None, "Fonds", SHOWN,
+	),
+)  # fmt: skip
+"""Un sonore que met en forme le format général, sa banque n'ayant qu'un texte fixe."""
 
 type Play = tuple[DisplayedPlay, Line]
 type Case = tuple[PlaysRepository, Callable[[Play], None], Callable[[], None]]
@@ -75,7 +87,12 @@ type Case = tuple[PlaysRepository, Callable[[Play], None], Callable[[], None]]
 def _record(owner: Connection, play: Play) -> None:
 	shown, line = play
 	_event_hides, _sequence_hides, bank_hides, sound_hides = line.hidings
-	event_name, sequence_name, bank_name = line.public_names
+	event_name, sequence_name, bank_name, sounds_format = line.public_names
+	if sounds_format is not None:
+		owner.execute(
+			"INSERT INTO parameters (scope, name, public) VALUES ('public_title', 'sounds', %s)",
+			(Jsonb({"format": sounds_format}),),
+		)
 	owner.execute(
 		"INSERT INTO sounds (id, type, location, hide_metadata) OVERRIDING SYSTEM VALUE VALUES (%s, 'file', %s, %s)",
 		(shown.id_sound, shown.location, sound_hides),
@@ -146,11 +163,12 @@ def case(request: pytest.FixtureRequest) -> Case:
 	return found
 
 
-def test_a_public_name_gives_its_format_to_a_play(case: Case) -> None:
+@pytest.mark.parametrize("play", [SONG, THEME], ids=["celui de la banque", "le format général"])
+def test_a_format_lays_out_a_play(case: Case, play: Play) -> None:
 	repository, record_play, _lose = case
-	record_play(SONG)
-	assert repository.displayed_plays(START, None) == [SONG[0]]
-	assert repository.exported_plays(START, None) == [SONG[1]]
+	record_play(play)
+	assert repository.displayed_plays(START, None) == [play[0]]
+	assert repository.exported_plays(START, None) == [play[1]]
 
 
 def test_nothing_was_played(case: Case) -> None:
