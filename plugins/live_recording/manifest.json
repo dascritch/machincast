@@ -1,0 +1,24 @@
+{
+	"name": "live_recording",
+	"version": "0.1.0",
+	"description": "Records the feeds and the audio inputs while they are on air, from their source, into new sound files",
+	"machincast": ">=0.9",
+	"binaries": [
+		"Machin_cast",
+		"Machin_interface"
+	],
+	"requires": {
+		"tables": [
+			"parameters"
+		]
+	},
+	"l10n": {
+		"en": {
+			"name": "Live recording"
+		},
+		"fr": {
+			"name": "Enregistrement du direct",
+			"description": "Enregistre les feeds et les entrées audio pendant leur diffusion, à leur source, dans de nouveaux fichiers sonores"
+		}
+	}
+}

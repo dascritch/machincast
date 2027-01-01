@@ -19,10 +19,11 @@ from machincast.clock import FixedClock
 from machincast.player import simulation_audio
 from machincast.player.audio import SimulatedTrack
 from machincast.player.engine import Track, TrackOptions
-from machincast.player.mixdown import RATE, ExportFailed, Mixdown, Sound, refusal
-from machincast.player.mixdown_gstreamer import EncodedFile, GStreamerSounds
+from machincast.player.mixdown import RATE, Mixdown, Sound, refusal
+from machincast.player.mixdown_gstreamer import GStreamerSounds
 from machincast.shared import montage, sound_formats
 from machincast.shared.montage import Montage, Segment
+from machincast.sound_writer import EncodingFailed, SoundWriter
 from tests.database_fixtures import configuration_test
 from tests.sounds import SOUND_FILES
 
@@ -348,10 +349,10 @@ def empty(context: Context) -> None:
 
 @then("écrire l'export sur un disque plein échoue")
 def full_disk() -> None:
-	file = EncodedFile(Path("/dev/full"), ".ogg", 192)
+	file = SoundWriter(Path("/dev/full"), sound_formats.encoder(".ogg", 192), RATE)
 	noise = numpy.random.default_rng(1).uniform(-1, 1, (RATE, 2)).astype(numpy.float32)
 	try:
-		with pytest.raises(ExportFailed):
+		with pytest.raises(EncodingFailed):
 			for _second in range(60):
 				file.write(noise)
 			file.finish()
