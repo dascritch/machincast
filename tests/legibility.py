@@ -67,7 +67,7 @@ from machincast.interface.grid_check_postgres import PostgresGridCheck
 from machincast.interface.indexing_status import StatusWindow
 from machincast.interface.maintenance_postgres import PostgresMaintenance
 from machincast.interface.plugin_questions_postgres import asking
-from machincast.interface.plugins_page import PluginWindow
+from machincast.interface.plugins_page import Offered, PluginWindow
 from machincast.interface.preferences import INTERFACE, SERVICE, Kind, PreferencesWindow, Settings
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview_postgres import PostgresPreview
@@ -397,9 +397,9 @@ class Tour:
 		)
 		for topic in (public_title.PUBLIC_NAME, public_title.SOUNDS):
 			self.visit(topic.title, public_title.Help(QLineEdit(window), topic))
-		self.visit(
-			"Format des sonores", public_title.SoundsFormat(PostgresPublicFormat(self.opened.connection), window)
-		)
+		titles = PluginWindow(Offered("public_title", "Titrage public", "1.0", "", ()), window)
+		titles.offer_settings(public_title.SoundsFormat(PostgresPublicFormat(self.opened.connection), titles))
+		self.visit("Format des sonores", titles)
 		self.visit(
 			"Vérifier la grille",
 			GridCheckWindow(
