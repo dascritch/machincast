@@ -159,6 +159,7 @@ from machincast.plugins.points import Points
 from machincast.randomness import Randomness, create_randomness
 from machincast.shared.fades import NO_CROSSFADE, RECEDE_LABELS, Recede, entry_fade, overlay
 from machincast.shared.grid import Occurrence, wall_hour
+from machincast.shared.log_ends import STREAM_RESUMPTION
 from machincast.shared.public_text import shown_text
 
 log = logging.getLogger(__name__)
@@ -181,7 +182,6 @@ EXPIRY_CHECK = timedelta(minutes=1)
 STOPPED_STREAM = N_("the stream stopped before the end of its event")
 STREAM_ADDRESS_FAILED = N_("stream address without sound")
 """Une adresse du feed d'un stream sans son, laissée pour la suivante (https://github.com/dascritch/machincast/issues/805)."""
-STREAM_RESUMPTION = N_("stream resumption")
 
 
 def _buffered_stream(parameters: Parameters) -> str | None:

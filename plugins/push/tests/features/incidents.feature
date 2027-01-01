@@ -120,6 +120,45 @@ Fonctionnalité: Les incidents de l'antenne partent en message, sans surveiller 
 		Et 11 secondes passent
 		Alors rien n'est crié
 
+	Scénario: Un déclencheur changé repart de maintenant
+		Étant donné la publication « alerte », vers « place », chaque jour, même sans incident
+		Et Machin cast surveille le log
+		Et l'incident « dead air » est noté : « avant »
+		Et la publication « alerte », vers « place », à chaque incident, au plus toutes les 5 minutes
+		Et Machin cast surveille le log
+		Quand l'incident « dead air » est noté : « panne »
+		Et 11 secondes passent
+		Alors le crieur a crié « 08:00 blanc : panne »
+		Et le crieur a crié 1 fois
+
+	# ─── La fin d'un incident (https://github.com/dascritch/machincast/issues/395) ───
+	# En tant que technicien radio, je veux être prévenu quand un incident se termine, afin de ne pas me déplacer pour rien.
+
+	Plan du scénario: La fin d'un incident part à part, et n'est pas un incident de plus
+		Étant donné la publication « fin », vers « place », à la fin d'un incident
+		Et Machin cast surveille le log
+		Quand l'incident « <début> » est noté : « panne »
+		Et 11 secondes passent
+		Alors le crieur a crié « 08:00 <début en français> : panne »
+		Quand 6 minutes passent
+		Et <la fin> « <fin> » est notée : « finie »
+		Et 11 secondes passent
+		Alors le crieur a crié « 08:06 <fin en français> : finie »
+		Et le crieur a crié 2 fois
+
+		Exemples:
+			| début                  | début en français         | la fin        | fin                       | fin en français           |
+			| silence on the antenna | blanc entendu à l'antenne | l'information | sound back on the antenna | retour du son à l'antenne |
+			| dropped stream         | flux tombé                | l'incident    | stream resumption         | reprise du flux           |
+
+	Scénario: Le bilan quotidien dit aussi la fin des incidents
+		Étant donné la publication « bilan », vers « place », chaque jour à l'heure de la tâche quotidienne
+		Et Machin cast surveille le log
+		Et l'incident « silence on the antenna » est noté : « muette »
+		Et l'information « sound back on the antenna » est notée : « revenu »
+		Quand 120 minutes passent
+		Alors le crieur a crié « bilan : 08:00 incident, blanc entendu à l'antenne : muette / 08:00 info, retour du son à l'antenne : revenu »
+
 	# ─── Le bilan quotidien (https://github.com/dascritch/machincast/issues/688) ───
 	# En tant que directeur d'antenne, je veux recevoir chaque jour par e-mail le bilan des incidents de la veille, afin de
 	# suivre la santé de l'antenne sans ouvrir l'interface. Il est 8 h ; le bilan part à l'heure de la tâche quotidienne, 10 h.
@@ -193,6 +232,22 @@ Fonctionnalité: Les incidents de l'antenne partent en message, sans surveiller 
 		Quand je règle l'intervalle sur 20 minutes
 		Et j'enregistre la publication
 		Alors la publication « urgence » est enregistrée, à chaque incident, au plus toutes les 20 minutes
+
+	Scénario: La fin d'un incident se choisit comme déclencheur, et s'essaie
+		Quand la fenêtre du plugin s'ouvre
+		Et je crée la publication « fin »
+		Et je règle le déclencheur « À la fin d'un incident »
+		Alors le champ « Au plus un envoi toutes les » montre « 5 minutes »
+		Quand j'ajoute un document du modèle « Fin d'un incident, l'objet de l'e-mail »
+		Et je clique sur « Tester les documents »
+		Alors l'aperçu montre « MachinCast : retour du son à l'antenne »
+		Quand j'ajoute un document du modèle « Incidents, le texte du message »
+		Et je clique sur « Tester les documents »
+		Alors l'aperçu montre :
+			"""
+			01/12/2026 07:59, retour du son à l'antenne : le son est revenu après 42 s de blanc
+
+			"""
 
 	Scénario: Les modèles d'incidents font l'objet et le texte d'un e-mail
 		Quand la fenêtre du plugin s'ouvre

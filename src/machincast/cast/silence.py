@@ -22,6 +22,7 @@ from machincast.clock import Clock
 from machincast.configuration import Audio, DeadAirSettings
 from machincast.i18n import N_, _, logged
 from machincast.listening.level_port import LevelPort, Listening
+from machincast.shared.log_ends import SOUND_BACK
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.unavailable import Unavailable, check
 
@@ -30,7 +31,6 @@ log = logging.getLogger(__name__)
 SILENCE_START = "cast.silence_start"
 SILENCE_STOP = "cast.silence_stop"
 SILENCE = N_("silence on the antenna")
-SOUND_BACK = N_("sound back on the antenna")
 STEP = 1.0
 """Secondes entre deux relèves de l'écoute."""
 MARGIN = timedelta(seconds=2)

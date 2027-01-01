@@ -13,10 +13,11 @@ from machincast.player.saving import record
 from machincast.shared import parameters
 from machincast.shared.grid import Event
 from machincast.shared.grid_postgres import current_grid
+from machincast.shared.log_ends import ENDS
 from machincast.shared.public_text import fixed_name
 from machincast.shared.queries import SOUNDS_FORMAT
 from machincast_push import model
-from machincast_push.model import Destination, Publication
+from machincast_push.model import Destination, Lines, Publication
 from machincast_push.push_repository import MOST_INCIDENTS, LogEntry, Masks, References
 
 Connection = psycopg.Connection[Any]
@@ -75,11 +76,12 @@ class PostgresPush:
 		event: int | None = found[0]
 		return event
 
-	def incidents(self, levels: Collection[str], after: int, since: datetime, until: datetime) -> list[LogEntry]:
+	def incidents(self, lines: Lines, after: int, since: datetime, until: datetime) -> list[LogEntry]:
 		found = self._connection.execute(
-			"SELECT id, logged_at, level::text, kind, message FROM log WHERE level = ANY(%s::log_level[]) AND id > %s"
+			"SELECT id, logged_at, level::text, kind, message FROM log"
+			" WHERE CASE WHEN kind = ANY(%s) THEN %s ELSE level = ANY(%s::log_level[]) END AND id > %s"
 			" AND logged_at BETWEEN %s AND %s ORDER BY id LIMIT %s",
-			(list(levels), after, since, until, MOST_INCIDENTS),
+			(list(ENDS), lines.ends, list(lines.levels), after, since, until, MOST_INCIDENTS),
 		).fetchall()
 		return [LogEntry(*line) for line in found]
 
@@ -111,10 +113,15 @@ class PostgresPush:
 
 	def save_publication(self, publication: Publication) -> None:
 		identity = (model.PUBLICATIONS, publication.name)
+		if self.publications().get(publication.name, publication).trigger != publication.trigger:
+			self._forget(publication.name)
 		parameters.write(self._connection, identity, model.publication_public(publication), {}, None)
 
 	def delete_publication(self, name: str) -> None:
 		parameters.delete(self._connection, model.PUBLICATIONS, name)
+		self._forget(name)
+
+	def _forget(self, name: str) -> None:
 		for told in parameters.read_scope(self._connection, model.TOLD + name, None):
 			parameters.delete(self._connection, model.TOLD + name, told.name)
 

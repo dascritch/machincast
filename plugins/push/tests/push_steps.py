@@ -1562,7 +1562,7 @@ def station_metadata(value: str) -> None:
 
 @given("l'antenne d'exemple")
 def sample_antenna(context: Context) -> None:
-	context.antenna = antenna.sample(NOW)
+	context.antenna = antenna.sample(NOW, model.INCIDENT)
 
 
 # ─── Rediffusions (https://github.com/dascritch/machincast/issues/664) ───

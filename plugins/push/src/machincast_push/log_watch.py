@@ -13,6 +13,9 @@ ou un autre programme. Toutes les PERIOD secondes, LogWatch lit les incidents qu
 La surveillance ne dépend pas de l'antenne : Machin player arrêté, ses incidents partent encore. L'envoi échoué d'un incident
 est un incident du log comme un autre : il part à son tour, avec eux.
 
+La fin d'un incident (model.INCIDENT_END, https://github.com/dascritch/machincast/issues/395) se suit de même, à part : le
+retour du son après un blanc, la reprise d'un flux tombé.
+
 Le bilan quotidien (model.DAILY, https://github.com/dascritch/machincast/issues/688) dit les incidents et les alertes du
 dernier jour, une fois par jour, à partir de l'heure de la tâche quotidienne (schedule.daily) ; le poste éteint à cette heure,
 il part à son retour. Un jour sans rien à dire, il ne part que si la publication le demande (Publication.empty).
@@ -49,7 +52,7 @@ NEVER = datetime.max.replace(tzinfo=UTC)
 
 
 def follows_log(publication: Publication) -> bool:
-	return (publication.enabled) and (publication.trigger in model.LOG_LEVELS)
+	return (publication.enabled) and (publication.trigger in model.FOLLOWED)
 
 
 def in_thread(job: Callable[[], None]) -> None:
@@ -96,18 +99,18 @@ class LogWatch:
 		now = self.pusher.clock.now()
 		told = repository.told(*key)
 		if told is None:
-			start = {model.INCIDENT: repository.last_logged(), model.DAILY: int(now.timestamp())}
-			repository.tell(*key, start[publication.trigger])
+			start = {model.DAILY: int(now.timestamp())}
+			repository.tell(*key, start.get(publication.trigger, repository.last_logged()))
 		elif now >= self.due.get(key, now):
-			follow = {model.INCIDENT: self._incidents, model.DAILY: self._report}
-			follow[publication.trigger](repository, publication, destination, told)
+			follow = {model.DAILY: self._report}.get(publication.trigger, self._incidents)
+			follow(repository, publication, destination, told)
 
 	def _incidents(
 		self, repository: PushRepository, publication: Publication, destination: Destination, told: int
 	) -> None:
 		"""Les incidents que cette destination n'a pas reçus, une fois passés ceux qui se suivent aussitôt."""
 		now = self.pusher.clock.now()
-		found = repository.incidents(model.LOG_LEVELS[model.INCIDENT], told, now - LOOKBACK, now - SETTLED)
+		found = repository.incidents(model.FOLLOWED[publication.trigger], told, now - LOOKBACK, now - SETTLED)
 		if (found != []) and (now - found[0].at >= QUIET):
 			self._leave(repository, publication, destination, found, found[-1].identifier)
 
@@ -118,7 +121,7 @@ class LogWatch:
 		now = self.pusher.clock.now()
 		if not schedule.due(now, self.daily, datetime.fromtimestamp(told).astimezone()):
 			return
-		found = repository.incidents(model.LOG_LEVELS[model.DAILY], 0, now - LOOKBACK, now)
+		found = repository.incidents(model.FOLLOWED[model.DAILY], 0, now - LOOKBACK, now)
 		if (found != []) or (publication.empty):
 			self._leave(repository, publication, destination, found, int(now.timestamp()))
 		else:

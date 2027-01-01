@@ -61,6 +61,7 @@ TRIGGER_LABELS = (
 	(model.ON_AIR, "At each change of event or title"),
 	(model.GRID, "At each change of the grid, and every hour"),
 	(model.INCIDENT, "At each incident"),
+	(model.INCIDENT_END, "At the end of an incident"),
 	(model.DAILY, "Every day, the report of the incidents"),
 )
 EMPTY = "Empty document"
@@ -398,7 +399,7 @@ class PublicationsTab(QWidget):
 		trigger = self.trigger.currentData()
 		self.form.setRowVisible(self.days, trigger == model.GRID)
 		self.form.setRowVisible(self.reruns, trigger == model.GRID)
-		self.form.setRowVisible(self.gap, trigger == model.INCIDENT)
+		self.form.setRowVisible(self.gap, trigger in (model.INCIDENT, model.INCIDENT_END))
 		self.form.setRowVisible(self.empty, trigger == model.DAILY)
 
 	# ─── Documents ──────────────────────────────────────────
@@ -589,7 +590,7 @@ class PublicationsTab(QWidget):
 	def test_file(self) -> None:
 		"""Rend les documents sur l'antenne d'exemple, et montre celui qui est choisi, ou l'erreur."""
 		publication = self.shown_publication()
-		sample = narrowed(publication, antenna.sample(self.shared.clock.now()))
+		sample = narrowed(publication, antenna.sample(self.shared.clock.now(), publication.trigger))
 		try:
 			rendered = rendering.render_all(publication, sample)
 		except rendering.RenderingError as error:

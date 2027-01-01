@@ -363,10 +363,6 @@ msgid "silence on the antenna"
 msgstr "blanc entendu à l'antenne"
 
 #: machincast/cast/silence.py
-msgid "sound back on the antenna"
-msgstr "retour du son à l'antenne"
-
-#: machincast/cast/silence.py
 msgid "the monitoring port gives nothing"
 msgstr "le port de monitoring ne donne rien"
 
@@ -9935,10 +9931,6 @@ msgid "stream address without sound"
 msgstr "adresse de flux sans son"
 
 #: machincast/player/broadcast.py
-msgid "stream resumption"
-msgstr "reprise du flux"
-
-#: machincast/player/broadcast.py
 msgid "event start"
 msgstr "début d'événement"
 
@@ -11672,6 +11664,14 @@ msgstr "réponse inattendue : {answer}"
 #, python-brace-format
 msgid "plugin “{plugin}”: a substitution of the grid is expected"
 msgstr "plugin « {plugin} » : une substitution de la grille est attendue"
+
+#: machincast/shared/log_ends.py
+msgid "stream resumption"
+msgstr "reprise du flux"
+
+#: machincast/shared/log_ends.py
+msgid "sound back on the antenna"
+msgstr "retour du son à l'antenne"
 
 #: machincast/shared/log_levels.py
 msgid "info"
