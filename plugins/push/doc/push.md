@@ -56,7 +56,8 @@ Les autres en font un [message](#envoyer-un-message) :
 - [E-mail pour Push](../../push_email/doc/e-mail.md) : par e-mail ;
 - [Bluesky pour Push](../../push_bluesky/doc/bluesky.md) : sur Bluesky ;
 - [Mastodon pour Push](../../push_mastodon/doc/mastodon.md) : sur Mastodon ;
-- [Signal pour Push](../../push_signal/doc/signal.md) : par Signal, à des personnes ou à un groupe.
+- [Signal pour Push](../../push_signal/doc/signal.md) : par Signal, à des personnes ou à un groupe ;
+- [Slack pour Push](../../push_slack/doc/slack.md) : dans un canal Slack.
 
 Si le plugin d'un mode n'est pas activé, ses destinations gardent leurs réglages et leurs secrets, mais n'envoient plus rien.
 L'incident `push failed` et le menu **Plugins** le disent : « le plugin du mode d'envoi « implant » n'est pas activé ».
@@ -92,10 +93,10 @@ Un template qui ne rend rien ne publie rien : `{% if event(0).name != "Nuit" %}�
 
 MachinCast peut écrire à la direction d'antenne dès qu'un incident est noté : un blanc, un plantage, une lecture bloquée, un envoi refusé.
 
-1. Une destination qui envoie des messages : [E-mail pour Push](../../push_email/doc/e-mail.md) ou [Signal pour Push](../../push_signal/doc/signal.md), par exemple.
+1. Une destination qui envoie des messages : [E-mail pour Push](../../push_email/doc/e-mail.md), [Signal pour Push](../../push_signal/doc/signal.md) ou [Slack pour Push](../../push_slack/doc/slack.md), par exemple.
 2. **➕ Nouvelle publication…**, `alerte`, au déclencheur **À chaque incident**, cochée vers cette destination.
 	**Au plus un envoi toutes les** règle l'intervalle entre deux messages, 5 minutes par défaut : les incidents d'entre-temps partent ensemble, dans le suivant.
-3. **➕ Ajouter un document…**, **Incidents, l'objet de l'e-mail**, puis **Incidents, le texte du message** ; retirer `onair.xml`, le document d'exemple.
+3. **➕ Ajouter un document…**, **Incidents, le texte du message**, et, pour un e-mail, **Incidents, l'objet de l'e-mail** ; retirer `onair.xml`, le document d'exemple.
 4. **Tester l'envoi** envoie deux incidents d'exemple, puis **Enregistrer**.
 
 À l'usage :
