@@ -59,6 +59,7 @@ from tests.doubles.presence import InMemoryPresence
 from tests.doubles.preview import InMemoryPreview
 from tests.doubles.public_format import InMemoryPublicFormat
 from tests.doubles.remote_connections import InMemoryRemoteConnections
+from tests.doubles.saved_views import InMemorySavedViews
 from tests.doubles.search import InMemorySearch
 from tests.doubles.sequences import InMemorySequences
 from tests.doubles.simulated_events import InMemorySimulatedEvents
@@ -128,6 +129,7 @@ class Bench:
 			plays=lambda _metadata: InMemoryPlays(),
 			incidents=InMemoryIncidents(),
 			simulated_events=InMemorySimulatedEvents(),
+			saved_views=InMemorySavedViews(),
 			accounts=InMemoryAccounts(),
 			account_sessions=InMemoryAccountSessions(),
 			authenticators=InMemoryAuthenticators(),

@@ -160,7 +160,7 @@ class AirplayScreen(QWidget):
 		self.filter_.setClearButtonEnabled(True)
 		self.filter_.setToolTip(_("The plays of which a column contains this text, whatever the case and the accents"))
 		self.count = QLabel(self)
-		self.filters = TableFilters(self.filter_, self.columns, self._cell_filters, self)
+		self.filters = TableFilters(self.filter_, self.columns, self._cell_filters, self, "airplay")
 		top = QHBoxLayout()
 		top.addWidget(self.today)
 		top.addWidget(caption)

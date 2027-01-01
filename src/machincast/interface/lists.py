@@ -475,7 +475,7 @@ class List(QWidget):
 		self.table.setSortingEnabled(True)
 		header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
 		self.filters = TableFilters(
-			self.filter_, self.columns, partial(cell_filters, self.model), self, sounds=source.category == "sound"
+			self.filter_, self.columns, partial(cell_filters, self.model), self, source.category
 		)
 		self.ui.arrangement.insertWidget(self.ui.arrangement.indexOf(self.table), self.filters.bar)
 		self.filter_.textChanged.connect(self._apply_filter)

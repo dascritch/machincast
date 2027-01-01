@@ -216,7 +216,7 @@ class SimulationScreen(QWidget):
 		self.table.verticalHeader().hide()
 		self.table.horizontalHeader().setStretchLastSection(True)
 		self.columns = Columns(self.table, "simulation")
-		self.filters = TableFilters(self.filter_, self.columns, self._cell_filters, self)
+		self.filters = TableFilters(self.filter_, self.columns, self._cell_filters, self, "simulation")
 		self.filter_.textChanged.connect(self._sift)
 		self.filters.changed.connect(self._sift)
 		arrangement.addWidget(self.filters.bar)

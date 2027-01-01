@@ -309,6 +309,18 @@ Fonctionnalité: Onglet Airplay, réglable et exportable
 		Alors les filtres posés sur le tableau sont « Sauf masqué au public »
 		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Le journal »
 
+	Scénario: Une vue enregistrée d'un autre poste se choisit dans l'entonnoir, et se retrouve dans la fenêtre suivante
+		Étant donné un autre poste a enregistré la vue « Sans les spots » de l'onglet Airplay, qui cache la banque « Spots »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Sans les spots » dans l'entonnoir du tableau
+		Alors les filtres posés sur le tableau sont « Sauf banque : Spots »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Le journal »
+		Quand je tape « cafe » dans le filtre de l'onglet Airplay
+		Et j'enregistre la vue « Cafés » depuis l'entonnoir du tableau
+		Alors la barre d'état annonce « Vue « Cafés » enregistrée. »
+		Et la base garde les vues « Cafés », « Sans les spots » de l'onglet Airplay
+
 	# ─── Archives : entre deux moments du passé (https://github.com/dascritch/machincast/issues/629) ───
 
 	Scénario: « Aujourd'hui », coché au départ, montre les dernières heures ; décoché, deux moments à la place du nombre d'heures

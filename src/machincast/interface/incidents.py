@@ -86,7 +86,7 @@ class IncidentScreen(QWidget):
 		self.proxy.setSourceModel(self.model)
 		self.table.setModel(self.proxy)
 		self.columns = Columns(self.table, "incidents")
-		self.filters = TableFilters(self.ui.filter_, self.columns, _cell_filters, self, sounds=False)
+		self.filters = TableFilters(self.ui.filter_, self.columns, _cell_filters, self, "incidents")
 		self.ui.arrangement.insertWidget(self.ui.arrangement.indexOf(self.table), self.filters.bar)
 		self.filters.changed.connect(self.refresh)
 		self._reached_limit = False

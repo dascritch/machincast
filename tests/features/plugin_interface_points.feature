@@ -130,7 +130,7 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre une recherche
 		Alors la recherche demande au moins 2 caractères
-		Et l'entonnoir du tableau propose « Étiquette… », « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Retirer tous les filtres »
+		Et l'entonnoir du tableau propose « Étiquette… », « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Enregistrer cette vue… », « Renommer ou supprimer une vue… », « Retirer tous les filtres »
 		Quand je choisis « Étiquette… » dans l'entonnoir du tableau
 		Et je règle le critère sur « Seulement », « sans étiquette »
 		Alors la recherche trouve « Radio – Jingle »
@@ -146,7 +146,7 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Étant donné un plugin qui répond « rien » à « interface.sound_criteria »
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre une recherche
-		Alors l'entonnoir du tableau propose « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Retirer tous les filtres »
+		Alors l'entonnoir du tableau propose « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Enregistrer cette vue… », « Renommer ou supprimer une vue… », « Retirer tous les filtres »
 
 	Scénario: Une recherche qui n'a qu'un filtre n'est pas vide
 		https://github.com/dascritch/machincast/issues/502 : Ctrl+F ouvre une autre recherche, sauf sur une recherche vide.

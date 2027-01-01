@@ -142,6 +142,7 @@ from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview_player import Source as PreviewSource
 from machincast.interface.reading import read_or
 from machincast.interface.remote_connections import RemoteConnections
+from machincast.interface.saved_views import SavedViews
 from machincast.interface.screen_saver import ScreenSaver
 from machincast.interface.search import TITLE as EMPTY_SEARCH
 from machincast.interface.search import SearchScreen
@@ -271,7 +272,8 @@ class MainWindow(QMainWindow):
 		self.offered = offered
 		# Tout tableau exporté le trouve en remontant ses parents (https://github.com/dascritch/machincast/issues/391).
 		TableFormats(ports.actions.ask_plugins, self)
-		# De même, tout entonnoir, pour les critères des plugins (https://github.com/dascritch/machincast/issues/827).
+		# De même, tout entonnoir, pour les critères des plugins et les vues enregistrées
+		# (https://github.com/dascritch/machincast/issues/827).
 		PluginCriteria(ports.actions.ask_plugins, self)
 		self._cards: dict[str, Callable[[int | None], Card]] = {
 			"event": partial(EventCard, ports.cards.event, clock=clock, offered=offered),
@@ -325,6 +327,7 @@ class MainWindow(QMainWindow):
 		self.clock = clock
 		self.ui = Ui_MainWindow()
 		self.ui.setupUi(self)
+		SavedViews(ports.tabs.saved_views, self).said.connect(self.ui.state_bar.showMessage)
 		self.ui.tabs.setTabsClosable(True)
 		# Déplaçables, l'onglet Antenne toujours le premier (https://github.com/dascritch/machincast/issues/405).
 		self.ui.tabs.setMovable(True)

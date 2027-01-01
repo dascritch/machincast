@@ -955,9 +955,9 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 			| Aube   | Jingle | file | active | 5        | /srv/jingle.flac  |
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre l'onglet « Sonores »
-		Alors l'entonnoir du tableau propose « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Retirer tous les filtres »
+		Alors l'entonnoir du tableau propose « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Enregistrer cette vue… », « Renommer ou supprimer une vue… », « Retirer tous les filtres »
 		Quand j'ouvre l'onglet « Banques »
-		Alors l'entonnoir du tableau propose « Retirer tous les filtres »
+		Alors l'entonnoir du tableau propose « Enregistrer cette vue… », « Renommer ou supprimer une vue… », « Retirer tous les filtres »
 
 	Plan du scénario: La liste des sonores se filtre par leurs diffusions et leur création, d'une phrase
 		Étant donné les sonores :

@@ -3180,6 +3180,7 @@ msgid "Reading the card again…"
 msgstr "Relecture de la fiche…"
 
 #: machincast/interface/card.py
+#: machincast/interface/saved_views.py
 msgid "Delete…"
 msgstr "Supprimer…"
 
@@ -7671,6 +7672,100 @@ msgstr "Connexion à distance de {user} refusée."
 #, python-brace-format
 msgid "remote connections unreadable: {error}"
 msgstr "connexions à distance illisibles : {error}"
+
+#: machincast/interface/saved_views.py
+msgid "Save this view…"
+msgstr "Enregistrer cette vue…"
+
+#: machincast/interface/saved_views.py
+msgid "Rename or delete a view…"
+msgstr "Renommer ou supprimer une vue…"
+
+#: machincast/interface/saved_views.py
+msgid "Name of the view, for the whole station:"
+msgstr "Nom de la vue, pour toute la station :"
+
+#: machincast/interface/saved_views.py
+msgid "Replace the view"
+msgstr "Remplacer la vue"
+
+#: machincast/interface/saved_views.py
+msgid "Rename the view"
+msgstr "Renommer la vue"
+
+#: machincast/interface/saved_views.py
+msgid "saved views"
+msgstr "vues enregistrées"
+
+#: machincast/interface/saved_views.py
+msgid "Saved views"
+msgstr "Vues enregistrées"
+
+#: machincast/interface/saved_views.py
+msgid "Save this view"
+msgstr "Enregistrer cette vue"
+
+#: machincast/interface/saved_views.py
+msgid "Cancel the saving"
+msgstr "Annuler l'enregistrement"
+
+#: machincast/interface/saved_views.py
+msgid "Save the view"
+msgstr "Enregistrer la vue"
+
+#: machincast/interface/saved_views.py
+msgid "Keep the saved view"
+msgstr "Garder la vue enregistrée"
+
+#: machincast/interface/saved_views.py
+msgid "Rename…"
+msgstr "Renommer…"
+
+#: machincast/interface/saved_views.py
+msgid "Cancel the renaming"
+msgstr "Annuler le renommage"
+
+#: machincast/interface/saved_views.py
+msgid "Rename"
+msgstr "Renommer"
+
+#: machincast/interface/saved_views.py
+msgid "Delete the view"
+msgstr "Supprimer la vue"
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "The view “{name}” already exists. Replace it, for the whole station?"
+msgstr "La vue « {name} » existe déjà. La remplacer, pour toute la station ?"
+
+#: machincast/interface/saved_views.py
+msgid "The views of this table, for the whole station."
+msgstr "Les vues de ce tableau, pour toute la station."
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "Delete the view “{name}”, for the whole station?"
+msgstr "Supprimer la vue « {name} », pour toute la station ?"
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "View “{name}” saved."
+msgstr "Vue « {name} » enregistrée."
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "View “{name}” deleted."
+msgstr "Vue « {name} » supprimée."
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "View “{name}”: {error}"
+msgstr "Vue « {name} » : {error}"
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "Another view is already called “{name}”."
+msgstr "Une autre vue s'appelle déjà « {name} »."
 
 #: machincast/interface/search.py
 msgid "Search"

@@ -120,7 +120,7 @@ class SearchScreen(QWidget):
 		self.columns.line_menu = self.line_menu
 		show_in(self.columns, self.model)
 		clipboard.shortcuts(self.table, self.copy)
-		self.filters = TableFilters(self.field, self.columns, partial(cell_filters, self.model), self)
+		self.filters = TableFilters(self.field, self.columns, partial(cell_filters, self.model), self, "search")
 		self.filters.changed.connect(self._filtered)
 		arrangement.addWidget(self.filters.bar)
 		arrangement.addWidget(self.table)

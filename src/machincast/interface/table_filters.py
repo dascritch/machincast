@@ -22,11 +22,14 @@ from machincast.interface.columns import Columns
 from machincast.interface.filter_words import entries, in_full, said
 from machincast.interface.filters import Filter, added
 from machincast.interface.pills import Carried, Pill, Pills
+from machincast.interface.saved_views import TableViews
 
 FUNNEL = _("Add a filter")
 REMOVE = _("Remove this filter")
 REMOVE_ALL = _("Remove all the filters")
 WITHOUT_TITLE = Filter("title", "")
+OF_SOUNDS = ("airplay", "simulation", "search", "sound")
+"""Les tableaux qui montrent des sonores."""
 
 
 class FilterBar(Pills):
@@ -66,17 +69,17 @@ class TableFilters(QObject):
 		columns: Columns,
 		read: Callable[[QModelIndex], Sequence[Filter]],
 		parent: QWidget,
-		*,
-		sounds: bool = True,
+		table: str,
 	) -> None:
 		"""field : le champ « Filtrer… ». read : ce que filtrerait la cellule à cet index, aucun filtre si elle n'en
-		offre pas. sounds : le tableau montre des sonores, l'entonnoir offre ce qui les distingue
-		(machincast.interface.sound_criteria)."""
+		offre pas. table : ce qui désigne le tableau dans les vues enregistrées (machincast.interface.saved_views) ; s'il
+		montre des sonores, l'entonnoir offre ce qui les distingue (machincast.interface.sound_criteria)."""
 		super().__init__(parent)
 		self.filters: tuple[Filter, ...] = ()
 		self.field = field
 		self.read = read
-		self.sounds = sounds
+		self.table = table
+		self.views = TableViews(table, field, columns, self.put)
 		self.bar = FilterBar(parent)
 		self.bar.hide()
 		self.bar.removed.connect(self._remove)
@@ -114,8 +117,9 @@ class TableFilters(QObject):
 	def menu(self) -> QMenu:
 		"""Celui de l'entonnoir."""
 		menu = QMenu(self.field)
-		if self.sounds:
+		if self.table in OF_SOUNDS:
 			self._offer_criteria(menu)
+		self.views.offer(menu, self.filters)
 		menu.addSeparator()
 		remove = menu.addAction(REMOVE_ALL)
 		remove.setEnabled(self.filters != ())

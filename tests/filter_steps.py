@@ -15,8 +15,12 @@ from PySide6.QtCore import QDate, QModelIndex, Qt
 from PySide6.QtWidgets import QComboBox, QDateEdit, QDialogButtonBox, QMenu, QSpinBox, QWidget
 from pytest_bdd import given, parsers, then, when
 
+from machincast.interface import dialogs
 from machincast.interface.columns import of_widget
+from machincast.interface.filters import Filter
 from machincast.interface.pills import Pill
+from machincast.interface.saved_views_postgres import PostgresSavedViews
+from machincast.interface.saved_views_repository import SavedView
 from machincast.interface.sound_criteria import CriterionDialog
 from machincast.interface.table_filters import TableFilters
 from tests.interface_steps import Context, found_in_tab, window
@@ -173,3 +177,26 @@ def set_criterion(interface: Context, choices: str) -> None:
 @when("j'annule le critère")
 def cancel_criterion(interface: Context) -> None:
 	_criterion(interface).reject()
+
+
+# ─── Les vues enregistrées ─────────────────────────────────
+
+
+@given(
+	parsers.parse("un autre poste a enregistré la vue « {name} » de l'onglet Airplay, qui cache la banque « {bank} »")
+)
+def saved_elsewhere(empty_database: Connection, name: str, bank: str) -> None:
+	view = SavedView("airplay", name, (Filter("bank", bank, keeps=False),))
+	PostgresSavedViews(empty_database).save(view)
+
+
+@when(parsers.parse("j'enregistre la vue « {name} » depuis l'entonnoir du tableau"))
+def save_view(interface: Context, name: str) -> None:
+	interface.monkeypatch.setattr(dialogs, "ask_text", lambda *_arguments, **_options: name)
+	_choose(_filters(interface).menu(), "Enregistrer cette vue…")
+
+
+@then(parsers.re(r"la base garde les vues (?P<names>« .+ ») de l'onglet Airplay$"))
+def views_kept(empty_database: Connection, names: str) -> None:
+	views = PostgresSavedViews(empty_database).views("airplay")
+	assert [view.name for view in views] == _entries(names)
