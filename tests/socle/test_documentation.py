@@ -1,5 +1,6 @@
 """Étapes des scénarios de la documentation d'installation (https://github.com/dascritch/machincast/issues/71)."""
 
+import itertools
 import json
 import re
 import shlex
@@ -47,7 +48,7 @@ def public_pages() -> list[Path]:
 		"plugins/*.md",
 		"plugins/*/**/*.md",
 	)
-	return [page for pattern in patterns for page in sorted(ROOT.glob(pattern))]
+	return sorted(itertools.chain.from_iterable(map(ROOT.glob, patterns)))
 
 
 def commands(path: Path) -> list[list[str]]:
