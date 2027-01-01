@@ -130,6 +130,10 @@ def header(view: QAbstractItemView) -> QHeaderView:
 	return view.horizontalHeader()
 
 
+def _nothing(_menu: QMenu, _index: QModelIndex) -> None:
+	"""Un tableau sans filtres."""
+
+
 class Columns(QObject):
 	"""Les colonnes d'une vue : ajustées, déplaçables, à montrer ou cacher, gardées dans les réglages du compte."""
 
@@ -156,6 +160,8 @@ class Columns(QObject):
 		self._adjust_soon.setSingleShot(True)
 		self._adjust_soon.setInterval(0)
 		self._adjust_soon.timeout.connect(self.adjust)
+		self.cell_menu: Callable[[QMenu, QModelIndex], None] = _nothing
+		"""Ajoute à ce menu les filtres de la cellule sous le clic droit (https://github.com/dascritch/machincast/issues/827)."""
 		self.line_menu: Callable[[QPoint], QMenu | None] | None = None
 		self.before_export: Callable[[], None] | None = None
 		"""Lit les lignes pas encore lues d'un tableau par pages, avant de l'exporter (https://github.com/dascritch/machincast/issues/383)."""
@@ -297,16 +303,16 @@ class Columns(QObject):
 		self.menu().popup(self.header.mapToGlobal(position))
 
 	def table_menu(self, position: QPoint) -> QMenu:
-		"""Le menu du clic droit à cette position du tableau : celui de sa ligne, s'il en a, puis « Exporter ce
-		tableau… »."""
+		"""Le menu du clic droit à cette position du tableau : celui de sa ligne, s'il en a, les filtres de sa cellule,
+		puis « Exporter ce tableau… »."""
 		menu = None
 		if self.line_menu is not None:
 			menu = self.line_menu(position)
 		if menu is None:
 			menu = QMenu(self.view)
-		else:
-			if menu.actions() != []:
-				menu.addSeparator()
+		self.cell_menu(menu, self.view.indexAt(position))
+		if menu.actions() != []:
+			menu.addSeparator()
 		menu.addAction(EXPORT).triggered.connect(self.export)
 		return menu
 

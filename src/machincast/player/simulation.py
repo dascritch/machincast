@@ -27,7 +27,7 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import TupleRow
 
-from machincast import created_files, templating
+from machincast import created_files
 from machincast.clock import FixedClock
 from machincast.configuration import Crossfades, Metadata
 from machincast.conversion import boolean_or_none, integer_or_none, text_or_none
@@ -47,17 +47,22 @@ from machincast.player.expiry import KIND as EXPIRED_SOUND
 from machincast.player.expiry import Expiry, _cause
 from machincast.player.history import IN_DATABASE, LastPlay, require_connection
 from machincast.player.outputs import SIMULATION_COLUMNS, Line, artist_and_title, csv_line, playlist, public_text
-from machincast.player.saving import LEVELS, Play, PlayStart
+from machincast.player.saving import Play, PlayStart
 from machincast.player.schedule_postgres import PostgresRepository
 from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
 from machincast.shared.grid import Event, next_change
+from machincast.shared.log_levels import LEVELS
+from machincast.shared.play_documents import YES_NO, simulation_page
+from machincast.shared.public_text import hides
 from machincast.shared.queries import sounds_format
 
 log = logging.getLogger(__name__)
 
 Connection = psycopg.Connection[TupleRow]
 
+SHOWN = Metadata(hide=False, public_text="")
+"""Sans configuration, rien n'est masqué."""
 WAITING_IN_DEAD_AIR = timedelta(minutes=1)
 """Pendant un blanc, la simulation réessaie à cet intervalle : un sonore peut redevenir jouable."""
 
@@ -448,10 +453,9 @@ def simulate(
 			progress(clock.now())
 		broadcast.halt()
 		lines = history.lines(connection)
-	hidden_list = []
-	for line in lines:
-		hidden_list.append(hide(line, (metadata) or (Metadata(hide=False, public_text=""))))
-	files = export(hidden_list, history.log, directory, (name) or (default_name(start, end)), start, end, lines)
+	files = export(
+		lines, history.log, directory, (name) or (default_name(start, end)), start, end, (metadata) or (SHOWN)
+	)
 	return Result(lines, history.log, files)
 
 
@@ -464,40 +468,22 @@ def _end_hour(end: datetime | None) -> str:
 	return f"{end.astimezone():%H:%M:%S}"
 
 
-def simulation_page(lines: list[Line], log: list[tuple[str, str, str]], start: datetime, end: datetime) -> str:
-	"""La page HTML de la simulation : la période, le tableau des passages simulés et le journal ; du gabarit
-	simulation.html.jinja (https://github.com/dascritch/machincast/issues/736)."""
-	period = _("from {start:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M}").format(
-		start=start.astimezone(), end=end.astimezone()
-	)
-	rows = []
-	for line in lines:
-		rows.append(
-			(
-				f"{line.start.astimezone():%Y-%m-%d %H:%M:%S}",
-				_end_hour(line.end),
-				(line.artist) or (""),
-				(line.title) or (""),
-				(line.location) or (""),
-				(line.event) or (""),
-				(line.sequence) or (""),
-				(line.bank) or (""),
-			)
-		)
+def _anomalies(log: list[tuple[str, str, str]]) -> list[tuple[str, str]]:
+	"""Le niveau et le texte de chaque alerte et incident du journal."""
 	anomalies = []
 	for level, kind, message in log:
 		if level != "info":
-			anomalies.append(
-				(
-					level,
-					_("{level}: {kind}: {message}").format(
-						level=LEVELS.get(level, level), kind=logged(kind), message=logged(message)
-					),
-				)
+			text = _("{level}: {kind}: {message}").format(
+				level=LEVELS.get(level, level), kind=logged(kind), message=logged(message)
 			)
-	return templating.DOCUMENTS.render(
-		"simulation.html.jinja", period=period, count=len(lines), anomalies=anomalies, rows=rows
-	)
+			anomalies.append((level, text))
+	return anomalies
+
+
+def _cells(line: Line) -> list[str]:
+	"""Un passage, tel que la page HTML le montre."""
+	texts = (line.artist, line.title, line.location, line.event, line.sequence, line.bank)
+	return [f"{line.start.astimezone():%Y-%m-%d %H:%M:%S}", _end_hour(line.end), *((text) or ("") for text in texts)]
 
 
 def export(
@@ -507,11 +493,11 @@ def export(
 	name: str,
 	start: datetime,
 	end: datetime,
-	internal: list[Line] | None = None,
+	metadata: Metadata = SHOWN,
 ) -> tuple[Path, Path, Path]:
-	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé. `lines` est ce
-	que la page publique montre (masquage appliqué), pour le .pls et le .html ; le CSV, interne, garde l'artiste et le
-	titre réels de `internal` (https://github.com/dascritch/machincast/issues/878) et y ajoute le texte public."""
+	"""CSV, .pls et .html de la simulation, pour toute la période ; un fichier existant est remplacé. Le .pls et le .html
+	montrent ce que montre la page publique, masquage de metadata appliqué ; le CSV, interne, garde l'artiste et le titre
+	réels (https://github.com/dascritch/machincast/issues/878), et y ajoute le texte public."""
 	directory.mkdir(parents=True, exist_ok=True)
 	extension_list = []
 	for extension in (".csv", ".pls", ".html"):
@@ -522,9 +508,12 @@ def export(
 		created_files.check(path)
 	with csv_path.open("w", encoding="utf-8-sig", newline="") as file:
 		file.write(";".join(SIMULATION_COLUMNS) + "\r\n")
-		for real, shown in zip((internal) or (lines), lines, strict=True):
-			file.write(csv_line(real, " – ".join(part for part in (shown.artist, shown.title) if part)))
-	pls_path.write_text(playlist(list(reversed(lines))), encoding="utf-8")
-	html_path.write_text(simulation_page(lines, log, start, end), encoding="utf-8")
+		for line in lines:
+			hidden = hides(line.hidings, default=metadata.hide)
+			file.write(csv_line(line, public_text(line, metadata), YES_NO[hidden]))
+	shown = [hide(line, metadata) for line in lines]
+	pls_path.write_text(playlist(list(reversed(shown))), encoding="utf-8")
+	page = simulation_page([_cells(line) for line in shown], _anomalies(log), start, end)
+	html_path.write_text(page, encoding="utf-8")
 	created_files.record(extension_list)
 	return csv_path, pls_path, html_path

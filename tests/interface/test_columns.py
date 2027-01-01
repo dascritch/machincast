@@ -5,7 +5,6 @@ Les étapes de la fenêtre, des onglets et des éléments en base sont dans test
 """
 
 import codecs
-from datetime import datetime
 from pathlib import Path
 
 import psycopg
@@ -151,14 +150,6 @@ def old_layout(view: str, titles: str) -> None:
 	settings.endGroup()
 	settings.sync()
 	table.deleteLater()
-
-
-@given(parsers.parse("« {title} » est créé le « {instant} » et diffusé {count:d} fois"))
-def old_sound(empty_database: Connection, title: str, instant: str, count: int) -> None:
-	empty_database.execute(
-		"UPDATE sounds SET created_at = %s, plays = %s WHERE title = %s",
-		(datetime.fromisoformat(instant).astimezone(), count, title),
-	)
 
 
 # ─── Quand ─────────────────────────────────────────────────

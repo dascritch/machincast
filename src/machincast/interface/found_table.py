@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QWidget
 from machincast.i18n import _
 from machincast.interface import display, preferences
 from machincast.interface.columns import Columns
+from machincast.interface.filters import Filter
 from machincast.interface.search_job import Answer, SearchJob
 from machincast.interface.search_repository import After, Column, Criteria, Found, FoundPage, SearchRepository
 from machincast.shared.result import Err, Ok
@@ -117,10 +118,6 @@ def show_in(columns: Columns, model: "FoundTable") -> None:
 	columns.header.sortIndicatorChanged.connect(columns.view.scrollToTop)
 
 
-def _as_is(criteria: Criteria) -> Criteria:
-	return criteria
-
-
 def _keys(rows: list[Row]) -> list[tuple[str, int]]:
 	return [(row.found.category, row.found.identifier) for row in rows]
 
@@ -148,9 +145,8 @@ class FoundTable(QAbstractTableModel):
 		"""La dernière page arrivée, pour ses comptes."""
 		self.hindrance = ""
 		"""Ce qui se dit à la place du compte : la recherche dure, ou la base n'a pas répondu ; rien sinon."""
-		self.complete: Callable[[Criteria], Criteria] = _as_is
-		"""Ce qu'ajoutent à la recherche les autres champs de l'onglet Recherche, ceux des plugins
-		(https://github.com/dascritch/machincast/issues/1099)."""
+		self.filters: tuple[Filter, ...] = ()
+		"""Ceux des colonnes, que pose l'écran (https://github.com/dascritch/machincast/issues/827)."""
 		self._sort: Column | int | None = None
 		self._descending = False
 		self._reading = 0
@@ -202,8 +198,8 @@ class FoundTable(QAbstractTableModel):
 
 	def search(self, text: str) -> None:
 		"""Cherche ce texte, ou le relit, depuis la première page."""
-		self.criteria = self.complete(
-			Criteria(text, self.layout.category, self._sort, self._descending, self.among, self._reading)
+		self.criteria = Criteria(
+			text, self.layout.category, self._sort, self._descending, self.among, self._reading, self.filters
 		)
 		self._launch(self.criteria, None)
 
@@ -243,7 +239,7 @@ class FoundTable(QAbstractTableModel):
 
 	def _launch(self, criteria: Criteria, after: After | None) -> None:
 		limit = SEARCH_ROWS
-		if criteria.text == "":
+		if (criteria.text == "") and (criteria.filters == ()):
 			limit = preferences.table_rows()
 		self._job.launch(partial(self.repository.page, criteria, limit, after), partial(self._arrived, after))
 

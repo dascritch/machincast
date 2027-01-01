@@ -34,6 +34,7 @@ from machincast.interface.presence_postgres import PostgresPresence
 from machincast.interface.preview_postgres import PostgresPreview
 from machincast.interface.public_format_postgres import PostgresPublicFormat
 from machincast.interface.remote_connections_postgres import PostgresRemoteConnections
+from machincast.interface.saved_views_postgres import PostgresSavedViews
 from machincast.interface.sequence_ports_postgres import sequence_ports
 from machincast.interface.simulated_events_postgres import PostgresSimulatedEvents
 from machincast.interface.sound_card_ports_postgres import sound_card_ports
@@ -64,6 +65,7 @@ def main_ports(
 			plays=partial(PostgresPlays, connection),
 			incidents=PostgresIncidents(connection),
 			simulated_events=PostgresSimulatedEvents(connection),
+			saved_views=PostgresSavedViews(connection),
 			accounts=PostgresAccounts(connection),
 			account_sessions=PostgresAccountSessions(connection),
 			authenticators=PostgresAuthenticators(connection, secrets_key),

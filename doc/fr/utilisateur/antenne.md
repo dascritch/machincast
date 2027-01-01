@@ -241,7 +241,7 @@ La diffusion tient aussi un **log** de ce qu'elle fait. L'onglet **Incidents** e
 Pour ne pas avoir à le surveiller, le plugin Push envoie un e-mail [à chaque incident](../../../plugins/push/doc/push.md#être-prévenu-dun-incident), ou [leur bilan chaque jour](../../../plugins/push/doc/push.md#recevoir-le-bilan-du-jour).
 
 - **Montrer aussi les informations** ajoute les opérations normales : démarrages, débuts et fins d'événements, interruptions manuelles…
-- **Filtre** : comme dans les listes, sans tenir compte des majuscules ni des accents.
+- **Filtre** : comme dans les listes, sans tenir compte des majuscules ni des accents. Le clic droit sur une cellule ne montre qu'un niveau, une nature, un message, une banque ou un événement, ou le cache ([Filtrer un tableau](listes.md#filtrer-un-tableau)) ; il choisit alors dans tout le log, et non dans les seules entrées déjà lues.
 - **Double-clic** sur le sonore, la banque ou l'événement d'une ligne : sa fiche.
 - L'écran se relit à l'ouverture de son onglet, et une nouvelle entrée s'y ajoute seule, en tête, en quelques secondes ; seules les 500 entrées les plus récentes sont lues à l'ouverture.
 

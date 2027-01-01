@@ -73,7 +73,7 @@ from machincast.interface.preferences import PreferencesWindow, Settings  # noqa
 from machincast.interface.preview import PreviewWindow  # noqa: E402
 from machincast.interface.preview_postgres import PostgresPreview  # noqa: E402
 from machincast.interface.search import SearchScreen  # noqa: E402
-from machincast.interface.simulation import SimulationScreen, report  # noqa: E402
+from machincast.interface.simulation import SimulationScreen  # noqa: E402
 from machincast.interface.sound_card import SoundCard  # noqa: E402
 from machincast.interface.sound_gstreamer import gstreamer_sound_ports  # noqa: E402
 from machincast.interface.transitions import TransitionScreen  # noqa: E402
@@ -1287,11 +1287,11 @@ def _simulate(window: MainWindow) -> None:
 	for level, _kind, message in result.log:
 		if level != "info":
 			anomalies.append(message)
-	plays = screen._read(screen.temporary / "simulation.csv")
+	screen._read(screen.temporary / "simulation.csv")
 	screen.anomalies.addItems(anomalies)
 	screen.anomalies.setVisible(bool(anomalies))
-	screen.count.setText(report(plays, len(anomalies)))
 	screen.period = (start, end)
+	screen._count()
 	screen.export.setEnabled(True)
 
 

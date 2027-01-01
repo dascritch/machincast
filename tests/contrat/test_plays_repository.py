@@ -36,7 +36,7 @@ NEWS = (
 SPOT = (
 	DisplayedPlay(
 		START + 2 * MINUTE, START + 3 * MINUTE, MINUTE, "Agence", "Spot", "Journal", "Pub", "Spots", False,
-		2, 11, 21, 31, "/srv/spot.flac", "Publicité",
+		2, 11, 21, 31, "/srv/spot.flac", "Publicité", hidden=True,
 	),
 	Line(
 		START + 2 * MINUTE, START + 3 * MINUTE, MINUTE, False, "Agence", "Spot", "/srv/spot.flac", "Journal",
@@ -47,7 +47,7 @@ SPOT = (
 ONGOING = (
 	DisplayedPlay(
 		START + 4 * MINUTE, None, None, "Les Gaufres", "Café", None, None, None, None,
-		3, None, None, None, "/srv/cafe.flac", "Radio Tisane",
+		3, None, None, None, "/srv/cafe.flac", "Radio Tisane", hidden=True,
 	),
 	Line(
 		START + 4 * MINUTE, None, None, None, "Les Gaufres", "Café", "/srv/cafe.flac", None,

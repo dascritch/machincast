@@ -104,7 +104,7 @@ Fonctionnalité: Aide propre à l'onglet affiché, en page et en infobulles
 		Et j'ouvre l'onglet « Banques »
 		Et j'appuie sur « F1 »
 		Et je survole le champ « filter_ » de l'onglet affiché
-		Alors l'aide contextuelle a montré « Filtrer… » : « ne garde que les lignes dont une colonne contient le texte tapé, sans tenir compte des majuscules ni des accents. »
+		Alors l'aide contextuelle a montré « Filtrer… » : « ne garde que les lignes dont une colonne contient le texte tapé, sans tenir compte des majuscules ni des accents. L'entonnoir, au bout du champ, propose d'autres filtres et les vues enregistrées. »
 
 	Scénario: L'aide contextuelle suit l'onglet affiché
 		Quand la fenêtre de l'interface s'ouvre

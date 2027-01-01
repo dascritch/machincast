@@ -291,6 +291,7 @@ Ce sont les ports qui font suivre `exclusive` et `single`, et leur suite de cont
 ### `parameters`
 
 Les paramètres des plugins ([#123](https://github.com/dascritch/machincast/issues/123), migration `0014.parameters`, `machincast.shared.parameters`) : une ligne par portée, le plugin, et par nom, ce qu'il règle, comme la destination « rds » du plugin « push », portée `push_destination`, ou le format de tous les sonores du plugin « public_title » ([#170](https://github.com/dascritch/machincast/issues/170)), portée `public_title`, nom `sounds`.
+L'interface y garde aussi les vues enregistrées de ses tableaux ([#827](https://github.com/dascritch/machincast/issues/827), [§ 8.2](8-interface-graphique/8.2-recherche-et-navigation.md#filtres-dun-tableau)), portée `views`, une ligne par vue, sous une clé tirée au hasard : son tableau, son nom, ses filtres, son texte et son tri.
 
 | Champ | Description |
 | --- | --- |

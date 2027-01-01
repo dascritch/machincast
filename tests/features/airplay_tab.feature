@@ -224,6 +224,103 @@ Fonctionnalité: Onglet Airplay, réglable et exportable
 		Quand j'ouvre dans l'onglet Airplay la cellule « Titres »
 		Alors l'onglet ouvert est « Banque : Titres »
 
+	# ─── Les filtres d'une colonne (https://github.com/dascritch/machincast/issues/827) ───
+
+	Scénario: Le clic droit sur une cellule propose de ne montrer qu'elle, ou de la cacher, sans rien ôter à son menu
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Alors aucun filtre n'est posé sur le tableau
+		Et le clic droit sur la cellule « Les Gaufres » du tableau propose « Pré-écoute… », « Seulement l'artiste « Les Gaufres » », « Cacher l'artiste « Les Gaufres » », « Seulement les sonores sans artiste », « Copier l'emplacement », « Ouvrir le dossier », « Exporter ce tableau… »
+		Et le clic droit sur la cellule « 20:00:00 » du tableau propose « Pré-écoute… », « Copier l'emplacement », « Ouvrir le dossier », « Exporter ce tableau… »
+
+	Scénario: Un filtre se lit en pilule, garde ou cache ses passages, et le compte le dit
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Seulement l'événement « Fil de jour » » au clic droit sur la cellule « Fil de jour » du tableau
+		Alors les filtres posés sur le tableau sont « Événement : Fil de jour »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Spot »
+		Et le compte de l'onglet Airplay dit « 2 passages sur 3 »
+		Quand je choisis « Cacher la banque « Spots » » au clic droit sur la cellule « Spots » du tableau
+		Alors les filtres posés sur le tableau sont « Événement : Fil de jour », « Sauf banque : Spots »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit »
+		Quand je retire du tableau le filtre « Événement : Fil de jour »
+		Alors les filtres posés sur le tableau sont « Sauf banque : Spots »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Le journal »
+
+	Scénario: Les filtres s'ajoutent au texte du champ, et se retirent tous à la fois
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Seulement les sonores sans artiste » au clic droit sur la cellule « Les Gaufres » du tableau
+		Alors les filtres posés sur le tableau sont « Sans artiste »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Spot », « Le journal »
+		Quand je tape « pub » dans le filtre de l'onglet Airplay
+		Alors l'onglet Airplay affiche, dans l'ordre, les titres « Spot »
+		Quand je choisis « Cacher le titre « Spot » » au clic droit sur la cellule « Spot » du tableau
+		Alors le compte de l'onglet Airplay dit « 0 passage sur 3 »
+		Quand je choisis « Retirer tous les filtres » au clic droit sur la pilule « Sans artiste »
+		Alors aucun filtre n'est posé sur le tableau
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Spot »
+
+	Scénario: L'entonnoir du champ donne les filtres sans cellule
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Seulement les sonores sans titre » dans l'entonnoir du tableau
+		Alors les filtres posés sur le tableau sont « Sans titre »
+		Et le compte de l'onglet Airplay dit « 0 passage sur 3 »
+		Quand je choisis « Retirer tous les filtres » dans l'entonnoir du tableau
+		Alors aucun filtre n'est posé sur le tableau
+		Et le compte de l'onglet Airplay dit « 3 passages »
+
+	Plan du scénario: L'export n'a que les passages montrés, filtres et texte compris
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Cacher la banque « Spots » » au clic droit sur la cellule « Spots » du tableau
+		Et je tape « <texte> » dans le filtre de l'onglet Airplay
+		Et j'exporte l'onglet Airplay sous « choix.csv », avec le filtre « Tableur CSV (*.csv) »
+		Alors l'export « choix.csv » a <passages> passages
+		Et l'export « choix.csv » donne les titres <titres>
+
+		Exemples:
+			| texte | passages | titres                          |
+			| a     | 2        | « Café à minuit », « Le journal » |
+			| cafe  | 1        | « Café à minuit »                 |
+
+	Scénario: Un critère de l'entonnoir se demande au sonore de chaque passage
+		Étant donné « Café à minuit » est créé le « 2026-10-01 08:30:00 » et diffusé 60 fois
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Nombre de diffusions… » dans l'entonnoir du tableau
+		Et je règle le critère sur « Seulement », « plus de », « 50 »
+		Alors les filtres posés sur le tableau sont « Diffusé plus de 50 fois »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit »
+		Quand je choisis « Nombre de diffusions… » dans l'entonnoir du tableau
+		Et je règle le critère sur « Cacher », « plus de », « 50 »
+		Alors les filtres posés sur le tableau sont « Sauf diffusé plus de 50 fois »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Spot », « Le journal »
+
+	Scénario: Les passages masqués au public se montrent seuls, ou se cachent, depuis leur nom public
+		Étant donné le masquage de la banque « Spots »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Seulement les sonores masqués au public » au clic droit sur la cellule « Les Gaufres – Café à minuit » du tableau
+		Alors les filtres posés sur le tableau sont « Masqué au public »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Spot »
+		Quand je choisis « Cacher les sonores masqués au public » au clic droit sur la cellule « Radio de test » du tableau
+		Alors les filtres posés sur le tableau sont « Sauf masqué au public »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Le journal »
+
+	Scénario: Une vue enregistrée d'un autre poste se choisit dans l'entonnoir, et se retrouve dans la fenêtre suivante
+		Étant donné un autre poste a enregistré la vue « Sans les spots » de l'onglet Airplay, qui cache la banque « Spots »
+		Quand la fenêtre de l'interface s'ouvre
+		Et je choisis « Ouvrir l'onglet Airplay » dans le menu « Affichage »
+		Et je choisis « Sans les spots » dans l'entonnoir du tableau
+		Alors les filtres posés sur le tableau sont « Sauf banque : Spots »
+		Et l'onglet Airplay affiche, dans l'ordre, les titres « Café à minuit », « Le journal »
+		Quand je tape « cafe » dans le filtre de l'onglet Airplay
+		Et j'enregistre la vue « Cafés » depuis l'entonnoir du tableau
+		Alors la barre d'état annonce « Vue « Cafés » enregistrée. »
+		Et la base garde les vues « Cafés », « Sans les spots » de l'onglet Airplay
+
 	# ─── Archives : entre deux moments du passé (https://github.com/dascritch/machincast/issues/629) ───
 
 	Scénario: « Aujourd'hui », coché au départ, montre les dernières heures ; décoché, deux moments à la place du nombre d'heures

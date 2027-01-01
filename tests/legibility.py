@@ -51,7 +51,7 @@ from machincast.clock import FixedClock
 from machincast.configuration import Crossfades
 from machincast.configuration import load as load_configuration
 from machincast.database import url_yoyo
-from machincast.interface import expandable, public_title, scrolling, sections, table_height
+from machincast.interface import expandable, public_title, scrolling, sections, sound_criteria, table_height
 from machincast.interface.accounts_postgres import PostgresAccounts
 from machincast.interface.api_tab import ApiUserDialog
 from machincast.interface.calendar import Title
@@ -72,6 +72,9 @@ from machincast.interface.preferences import INTERFACE, SERVICE, Kind, Preferenc
 from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview_postgres import PostgresPreview
 from machincast.interface.public_format_postgres import PostgresPublicFormat
+from machincast.interface.saved_views import SavedViews, ViewsWindow
+from machincast.interface.saved_views_postgres import PostgresSavedViews
+from machincast.interface.saved_views_repository import SavedView
 from machincast.interface.tab_widget import TabWidget
 from machincast.plugins import schema
 from tests import screenshots
@@ -411,6 +414,11 @@ class Tour:
 			),
 		)
 		self.visit("Éléments supprimés", DeletedElementsWindow(PostgresMaintenance(connection), window))
+		kept = SavedViews(PostgresSavedViews(connection), window)
+		kept.save(SavedView("airplay", "Matinale, sans les identifiants de la station"))
+		self.visit("Vues enregistrées", ViewsWindow(kept, "airplay", window))
+		for criterion in sound_criteria.offered(window):
+			self.visit(criterion.title, sound_criteria.CriterionDialog(criterion, window))
 		self.visit("Statut des indexations", StatusWindow(PostgresMaintenance(connection), window))
 		self.visit("Compte de l'intranet", ApiUserDialog(window, PostgresAccounts(connection).name_taken, None))
 		for title, source in window._tabs():

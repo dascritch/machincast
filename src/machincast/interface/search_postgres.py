@@ -23,6 +23,7 @@ from psycopg.rows import TupleRow
 from machincast.database import Role, open_connection
 from machincast.interface.folding import without_accents
 from machincast.interface.queries import search as queries
+from machincast.interface.queries.filtering import values as filter_values
 from machincast.interface.queries.folding import searched
 from machincast.interface.search_repository import (
 	After,
@@ -117,13 +118,11 @@ class PostgresSearch:
 		return self._noted
 
 	def _values(self, criteria: Criteria, notes: str) -> list[object]:
-		"""Les valeurs de queries.QUERY, puis de queries.NOTES."""
-		tag = None
-		if criteria.tagging is not None:
-			tag = criteria.tagging.tag
+		"""Les valeurs de queries.QUERY, de queries.NOTES, puis des filtres."""
 		text = without_accents(criteria.text)
 		matched = [code for code, shown in self.shown.items() if text in shown]
-		return [text, searched(text), matched, self.ranked, _listed(criteria.among), self.zone, tag, notes]
+		asked = [text, searched(text), matched, self.ranked, _listed(criteria.among), self.zone, notes]
+		return [*asked, *filter_values(criteria.filters)]
 
 	def page(
 		self, criteria: Criteria, limit: int | None, after: After | None, stop: threading.Event

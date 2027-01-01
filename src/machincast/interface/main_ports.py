@@ -38,6 +38,7 @@ from machincast.interface.presence_repository import PresenceRepository
 from machincast.interface.preview_repository import PreviewRepository
 from machincast.interface.public_format_repository import PublicFormatRepository
 from machincast.interface.remote_connections_repository import RemoteConnectionsRepository
+from machincast.interface.saved_views_repository import SavedViewsRepository
 from machincast.interface.search_repository import SearchRepository
 from machincast.interface.sequence_ports import SequencePorts
 from machincast.interface.simulated_events_repository import SimulatedEventsRepository
@@ -82,6 +83,7 @@ class TabsPorts:
 	plays: Callable[[Metadata], PlaysRepository]
 	incidents: IncidentsRepository
 	simulated_events: SimulatedEventsRepository
+	saved_views: SavedViewsRepository
 	accounts: AccountsRepository
 	account_sessions: AccountSessionsRepository
 	authenticators: AuthenticatorsRepository

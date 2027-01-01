@@ -3,6 +3,7 @@
 [Guide de l'antenne](README.md) › Listes et actions
 
 - [Listes](#listes)
+- [Filtrer un tableau](#filtrer-un-tableau)
 - [Colonnes des tableaux](#colonnes-des-tableaux)
 - [Enregistrer, annuler, fermer](#enregistrer-annuler-fermer)
 - [Agir sur plusieurs sonores ou banques](#agir-sur-plusieurs-sonores-ou-banques)
@@ -23,14 +24,56 @@ Les onglets **Événements**, **Séquences**, **Banques**, **Sonores** et **Feed
 | Sonores | ⚠️, artiste, titre, type, état, durée, emplacement | par artiste, puis par titre |
 | Feeds | nom, adresse, nombre de streams qui le suivent | par nom |
 
-- **Filtre** : le champ « Filtrer… » garde les lignes dont une colonne contient le texte tapé, sans tenir compte des majuscules ni des accents : `cafe` trouve « Café à minuit », `stream` tous les streams. Le compte dit combien de lignes restent, « 2 sonores sur 340 ».
+- **Filtre** : le champ « Filtrer… » garde les lignes dont une colonne contient le texte tapé, sans tenir compte des majuscules ni des accents : `cafe` trouve « Café à minuit », `stream` tous les streams. Le compte dit combien de lignes restent, « 2 sonores sur 340 ». Le clic droit sur une cellule et l'entonnoir du champ font davantage : [Filtrer un tableau](#filtrer-un-tableau).
 - **Grandes listes** : une liste ne montre d'abord que ses 1 000 premières lignes ; la suite se charge en descendant. Le filtre, le tri et le compte portent sur toute la liste, pas seulement sur les lignes déjà chargées, et **Exporter ce tableau…** l'exporte en entier. Ce nombre se règle dans les [préférences](prise-en-main.md#préférences-de-linterface), page **Interface**. Avec un filtre, la liste ne charge que 500 lignes à la fois, quel que soit ce nombre, et la suite se charge de même en descendant. Une liste se lit sans bloquer l'interface : on peut continuer à taper ou changer d'onglet. Quand la lecture dure, les lignes d'avant restent affichées, et le compte dit « Recherche en cours… ».
 - **Anomalies** : dans les listes des événements, des séquences, des banques et des sonores, la première colonne, **⚠️**, marque d'un ⚠️ chaque ligne qui a un problème, et l'infobulle de la ligne dit lequel. Un clic sur son titre regroupe les lignes en anomalie. Sont en anomalie : une séquence ou un événement vide, qui ne joue rien ; une banque sans sonore actif, qui ne fournit rien, ou qui contient un sonore erroné ou non supporté ; un sonore erroné (fichier illisible ou endommagé) ou non supporté (fichier qui n'est pas un son lisible), que la diffusion ne joue pas. Un sonore désactivé, expiré ou en aperçu ne l'est pas : c'est voulu, ou en attente de l'indexation. Taper `vide` dans le filtre ne garde que les séquences et les événements vides. Un sonore hors des durées d'une banque n'est signalé que dans la [fiche de cette banque](sonores.md#fiche-dune-banque) et dans les relations de la [fiche du sonore](sonores.md#fiche-dun-sonore).
 - **Tri** : un clic sur le titre d'une colonne trie la liste ; un second inverse l'ordre. Les lignes dont la cellule est vide restent à la fin, dans les deux sens, sauf les sonores sans artiste ou sans titre. La colonne **Priorité** des événements se trie par importance, pas par ordre alphabétique : imprévu, spécial, émission, fil musical, secours. Les colonnes de temps suivent le temps : la **Durée** des sonores, du plus court au plus long, puis les fichiers pas encore mesurés, puis les streams ; le **Début** et la **Fin** des événements, du plus tôt au plus tard : d'abord les événements récurrents, par l'heure, puis les événements ponctuels, par la date ; la **Récurrence**, du lundi au dimanche ; la **Prochaine diffusion**, de l'événement à l'antenne au plus lointain.
 - **Mise à jour** : une liste se relit chaque fois que son onglet s'ouvre, et par <kbd>F5</kbd>.
 - **Ouvrir** : un double-clic sur une ligne, ou <kbd>Entrée</kbd>, ouvre la fiche de l'élément.
 - **Créer** : **Nouvel événement**, **Nouvelle séquence**, **Nouvelle banque**, **Nouveau stream** et **Nouveau feed** ouvrent une fiche vide. La liste des sonores a aussi **➕ Ajouter des fichiers…** ([Ajouter un sonore](sonores.md#ajouter-un-sonore)).
-- **Clic droit** : **Dupliquer**, dans les listes Événements, Séquences et Banques ; des actions sur plusieurs éléments, dans les listes Sonores et Banques.
+- **Clic droit** : **Dupliquer**, dans les listes Événements, Séquences et Banques ; des actions sur plusieurs éléments, dans les listes Sonores et Banques ; ne montrer que ce que dit la cellule, ou le cacher.
+
+## Filtrer un tableau
+
+Les listes, l'[airplay](prise-en-main.md#onglet-airplay), la [simulation](grille.md#simulation), la [recherche](prise-en-main.md#rechercher) et les [incidents](antenne.md#historique-et-incidents) se filtrent de la même façon.
+
+**Un clic droit sur une cellule** propose de ne montrer que ce qu'elle dit, ou de le cacher :
+
+| Cellule | Ce que propose le clic droit |
+| --- | --- |
+| Artiste, titre | **Seulement l'artiste « Les Gaufres »**, **Cacher l'artiste « Les Gaufres »**, **Seulement les sonores sans artiste** |
+| Emplacement | **Seulement le dossier « pubs »**, **Cacher le dossier « pubs »** : le dossier du fichier, et ceux qu'il contient |
+| Événement, séquence, banque, type, état, mode, priorité | **Seulement la banque « Pubs »**, **Cacher la banque « Pubs »** |
+| Nom public | **Seulement ceux sans nom public**, **Cacher ceux sans nom public** |
+| Nom public diffusé, dans l'airplay et la simulation | **Seulement les sonores masqués au public**, **Cacher les sonores masqués au public** |
+| Niveau, nature, message, dans les incidents | **Seulement le niveau « alerte »**, **Cacher le niveau « alerte »** |
+
+**L'entonnoir**, au bout du champ « Filtrer… », propose ce qui n'est pas dans une cellule.
+Là où se montrent des sonores :
+
+- **Nombre de diffusions…** : plus de, ou moins de, tant de fois, depuis que le sonore est dans MachinCast ;
+- **Date de création…** : après, ou avant, un jour ; ce jour n'en fait pas partie ;
+- **Seulement les sonores sans titre** ;
+- **Étiquette…**, avec le plugin [Étiquettes](../../../plugins/tags/doc/etiquettes.md).
+
+Une petite fenêtre règle le filtre, d'une phrase : « Seulement les sonores diffusés plus de 50 fois ».
+**Seulement** se change en **Cacher**.
+
+**Chaque filtre posé se lit au-dessus du tableau**, « Banque : Pubs », « Sauf artiste : Les Gaufres », et l'entonnoir se remplit.
+Sa croix le retire ; **Retirer tous les filtres** les retire tous, au bout de la ligne, dans l'entonnoir ou au clic droit sur l'un d'eux.
+Sans filtre, cette ligne disparaît.
+
+- Les filtres s'ajoutent entre eux, et au texte tapé : une ligne n'est montrée que si elle répond à tous.
+- Un second « seulement » sur la même colonne remplace le premier ; les « cacher » s'ajoutent. Un sonore peut porter plusieurs étiquettes : là, les « seulement » s'ajoutent aussi.
+- Les exports n'enregistrent que les lignes montrées : **Exporter ce tableau…** comme **Exporter…**, dans l'airplay et la simulation.
+
+### Vues enregistrées
+
+Des filtres qui servent souvent se gardent sous un nom, pour **toute la station** : chaque poste les retrouve dans l'entonnoir du même tableau.
+
+- **Enregistrer cette vue…** garde les filtres, le texte tapé et le tri. Elle ne garde ni la période montrée, ni les colonnes, que chaque compte règle pour lui. Un nom déjà pris demande s'il faut remplacer la vue.
+- **Choisir une vue**, par son nom, dans l'entonnoir : ses filtres et son texte remplacent ceux du tableau.
+- **Renommer ou supprimer une vue…** ouvre la liste des vues du tableau. Renommée ou supprimée, elle l'est pour toute la station.
 
 ## Colonnes des tableaux
 
@@ -46,7 +89,7 @@ Tous les tableaux de l'interface se règlent de la même façon : les listes, la
 	- **Banques** : les banques qui le contiennent.
 	- **Nombre de diffusions** : depuis son arrivée, même celles que l'airplay ne montre plus.
 
-	Un clic sur leur titre trie, par exemple pour trouver les sonores jamais diffusés. Le filtre et la recherche ne regardent pas dans ces trois colonnes.
+	Un clic sur leur titre trie, par exemple pour trouver les sonores jamais diffusés. Le texte tapé ne se cherche pas dans ces trois colonnes ; l'entonnoir, lui, [filtre](#filtrer-un-tableau) par la date et par les diffusions.
 - **Rétablir les colonnes**, en bas de ce menu, revient à l'ordre et aux colonnes d'origine, ajustées au contenu ; le tri du tableau reste.
 - **Hauteur** : dans une fiche, les préférences ou la fenêtre d'un plugin, tirer vers le bas le petit trait sous un tableau l'agrandit, et la page défile d'autant. Un double-clic sur ce trait rend la hauteur d'origine. Un tableau montre toujours au moins 5 lignes, sauf celui de l'onglet Antenne sur un petit écran.
 - **Exporter ce tableau…** : un clic droit dans le tableau, sur une ligne ou à côté, propose en dernier d'enregistrer le tableau en CSV, pour un tableur, ou en classeur LibreOffice ou Excel avec le plugin [Tableurs LibreOffice et Excel](../../../plugins/spreadsheets/doc/tableurs.md). Le fichier se choisit dans le sélecteur ; il reçoit l'extension du format s'il ne l'a pas. Il contient le tableau tel qu'il est affiché : les colonnes montrées, dans leur ordre, et les lignes que garde le filtre, dans l'ordre du tri. La barre d'état dit où il est enregistré.

@@ -9,6 +9,7 @@ import os
 import sys
 from collections.abc import Iterator
 from datetime import datetime
+from itertools import product
 from pathlib import Path
 
 import psycopg
@@ -37,6 +38,14 @@ MAXIMAL_DURATION = 60_000
 def tracking() -> dict[str, object]:
 	"""Ce que les étapes notent en passant : le répertoire temporaire de l'onglet, ce que le sélecteur a proposé."""
 	return {}
+
+
+def shown_lines(opened: SimulationScreen) -> list[list[str]]:
+	"""Les lignes que montre la table, filtres compris."""
+	rows, columns = range(opened.plays.rowCount()), range(opened.plays.columnCount())
+	places = product(rows, columns)
+	cells = [str(opened.plays.index(row, column).data()) for row, column in places]
+	return [cells[start : start + len(columns)] for start in range(0, len(cells), len(columns))]
 
 
 def screen(interface: Context) -> SimulationScreen:
@@ -257,18 +266,18 @@ def plays(interface: Context, datatable: list[list[str]]) -> None:
 	location = COLUMNS.index("Emplacement")
 	for row in expected_list:
 		row[location] = interface.path(row[location])
-	assert screen(interface).lines() == expected_list
+	assert shown_lines(screen(interface)) == expected_list
 
 
 @then("la simulation montre aucun passage")
 def no_play(interface: Context) -> None:
-	assert screen(interface).lines() == []
+	assert shown_lines(screen(interface)) == []
 
 
 @then(parsers.parse("la simulation montre les titres {titles}"))
 def titles(interface: Context, titles: str) -> None:
 	line_list = []
-	for line in screen(interface).lines():
+	for line in shown_lines(screen(interface)):
 		line_list.append(line[3])
 	assert line_list == NAME.findall(titles)
 
@@ -346,3 +355,37 @@ def temporary_erased(tracking: dict[str, object]) -> None:
 	temporary = tracking["temporaire"]
 	assert isinstance(temporary, Path)
 	assert not temporary.exists()
+
+
+# ─── Filtres (https://github.com/dascritch/machincast/issues/827) ───
+
+
+@when(parsers.parse("je tape « {text} » dans le filtre de la simulation"))
+def type_text(interface: Context, text: str) -> None:
+	screen(interface).filter_.setText(text)
+
+
+@when(parsers.parse("je choisis « {entry} » au clic droit sur l'emplacement de « {title} »"))
+def choose_at_location(interface: Context, entry: str, title: str) -> None:
+	opened = screen(interface)
+	row = [line[3] for line in shown_lines(opened)].index(title)
+	cell = opened.plays.index(row, 4)
+	opened.table.scrollTo(cell)
+	menu = opened.columns.table_menu(opened.table.visualRect(cell).center())
+	(chosen,) = [action for action in menu.actions() if action.text() == entry]
+	chosen.trigger()
+
+
+@then(parsers.parse("le fichier exporté « {file} » cite « {title} » et la période, mais pas « {absent} »"))
+def exported_choice(interface: Context, file: str, title: str, absent: str) -> None:
+	text = (interface.directory / "exports" / file).read_text(encoding="utf-8-sig")
+	assert (title in text, absent in text) == (True, False)
+	assert (file.endswith(".pls")) or ("2026-10-21 09:0" in text)
+
+
+@then("les sorties refaites pour tous les passages sont celles de Machin player")
+def same_outputs(interface: Context) -> None:
+	opened = screen(interface)
+	assert opened.period is not None
+	for extension, text in opened.plays.outputs([], opened.period).items():
+		assert text.encode() == (opened.temporary / f"simulation{extension}").read_bytes(), extension

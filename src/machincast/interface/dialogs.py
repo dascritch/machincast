@@ -155,10 +155,17 @@ def confirm_creation(parent: QWidget, text: str) -> bool:
 
 
 def ask_text(
-	parent: QWidget, title: str, question: str, cancel: str, proposed: str = "", choices: Sequence[str] = ()
+	parent: QWidget,
+	title: str,
+	question: str,
+	cancel: str,
+	proposed: str = "",
+	choices: Sequence[str] = (),
+	accept: str = "",
 ) -> str | None:
 	"""Un texte tapé, ou l'un des choix s'il y en a (https://github.com/dascritch/machincast/issues/983) : Entrée le
-	donne, Échap abandonne, comme le bouton « cancel », qui dit ce qu'il annule ; None pour une saisie abandonnée."""
+	donne, Échap abandonne, comme le bouton « cancel », qui dit ce qu'il annule ; None pour une saisie abandonnée. accept :
+	le texte du bouton qui le donne ; vide, « OK »."""
 	window = QInputDialog(parent)
 	window.setWindowTitle(title)
 	window.setLabelText(question)
@@ -166,6 +173,8 @@ def ask_text(
 		window.setComboBoxItems(list(choices))
 	window.setTextValue(proposed)
 	window.setCancelButtonText(cancel)
+	if accept != "":
+		window.setOkButtonText(accept)
 	if window.exec() != QDialog.DialogCode.Accepted:
 		return None
 	return window.textValue()

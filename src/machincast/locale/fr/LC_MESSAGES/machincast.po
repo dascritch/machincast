@@ -1233,7 +1233,7 @@ msgid "File being analysed"
 msgstr "Fichier en cours d'analyse"
 
 #: machincast/indexer/check.py
-#: machincast/player/saving.py
+#: machincast/shared/log_levels.py
 msgid "incident"
 msgstr "incident"
 
@@ -1929,6 +1929,7 @@ msgstr ""
 "ouvrir sa fiche"
 
 #: machincast/interface/airplay_tab.py
+#: machincast/interface/simulation.py
 #: machincast/interface/ui/bank_card.ui
 #: machincast/interface/ui/incidents.ui
 #: machincast/interface/ui/list_view.ui
@@ -1936,6 +1937,7 @@ msgid "Filter…"
 msgstr "Filtrer…"
 
 #: machincast/interface/airplay_tab.py
+#: machincast/interface/simulation.py
 msgid ""
 "The plays of which a column contains this text, whatever the case and the "
 "accents"
@@ -1953,6 +1955,7 @@ msgid "Airplay of the last {hours} hours, at {now:%d/%m/%Y %H:%M}"
 msgstr "Airplay des {hours} dernières heures, au {now:%d/%m/%Y %H:%M}"
 
 #: machincast/interface/airplay_tab.py
+#: machincast/interface/simulation.py
 #, python-brace-format
 msgid "{count} play out of {total}"
 msgid_plural "{count} plays out of {total}"
@@ -1981,6 +1984,11 @@ msgstr "airplay illisible : {error}"
 #, python-brace-format
 msgid "Export impossible: {error}"
 msgstr "Export impossible : {error}"
+
+#: machincast/interface/answering_sounds.py
+#, python-brace-format
+msgid "unreadable sounds: {error}"
+msgstr "sonores illisibles : {error}"
 
 #: machincast/interface/api_tab.py
 #: machincast/interface/bank_card.py
@@ -3172,6 +3180,7 @@ msgid "Reading the card again…"
 msgstr "Relecture de la fiche…"
 
 #: machincast/interface/card.py
+#: machincast/interface/saved_views.py
 msgid "Delete…"
 msgstr "Supprimer…"
 
@@ -3182,6 +3191,11 @@ msgstr "laissée telle quelle"
 #: machincast/interface/card.py
 msgid "erased"
 msgstr "effacée"
+
+#: machincast/interface/card.py
+#, python-brace-format
+msgid "plugin “{plugin}”: a section of the card is expected"
+msgstr "plugin « {plugin} » : une section de la fiche est attendue"
 
 #: machincast/interface/card.py
 msgid "Warning"
@@ -3209,11 +3223,6 @@ msgstr "{self_} : enregistrement impossible : {error}"
 #, python-brace-format
 msgid "Saving impossible: {error}"
 msgstr "Enregistrement impossible : {error}"
-
-#: machincast/interface/card.py
-#, python-brace-format
-msgid "plugin “{plugin}”: a section of the card is expected"
-msgstr "plugin « {plugin} » : une section de la fiche est attendue"
 
 #: machincast/interface/card.py
 #, python-brace-format
@@ -5237,6 +5246,381 @@ msgstr "{seconds} s"
 msgid "Another feed is already called “{name}”."
 msgstr "Un autre feed s'appelle déjà « {name} »."
 
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the artist “{value}”"
+msgstr "Seulement l'artiste « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the artist “{value}”"
+msgstr "Cacher l'artiste « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Artist: {value}"
+msgstr "Artiste : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except artist: {value}"
+msgstr "Sauf artiste : {value}"
+
+#: machincast/interface/filter_words.py
+msgid "Only the sounds without an artist"
+msgstr "Seulement les sonores sans artiste"
+
+#: machincast/interface/filter_words.py
+msgid "Hide the sounds without an artist"
+msgstr "Cacher les sonores sans artiste"
+
+#: machincast/interface/filter_words.py
+msgid "Without an artist"
+msgstr "Sans artiste"
+
+#: machincast/interface/filter_words.py
+msgid "With an artist"
+msgstr "Avec artiste"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the title “{value}”"
+msgstr "Seulement le titre « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the title “{value}”"
+msgstr "Cacher le titre « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Title: {value}"
+msgstr "Titre : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except title: {value}"
+msgstr "Sauf titre : {value}"
+
+#: machincast/interface/filter_words.py
+msgid "Only the sounds without a title"
+msgstr "Seulement les sonores sans titre"
+
+#: machincast/interface/filter_words.py
+msgid "Hide the sounds without a title"
+msgstr "Cacher les sonores sans titre"
+
+#: machincast/interface/filter_words.py
+msgid "Without a title"
+msgstr "Sans titre"
+
+#: machincast/interface/filter_words.py
+msgid "With a title"
+msgstr "Avec titre"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the directory “{value}”"
+msgstr "Seulement le dossier « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the directory “{value}”"
+msgstr "Cacher le dossier « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Directory: {value}"
+msgstr "Dossier : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except directory: {value}"
+msgstr "Sauf dossier : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the event “{value}”"
+msgstr "Seulement l'événement « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the event “{value}”"
+msgstr "Cacher l'événement « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Event: {value}"
+msgstr "Événement : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except event: {value}"
+msgstr "Sauf événement : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the sequence “{value}”"
+msgstr "Seulement la séquence « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the sequence “{value}”"
+msgstr "Cacher la séquence « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Sequence: {value}"
+msgstr "Séquence : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except sequence: {value}"
+msgstr "Sauf séquence : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the bank “{value}”"
+msgstr "Seulement la banque « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the bank “{value}”"
+msgstr "Cacher la banque « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Bank: {value}"
+msgstr "Banque : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except bank: {value}"
+msgstr "Sauf banque : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the type “{value}”"
+msgstr "Seulement le type « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the type “{value}”"
+msgstr "Cacher le type « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Type: {value}"
+msgstr "Type : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except type: {value}"
+msgstr "Sauf type : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the status “{value}”"
+msgstr "Seulement le statut « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the status “{value}”"
+msgstr "Cacher le statut « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Status: {value}"
+msgstr "Statut : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except status: {value}"
+msgstr "Sauf statut : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the mode “{value}”"
+msgstr "Seulement le mode « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the mode “{value}”"
+msgstr "Cacher le mode « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Mode: {value}"
+msgstr "Mode : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except mode: {value}"
+msgstr "Sauf mode : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the priority “{value}”"
+msgstr "Seulement la priorité « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the priority “{value}”"
+msgstr "Cacher la priorité « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Priority: {value}"
+msgstr "Priorité : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except priority: {value}"
+msgstr "Sauf priorité : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the level “{value}”"
+msgstr "Seulement le niveau « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the level “{value}”"
+msgstr "Cacher le niveau « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Level: {value}"
+msgstr "Niveau : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except level: {value}"
+msgstr "Sauf niveau : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Only the kind “{value}”"
+msgstr "Seulement la nature « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Hide the kind “{value}”"
+msgstr "Cacher la nature « {value} »"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Kind: {value}"
+msgstr "Nature : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except kind: {value}"
+msgstr "Sauf nature : {value}"
+
+#: machincast/interface/filter_words.py
+msgid "Only this message"
+msgstr "Seulement ce message"
+
+#: machincast/interface/filter_words.py
+msgid "Hide this message"
+msgstr "Cacher ce message"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Message: {value}"
+msgstr "Message : {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except message: {value}"
+msgstr "Sauf message : {value}"
+
+#: machincast/interface/filter_words.py
+msgid "Only the sounds hidden from the public"
+msgstr "Seulement les sonores masqués au public"
+
+#: machincast/interface/filter_words.py
+msgid "Hide the sounds hidden from the public"
+msgstr "Cacher les sonores masqués au public"
+
+#: machincast/interface/filter_words.py
+msgid "Hidden from the public"
+msgstr "Masqué au public"
+
+#: machincast/interface/filter_words.py
+msgid "Except hidden from the public"
+msgstr "Sauf masqué au public"
+
+#: machincast/interface/filter_words.py
+msgid "Only those without a public name"
+msgstr "Seulement ceux sans nom public"
+
+#: machincast/interface/filter_words.py
+msgid "Hide those without a public name"
+msgstr "Cacher ceux sans nom public"
+
+#: machincast/interface/filter_words.py
+msgid "Without a public name"
+msgstr "Sans nom public"
+
+#: machincast/interface/filter_words.py
+msgid "With a public name"
+msgstr "Avec nom public"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except {value}"
+msgstr "Sauf {value}"
+
+#: machincast/interface/filter_words.py
+msgid "Without any tag"
+msgstr "Sans étiquette"
+
+#: machincast/interface/filter_words.py
+msgid "With a tag"
+msgstr "Avec étiquette"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Played more than {value} times"
+msgstr "Diffusé plus de {value} fois"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except played more than {value} times"
+msgstr "Sauf diffusé plus de {value} fois"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Played fewer than {value} times"
+msgstr "Diffusé moins de {value} fois"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except played fewer than {value} times"
+msgstr "Sauf diffusé moins de {value} fois"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Created after {value}"
+msgstr "Créé après le {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except created after {value}"
+msgstr "Sauf créé après le {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Created before {value}"
+msgstr "Créé avant le {value}"
+
+#: machincast/interface/filter_words.py
+#, python-brace-format
+msgid "Except created before {value}"
+msgstr "Sauf créé avant le {value}"
+
 #: machincast/interface/fine_settings.py
 msgid "Playback"
 msgstr "Lecture"
@@ -6440,6 +6824,7 @@ msgid "fallback not local"
 msgstr "secours non local"
 
 #: machincast/interface/lists.py
+#: machincast/interface/simulation.py
 msgid "sounds"
 msgstr "sonores"
 
@@ -7288,6 +7673,100 @@ msgstr "Connexion à distance de {user} refusée."
 msgid "remote connections unreadable: {error}"
 msgstr "connexions à distance illisibles : {error}"
 
+#: machincast/interface/saved_views.py
+msgid "Save this view…"
+msgstr "Enregistrer cette vue…"
+
+#: machincast/interface/saved_views.py
+msgid "Rename or delete a view…"
+msgstr "Renommer ou supprimer une vue…"
+
+#: machincast/interface/saved_views.py
+msgid "Name of the view, for the whole station:"
+msgstr "Nom de la vue, pour toute la station :"
+
+#: machincast/interface/saved_views.py
+msgid "Replace the view"
+msgstr "Remplacer la vue"
+
+#: machincast/interface/saved_views.py
+msgid "Rename the view"
+msgstr "Renommer la vue"
+
+#: machincast/interface/saved_views.py
+msgid "saved views"
+msgstr "vues enregistrées"
+
+#: machincast/interface/saved_views.py
+msgid "Saved views"
+msgstr "Vues enregistrées"
+
+#: machincast/interface/saved_views.py
+msgid "Save this view"
+msgstr "Enregistrer cette vue"
+
+#: machincast/interface/saved_views.py
+msgid "Cancel the saving"
+msgstr "Annuler l'enregistrement"
+
+#: machincast/interface/saved_views.py
+msgid "Save the view"
+msgstr "Enregistrer la vue"
+
+#: machincast/interface/saved_views.py
+msgid "Keep the saved view"
+msgstr "Garder la vue enregistrée"
+
+#: machincast/interface/saved_views.py
+msgid "Rename…"
+msgstr "Renommer…"
+
+#: machincast/interface/saved_views.py
+msgid "Cancel the renaming"
+msgstr "Annuler le renommage"
+
+#: machincast/interface/saved_views.py
+msgid "Rename"
+msgstr "Renommer"
+
+#: machincast/interface/saved_views.py
+msgid "Delete the view"
+msgstr "Supprimer la vue"
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "The view “{name}” already exists. Replace it, for the whole station?"
+msgstr "La vue « {name} » existe déjà. La remplacer, pour toute la station ?"
+
+#: machincast/interface/saved_views.py
+msgid "The views of this table, for the whole station."
+msgstr "Les vues de ce tableau, pour toute la station."
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "Delete the view “{name}”, for the whole station?"
+msgstr "Supprimer la vue « {name} », pour toute la station ?"
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "View “{name}” saved."
+msgstr "Vue « {name} » enregistrée."
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "View “{name}” deleted."
+msgstr "Vue « {name} » supprimée."
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "View “{name}”: {error}"
+msgstr "Vue « {name} » : {error}"
+
+#: machincast/interface/saved_views.py
+#, python-brace-format
+msgid "Another view is already called “{name}”."
+msgstr "Une autre vue s'appelle déjà « {name} »."
+
 #: machincast/interface/search.py
 msgid "Search"
 msgstr "Recherche"
@@ -7842,6 +8321,81 @@ msgstr "la carte ne s'ouvre pas."
 msgid "the sound is no longer in the database"
 msgstr "le sonore n'est plus en base"
 
+#: machincast/interface/sound_criteria.py
+msgid "Number of plays…"
+msgstr "Nombre de diffusions…"
+
+#: machincast/interface/sound_criteria.py
+msgid "Filter by number of plays"
+msgstr "Filtrer par nombre de diffusions"
+
+#: machincast/interface/sound_criteria.py
+msgid "the sounds played"
+msgstr "les sonores diffusés"
+
+#: machincast/interface/sound_criteria.py
+msgid "times"
+msgstr "fois"
+
+#: machincast/interface/sound_criteria.py
+msgid "Creation date…"
+msgstr "Date de création…"
+
+#: machincast/interface/sound_criteria.py
+msgid "Filter by creation date"
+msgstr "Filtrer par date de création"
+
+#: machincast/interface/sound_criteria.py
+msgid "the sounds created"
+msgstr "les sonores créés"
+
+#: machincast/interface/sound_criteria.py
+msgid "more than"
+msgstr "plus de"
+
+#: machincast/interface/sound_criteria.py
+msgid "fewer than"
+msgstr "moins de"
+
+#: machincast/interface/sound_criteria.py
+msgctxt "day"
+msgid "after"
+msgstr "après le"
+
+#: machincast/interface/sound_criteria.py
+msgctxt "day"
+msgid "before"
+msgstr "avant le"
+
+#: machincast/interface/sound_criteria.py
+#, python-brace-format
+msgid "plugin “{plugin}”: a criterion on the sounds is expected"
+msgstr "plugin « {plugin} » : un critère sur les sonores est attendu"
+
+#: machincast/interface/sound_criteria.py
+msgid "Only or hide"
+msgstr "Seulement ou cacher"
+
+#: machincast/interface/sound_criteria.py
+msgid "Comparison"
+msgstr "Comparaison"
+
+#: machincast/interface/sound_criteria.py
+msgid "Add the filter"
+msgstr "Ajouter le filtre"
+
+#: machincast/interface/sound_criteria.py
+msgid "Cancel this filter"
+msgstr "Annuler ce filtre"
+
+#: machincast/interface/sound_criteria.py
+msgid "Only"
+msgstr "Seulement"
+
+#: machincast/interface/sound_criteria.py
+msgid "Hide"
+msgstr "Cacher"
+
 #: machincast/interface/state.py
 msgid "a next event has a start"
 msgstr "un événement suivant a un début"
@@ -8028,6 +8582,18 @@ msgstr ""
 #, python-brace-format
 msgid "tab “{key}” not reopened: {error}"
 msgstr "onglet « {key} » non rouvert : {error}"
+
+#: machincast/interface/table_filters.py
+msgid "Add a filter"
+msgstr "Ajouter un filtre"
+
+#: machincast/interface/table_filters.py
+msgid "Remove this filter"
+msgstr "Retirer ce filtre"
+
+#: machincast/interface/table_filters.py
+msgid "Remove all the filters"
+msgstr "Retirer tous les filtres"
 
 #: machincast/interface/table_formats.py
 msgid "CSV spreadsheet"
@@ -9016,11 +9582,6 @@ msgstr "Fiche fermée, son élément n'est plus en base : « {title} »."
 #, python-brace-format
 msgid "plugin “{plugin}”: a menu or an action is expected"
 msgstr "plugin « {plugin} » : un menu ou une action est attendu"
-
-#: machincast/interface/window.py
-#, python-brace-format
-msgid "plugin “{plugin}”: a search field is expected"
-msgstr "plugin « {plugin} » : un champ de recherche est attendu"
 
 #: machincast/interface/window.py
 #, python-brace-format
@@ -10028,14 +10589,6 @@ msgstr ""
 "Machin player"
 
 #: machincast/player/saving.py
-msgid "info"
-msgstr "info"
-
-#: machincast/player/saving.py
-msgid "warning"
-msgstr "alerte"
-
-#: machincast/player/saving.py
 #: machincast/player/simulation.py
 #, python-brace-format
 msgid "{level}: {kind}: {message}"
@@ -10054,11 +10607,6 @@ msgstr "début d'un événement"
 #: machincast/player/simulation.py
 msgid "the end must follow the start"
 msgstr "la fin doit suivre le début"
-
-#: machincast/player/simulation.py
-#, python-brace-format
-msgid "from {start:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M}"
-msgstr "du {start:%Y-%m-%d %H:%M} au {end:%Y-%m-%d %H:%M}"
 
 #: machincast/player/simulation.py
 #, python-brace-format
@@ -11125,6 +11673,14 @@ msgstr "réponse inattendue : {answer}"
 msgid "plugin “{plugin}”: a substitution of the grid is expected"
 msgstr "plugin « {plugin} » : une substitution de la grille est attendue"
 
+#: machincast/shared/log_levels.py
+msgid "info"
+msgstr "info"
+
+#: machincast/shared/log_levels.py
+msgid "warning"
+msgstr "alerte"
+
 #: machincast/shared/parameters.py
 msgid ""
 "no key to encrypt the secrets: the key parameters.key is missing from "
@@ -11141,6 +11697,11 @@ msgid ""
 msgstr ""
 "la clé parameters.key de machincast.toml ne déchiffre pas les secrets de « "
 "{scope} » : ce n'est pas la clé qui les a chiffrés"
+
+#: machincast/shared/play_documents.py
+#, python-brace-format
+msgid "from {start:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M}"
+msgstr "du {start:%Y-%m-%d %H:%M} au {end:%Y-%m-%d %H:%M}"
 
 #: machincast/shared/protocol/framing.py
 msgid "a message whose length cannot be read"

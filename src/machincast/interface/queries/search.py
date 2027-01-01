@@ -13,18 +13,18 @@ from typing import Any
 import psycopg
 from psycopg.rows import TupleRow, dict_row
 
+from machincast.interface.queries.filtering import conditions
 from machincast.interface.search_repository import After, Column, Criteria
 
 Connection = psycopg.Connection[TupleRow]
 
 QUERY = (
-	"SELECT bound.text, bound.pattern, bound.matched, bound.ranked, bound.among, bound.zone, bound.tag"
-	" FROM (VALUES (%s::text, %s::text, %s::text[], %s::text[], %s::bigint[], %s::text, %s::bigint))"
-	" AS bound(text, pattern, matched, ranked, among, zone, tag)"
+	"SELECT bound.text, bound.pattern, bound.matched, bound.ranked, bound.among, bound.zone"
+	" FROM (VALUES (%s::text, %s::text, %s::text[], %s::text[], %s::bigint[], %s::text))"
+	" AS bound(text, pattern, matched, ranked, among, zone)"
 )
 """Le texte cherché, sans accents, et son expression régulière ; les codes dont un texte montré le contient ; tous les
-codes, dans l'ordre de leur texte montré ; les seuls éléments où chercher ; le fuseau horaire du poste ; l'étiquette que
-portent les sonores cherchés."""
+codes, dans l'ordre de leur texte montré ; les seuls éléments où chercher ; le fuseau horaire du poste."""
 NOTES = (
 	"SELECT notes.id, notes.recurrence, notes.recurrence_key, notes.next_broadcast, notes.next_key,"
 	" notes.replaces_items, notes.columns FROM jsonb_to_recordset(%s::jsonb) AS notes(id bigint, recurrence text,"
@@ -42,7 +42,8 @@ def _named(rank: int, category: str, table: str) -> str:
 	return (
 		f"SELECT {rank} AS rank, '{category}' AS category, id, internal_name AS name, public_name, NULL AS problem,"
 		f" NULL AS state, false AS audit_requested, concat_ws({BREAK}, internal_name, public_name) AS shown,"
-		f" NULL::text[] AS codes, NULL::timestamptz AS created_at, NULL::integer AS plays FROM {table} WHERE deleted_at IS NULL"
+		" NULL::text[] AS codes, NULL::timestamptz AS created_at, NULL::integer AS plays, NULL AS artist, NULL AS title"
+		f" FROM {table} WHERE deleted_at IS NULL"
 	)
 
 
@@ -122,7 +123,7 @@ ELEMENTS = {
 			_named(1, "event", "events"),
 			_named(2, "sequence", "sequences"),
 			_named(3, "bank", "banks"),
-			f"{SOUND}, concat_ws({BREAK}, artist, title) AS shown, NULL::text[] AS codes, created_at, plays"
+			f"{SOUND}, concat_ws({BREAK}, artist, title) AS shown, NULL::text[] AS codes, created_at, plays, artist, title"
 			" FROM located_sounds l WHERE deleted_at IS NULL",
 		]
 	),
@@ -136,7 +137,10 @@ ELEMENTS = {
 (https://github.com/dascritch/machincast/issues/267)."""
 
 COLUMNS = {
-	None: "rank, category, id, name, public_name, problem, state, audit_requested, shown, codes, created_at, plays",
+	None: (
+		"rank, category, id, name, public_name, problem, state, audit_requested, shown, codes, created_at, plays,"
+		" artist, title"
+	),
 	"sound": (
 		"rank, category, id, name, public_name, problem, state, audit_requested, artist, title, type, duration, address,"
 		" columns, shown, codes, created_at, plays"
@@ -161,7 +165,7 @@ pour toutes quand elles la trient."""
 COMMON = "category, id AS identifier, name, public_name, problem"
 OF_SOUND = f"created_at, {BANKS_OF} AS banks, plays"
 FIELDS = {
-	None: f"{COMMON}, state, audit_requested, {OF_SOUND}",
+	None: f"{COMMON}, state, audit_requested, artist, title, {OF_SOUND}",
 	"sound": (
 		f"{COMMON}, columns, state, audit_requested, artist, title, type AS sound_type, duration, address, {OF_SOUND}"
 	),
@@ -231,25 +235,35 @@ sans fin, en dernier (https://github.com/dascritch/machincast/issues/302)."""
 DIRECTIONS = {False: "ASC", True: "DESC"}
 
 
-def _tagged(criteria: Criteria) -> str:
-	"""Le critère de l'étiquette (https://github.com/dascritch/machincast/issues/1099), sur les colonnes de ELEMENTS."""
-	if criteria.tagging is None:
-		return ""
-	if criteria.tagging.tag is None:
-		return " AND category = 'sound' AND NOT EXISTS (SELECT 1 FROM sound_tags x WHERE x.sound_id = elements.id)"
-	return " AND category = 'sound' AND id IN (SELECT x.sound_id FROM sound_tags x WHERE x.tag_id = (SELECT tag FROM query))"
+FILTERED = {
+	"artist": "CASE WHEN category = 'sound' THEN COALESCE(artist, '') END",
+	"title": "CASE WHEN category = 'sound' THEN COALESCE(title, '') END",
+	"location": "address",
+	"category": "category",
+	"type": "type",
+	"state": "state",
+	"public_name": "COALESCE(public_name, '')",
+	"mode": "mode",
+	"priority": "priority::text",
+	"plays": "plays",
+	"created": "(created_at AT TIME ZONE zone)::date",
+	"tag": "CASE WHEN category = 'sound' THEN id END",
+}
+"""Ce que compare chaque filtre (https://github.com/dascritch/machincast/issues/827), sur les colonnes de ELEMENTS. Un
+élément qui n'est pas un sonore n'est pas un sonore sans artiste."""
 
 
 def _found(criteria: Criteria) -> str:
 	"""Le début des deux requêtes : les valeurs, puis ce qui répond aux critères, gardé pour ne le chercher qu'une fois.
-	Sans texte, tous les sonores répondent, et les garder coûterait plus que de les relire."""
+	Sans texte ni filtre, tous les sonores répondent, et les garder coûterait plus que de les relire."""
 	kept = "MATERIALIZED"
-	if (criteria.category == "sound") and (criteria.text == ""):
+	if (criteria.category, criteria.text, criteria.filters) == ("sound", "", ()):
 		kept = "NOT MATERIALIZED"
 	return (
 		f"WITH query AS ({QUERY}), notes AS ({NOTES}), found AS {kept} (SELECT {COLUMNS[criteria.category]}"
 		f" FROM ({ELEMENTS[criteria.category]}) elements CROSS JOIN query WHERE (among IS NULL OR id = ANY(among))"
-		f" AND (text = '' OR shown ~ pattern OR codes && matched){_tagged(criteria)})"
+		f" AND (text = '' OR shown ~ pattern OR codes && matched)"
+		f"{conditions(criteria.filters, FILTERED)})"
 	)
 
 
@@ -275,7 +289,7 @@ def run_uncompiled(connection: Connection) -> None:
 def first_page(
 	connection: Connection, criteria: Criteria, values: list[object], limit: int | None
 ) -> list[dict[str, Any]]:
-	"""Les premiers éléments trouvés ; values, celles de QUERY, puis de NOTES."""
+	"""Les premiers éléments trouvés ; values, celles de QUERY, de NOTES, puis des filtres."""
 	return (
 		connection.cursor(row_factory=dict_row)
 		.execute(

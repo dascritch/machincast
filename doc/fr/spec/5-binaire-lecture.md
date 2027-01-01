@@ -214,7 +214,7 @@ Sur option de lancement, le binaire simule la diffusion entre deux dates et heur
 - une graine (seed) rend le hasard reproductible, notamment pour les tests ;
 - la grille est lue une fois pour toute la simulation (`FrozenSchedule`) : en lecture seule, rien ne la change, et la relire à chaque pas coûtait plusieurs milliers de requêtes par journée ([#879](https://github.com/dascritch/machincast/issues/879)) ;
 - seules des sorties .csv, .pls et .html sont produites, nommées par défaut avec un préfixe `simulation` suivi des dates de début et de fin, nommage modifiable par paramètre ;
-- le .pls et le .html montrent ce que la page publique montrerait, masquage appliqué ; le CSV, interne, garde l'artiste et le titre réels, même masqués, et ajoute la colonne `public_text`, le texte que le public lirait ([#878](https://github.com/dascritch/machincast/issues/878)).
+- le .pls et le .html montrent ce que la page publique montrerait, masquage appliqué ; le CSV, interne, garde l'artiste et le titre réels, même masqués, et ajoute les colonnes `public_text`, le texte que le public lirait ([#878](https://github.com/dascritch/machincast/issues/878)), et `hidden`, `yes` ou `no` selon que l'artiste et le titre lui sont masqués ([#827](https://github.com/dascritch/machincast/issues/827)).
 
 Mise en œuvre ([#21](https://github.com/dascritch/machincast/issues/21), `machincast.player.simulation`, choix notés sur le [ticket](https://github.com/dascritch/machincast/issues/21#issuecomment-6199262518)) :
 

@@ -7,8 +7,12 @@ Le faux vit ici, hors de `src/` : le code de production n'en dépend pas.
 
 import threading
 from collections.abc import Callable, Sequence
+from dataclasses import replace
+from datetime import UTC, date
+from operator import gt, lt
 from typing import Any
 
+from machincast.interface.filters import Filter, Operator, Sieve
 from machincast.interface.folding import without_accents
 from machincast.interface.search_repository import (
 	After,
@@ -112,7 +116,7 @@ class InMemorySearch:
 
 	def _page(self, criteria: Criteria, limit: int | None, after: After | None) -> FoundPage:
 		sought = [found for found in self.elements if self._offered(criteria, found)]
-		matching = [found for found in sought if (self._matches(criteria, found)) and (self._tagged(criteria, found))]
+		matching = [found for found in sought if (self._matches(criteria, found)) and (self._answers(criteria, found))]
 		found_list = self._sorted(criteria, matching)
 		start = 0
 		if after is not None:
@@ -136,13 +140,29 @@ class InMemorySearch:
 			(criteria.among is None) or (found.identifier in criteria.among)
 		)
 
-	def _tagged(self, criteria: Criteria, found: Found) -> bool:
-		if criteria.tagging is None:
-			return True
-		tags = self.tags.get(found.identifier, set())
-		if criteria.tagging.tag is None:
-			return (found.category == "sound") and (tags == set())
-		return (found.category == "sound") and (criteria.tagging.tag in tags)
+	def _answers(self, criteria: Criteria, found: Found) -> bool:
+		return all(self._answer(filter_, found) == filter_.keeps for filter_ in criteria.filters)
+
+	def _answer(self, filter_: Filter, found: Found) -> bool:
+		"""Ce qui n'est que d'un sonore n'a pas d'objet pour un autre élément."""
+		if filter_.column not in OF_SOUNDS:
+			value = getattr(found, FIELDS.get(filter_.column, filter_.column))
+			return Sieve((replace(filter_, keeps=True),)).keeps({filter_.column: value})
+		if found.category != "sound":
+			return False
+		if filter_.column == "tag":
+			carried = {str(tag) for tag in self.tags.get(found.identifier, set())}
+			return filter_.value in ((carried) or ({""}))
+		return self._compared(filter_, found)
+
+	def _compared(self, filter_: Filter, found: Found) -> bool:
+		"""Ses textes, son nombre de diffusions, ou le jour de sa création, en UTC."""
+		if filter_.column == "plays":
+			return COMPARED[filter_.operator]((found.plays) or (0), int(filter_.value))
+		if filter_.column == "created":
+			days = [moment.astimezone(UTC).date() for moment in [found.created_at] if moment is not None]
+			return any(COMPARED[filter_.operator](day, date.fromisoformat(filter_.value)) for day in days)
+		return bool(getattr(found, filter_.column) == filter_.value)
 
 	def _shown(self, criteria: Criteria, found: Found) -> Found:
 		"""L'onglet Recherche ne reçoit d'un élément que ses noms et son état."""
@@ -162,6 +182,8 @@ class InMemorySearch:
 			created_at=found.created_at,
 			banks=found.banks,
 			plays=found.plays,
+			artist=found.artist,
+			title=found.title,
 		)
 
 	def _matches(self, criteria: Criteria, found: Found) -> bool:
@@ -251,6 +273,13 @@ class InMemorySearch:
 			Column.BANKS: lambda found: found.banks.lower(),
 			Column.PLAYS: lambda found: {None: ""}.get(found.plays, found.plays),
 		}
+
+
+OF_SOUNDS = ("artist", "title", "plays", "created", "tag")
+"""Ce que seul un sonore a."""
+FIELDS = {"type": "sound_type", "location": "address"}
+"""Le champ de Found que lit un filtre, quand il n'a pas son nom."""
+COMPARED: dict[Operator, Callable[[Any, Any], bool]] = {Operator.MORE: gt, Operator.LESS: lt}
 
 
 def _state(found: Found) -> str:

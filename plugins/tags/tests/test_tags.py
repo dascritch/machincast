@@ -15,16 +15,24 @@ import machincast_tags
 import psycopg
 import pytest
 from machincast_tags import file_genres
-from machincast_tags.flow import arranged
+from machincast_tags.criterion import criterion
 from machincast_tags.management import TagManager
-from machincast_tags.search_field import TagSearchField
 from machincast_tags.section import GROUP, TagSection
 from machincast_tags.selection import TagDialog, offer
 from machincast_tags.tag import Kind, Tag
 from machincast_tags.vocabulary_postgres import PostgresVocabulary
 from PySide6.QtCore import QEvent, QRect, QSize, Qt
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QApplication, QGroupBox, QLineEdit, QMenu, QToolButton, QTreeWidgetItem, QWidget
+from PySide6.QtWidgets import (
+	QApplication,
+	QComboBox,
+	QGroupBox,
+	QLineEdit,
+	QMenu,
+	QToolButton,
+	QTreeWidgetItem,
+	QWidget,
+)
 from pytest_bdd import given, parsers, scenarios, then, when
 from pytestqt.qtbot import QtBot
 from tag_doubles import InMemoryVocabulary
@@ -34,11 +42,13 @@ from conftest import PLUGIN
 from machincast import database, plugins
 from machincast.clock import FixedClock
 from machincast.database import Role, open_connection
-from machincast.interface import dialogs, expandable, sections
+from machincast.interface import dialogs, expandable, filter_words, sections
 from machincast.interface.card import Refusal
-from machincast.interface.search_repository import Criteria, Tagging
+from machincast.interface.filters import Filter, Operator
+from machincast.interface.flow import arranged
 from machincast.interface.sound_card import SoundCard
 from machincast.interface.sound_card_ports_postgres import sound_card_ports
+from machincast.interface.sound_criteria import CriterionDialog
 from machincast.interface.sound_ports import SoundPorts
 from machincast.plugins.manifest import read
 from machincast.plugins.points import CORE, Points
@@ -48,7 +58,7 @@ scenarios(
 	str(PLUGIN / "tests" / "features" / "tag_rules.feature"),
 	str(PLUGIN / "tests" / "features" / "selection_rules.feature"),
 	str(PLUGIN / "tests" / "features" / "vocabulary_rules.feature"),
-	str(PLUGIN / "tests" / "features" / "search_rules.feature"),
+	str(PLUGIN / "tests" / "features" / "criterion_rules.feature"),
 	str(PLUGIN / "tests" / "features" / "genre_rules.feature"),
 )
 
@@ -73,7 +83,7 @@ class Context:
 	window: QWidget | None = None
 	menu: QMenu | None = None
 	manager: TagManager | None = None
-	searched: TagSearchField | None = None
+	criterion: CriterionDialog | None = None
 	said: list[str] = field(default_factory=list)
 	"""Ce que la barre d'état a dit."""
 	questions: list[str] = field(default_factory=list)
@@ -697,73 +707,64 @@ def logged(caplog: pytest.LogCaptureFixture, text: str) -> None:
 	assert [(record.levelno, record.getMessage()) for record in caplog.records] == [(logging.ERROR, text)]
 
 
-# ─── La recherche (https://github.com/dascritch/machincast/issues/1099) ───
+# ─── Le critère de l'entonnoir (https://github.com/dascritch/machincast/issues/827) ───
 
 
-@when("le champ de la recherche s'ouvre")
-def open_field(context: Context, qtbot: QtBot) -> None:
-	context.searched = TagSearchField(context.stored.opened)
-	qtbot.addWidget(context.searched)
-	context.searched.changed.connect(lambda: context.changes.append(None))
-
-
-def _searched(context: Context) -> TagSearchField:
-	assert context.searched is not None
-	return context.searched
-
-
-@when(parsers.parse("j'y cherche « {text} »"))
-def search_tag(context: Context, text: str) -> None:
-	choice = _searched(context).choice
-	choice.setCurrentIndex(choice.findText(text))
-
-
-@when(parsers.parse("« {tag} » est renommée « {name} » ailleurs, et l'onglet revient au premier plan"))
-def renamed_elsewhere(context: Context, tag: str, name: str) -> None:
-	context.stored.rename(_tags(f"« {tag} »")[0], name)
-	_searched(context).reread()
-
-
-@when(parsers.parse("« {tag} » est supprimée ailleurs, et l'onglet revient au premier plan"))
-def deleted_elsewhere(context: Context, tag: str) -> None:
-	context.stored.delete(_tags(f"« {tag} »")[0])
-	_searched(context).reread()
-
-
-@when("la base devient injoignable, et l'onglet revient au premier plan")
-def field_unreachable(context: Context) -> None:
+@given("la base des étiquettes injoignable")
+def unreachable_tags(context: Context) -> None:
 	context.stored.error = "connexion refusée"
-	_searched(context).reread()
 
 
-@then(parsers.re(r"il propose (?P<texts>« .*)"))
-def field_offers(context: Context, texts: str) -> None:
-	choice = _searched(context).choice
+@when("la fenêtre du critère s'ouvre")
+def open_criterion(context: Context, qtbot: QtBot) -> None:
+	context.window = QWidget()
+	qtbot.addWidget(context.window)
+	context.criterion = CriterionDialog(criterion(context.stored.opened), context.window)
+
+
+def _criterion(context: Context) -> CriterionDialog:
+	assert context.criterion is not None
+	return context.criterion
+
+
+def _tag_choice(context: Context) -> QComboBox:
+	choice = _criterion(context).field
+	assert isinstance(choice, QComboBox)
+	return choice
+
+
+@when(parsers.parse("j'y choisis « {keeps} » et « {tag} »"))
+def choose_criterion(context: Context, keeps: str, tag: str) -> None:
+	_criterion(context).keeps.setCurrentText(keeps)
+	_tag_choice(context).setCurrentText(tag)
+
+
+@then(parsers.parse("la fenêtre du critère s'appelle « {title} »"))
+def criterion_title(context: Context, title: str) -> None:
+	assert _criterion(context).windowTitle() == title
+
+
+@then(parsers.re(r"la fenêtre du critère propose (?P<texts>« .*)"))
+def criterion_offers(context: Context, texts: str) -> None:
+	choice = _tag_choice(context)
 	assert [choice.itemText(rank) for rank in range(choice.count())] == NAME.findall(texts)
 
 
-@then("il ne restreint pas la recherche, et le titre n'en dit rien")
-def field_unset(context: Context) -> None:
-	assert _searched(context).complete(Criteria("valse")) == Criteria("valse")
-	assert _searched(context).said() == ""
-
-
-@then(parsers.parse("la recherche se refait, pour les sonores qui portent « {tag} »"))
-def field_set(context: Context, tag: str) -> None:
+@then(parsers.re(r"le critère (?P<verb>filtre|cache) les sonores qui portent « (?P<tag>[^»]+) »"))
+def criterion_set(context: Context, verb: str, tag: str) -> None:
 	(wanted,) = [known for known in context.stored.tags() if known == _tags(f"« {tag} »")[0]]
-	assert _searched(context).complete(Criteria("valse")) == Criteria("valse", tagging=Tagging(wanted.identifier))
-	assert context.changes == [None]
+	expected = Filter("tag", str(wanted.identifier), verb == "filtre", Operator.CARRIES)
+	assert _criterion(context).chosen() == expected
 
 
-@then("la recherche se refait, pour les sonores qui n'en portent aucune")
-def field_untagged(context: Context) -> None:
-	assert _searched(context).complete(Criteria()) == Criteria(tagging=Tagging(None))
-	assert context.changes == [None]
+@then("le critère filtre les sonores qui n'en portent aucune")
+def criterion_untagged(context: Context) -> None:
+	assert _criterion(context).chosen() == Filter("tag", "", operator=Operator.CARRIES)
 
 
-@then(parsers.parse("le titre dit « {text} »"))
-def field_said(context: Context, text: str) -> None:
-	assert _searched(context).said() == text
+@then(parsers.parse("la pilule dit « {text} »"))
+def pill_said(context: Context, text: str) -> None:
+	assert filter_words.said(_criterion(context).chosen()) == text
 
 
 # ─── La disposition des pilules ────────────────────────────

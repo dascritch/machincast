@@ -118,11 +118,11 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Alors le plugin a exporté les sonores « Jingle », « Jingle bis »
 		Et la barre d'état annonce « Exporté : 2 »
 
-	Scénario: Un plugin ajoute son champ à l'onglet Recherche
-		https://github.com/dascritch/machincast/issues/1099 : le point « interface.search_fields ». Le champ complète les
-		critères de la recherche ; réglé, il suffit à chercher, même sans texte.
+	Scénario: Un plugin ajoute son critère à l'entonnoir des tableaux qui montrent des sonores
+		https://github.com/dascritch/machincast/issues/827 : le point « interface.sound_criteria ». Réglé, le critère suffit
+		à chercher, même sans texte.
 
-		Étant donné un plugin qui ajoute à la recherche le champ « sans étiquette »
+		Étant donné un plugin qui ajoute à l'entonnoir le critère « Étiquette… »
 		Et les sonores :
 			| type | location    | artist | title   | state  | duration |
 			| file | virgule.mp3 | Radio  | Virgule | active | 5        |
@@ -130,31 +130,32 @@ Fonctionnalité: Les points d'extension des fiches et des menus de l'interface
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre une recherche
 		Alors la recherche demande au moins 2 caractères
-		Quand je coche le champ du plugin
+		Et l'entonnoir du tableau propose « Étiquette… », « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Enregistrer cette vue… », « Renommer ou supprimer une vue… », « Retirer tous les filtres »
+		Quand je choisis « Étiquette… » dans l'entonnoir du tableau
+		Et je règle le critère sur « Seulement », « sans étiquette »
 		Alors la recherche trouve « Radio – Jingle »
-		Et l'onglet s'appelle « Recherche : sans étiquette »
+		Et l'onglet s'appelle « Recherche : Sans étiquette »
 		Quand je tape « virg » dans la recherche
 		Alors la recherche ne trouve rien
-		Et l'onglet s'appelle « Recherche : virg, sans étiquette »
-		Quand je décoche le champ du plugin
+		Et l'onglet s'appelle « Recherche : virg, Sans étiquette »
+		Quand je retire du tableau le filtre « Sans étiquette »
 		Alors la recherche trouve « Radio – Virgule »
 		Et l'onglet s'appelle « Recherche : virg »
 
-	Scénario: Une réponse qui n'est pas un champ de recherche est laissée
-		Étant donné un plugin qui répond « rien » à « interface.search_fields »
+	Scénario: Une réponse qui n'est pas un critère est laissée
+		Étant donné un plugin qui répond « rien » à « interface.sound_criteria »
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre une recherche
-		Alors la recherche n'a que son champ de texte
+		Alors l'entonnoir du tableau propose « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Enregistrer cette vue… », « Renommer ou supprimer une vue… », « Retirer tous les filtres »
 
-	Scénario: Une recherche réglée par un plugin seul n'est pas vide
+	Scénario: Une recherche qui n'a qu'un filtre n'est pas vide
 		https://github.com/dascritch/machincast/issues/502 : Ctrl+F ouvre une autre recherche, sauf sur une recherche vide.
 
-		Étant donné un plugin qui ajoute à la recherche le champ « sans étiquette »
 		Quand la fenêtre de l'interface s'ouvre
 		Et j'ouvre une recherche
 		Et j'ouvre une recherche
 		Alors 1 onglet de recherche est ouvert
-		Quand je coche le champ du plugin
+		Quand je choisis « Seulement les sonores sans titre » dans l'entonnoir du tableau
 		Et j'ouvre une recherche
 		Alors 2 onglets de recherche sont ouverts
 

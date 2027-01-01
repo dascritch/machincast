@@ -920,3 +920,74 @@ Fonctionnalité: Listes filtrables des sonores, des banques, des séquences et d
 		Et je tape « café » dans le filtre de la liste
 		Et j'ouvre la ligne « Café à minuit »
 		Alors l'écran de détail de sonore « Café à minuit » est demandé
+
+	# ─── Les filtres d'une colonne (https://github.com/dascritch/machincast/issues/827) ───
+
+	Scénario: La liste des sonores se filtre par ses colonnes et par son dossier, et le compte le dit
+		Étant donné les sonores :
+			| artist      | title         | type   | state    | duration | location                    |
+			| Les Gaufres | Café à minuit | file   | active   | 214      | /srv/musique/cafe.flac      |
+			|             | Jingle        | file   | preview  |          | /srv/habillage/jingle.flac  |
+			| Aube        | Matin clair   | file   | disabled | 3725     | /srv/musique/matin.flac     |
+			|             | Direct studio | stream | active   |          | https://flux.exemple/direct |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « Seulement le dossier « musique » » au clic droit sur la cellule « /srv/musique/cafe.flac » du tableau
+		Alors les filtres posés sur le tableau sont « Dossier : musique »
+		Et la colonne « Titre » de la liste montre « Matin clair », « Café à minuit »
+		Et le compte de la liste est « 2 sonores sur 4 »
+		Quand je choisis « Cacher le statut « désactivé » » au clic droit sur la cellule « désactivé » du tableau
+		Alors la colonne « Titre » de la liste montre « Café à minuit »
+
+	Scénario: La liste des banques se filtre par son nom public, et par son mode
+		Étant donné la banque « Tubes », aléatoire, sans nom public, avec rien
+		Et la banque « Pubs », séquentielle, de nom public « Nos annonceurs », avec rien
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Banques »
+		Et je choisis « Cacher ceux sans nom public » au clic droit sur la cellule « Nos annonceurs » du tableau
+		Alors les filtres posés sur le tableau sont « Avec nom public »
+		Et la colonne « Nom » de la liste montre « Pubs »
+
+	Scénario: L'entonnoir ne propose « sans titre » que là où se montrent des sonores
+		Étant donné la banque « Tubes », aléatoire, sans nom public, avec rien
+		Et les sonores :
+			| artist | title  | type | state  | duration | location          |
+			| Aube   | Jingle | file | active | 5        | /srv/jingle.flac  |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Alors l'entonnoir du tableau propose « Nombre de diffusions… », « Date de création… », « Seulement les sonores sans titre », « Enregistrer cette vue… », « Renommer ou supprimer une vue… », « Retirer tous les filtres »
+		Quand j'ouvre l'onglet « Banques »
+		Alors l'entonnoir du tableau propose « Enregistrer cette vue… », « Renommer ou supprimer une vue… », « Retirer tous les filtres »
+
+	Plan du scénario: La liste des sonores se filtre par leurs diffusions et leur création, d'une phrase
+		Étant donné les sonores :
+			| artist      | title         | type | state  | duration | location               |
+			| Les Gaufres | Café à minuit | file | active | 214      | /srv/musique/cafe.flac |
+			| Aube        | Matin clair   | file | active | 3725     | /srv/musique/matin.flac |
+		Et « Café à minuit » est créé le « 2026-10-01 08:30:00 » et diffusé 60 fois
+		Et « Matin clair » est créé le « 2026-09-01 08:30:00 » et diffusé 2 fois
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « <entrée> » dans l'entonnoir du tableau
+		Et je règle le critère sur <choix>
+		Alors les filtres posés sur le tableau sont « <pilule> »
+		Et la colonne « Titre » de la liste montre « <titre> »
+
+		Exemples:
+			| entrée                | choix                                       | pilule                          | titre         |
+			| Nombre de diffusions… | « Seulement », « plus de », « 50 »          | Diffusé plus de 50 fois         | Café à minuit |
+			| Nombre de diffusions… | « Seulement », « moins de », « 50 »         | Diffusé moins de 50 fois        | Matin clair   |
+			| Nombre de diffusions… | « Cacher », « plus de », « 50 »             | Sauf diffusé plus de 50 fois    | Matin clair   |
+			| Date de création…     | « Seulement », « après le », « 2026-09-15 » | Créé après le 2026-09-15        | Café à minuit |
+			| Date de création…     | « Cacher », « avant le », « 2026-09-15 »    | Sauf créé avant le 2026-09-15   | Café à minuit |
+
+	Scénario: La fenêtre d'un critère propose une valeur, et s'annule sans rien filtrer
+		Étant donné les sonores :
+			| artist | title  | type | state  | duration | location         |
+			| Aube   | Jingle | file | active | 5        | /srv/jingle.flac |
+		Quand la fenêtre de l'interface s'ouvre
+		Et j'ouvre l'onglet « Sonores »
+		Et je choisis « Nombre de diffusions… » dans l'entonnoir du tableau
+		Alors la fenêtre du critère dit « Seulement les sonores diffusés plus de 50 fois », et propose « Ajouter le filtre », « Annuler ce filtre »
+		Quand j'annule le critère
+		Alors aucun filtre n'est posé sur le tableau

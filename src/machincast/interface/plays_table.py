@@ -8,14 +8,17 @@ Le filtre et le tri se font ici, et non dans un QSortFilterProxyModel, qui redem
 chaque comparaison. Ils suivent FilterWithoutAccents : sans tenir compte des majuscules ni des accents.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from datetime import datetime
 from functools import cached_property
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QPersistentModelIndex, Qt
 
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM, LOCATION, play_cells, play_items, play_location
+from machincast.interface.filters import Sieve
 from machincast.interface.folding import without_accents
 from machincast.interface.plays_repository import DisplayedPlay
+from machincast.shared.play_documents import YES_NO
 
 
 class PlayLine:
@@ -34,6 +37,20 @@ class PlayLine:
 	def folded(self) -> list[str]:
 		"""Les cellules sans majuscules ni accents, pour le filtre, relu à chaque lettre tapée."""
 		return [without_accents(cell) for cell in self.cells]
+
+	@property
+	def values(self) -> Mapping[str, object]:
+		"""Ce que vaut le passage, par clé de colonne, pour les filtres (https://github.com/dascritch/machincast/issues/827)."""
+		play = self.play
+		return {
+			"artist": play.artist,
+			"title": play.title,
+			"event": play.event,
+			"sequence": play.sequence,
+			"bank": play.bank,
+			"hidden": YES_NO[play.hidden],
+			"sound": play.id_sound,
+		}
 
 
 def _start(line: PlayLine) -> float:
@@ -67,6 +84,7 @@ class PlaysTable(QAbstractTableModel):
 		self._shown: list[PlayLine] = []
 		"""Ceux que garde le filtre."""
 		self._text = ""
+		self._sieve = Sieve()
 		self._column = -1
 		self._order = Qt.SortOrder.AscendingOrder
 
@@ -75,13 +93,18 @@ class PlaysTable(QAbstractTableModel):
 		"""Le nombre de passages lus, filtre compris."""
 		return len(self._lines)
 
+	def plays(self) -> list[DisplayedPlay]:
+		"""Tous les passages lus, filtrés ou non."""
+		return [line.play for line in self._lines]
+
 	def events(self) -> dict[str, int]:
 		"""L'identifiant de chaque événement des passages lus, par son nom : un export en garde la couleur."""
 		items = [play_items(line.play).get(EVENT_COLUMN) for line in self._lines]
 		return {name: identifier for _category, identifier, name in filter(None, items)}
 
-	def show(self, plays: list[DisplayedPlay], *, dated: bool) -> None:
-		"""Montre ces passages, à la place des précédents, sous le filtre et dans l'ordre en cours."""
+	def show(self, plays: list[DisplayedPlay], sieve: Sieve, *, dated: bool) -> None:
+		"""Montre ces passages, à la place des précédents, sous le texte et dans l'ordre en cours."""
+		self._sieve = sieve
 		self._lines = [PlayLine(play, dated=dated) for play in plays]
 		self.sort(self._column, self._order)
 
@@ -95,12 +118,21 @@ class PlaysTable(QAbstractTableModel):
 			self._lines.sort(key=key, reverse=order == Qt.SortOrder.DescendingOrder)
 		self._filter()
 
-	def apply_filter(self, text: str) -> None:
+	def apply_filter(self, text: str, sieve: Sieve) -> None:
 		self._text = without_accents(text)
+		self._sieve = sieve
 		self._filter()
 
 	def _keeps(self, line: PlayLine) -> bool:
-		return (self._text == "") or (any(self._text in cell for cell in line.folded))
+		with_text = (self._text == "") or (any(self._text in cell for cell in line.folded))
+		return (with_text) and (self._sieve.keeps(line.values))
+
+	def shown(self) -> set[tuple[datetime, str | None]]:
+		"""Le début et l'emplacement des passages montrés : un export ne garde qu'eux."""
+		return {(line.play.start, line.play.location) for line in self._shown}
+
+	def line(self, row: int) -> PlayLine:
+		return self._shown[row]
 
 	def _filter(self) -> None:
 		self.beginResetModel()

@@ -23,6 +23,7 @@ sélection (signal requested_action, machincast.interface.groups, https://github
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Any
 
 from PySide6.QtCore import QModelIndex, Qt, Signal
@@ -35,6 +36,7 @@ from machincast.interface.columns import Columns
 from machincast.interface.drop import FileDrop
 from machincast.interface.empty_screen import INVITATIONS, EmptyScreen
 from machincast.interface.folding import without_accents
+from machincast.interface.found_filters import cell_filters
 from machincast.interface.found_table import FoundTable, Layout, Row, show_in
 from machincast.interface.intents import ADD, label
 from machincast.interface.plugin_questions import AskPlugins
@@ -49,6 +51,7 @@ from machincast.interface.search_repository import (
 	SearchRepository,
 	Words,
 )
+from machincast.interface.table_filters import TableFilters
 from machincast.interface.ui.list_view import Ui_List
 
 log = logging.getLogger(__name__)
@@ -471,7 +474,12 @@ class List(QWidget):
 		# Un clic sur un titre de colonne trie la liste ; avant, elle garde l'ordre de son genre (queries.search.NATURAL).
 		self.table.setSortingEnabled(True)
 		header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+		self.filters = TableFilters(
+			self.filter_, self.columns, partial(cell_filters, self.model), self, source.category
+		)
+		self.ui.arrangement.insertWidget(self.ui.arrangement.indexOf(self.table), self.filters.bar)
 		self.filter_.textChanged.connect(self._apply_filter)
+		self.filters.changed.connect(self._apply_filter)
 		self.table.activated.connect(self._open)
 		self.ui.new.setText(source.new)
 		self.ui.new.setVisible((actions) and (source.new != ""))
@@ -527,9 +535,10 @@ class List(QWidget):
 		"""La liste se ferme : la base n'a plus à chercher pour elle."""
 		self.model.halt()
 
-	def _apply_filter(self, text: str) -> None:
+	def _apply_filter(self) -> None:
 		self.table.scrollToTop()
-		self.model.search(text)
+		self.model.filters = self.filters.filters
+		self.model.search(self.filter_.text())
 
 	def _count(self) -> None:
 		"""Le compte de ce qui est trouvé, ou ce qui l'empêche ; une fois lue, une liste sans élément montre son
@@ -537,7 +546,7 @@ class List(QWidget):
 		page = self.model.page
 		self.count.setText((self.model.hindrance) or (self._counted(page)))
 		if self.model.hindrance == "":
-			self._show_invitation(empty=(page.overall == 0) and (self.filter_.text() == ""))
+			self._show_invitation(empty=(page.overall == 0) and (not self.filters.choosing))
 
 	def _show_invitation(self, *, empty: bool) -> None:
 		"""Une liste sans aucun élément montre son invitation, et rien de son tableau
@@ -549,7 +558,7 @@ class List(QWidget):
 			widget.setVisible(not empty)
 
 	def _counted(self, page: FoundPage) -> str:
-		if self.filter_.text() != "":
+		if self.filters.choosing:
 			text = _("{elements} out of {total}").format(elements=self.source.counting(page.total), total=page.overall)
 		else:
 			if page.overall == 0:

@@ -5,7 +5,9 @@ incidents, les informations sur demande ; seules les LIMITE plus récentes sont 
 son niveau, sa nature, son message, et ce qu'elle concerne : sonore, banque, événement, quand c'est renseigné. Un
 double-clic sur l'un d'eux demande sa fiche (ouverte) ; un élément supprimé depuis laisse sa cellule vide, l'entrée
 garde son message. Comme une liste (machincast.interface.lists), l'écran se relit à l'ouverture de son onglet, et se
-filtre sans tenir compte des majuscules ni des accents. Affiché, il ajoute seul les nouvelles entrées
+filtre sans tenir compte des majuscules ni des accents. Les filtres d'une colonne
+(https://github.com/dascritch/machincast/issues/827) passent, eux, dans la requête : les dernières entrées qui y
+répondent, et non celles qui y répondent parmi les dernières. Affiché, il ajoute seul les nouvelles entrées
 (https://github.com/dascritch/machincast/issues/1142), sans déplacer ce qu'on y lit.
 
 L'indexeur n'écrit pas dans le log : ses anomalies n'y figurent pas.
@@ -20,11 +22,13 @@ from PySide6.QtWidgets import QTableView, QWidget
 from machincast.i18n import _, counted, logged, ngettext
 from machincast.interface import display, kinds
 from machincast.interface.columns import Columns
+from machincast.interface.filters import Filter
 from machincast.interface.folding import without_accents
 from machincast.interface.incidents_repository import IncidentsRepository, LogEntry
+from machincast.interface.table_filters import TableFilters
 from machincast.interface.ui.incidents import Ui_IncidentScreen
-from machincast.player.saving import LEVELS
 from machincast.plugins.repository import Unreachable
+from machincast.shared.log_levels import LEVELS
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +44,8 @@ LINKS = {4: "sound", 5: "bank", 6: "event"}
 """Colonnes qui désignent un élément, et son genre."""
 ITEM = Qt.ItemDataRole.UserRole
 """Rôle qui porte l'identifiant de l'élément d'une cellule de lien."""
+FILTER = ITEM + 1
+"""Rôle qui porte ce que filtre une cellule (https://github.com/dascritch/machincast/issues/827)."""
 
 
 class FilterWithoutAccents(QSortFilterProxyModel):
@@ -80,6 +86,9 @@ class IncidentScreen(QWidget):
 		self.proxy.setSourceModel(self.model)
 		self.table.setModel(self.proxy)
 		self.columns = Columns(self.table, "incidents")
+		self.filters = TableFilters(self.ui.filter_, self.columns, _cell_filters, self, "incidents")
+		self.ui.arrangement.insertWidget(self.ui.arrangement.indexOf(self.table), self.filters.bar)
+		self.filters.changed.connect(self.refresh)
 		self._reached_limit = False
 		self._known: set[int] = set()
 		"""Les identifiants des entrées lues."""
@@ -97,10 +106,10 @@ class IncidentScreen(QWidget):
 		return self.ui.table
 
 	def _read(self) -> list[LogEntry]:
-		"""Les dernières entrées, avec les informations si elles sont montrées."""
+		"""Les dernières entrées qui répondent aux filtres, avec les informations si elles sont montrées."""
 		if self.ui.information.isChecked():
-			return self.repository.latest_entries(LIMIT)
-		return self.repository.latest_incidents(LIMIT)
+			return self.repository.latest_entries(LIMIT, self.filters.filters)
+		return self.repository.latest_incidents(LIMIT, self.filters.filters)
 
 	def follow(self) -> None:
 		"""Ajoute les nouvelles entrées à l'onglet affiché. Une base injoignable se tait : le journal se remplirait."""
@@ -144,12 +153,12 @@ class IncidentScreen(QWidget):
 		sound, *names = entry.sound
 		return [
 			QStandardItem(f"{entry.logged_at.astimezone():%Y-%m-%d %H:%M:%S}"),
-			QStandardItem(LEVELS.get(entry.level, entry.level)),
-			QStandardItem(logged(entry.kind)),
-			QStandardItem(logged(entry.message)),
+			_filtering(QStandardItem(LEVELS.get(entry.level, entry.level)), "level", entry.level),
+			_filtering(QStandardItem(logged(entry.kind)), "kind", entry.kind),
+			_filtering(QStandardItem(logged(entry.message)), "message", entry.message),
 			_link(sound, display.sound_name(*names)),
-			_link(*entry.bank),
-			_link(*entry.event),
+			_filtering(_link(*entry.bank), "bank", entry.bank.name),
+			_filtering(_link(*entry.event), "event", entry.event.name),
 		]
 
 	def _apply_filter(self, text: str) -> None:
@@ -187,3 +196,13 @@ def _link(identifier: int | None, name: str | None) -> QStandardItem:
 	cell = QStandardItem(str(name))
 	cell.setData(identifier, ITEM)
 	return cell
+
+
+def _filtering(cell: QStandardItem, column: str, value: str | None) -> QStandardItem:
+	"""La cellule, et ce qu'elle filtre : la valeur du log, qui se lit par le texte de la cellule."""
+	cell.setData([Filter(column, (value) or (""), label=cell.text())], FILTER)
+	return cell
+
+
+def _cell_filters(index: QModelIndex) -> list[Filter]:
+	return (index.data(FILTER)) or ([])

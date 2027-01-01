@@ -31,6 +31,8 @@ class DisplayedPlay:
 	"""Chemin du fichier, ou adresse du stream, recopié au passage (https://github.com/dascritch/machincast/issues/344)."""
 	public_text: str | None = None
 	"""Ce que les auditeurs ont vu du passage, masquage appliqué (https://github.com/dascritch/machincast/issues/858)."""
+	hidden: bool = False
+	"""Son artiste et son titre sont masqués au public (https://github.com/dascritch/machincast/issues/827)."""
 
 
 class PlaysRepository(KindsRepository, Protocol):

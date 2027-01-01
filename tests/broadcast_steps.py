@@ -27,12 +27,12 @@ from machincast.player.analysis import Analyser
 from machincast.player.broadcast import Broadcast
 from machincast.player.engine import AudioEngine, PlaybackTrack, Track, TrackOptions
 from machincast.player.outputs import Outputs
-from machincast.player.saving import LEVELS
 from machincast.player.simulation import SimulatedEngine
 from machincast.player.state import StateSocket
 from machincast.plugins import Live
 from machincast.plugins.points import Points
 from machincast.randomness import create_randomness
+from machincast.shared.log_levels import LEVELS
 from machincast.shared.protocol import player_pb2 as contract
 from machincast.shared.protocol.framing import framed
 from tests.categories import inverted

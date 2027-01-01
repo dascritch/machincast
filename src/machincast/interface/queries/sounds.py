@@ -234,3 +234,12 @@ def preview_row(connection: Connection, sound: int) -> TupleRow | None:
 		" FROM sounds s LEFT JOIN feeds m ON m.id = s.feed_id WHERE s.id = %s",
 		(sound,),
 	).fetchone()
+
+
+def identifiers_by_location(connection: Connection, locations: Sequence[str]) -> dict[str, int]:
+	"""L'identifiant des sonores de ces emplacements, chemins ou adresses, pour filtrer les passages de la simulation
+	(https://github.com/dascritch/machincast/issues/827)."""
+	found = connection.execute(
+		"SELECT address, id FROM located_sounds WHERE address = ANY(%s) AND deleted_at IS NULL", (list(locations),)
+	)
+	return dict(found.fetchall())

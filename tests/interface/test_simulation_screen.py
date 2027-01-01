@@ -9,7 +9,9 @@ from pytestqt.qtbot import QtBot
 
 from machincast.clock import FixedClock
 from machincast.interface.default_screen import EVENT_COLUMN, ITEM
+from machincast.interface.lists import WORDS
 from machincast.interface.simulation import SimulationScreen
+from tests.doubles.search import InMemorySearch
 from tests.doubles.simulated_events import InMemorySimulatedEvents
 
 scenarios("simulation_screen.feature")
@@ -52,7 +54,9 @@ def read(
 		f"2026-11-23 18:01:00;2026-11-23 18:02:00;00:01:00;;Titre;/srv/titre.flac;{second};;;yes;\n",
 		encoding="utf-8-sig",
 	)
-	opened = SimulationScreen(FixedClock(datetime(2026, 11, 23, 12, tzinfo=UTC)), None, repository)
+	opened = SimulationScreen(
+		FixedClock(datetime(2026, 11, 23, 12, tzinfo=UTC)), None, repository, InMemorySearch(WORDS)
+	)
 	qtbot.addWidget(opened)
 	assert opened._read(path) == 2
 	return opened

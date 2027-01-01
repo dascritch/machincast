@@ -36,6 +36,7 @@ pytest_plugins = [
 	"tests.tab_steps",
 	"tests.player_socket_steps",
 	"tests.airplay_steps",
+	"tests.filter_steps",
 	"tests.indexer_launch_steps",
 	"tests.preview_steps",
 	"tests.end_of_list_steps",

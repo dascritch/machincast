@@ -1,9 +1,11 @@
 """Le port de l'écran des incidents (https://github.com/dascritch/machincast/issues/1159, machincast.interface.incidents).
 L'adaptateur est machincast.interface.incidents_postgres, la doublure des tests tests.doubles.incidents."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import NamedTuple, Protocol
 
+from machincast.interface.filters import Filter
 from machincast.interface.kinds_repository import KindsRepository
 
 
@@ -38,13 +40,14 @@ class LogEntry(NamedTuple):
 
 
 class IncidentsRepository(KindsRepository, Protocol):
-	"""Ces deux lectures rendent limit entrées au plus, de la plus récente à la plus ancienne. Elles lèvent Unreachable
+	"""Ces deux lectures rendent limit entrées au plus, de la plus récente à la plus ancienne, parmi celles qui répondent à
+	tous les filtres (https://github.com/dascritch/machincast/issues/827). Elles lèvent Unreachable
 	(machincast.plugins.repository) quand la base ne répond pas."""
 
-	def latest_entries(self, limit: int) -> list[LogEntry]:
+	def latest_entries(self, limit: int, filters: Sequence[Filter] = ()) -> list[LogEntry]:
 		"""Les dernières entrées du log, informations comprises."""
 		...
 
-	def latest_incidents(self, limit: int) -> list[LogEntry]:
+	def latest_incidents(self, limit: int, filters: Sequence[Filter] = ()) -> list[LogEntry]:
 		"""Les dernières alertes et les derniers incidents."""
 		...

@@ -142,13 +142,15 @@ from machincast.interface.preview import PreviewWindow
 from machincast.interface.preview_player import Source as PreviewSource
 from machincast.interface.reading import read_or
 from machincast.interface.remote_connections import RemoteConnections
+from machincast.interface.saved_views import SavedViews
 from machincast.interface.screen_saver import ScreenSaver
-from machincast.interface.search import SEARCH_FIELDS_POINT, SearchField, SearchScreen
 from machincast.interface.search import TITLE as EMPTY_SEARCH
+from machincast.interface.search import SearchScreen
 from machincast.interface.search_repository import Column
 from machincast.interface.sequence_card import SequenceCard
 from machincast.interface.simulation import SimulationScreen
 from machincast.interface.sound_card import SoundCard
+from machincast.interface.sound_criteria import PluginCriteria
 from machincast.interface.sound_ports import SoundPorts
 from machincast.interface.state import STOP, PlaybackState
 from machincast.interface.tab_manager import ON_AIR, ON_DEMAND, TabManager
@@ -270,6 +272,9 @@ class MainWindow(QMainWindow):
 		self.offered = offered
 		# Tout tableau exporté le trouve en remontant ses parents (https://github.com/dascritch/machincast/issues/391).
 		TableFormats(ports.actions.ask_plugins, self)
+		# De même, tout entonnoir, pour les critères des plugins et les vues enregistrées
+		# (https://github.com/dascritch/machincast/issues/827).
+		PluginCriteria(ports.actions.ask_plugins, self)
 		self._cards: dict[str, Callable[[int | None], Card]] = {
 			"event": partial(EventCard, ports.cards.event, clock=clock, offered=offered),
 			"sequence": partial(SequenceCard, ports.cards.sequence, clock=clock, offered=offered),
@@ -322,6 +327,7 @@ class MainWindow(QMainWindow):
 		self.clock = clock
 		self.ui = Ui_MainWindow()
 		self.ui.setupUi(self)
+		SavedViews(ports.tabs.saved_views, self).said.connect(self.ui.state_bar.showMessage)
 		self.ui.tabs.setTabsClosable(True)
 		# Déplaçables, l'onglet Antenne toujours le premier (https://github.com/dascritch/machincast/issues/405).
 		self.ui.tabs.setMovable(True)
@@ -1214,7 +1220,6 @@ class MainWindow(QMainWindow):
 		opened.insertion.connect(self.broadcast.insert)
 		opened.opened_menu.connect(self._offer_plugin_entries)
 		opened.on_air = self.broadcast.on_air
-		self._add_search_fields(opened)
 		opened.retitled.connect(lambda: self._title_search(opened))
 		self.tab_manager.add_tab(opened, opened.title())
 		tabs.setCurrentWidget(opened)
@@ -1222,15 +1227,6 @@ class MainWindow(QMainWindow):
 		if text is not None:
 			opened.field.setText(text)
 		opened.focus()
-
-	def _add_search_fields(self, opened: SearchScreen) -> None:
-		"""Les champs des plugins (https://github.com/dascritch/machincast/issues/1099) ; une réponse d'un autre type est
-		consignée, et laissée."""
-		for plugin, answer in self.ports.actions.ask_plugins(SEARCH_FIELDS_POINT, {"parent": opened}):
-			if isinstance(answer, SearchField):
-				opened.add_field(answer)
-			else:
-				log.warning(_("plugin “{plugin}”: a search field is expected").format(plugin=plugin))
 
 	def _title_search(self, search: SearchScreen) -> None:
 		"""L'onglet d'une recherche est titré de ce qu'elle cherche, au fil de la frappe."""
@@ -1243,7 +1239,9 @@ class MainWindow(QMainWindow):
 		revient au premier plan, avec son résultat."""
 		simulation = next(iter(self._screens(SimulationScreen)), None)
 		if simulation is None:
-			simulation = SimulationScreen(self.clock, self.configuration, self.ports.tabs.simulated_events)
+			simulation = SimulationScreen(
+				self.clock, self.configuration, self.ports.tabs.simulated_events, self.searches
+			)
 			self.tab_manager.add_tab(simulation, _("Simulation"))
 		self.ui.tabs.setCurrentWidget(simulation)
 
@@ -1284,7 +1282,7 @@ class MainWindow(QMainWindow):
 		airplay = next(iter(self._screens(AirplayScreen)), None)
 		if airplay is None:
 			metadata = self._metadata()
-			airplay = AirplayScreen(self.ports.tabs.plays(metadata), self.clock, metadata)
+			airplay = AirplayScreen(self.ports.tabs.plays(metadata), self.searches, self.clock, metadata)
 			airplay.opened.connect(self._open)
 			airplay.requested_preview.connect(self._preview)
 			airplay.announces.connect(self.ui.state_bar.showMessage)

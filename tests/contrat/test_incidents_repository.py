@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from machincast.interface.filters import Filter
 from machincast.interface.incidents_postgres import PostgresIncidents
 from machincast.interface.incidents_repository import Cited, CitedSound, IncidentsRepository, LogEntry
 from machincast.plugins.repository import Unreachable
@@ -103,6 +104,32 @@ def test_only_the_latest_entries_are_read(case: Case) -> None:
 	write_log(ENTRIES)
 	assert repository.latest_entries(1) == ENTRIES[:2:-1]
 	assert repository.latest_incidents(2) == ENTRIES[:1:-1]
+
+
+@pytest.mark.parametrize(
+	("filters", "expected"),
+	[
+		([Filter("level", "warning")], [4, 2]),
+		([Filter("level", "warning", keeps=False)], [3, 1]),
+		([Filter("kind", "dead air", keeps=False), Filter("level", "warning")], [2]),
+		([Filter("message", "taille changée")], [2]),
+		([Filter("event", "Continue")], [3, 2]),
+		([Filter("event", "Continue"), Filter("bank", "Publicité", keeps=False)], [3]),
+		([Filter("bank", "Publicité", keeps=False)], [4, 3, 1]),
+	],
+)
+def test_filters_choose_among_all_the_log(case: Case, filters: list[Filter], expected: list[int]) -> None:
+	"""https://github.com/dascritch/machincast/issues/827 : une entrée sans banque n'est pas de la banque cachée."""
+	repository, write_log, _lose = case
+	write_log(ENTRIES)
+	assert [entry.identifier for entry in repository.latest_entries(500, filters)] == expected
+
+
+def test_the_limit_counts_the_filtered_entries(case: Case) -> None:
+	repository, write_log, _lose = case
+	write_log(ENTRIES)
+	assert repository.latest_entries(1, [Filter("kind", "changed file")]) == [ENTRIES[1]]
+	assert repository.latest_incidents(1, [Filter("level", "warning", keeps=False)]) == [ENTRIES[2]]
 
 
 @pytest.mark.parametrize("reading", ["latest_entries", "latest_incidents"])
